@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Гальма — Уголки с Ари и Морти — восстановленная Galma43</title>
 <link rel="apple-touch-icon" href="logo.webp">
+<link rel="preload" as="image" href="news_heroes.webp?v=2">
+<link rel="preload" as="image" href="gazette_card.webp">
 <link rel="preload" as="image" href="hall.webp" fetchpriority="high">
 <link rel="preload" as="image" href="table-floor.webp">
 <link rel="preload" as="image" href="white.webp">
@@ -1175,7 +1177,7 @@ body.in-hall::before{
 .gazette-editor-actions{display:flex;gap:8px;margin-top:12px}
 .gazette-editor-actions button{flex:1}
 .gazette-editor-hint{font-size:11px;color:#c9a978;line-height:1.4;margin:7px 0}
-@media(max-width:480px){#galmaGazetteBanner .gazette-paper{min-height:116px!important;aspect-ratio:1.28/1!important}.gazette-content-plane{height:51%!important}.gazette-copy button{font-size:.66em!important;padding:2px 5px!important}.gazette-editor-fields,.gazette-editor-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.gazette-editor-control{font-size:11px;padding:5px}.gazette-editor-control button{min-width:32px!important;width:32px!important}}
+@media(max-width:480px){#galmaGazetteBanner .gazette-paper{min-height:116px!important;}.gazette-content-plane{height:51%!important}.gazette-copy button{font-size:.66em!important;padding:2px 5px!important}.gazette-editor-fields,.gazette-editor-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.gazette-editor-control{font-size:11px;padding:5px}.gazette-editor-control button{min-width:32px!important;width:32px!important}}
 @media(min-width:768px){#galmaGazetteBanner .gazette-paper{min-height:220px!important}.gazette-modal-paper,.gazette-editor-preview{max-width:680px}}
 
 /* Восстановленные параметры верхней кнопки и чистого изображения героев */
@@ -1250,7 +1252,7 @@ body.in-hall::before{
 .gazette-coord-row{display:flex;gap:7px;min-width:0;align-items:stretch}
 .gazette-coord-row textarea{flex:1;width:0;min-width:0;margin:0;padding:9px 8px;resize:none;font:10px/1.45 ui-monospace,monospace;color:#f3dfbd;background:#160b09;border:1px solid #80563d;border-radius:8px}
 .gazette-coord-row button{flex:0 0 auto;align-self:flex-start;padding:8px 10px!important;font:12px system-ui,sans-serif!important}
-.gazette-editor-small-note{margin:10px 2px 0;color:#ad916d;font:12px/1.5 system-ui,sans-serif}
+
 .gazette-editor-publish-actions{display:flex;gap:8px;margin-top:12px}
 .gazette-editor-publish-actions button{flex:1}
 #mGazetteEdit .modal-win{height:92vh!important;max-height:92vh!important;max-width:1120px!important;width:96vw!important}
@@ -1259,28 +1261,83 @@ body.in-hall::before{
 @media(max-width:380px){#mGazetteEdit .modal-scroll{padding:7px!important}.gazette-editor-controls-panel{padding:9px}.gazette-tune-grid{grid-template-columns:minmax(0,1fr)}.gazette-coord-row button{padding:8px 7px!important}}
 </style>
 
-<style id="galma-gazette-profile-precision-fixes">
+<style id="galma-gazette-header-rings-and-layout-final">
+body:not(.in-hall) #vClub{display:none!important}
+#vClub .hdr .hdr-menu{border:0!important;background:transparent!important;box-shadow:none!important;width:52px!important;height:52px!important;min-width:52px!important;flex:0 0 52px!important;padding:0!important}
+#vClub .hdr .hdr-menu img{width:100%!important;height:100%!important;object-fit:contain!important;display:block!important}
+@media(min-width:768px){#vClub .hdr .hdr-menu{width:60px!important;height:60px!important;min-width:60px!important;flex:0 0 60px!important}}
+.ring-red,.ava-sm.ring-red,.ava-xs.ring-red,.ava-big.ring-red,.t-card .ava-xs.ring-red,.table-player .ava-xs.ring-red,.top-grid .ava-sm.ring-red,.contact-row .ava-xs.ring-red,.spec-item .ava-xs.ring-red,.player-strip .ava-xs.active-avatar.ring-red,#vClub .user-corner .ava-sm.ring-red{border:1px solid #b52438!important;box-shadow:0 0 0 1.2px #16090d,0 0 0 2.2px #b52438,0 0 11px 3px rgba(185,30,52,.42),0 0 19px 6px rgba(150,20,38,.18)!important;outline:none!important}
+.ring-green,.ava-sm.ring-green,.ava-xs.ring-green,.ava-big.ring-green,.t-card .ava-xs.ring-green,.table-player .ava-xs.ring-green,.top-grid .ava-sm.ring-green,.contact-row .ava-xs.ring-green,.spec-item .ava-xs.ring-green,.player-strip .ava-xs.active-avatar.ring-green,#vClub .user-corner .ava-sm.ring-green{border:1px solid #1e8758!important;box-shadow:0 0 0 1.2px #16090d,0 0 0 2.2px #1e8758,0 0 11px 3px rgba(28,138,88,.40),0 0 19px 6px rgba(18,102,64,.17)!important;outline:none!important}
+.ring-purple,.ava-sm.ring-purple,.ava-xs.ring-purple,.ava-big.ring-purple,.t-card .ava-xs.ring-purple,.table-player .ava-xs.ring-purple,.top-grid .ava-sm.ring-purple,.contact-row .ava-xs.ring-purple,.spec-item .ava-xs.ring-purple,.player-strip .ava-xs.active-avatar.ring-purple,#vClub .user-corner .ava-sm.ring-purple{border:1px solid #8a4aa8!important;box-shadow:0 0 0 1.2px #16090d,0 0 0 2.2px #8a4aa8,0 0 11px 3px rgba(138,72,170,.38),0 0 19px 6px rgba(105,50,132,.16)!important;outline:none!important}
+.ring-blue,.ava-sm.ring-blue,.ava-xs.ring-blue,.ava-big.ring-blue,.t-card .ava-xs.ring-blue,.table-player .ava-xs.ring-blue,.top-grid .ava-sm.ring-blue,.contact-row .ava-xs.ring-blue,.spec-item .ava-xs.ring-blue,.player-strip .ava-xs.active-avatar.ring-blue,#vClub .user-corner .ava-sm.ring-blue{border:1px solid #2b64b0!important;box-shadow:0 0 0 1.2px #16090d,0 0 0 2.2px #2b64b0,0 0 11px 3px rgba(40,100,180,.40),0 0 19px 6px rgba(26,72,136,.17)!important;outline:none!important}
+.ring-cyan,.ava-sm.ring-cyan,.ava-xs.ring-cyan,.ava-big.ring-cyan,.t-card .ava-xs.ring-cyan,.table-player .ava-xs.ring-cyan,.top-grid .ava-sm.ring-cyan,.contact-row .ava-xs.ring-cyan,.spec-item .ava-xs.ring-cyan,.player-strip .ava-xs.active-avatar.ring-cyan,#vClub .user-corner .ava-sm.ring-cyan{border:1px solid #2296a1!important;box-shadow:0 0 0 1.2px #16090d,0 0 0 2.2px #2296a1,0 0 11px 3px rgba(32,150,162,.38),0 0 19px 6px rgba(22,114,124,.16)!important;outline:none!important}
+.ring-yellow,.ava-sm.ring-yellow,.ava-xs.ring-yellow,.ava-big.ring-yellow,.t-card .ava-xs.ring-yellow,.table-player .ava-xs.ring-yellow,.top-grid .ava-sm.ring-yellow,.contact-row .ava-xs.ring-yellow,.spec-item .ava-xs.ring-yellow,.player-strip .ava-xs.active-avatar.ring-yellow,#vClub .user-corner .ava-sm.ring-yellow{border:1px solid #d4a64e!important;box-shadow:0 0 0 1.2px #16090d,0 0 0 2.2px #d4a64e,0 0 11px 3px rgba(229,189,119,.38),0 0 19px 6px rgba(196,152,68,.16)!important;outline:none!important}
+.hall-top-divider{overflow:hidden!important;width:100%!important;margin:-4px 0 8px!important;position:relative!important;z-index:5!important}
+.hall-top-divider img{width:108%!important;max-width:none!important;margin-left:-4%!important;height:7px!important;object-fit:cover!important;display:block!important}
+#galmaGazetteBanner .gazette-paper,.gazette-modal-paper,.gazette-editor-preview{aspect-ratio:1.5/1!important;container-type:inline-size!important;min-height:0!important;position:relative!important}
+#galmaGazetteBanner .gazette-heroes{width:66%!important;flex:0 0 66%!important;margin-left:-34px!important;z-index:4!important}
+#galmaGazetteBanner .gazette-heroes img{width:100%!important;max-height:360px!important;filter:none!important}
+@media(min-width:768px){#galmaGazetteBanner .gazette-heroes{margin-left:-48px!important}#galmaGazetteBanner .gazette-heroes img{max-height:420px!important}}
+.gazette-rubric,.gazette-headline,.gazette-sub,.gazette-date{word-break:normal!important;overflow-wrap:break-word!important}
+.gazette-rubric{font-size:3.8cqw!important}
+.gazette-headline{font-size:6.4cqw!important}
+.gazette-sub{font-size:4.5cqw!important}
+.gazette-date{font-size:3.5cqw!important}
+#galmaGazetteBanner .gazette-read-button{position:absolute!important;right:5%!important;bottom:5%!important;z-index:10!important;margin:0!important;padding:4px 9px!important;border:1px solid #d4a656!important;border-radius:6px!important;background:linear-gradient(180deg,#6e2226,#330c10)!important;color:#f7deb0!important;font:700 10.5px/1.1 Georgia,serif!important;white-space:nowrap!important;box-shadow:inset 0 1px rgba(255,220,170,.2),0 2px 4px #0005!important}
+#galmaGazetteBanner .gazette-collapse{width:23px!important;height:23px!important;min-width:23px!important;min-height:23px!important;right:4px!important;top:4px!important;padding:0!important;z-index:12!important}
+.gazette-edit-from-reading{display:block!important;width:100%;margin:8px 0 2px!important;border:1px solid #d4a656!important;border-radius:9px!important;background:linear-gradient(180deg,#6e2226,#330c10)!important;color:#f7deb0!important;font:700 14px Georgia,serif!important}
+.gazette-edit-from-reading[hidden]{display:none!important}
+@media(max-width:480px){#galmaGazetteBanner .gazette-paper,.gazette-modal-paper,.gazette-editor-preview{aspect-ratio:1.5/1!important}}
+</style>
+
+
+<style id="galma-gazette-profile-targeted-fixes">
+/* Точечная правка ширины шапки клуба и газеты */
 #vClub{overflow-x:hidden!important;max-width:100%!important}
 #galmaGazetteBanner{overflow-x:hidden!important;max-width:100%!important}
 #galmaGazetteBanner .gazette-heroes{width:58%!important;flex:0 0 58%!important;margin-left:-26px!important;z-index:4!important}
 #galmaGazetteBanner .gazette-paper{width:49%!important;flex:0 0 49%!important;margin-left:-7%!important;aspect-ratio:1.5/1!important;container-type:inline-size!important}
 .hall-top-divider{margin:-12px 0 8px!important}
 #gazetteRestore img{width:34px!important;height:34px!important;object-fit:cover!important}
-.gazette-paper,.gazette-editor-preview{container-type:inline-size!important}
-.gazette-copy .gazette-rubric{font-size:calc(2.6cqw * var(--copy-font-scale,1))!important}
-.gazette-copy .gazette-headline{font-size:calc(4.8cqw * var(--copy-font-scale,1))!important}
-.gazette-copy .gazette-sub{font-size:calc(3.3cqw * var(--copy-font-scale,1))!important}
-.gazette-copy .gazette-date{font-size:calc(2.4cqw * var(--copy-font-scale,1))!important}
+
+/* Кнопка чтения остаётся внутри той же наклонённой плоскости, что и текст */
+#galmaGazetteBanner .gazette-copy button{
+  position:relative!important;right:auto!important;bottom:auto!important;z-index:2!important;
+  display:inline-block!important;margin:5px 0 0!important;
+  font-size:calc(2.6cqw * var(--copy-font-scale,1))!important;
+  padding:2px 6px!important;white-space:nowrap!important;
+}
+.gazette-rubric{font-size:calc(2.6cqw * var(--copy-font-scale,1))!important}
+.gazette-headline{font-size:calc(4.8cqw * var(--copy-font-scale,1))!important}
+.gazette-sub{font-size:calc(3.3cqw * var(--copy-font-scale,1))!important}
+.gazette-date{font-size:calc(2.4cqw * var(--copy-font-scale,1))!important}
 .gazette-copy button{font-size:calc(2.6cqw * var(--copy-font-scale,1))!important;padding:2px 6px!important}
-.gazette-reading-article{box-sizing:border-box;width:100%;padding:22px 20px 20px;border:1px solid rgba(218,174,105,.62);border-radius:12px;background:radial-gradient(ellipse at 50% 0%,rgba(116,51,48,.48),transparent 58%),linear-gradient(145deg,#421b22 0%,#260d14 58%,#17090e 100%);color:#ead8bd;font-family:Georgia,'Times New Roman',serif;line-height:1.7;box-shadow:inset 0 1px 0 rgba(255,226,174,.12),0 8px 24px rgba(0,0,0,.38)}
-.gazette-reading-kicker{text-align:center;color:#d9b777;font-size:11px;font-weight:bold;letter-spacing:.13em;text-transform:uppercase;line-height:1.5}
-.gazette-reading-date{text-align:center;color:#bda17d;font-size:12px;font-style:italic;margin:8px 0 12px}
-.gazette-reading-article h2{margin:0 0 8px;color:#f0d49c;text-align:center;font-size:clamp(22px,5vw,30px);line-height:1.2}
-.gazette-reading-article h3{margin:0 0 18px;color:#d9b777;text-align:center;font-size:16px;font-style:italic;font-weight:normal;line-height:1.4}
-.gazette-reading-article p{margin:0 0 13px;font-size:15px;line-height:1.75;color:#ead8bd}
-.gazette-reading-article button{box-sizing:border-box;border:1px solid #d4aa68;border-radius:8px;background:linear-gradient(180deg,#7b3038,#3c101b);color:#f8e5bd;padding:10px 14px;font:700 14px Georgia,serif;box-shadow:inset 0 1px rgba(255,230,185,.16),0 3px 8px #0006}
-@media(max-width:480px){.gazette-reading-article{padding:18px 15px}.gazette-reading-article p{font-size:14px}}
+#gzTextPerspectiveControl{display:flex!important;visibility:visible!important;opacity:1!important}
+
+/* Текстовая версия выпуска на тёмно-винном пергаменте */
+.gazette-reading-article{
+  box-sizing:border-box;width:100%;padding:22px 19px 20px;border:1px solid rgba(214,174,111,.72);
+  border-radius:5px;color:#ead8b8;
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(147,72,67,.20),transparent 55%),
+    repeating-linear-gradient(0deg,rgba(255,224,180,.018) 0 1px,transparent 1px 4px),
+    linear-gradient(145deg,#4b171e,#2c0c13 58%,#1c080e);
+  box-shadow:inset 0 0 24px rgba(0,0,0,.42),0 7px 20px rgba(0,0,0,.35);
+  font-family:Georgia,'Times New Roman',serif;line-height:1.7
+}
+.gazette-reading-rubric{text-align:center;color:#d9b879;font-size:11px;font-weight:bold;letter-spacing:.13em;text-transform:uppercase;padding-bottom:10px;border-bottom:1px solid rgba(217,184,121,.38)}
+.gazette-reading-date{text-align:center;color:#c7a985;font-size:12px;font-style:italic;margin:10px 0 13px}
+.gazette-reading-article h2{margin:0 0 8px;text-align:center;color:#f1d49b;font: bold 25px/1.2 Georgia,'Times New Roman',serif}
+.gazette-reading-article h3{margin:0 0 17px;text-align:center;color:#dfbd8a;font:italic 16px/1.35 Georgia,'Times New Roman',serif}
+.gazette-reading-article p{margin:0 0 13px;color:#ead8b8;font:15px/1.7 Georgia,'Times New Roman',serif;text-indent:1.2em}
+.gazette-reading-article button{border:1px solid #d4a656!important;border-radius:8px!important;background:linear-gradient(180deg,#6e2226,#330c10)!important;color:#f7deb0!important;font:700 14px Georgia,serif!important}
+@media(max-width:480px){
+ .gazette-reading-article{padding:18px 14px}
+ .gazette-reading-article h2{font-size:22px}
+ .gazette-reading-article p{font-size:14px}
+}
 </style>
+
 </head>
 <body>
 <!-- СТАРТОВАЯ ЗАСТАВКА -->
@@ -1354,7 +1411,7 @@ body.in-hall::before{
 
     <!-- ВКЛАДКА 1: ИГРОВОЙ ЗАЛ -->
     <div id="tabHall">
-      <div class="hall-actions"><button style="width:100%" onclick="openCreate()"><img src="icon_table.webp" alt="" class="hall-create-icon" onerror="this.style.display='none'">+ Создать стол</button></div>
+      <div class="hall-actions"><button style="width:100%" onclick="openCreate()"><img src="icon_table.webp?v=2" alt="" class="hall-create-icon" onerror="this.style.display='none'">+ Создать стол</button></div>
       <div class="ticker" onclick="openLobbyChat()">
         <img src="horn.webp" alt="" class="ticker-horn" onerror="this.style.display='none'">
         <span id="tickTxt" style="font-size:12px;color:#ffe8c2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:74%">Ваше слово, господа...</span>
@@ -1453,7 +1510,7 @@ body.in-hall::before{
 <!-- КНОПКА ВЫХОДА ИЗ ПОЛНОЭКРАННОГО РЕЖИМА В ОБЫЧНЫЙ -->
 <button id="btnExitFS" class="hidden" onclick="toggleFS()" style="position:fixed;top:calc(10px + env(safe-area-inset-top));right:10px;z-index:1300;padding:7px 12px;font-size:12px;box-shadow:0 4px 14px #000">↙ Обычный режим</button>
 <!-- ВЫПУСК GALMA GAZETTE -->
-<div id="mGazette" class="modal-bg hidden"><div class="modal-win" style="height:auto;max-height:88vh"><div class="modal-head"><h3 style="margin:0">GALMA GAZETTE</h3><button class="close-x" onclick="hide('mGazette')">✕</button></div><div class="modal-scroll gazette-modal-copy"><div id="gazetteReadingContent"></div></div></div></div>
+<div id="mGazette" class="modal-bg hidden"><div class="modal-win" style="height:auto;max-height:88vh"><div class="modal-head"><h3 style="margin:0">GALMA GAZETTE</h3><button class="close-x" onclick="hide('mGazette')">✕</button></div><div class="modal-scroll gazette-modal-copy"><div id="gazetteReadingContent"></div><button type="button" id="gazetteEditFromReading" class="gazette-edit-from-reading" hidden onclick="hide('mGazette');openGazetteEditor()">✍️ Редактировать выпуск</button></div></div></div>
 
 <div id="mGazetteEdit" class="modal-bg hidden" style="z-index:1200">
   <div class="modal-win">
@@ -1477,8 +1534,8 @@ body.in-hall::before{
           <input id="gzDate" maxlength="50" type="text">
           <label for="gzColor">Цвет всего текста на газете</label>
           <input id="gzColor" type="color" value="#432515">
-          <button id="gzApply" class="gazette-editor-wide-button" type="button">Обновить публикацию</button>
-          <button id="gzReset" type="button" class="gazette-editor-wide-button gazette-editor-reset">Вернуть пример текста и цвет</button>
+          
+          
           <p id="gzPublishStatus" class="gazette-editor-status" aria-live="polite">Редактор загружается…</p>
         </section>
 
@@ -1491,7 +1548,7 @@ body.in-hall::before{
                 <button type="button" class="gazette-mode-tab active" data-mode="text" aria-selected="true">Текст</button>
                 <button type="button" class="gazette-mode-tab" data-mode="photo" aria-selected="false">Фотография</button>
               </div>
-              <p class="gazette-cal-help" id="gzModeHelp">Текст: меняй размер шрифта и перемещай текст внутри закреплённого окна.</p>
+              
               <div class="gazette-tune-grid gazette-mode-panel" data-panel="text">
                 <div class="gazette-tune-control"><span>Сдвиг текста влево / вправо</span><div><button type="button" data-param="textX" data-step="-1">←</button><output id="gzValTextX">-2%</output><button type="button" data-param="textX" data-step="1">→</button></div></div>
                 <div class="gazette-tune-control"><span>Сдвиг текста вверх / вниз</span><div><button type="button" data-param="textY" data-step="-1">↑</button><output id="gzValTextY">2%</output><button type="button" data-param="textY" data-step="1">↓</button></div></div>
@@ -1502,12 +1559,12 @@ body.in-hall::before{
                 <div class="gazette-tune-control"><span>Увеличение / уменьшение фотографии внутри колонки</span><div><button type="button" data-param="photoScale" data-step="-0.05">−</button><output id="gzValPhotoScale">1.20×</output><button type="button" data-param="photoScale" data-step="0.05">+</button></div></div>
                 <button type="button" id="gzTogglePhoto" class="gazette-editor-wide-button">Вернуть фотографию · восстановить две колонки</button>
               </div>
-              <label class="gazette-coord-label" for="gzCssOutput">Готовые CSS-параметры</label>
-              <div class="gazette-coord-row"><textarea id="gzCssOutput" readonly rows="5" spellcheck="false"></textarea><button type="button" id="gzCopyCss">Копировать</button></div>
-              <p id="gzCalStatus" class="gazette-editor-status" aria-live="polite">Параметры применены.</p>
+              
+              
+              
             </div>
           </details>
-          <p class="gazette-editor-small-note">Наклон листа и фоторамки зафиксированы. Редактируются только текст, его положение и масштаб фотографии.</p>
+          
           <div class="gazette-editor-publish-actions"><button type="button" id="gzPublish">Опубликовать выпуск</button><button type="button" class="sec" id="gzCancel">Отменить</button></div>
         </section>
       </div>
@@ -1897,13 +1954,15 @@ function doAuth(){
   if(authMode==='reg'&&adminId)return pop('Ник зарезервирован','Ники Ари и Морти принадлежат администрации клуба и недоступны для регистрации.',true);
   if(authMode==='log'&&adminId){
     const admin=ADMIN_LOGIN_CREDENTIALS[adminId];
-    if(ps!==admin.password)return pop('Неверный пароль','Пароль администратора не подошёл. Проверьте раскладку и регистр букв.',true);
+    const expectedAdminPassword=(me.nick&&isReservedAdminNick(me.nick)&&me.nick.toLocaleLowerCase('ru-RU')===admin.nick.toLocaleLowerCase('ru-RU')&&me.password)?me.password:admin.password;
+    if(ps!==expectedAdminPassword)return pop('Неверный пароль','Пароль администратора не подошёл. Проверьте раскладку и регистр букв.',true);
     me.nick=admin.nick;me.name=admin.nick;me.id='me';isGuest=false;markProfileActive(me);saveM();hide('vAuth');show('vClub');drawHall();return;
   }
-  if(authMode==='log'&&me.password&&String(n).trim().toLocaleLowerCase('ru-RU')===String(me.nick||'').trim().toLocaleLowerCase('ru-RU')&&ps!==me.password)return pop('Неверный пароль','Пароль для этого профиля не подошёл. Проверьте раскладку и регистр букв.',true);
   if(authMode==='reg'&&isNickOccupied(n))return pop('Занято','Этот ник занят активным участником клуба. Выберите другое имя.',true);
+  if(authMode==='log'&&me.password&&ps!==me.password)return pop('Неверный пароль','Введённый пароль не подходит к этому профилю.',true);
   if(authMode==='reg'&&!me.nick){me.tNick=0;me.tAva=0;localStorage.setItem('g_profileCooldownV2','1');}
-  me.nick=n;if(nm)me.name=nm;else if(!me.name)me.name=n;if(authMode==='reg')me.password=ps;
+  me.nick=n;if(nm)me.name=nm;else if(!me.name)me.name=n;
+  if(authMode==='reg')me.password=ps;
   markProfileActive(me);saveM();hide('vAuth');show('vClub');drawHall();
 }
 function showGuestRules(){show('mGuestRules')}
@@ -2043,7 +2102,29 @@ function drawHall(){
     return `<div class="t-card" onclick="openPrev(${Number(t.id)})"><div class="table-title">${escChat(t.n)}</div><div class="table-players">${player(p1)}<span class="table-duel-mark" aria-hidden="true">✦</span>${player(p2)}</div>${t.sp&&t.sp.length?`<div class="eye" aria-label="Зрители">👁 ${t.sp.length}</div>`:''}</div>`;
   }).join('');$('pagerBar').innerHTML='';
 }
-function toggleHallSortMenu(){const menu=$('hallSortMenu'),btn=$('hallSortToggle');if(!menu||!btn)return;const opening=menu.classList.contains('hidden');menu.classList.toggle('hidden',!opening);btn.setAttribute('aria-expanded',String(opening));}
+let hallSortAutoCloseTimer=null;
+function scheduleHallSortAutoClose(){
+  const menu=$('hallSortMenu');if(!menu||menu.classList.contains('hidden'))return;
+  if(hallSortAutoCloseTimer)clearTimeout(hallSortAutoCloseTimer);
+  hallSortAutoCloseTimer=setTimeout(()=>{
+    menu.classList.add('hidden');
+    const btn=$('hallSortToggle');if(btn)btn.setAttribute('aria-expanded','false');
+    hallSortAutoCloseTimer=null;
+  },20000);
+}
+function toggleHallSortMenu(){
+  const menu=$('hallSortMenu'),btn=$('hallSortToggle');if(!menu||!btn)return;
+  const opening=menu.classList.contains('hidden');
+  menu.classList.toggle('hidden',!opening);btn.setAttribute('aria-expanded',String(opening));
+  if(hallSortAutoCloseTimer){clearTimeout(hallSortAutoCloseTimer);hallSortAutoCloseTimer=null;}
+  if(opening)scheduleHallSortAutoClose();
+}
+function initHallSortAutoClose(){
+  const menu=$('hallSortMenu');if(!menu||menu.dataset.autoCloseBound==='1')return;
+  menu.dataset.autoCloseBound='1';
+  ['pointerdown','change','click'].forEach(type=>menu.addEventListener(type,()=>scheduleHallSortAutoClose(),{passive:true}));
+}
+initHallSortAutoClose();
 function updateHallFilters(){
   hallFreeOnly=Boolean($('hallFreeOnly')?.checked);
   hallLeagueFilter=$('hallLeagueFilter')?.value||'all';
@@ -3157,27 +3238,27 @@ initEmojiPickers();
       <div class="gazette-headline">${esc(d.headline)}</div>
       <div class="gazette-sub">${esc(d.subtitle)}</div>
       <div class="gazette-date">${esc(d.date)}</div>
-      ${readMode?'':"<button type=\"button\" onclick=\"show(\'mGazette\')\">Читать выпуск →</button>"}
     </div>`;
-    return `<div class="gazette-content-plane" style="--photo-scale:${d.photoScale}"><div class="${innerClass}">${photo}${copy}</div></div>`;
+    const readButton=readMode?'':'<button type="button" class="gazette-read-btn" onclick="show(\'mGazette\')">Читать выпуск →</button>';
+    return `<div class="gazette-content-plane" style="--photo-scale:${d.photoScale}"><div class="${innerClass}">${photo}${copy}</div></div>${readButton}`;
   }
   function render(){
     const d=clean(load());
     const banner=document.getElementById('gazetteBannerContent');
     if(banner)banner.innerHTML=markup(d,false);
     const reading=document.getElementById('gazetteReadingContent');
-    if(reading){
-      const canEdit=typeof isGuest!=='undefined'&&!isGuest&&typeof me!=='undefined'&&typeof isReservedAdminNick==='function'&&isReservedAdminNick(me.nick);
-      reading.innerHTML=`<article class="gazette-reading-article">
-        <div class="gazette-reading-kicker">${esc(d.rubric)}</div>
-        <div class="gazette-reading-date">${esc(d.date)}</div>
-        <h2>${esc(d.headline)}</h2>
-        <h3>${esc(d.subtitle)}</h3>
-        <p>В клубе Гальма состоялось событие, которое объединило игроков за любимыми столами. Участники встретились, чтобы проверить мастерство, обменяться впечатлениями и провести вечер в атмосфере честной игры и дружеского соперничества.</p>
-        <p>Благодарим каждого, кто стал частью этого выпуска и поддерживает жизнь клуба. Следите за новостями Galma Gazette — впереди новые партии, турниры и яркие встречи.</p>
-        ${canEdit?'<button type="button" style="width:100%;margin-top:14px" onclick="hide(\'mGazette\');openGazetteEditor()">✍️ Редактировать выпуск</button>':''}
-      </article>`;
-    }
+    const canEdit=typeof isGuest!=='undefined'&&!isGuest&&typeof me!=='undefined'&&typeof isReservedAdminNick==='function'&&isReservedAdminNick(me.nick);
+    if(reading)reading.innerHTML=`<article class="gazette-reading-article">
+      <div class="gazette-reading-rubric">${esc(d.rubric)}</div>
+      <div class="gazette-reading-date">${esc(d.date)}</div>
+      <h2>${esc(d.headline)}</h2>
+      <h3>${esc(d.subtitle)}</h3>
+      <p>В клубе Galma состоялось событие, которое вновь объединило игроков за любимыми партиями. Участники встретились за игровыми столами, проверили стратегию и точность ходов, а атмосфера клуба напомнила: главное в Гальме — не только результат, но и люди, которые создают её историю.</p>
+      <p>Благодарим всех, кто принял участие, поддержал соперников и помог сделать этот выпуск особенным. Следите за новостями клуба — впереди новые встречи, турниры и поводы для красивой игры.</p>
+      ${canEdit?'<button type="button" style="width:100%;margin-top:14px" onclick="hide(\'mGazette\');openGazetteEditor()">✍️ Редактировать выпуск</button>':''}
+    </article>`;
+    const editAction=document.getElementById('gazetteEditFromReading');
+    if(editAction)editAction.hidden=true;
   }
   function setField(id,key){
     const el=document.getElementById(id);if(!el)return;
@@ -3192,21 +3273,6 @@ initEmojiPickers();
     Object.entries(vals).forEach(([id,v])=>{const el=document.getElementById(id);if(el)el.textContent=v;});
     const toggle=document.getElementById('gzTogglePhoto');
     if(toggle)toggle.textContent=draft.photoRemoved?'Вернуть фотографию · восстановить две колонки':'Убрать фотографию · расширить текст';
-    const pc=document.getElementById('gzTextPerspectiveControl');
-    if(pc)pc.hidden=false;
-    const css=document.getElementById('gzCssOutput');
-    if(css)css.value=`/* Наклон листа и фоторамки зафиксированы в редакторе */
-/* Текст */
-font-scale: ${draft.fontScale.toFixed(1)};
-text-perspective: ${draft.textPerspective}px;
-text-offset-x: ${draft.textX}%;
-text-offset-y: ${draft.textY}%;
-
-/* Фотография */
-photo-scale: ${draft.photoScale.toFixed(2)};
-photo-visible: ${!draft.photoRemoved};`;
-    const status=document.getElementById('gzCalStatus');
-    if(status)status.textContent=draft.photoRemoved?'Фотография скрыта — текст занимает всю ширину окна.':'Текст и фотография размещены в своих колонках.';
   }
   window.closeGazetteEditor=function(){draft=null;hide('mGazetteEdit');};
   window.openGazetteEditor=function(){
@@ -3233,13 +3299,6 @@ photo-visible: ${!draft.photoRemoved};`;
       const el=document.getElementById(id);if(!el)return;
       el.addEventListener('input',()=>{if(draft){draft[key]=el.value;updatePreview();}});
       el.addEventListener('change',()=>{if(draft){draft[key]=el.value;updatePreview();}});
-    });
-    const apply=document.getElementById('gzApply');if(apply)apply.addEventListener('click',updateTextFields);
-    const reset=document.getElementById('gzReset');if(reset)reset.addEventListener('click',()=>{
-      if(!draft)return;
-      draft.headline=defaults.headline;draft.subtitle=defaults.subtitle;draft.rubric=defaults.rubric;draft.date=defaults.date;draft.color=defaults.color;
-      [['gzHeadline','headline'],['gzSubtitle','subtitle'],['gzRubric','rubric'],['gzDate','date'],['gzColor','color']].forEach(([id,key])=>{const el=document.getElementById(id);if(el)el.value=draft[key];});
-      updatePreview();const status=document.getElementById('gzPublishStatus');if(status)status.textContent='Пример текста и цвет восстановлены.';
     });
     document.querySelectorAll('#mGazetteEdit [data-param][data-step]').forEach(btn=>btn.addEventListener('click',()=>{
       if(!draft)return;
@@ -3278,13 +3337,7 @@ photo-visible: ${!draft.photoRemoved};`;
       const mode=tab.dataset.mode;
       document.querySelectorAll('#mGazetteEdit .gazette-mode-tab').forEach(item=>{const active=item===tab;item.classList.toggle('active',active);item.setAttribute('aria-selected',active?'true':'false');});
       document.querySelectorAll('#mGazetteEdit .gazette-mode-panel').forEach(panel=>{panel.hidden=panel.dataset.panel!==mode;});
-      const help=document.getElementById('gzModeHelp');if(help)help.textContent=mode==='text'?'Текст: меняй размер шрифта и положение только текстового блока. Наклон листа остаётся закреплённым.':'Фотография: меняй масштаб внутри левой колонки или убери её, чтобы текст занял всё окно.';
     }));
-    const copy=document.getElementById('gzCopyCss');if(copy)copy.addEventListener('click',async()=>{
-      const field=document.getElementById('gzCssOutput');if(!field)return;
-      try{if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(field.value);else{field.focus();field.select();document.execCommand('copy');field.setSelectionRange(0,0);}const status=document.getElementById('gzCalStatus');if(status)status.textContent='CSS-параметры скопированы ✓';}
-      catch(e){field.focus();field.select();const status=document.getElementById('gzCalStatus');if(status)status.textContent='Выдели CSS-параметры и скопируй вручную.';}
-    });
     const publish=document.getElementById('gzPublish');if(publish)publish.addEventListener('click',()=>{
       if(!draft)return;const data=clean(draft);
       try{localStorage.setItem(STORE,JSON.stringify(data));}
@@ -3299,6 +3352,70 @@ photo-visible: ${!draft.photoRemoved};`;
   else{bindEditor();render();}
 })();
 </script>
+
+
+
+<style id="galma-final-targeted-adjustments">
+/* Gazette banner: align characters to the left and place divider on their lower edge */
+#vClub{overflow-x:hidden!important;max-width:100%!important}
+#galmaGazetteBanner{max-width:100%!important}
+#galmaGazetteBanner .gazette-heroes{width:62%!important;flex:0 0 62%!important;margin-left:-34px!important;z-index:4!important}
+#galmaGazetteBanner .gazette-heroes img{width:100%!important;max-height:350px!important;filter:none!important}
+@media(min-width:768px){
+  #galmaGazetteBanner .gazette-heroes{margin-left:-48px!important}
+  #galmaGazetteBanner .gazette-heroes img{max-height:410px!important}
+}
+.hall-top-divider{margin:-2px 0 8px!important}
+#galmaGazetteBanner .gazette-collapse{
+  width:24px!important;height:24px!important;min-width:24px!important;min-height:24px!important;
+  border:1.5px solid #e5bd77!important;border-radius:50%!important;
+  background:linear-gradient(180deg,#5e1824,#22060c)!important;color:#f7deb0!important;
+  box-shadow:inset 0 0 0 1px rgba(255,225,170,.25),0 2px 6px rgba(0,0,0,.75)!important;
+}
+/* Avoid WebKit filter compositing that flattens nested 3D transforms */
+#galmaGazetteBanner .gazette-paper{width:51%!important;flex:0 0 51%!important;margin-left:-9%!important;aspect-ratio:1.5/1!important;filter:none!important}
+.gazette-editor-preview{filter:none!important;box-shadow:0 4px 7px rgba(0,0,0,.5)!important}
+#galmaGazetteBanner .gazette-content-plane,
+#galmaGazetteBanner .gazette-content-inner,
+#galmaGazetteBanner .gazette-photo-frame,
+#galmaGazetteBanner .gazette-copy,
+.gazette-editor-preview .gazette-content-plane,
+.gazette-editor-preview .gazette-content-inner,
+.gazette-editor-preview .gazette-photo-frame,
+.gazette-editor-preview .gazette-copy{
+  -webkit-transform-style:preserve-3d!important;transform-style:preserve-3d!important;
+}
+#galmaGazetteBanner .gazette-read-btn{
+  position:absolute!important;right:8%!important;bottom:8%!important;z-index:10!important;
+  display:inline-block!important;margin:0!important;transform:none!important;
+  padding:3px 8px!important;border:1px solid #d4a656!important;border-radius:6px!important;
+  background:linear-gradient(180deg,#6e2226,#330c10)!important;color:#f7deb0!important;
+  font:700 clamp(8px,2.6cqw,14px)/1.1 Georgia,serif!important;white-space:nowrap!important;
+  box-shadow:inset 0 1px rgba(255,220,170,.2),0 2px 4px #0008!important;
+}
+/* Filter panel: visible bottom rule and smooth 20-second auto-collapse */
+#hallSortMenu.hall-sort-menu{
+  border-bottom:1px solid rgba(229,189,119,.7)!important;z-index:60!important;
+  transition:opacity .55s ease,transform .55s ease,visibility .55s ease!important;
+}
+#hallSortMenu.hall-sort-menu.hidden{
+  display:flex!important;opacity:0!important;visibility:hidden!important;pointer-events:none!important;
+  transform:translateY(-7px)!important;
+}
+#hallSortMenu.hall-sort-menu:not(.hidden){opacity:1!important;visibility:visible!important;transform:translateY(0)!important}
+/* Compact club table button with versioned frame and leather assets */
+#tabHall .hall-actions{width:100%!important}
+#tabHall .hall-actions button{
+  min-height:52px!important;max-height:56px!important;padding:6px 16px!important;
+  box-sizing:border-box!important;overflow:visible!important;
+  background:url('burgundy_leather.webp?v=2') center/cover no-repeat!important;
+  border:10px solid transparent!important;border-width:10px 16px!important;
+  border-image:url('btn_frame_gold.webp?v=2') 28 44 fill / 10px 16px / 0 stretch!important;
+  border-radius:0!important;
+}
+#tabHall .hall-actions .hall-create-icon{width:28px!important;height:28px!important;flex:0 0 28px!important;object-fit:contain!important;margin-right:8px!important}
+@media(min-width:768px){#tabHall .hall-actions{max-width:560px!important;margin:0 auto!important}}
+</style>
 
 </body>
 </html>
