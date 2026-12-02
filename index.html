@@ -1556,7 +1556,10 @@ body:not(.in-hall) #vClub{display:none!important}
                 <div class="gazette-tune-control gazette-strength-control" id="gzTextPerspectiveControl"><span>Глубина текста слева / справа · меньше px — сильнее перспектива</span><div><button type="button" data-param="textPerspective" data-step="10">−</button><output id="gzValTextPerspective">155px</output><button type="button" data-param="textPerspective" data-step="-10">+</button></div></div>
               </div>
               <div class="gazette-tune-grid gazette-mode-panel" data-panel="photo" hidden>
-                <div class="gazette-tune-control"><span>Увеличение / уменьшение фотографии внутри колонки</span><div><button type="button" data-param="photoScale" data-step="-0.05">−</button><output id="gzValPhotoScale">1.20×</output><button type="button" data-param="photoScale" data-step="0.05">+</button></div></div>
+                <div class="gazette-tune-control"><span>Увеличение фотографии внутри рамки</span><div><button type="button" data-param="photoScale" data-step="-0.05">−</button><output id="gzValPhotoScale">1.20×</output><button type="button" data-param="photoScale" data-step="0.05">+</button></div></div>
+                <div class="gazette-tune-control gazette-strength-control"><span>Сила перспективы фотографии · меньше px — сильнее наклон</span><div><button type="button" data-param="photoPerspective" data-step="10">−</button><output id="gzValPhotoPerspective">200px</output><button type="button" data-param="photoPerspective" data-step="-10">+</button></div></div>
+                <div class="gazette-tune-control"><span>Ширина фотографии</span><div><button type="button" data-param="photoWidth" data-step="-2">−</button><output id="gzValPhotoWidth">100%</output><button type="button" data-param="photoWidth" data-step="2">+</button></div></div>
+                <div class="gazette-tune-control"><span>Высота фотографии</span><div><button type="button" data-param="photoHeight" data-step="-2">−</button><output id="gzValPhotoHeight">84%</output><button type="button" data-param="photoHeight" data-step="2">+</button></div></div>
                 <button type="button" id="gzTogglePhoto" class="gazette-editor-wide-button">Вернуть фотографию · восстановить две колонки</button>
               </div>
               
@@ -3205,6 +3208,7 @@ initEmojiPickers();
     rubric:'СПЕЦИАЛЬНЫЙ ВЫПУСК · GALMA CLUB PRIVÉ',
     date:new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'}),
     color:'#432515',photo:ORIGINAL_PHOTO,photoRemoved:false,photoScale:1.2,
+    photoPerspective:200,photoWidth:100,photoHeight:84,
     textX:-2,textY:2,fontScale:1.2,textPerspective:155
   };
   let draft=null;
@@ -3221,6 +3225,8 @@ initEmojiPickers();
       photo:typeof d.photo==='string'&&d.photo?d.photo:ORIGINAL_PHOTO,
       photoRemoved:Boolean(d.photoRemoved),
       photoScale:n(d.photoScale,.75,1.35,1.2),
+      photoPerspective:n(d.photoPerspective,80,600,200),
+      photoWidth:n(d.photoWidth,60,120,100),photoHeight:n(d.photoHeight,60,120,84),
       textX:n(d.textX,-45,45,-2),textY:n(d.textY,-45,45,2),
       fontScale:n(d.fontScale,.5,2.5,1.2),
       textPerspective:n(d.textPerspective??d.perspective,60,650,155)
@@ -3240,7 +3246,7 @@ initEmojiPickers();
       <div class="gazette-date">${esc(d.date)}</div>
     </div>`;
     const readButton=readMode?'':'<button type="button" class="gazette-read-btn" onclick="show(\'mGazette\')">Читать выпуск →</button>';
-    return `<div class="gazette-content-plane" style="--photo-scale:${d.photoScale}"><div class="${innerClass}">${photo}${copy}</div></div>${readButton}`;
+    return `<div class="gazette-content-plane" style="--photo-scale:${d.photoScale};--photo-perspective:${d.photoPerspective}px;--photo-width:${d.photoWidth}%;--photo-height:${d.photoHeight}%"><div class="${innerClass}">${photo}${copy}</div></div>${readButton}`;
   }
   function render(){
     const d=clean(load());
@@ -3269,7 +3275,7 @@ initEmojiPickers();
     draft=clean(draft);
     const preview=document.getElementById('gazetteEditorPreview');
     if(preview)preview.innerHTML=markup(draft,true);
-    const vals={gzValTextX:`${draft.textX}%`,gzValTextY:`${draft.textY}%`,gzValFontScale:`${draft.fontScale.toFixed(1)}×`,gzValTextPerspective:`${draft.textPerspective}px`,gzValPhotoScale:`${draft.photoScale.toFixed(2)}×`};
+    const vals={gzValTextX:`${draft.textX}%`,gzValTextY:`${draft.textY}%`,gzValFontScale:`${draft.fontScale.toFixed(1)}×`,gzValTextPerspective:`${draft.textPerspective}px`,gzValPhotoScale:`${draft.photoScale.toFixed(2)}×`,gzValPhotoPerspective:`${draft.photoPerspective}px`,gzValPhotoWidth:`${draft.photoWidth}%`,gzValPhotoHeight:`${draft.photoHeight}%`};
     Object.entries(vals).forEach(([id,v])=>{const el=document.getElementById(id);if(el)el.textContent=v;});
     const toggle=document.getElementById('gzTogglePhoto');
     if(toggle)toggle.textContent=draft.photoRemoved?'Вернуть фотографию · восстановить две колонки':'Убрать фотографию · расширить текст';
@@ -3303,7 +3309,7 @@ initEmojiPickers();
     document.querySelectorAll('#mGazetteEdit [data-param][data-step]').forEach(btn=>btn.addEventListener('click',()=>{
       if(!draft)return;
       const key=btn.dataset.param,step=Number(btn.dataset.step);
-      const limits={textX:[-45,45],textY:[-45,45],fontScale:[.5,2.5],photoScale:[.75,1.35],textPerspective:[60,650]};
+      const limits={textX:[-45,45],textY:[-45,45],fontScale:[.5,2.5],photoScale:[.75,1.35],photoPerspective:[80,600],photoWidth:[60,120],photoHeight:[60,120],textPerspective:[60,650]};
       const [min,max]=limits[key]||[-100,100];
       const decimals=key==='fontScale'||key==='photoScale'?2:0;
       draft[key]=Math.max(min,Math.min(max,Number((draft[key]+step).toFixed(decimals))));
@@ -3356,7 +3362,22 @@ initEmojiPickers();
 
 
 <style id="galma-final-targeted-adjustments">
-/* Gazette banner: align characters to the left and place divider on their lower edge */
+/* Gazette banner: responsive width; keep the full character artwork inside the viewport. */
+#vClub{width:100%!important;max-width:100%!important;overflow-x:clip!important}
+#vClub .hdr{width:100%!important;max-width:100%!important;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr)!important;gap:5px!important}
+#vClub .hdr .user-corner{justify-self:end!important;align-self:center!important;position:relative!important;right:0!important;left:auto!important;margin:0!important;transform:none!important;min-width:0!important;max-width:100%!important}
+#vClub .hdr-wordmark{min-width:0!important;width:100%!important;max-width:100%!important}
+#galmaGazetteBanner{width:100%!important;max-width:100%!important;box-sizing:border-box!important;overflow:visible!important;gap:0!important}
+#galmaGazetteBanner .gazette-heroes{width:53%!important;flex:0 0 53%!important;min-width:0!important;margin-left:0!important;z-index:4!important}
+#galmaGazetteBanner .gazette-heroes img{display:block!important;width:100%!important;height:auto!important;max-height:350px!important;object-fit:contain!important;object-position:center bottom!important}
+#galmaGazetteBanner .gazette-paper{width:51%!important;flex:0 0 51%!important;min-width:0!important;margin-left:-4%!important}
+@media(min-width:768px){
+  #galmaGazetteBanner .gazette-heroes{width:53%!important;flex-basis:53%!important;margin-left:0!important}
+  #galmaGazetteBanner .gazette-heroes img{max-height:410px!important}
+}
+.hall-top-divider{width:100%!important;height:5px!important;overflow:hidden!important;margin:-1px 0 8px!important;display:flex!important;align-items:center!important;justify-content:center!important}
+.hall-top-divider img{display:block!important;width:112%!important;max-width:none!important;height:4px!important;margin-left:-6%!important;object-fit:fill!important;opacity:.9!important}
+
 #vClub{overflow-x:hidden!important;max-width:100%!important}
 #galmaGazetteBanner{max-width:100%!important}
 #galmaGazetteBanner .gazette-heroes{width:62%!important;flex:0 0 62%!important;margin-left:-34px!important;z-index:4!important}
@@ -3372,6 +3393,15 @@ initEmojiPickers();
   background:linear-gradient(180deg,#5e1824,#22060c)!important;color:#f7deb0!important;
   box-shadow:inset 0 0 0 1px rgba(255,225,170,.25),0 2px 6px rgba(0,0,0,.75)!important;
 }
+/* User-adjustable photo perspective and independent frame dimensions. */
+.gazette-photo-frame{
+  width:var(--photo-width,100%)!important;height:var(--photo-height,84%)!important;
+  justify-self:center!important;align-self:center!important;
+  transform:perspective(var(--photo-perspective,200px)) rotateY(-27deg) rotateX(31deg) rotateZ(-.5deg)!important;
+}
+#galmaGazetteBanner .gazette-read-btn,
+#galmaGazetteBanner .gazette-copy button{border:1.5px solid #7b2638!important}
+#mGazette .close-x,#mGazetteEdit .close-x{border:1.5px solid #7b2638!important}
 /* Avoid WebKit filter compositing that flattens nested 3D transforms */
 #galmaGazetteBanner .gazette-paper{width:51%!important;flex:0 0 51%!important;margin-left:-9%!important;aspect-ratio:1.5/1!important;filter:none!important}
 .gazette-editor-preview{filter:none!important;box-shadow:0 4px 7px rgba(0,0,0,.5)!important}
