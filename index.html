@@ -3228,7 +3228,7 @@ initEmojiPickers();
     headline:'Турнир выходного дня',subtitle:'Регистрация открыта!',
     rubric:'СПЕЦИАЛЬНЫЙ ВЫПУСК · GALMA CLUB PRIVÉ',
     date:new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'}),
-    color:'#432515',photo:ORIGINAL_PHOTO,photoRemoved:false,photoScale:1.2,
+    color:'#432515',photo:ORIGINAL_PHOTO,photoRemoved:false,photoScale:1.2,photoWidth:100,photoPerspective:200,articleText:'',
     textX:-2,textY:2,fontScale:1.2,textPerspective:155
   };
   let draft=null;
@@ -3244,7 +3244,8 @@ initEmojiPickers();
       color:/^#[0-9a-f]{6}$/i.test(d.color)?d.color:defaults.color,
       photo:typeof d.photo==='string'&&d.photo?d.photo:ORIGINAL_PHOTO,
       photoRemoved:Boolean(d.photoRemoved),
-      photoScale:n(d.photoScale,.75,1.35,1.2),
+      photoScale:n(d.photoScale,.75,1.35,1.2),photoWidth:n(d.photoWidth,60,100,100),photoPerspective:n(d.photoPerspective,80,450,200),
+      articleText:String(d.articleText??'').slice(0,12000),
       textX:n(d.textX,-45,45,-2),textY:n(d.textY,-45,45,2),
       fontScale:n(d.fontScale,.5,2.5,1.2),
       textPerspective:n(d.textPerspective??d.perspective,60,650,155)
