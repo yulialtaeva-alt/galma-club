@@ -2046,7 +2046,7 @@ body, #mainWrap {
 <!-- КНОПКА ВЫХОДА ИЗ ПОЛНОЭКРАННОГО РЕЖИМА В ОБЫЧНЫЙ -->
 <button id="btnExitFS" class="hidden" onclick="toggleFS()" style="position:fixed;top:calc(10px + env(safe-area-inset-top));right:10px;z-index:1300;padding:7px 12px;font-size:12px;box-shadow:0 4px 14px #000">↙ Обычный режим</button>
 <!-- ВЫПУСК GALMA GAZETTE -->
-<div id="mGazette" class="modal-bg hidden"><div class="modal-win" style="height:auto;max-height:88vh"><div class="modal-head"><h3 style="margin:0">GALMA GAZETTE</h3><button class="close-x" onclick="hide('mGazette')">✕</button></div><div class="modal-scroll gazette-modal-copy"><div id="gazetteReadingContent"></div><button type="button" id="gazetteEditFromReading" class="gazette-edit-from-reading" hidden onclick="hide('mGazette');openGazetteEditor()">✍️ Редактировать выпуск</button></div></div></div>
+<div id="mGazette" class="modal-bg hidden"><div class="modal-win" style="height:auto;max-height:88vh"><div class="modal-head"><h3 style="margin:0">GALMA GAZETTE</h3><button class="close-x" onclick="closeGazetteReading()">✕</button></div><div class="modal-scroll gazette-modal-copy"><div id="gazetteReadingContent"></div><button type="button" id="gazetteEditFromReading" class="gazette-edit-from-reading" hidden onclick="hide('mGazette');openGazetteEditor()">✍️ Редактировать выпуск</button></div></div></div>
 
 <div id="mGazetteEdit" class="modal-bg hidden" style="z-index:1200">
   <div class="modal-win">
@@ -3774,6 +3774,7 @@ initEmojiPickers();
   };
   let draft=null;
   let publishedBeforeEdit=null;
+  let archivedReading=false,latestReadingMarkup=null;
   const ARCHIVE='galma_gazette_archive';
   const clone=o=>JSON.parse(JSON.stringify(o));
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3853,10 +3854,18 @@ initEmojiPickers();
     list.innerHTML=items.length?items.map((item,index)=>{const d=clean(item.issue||item);return `<button type="button" class="gazette-archive-item" onclick="openArchivedGazette(${index})"><span class="gazette-archive-date">${esc(d.date)}</span><strong>${esc(d.headline)}</strong><span>${esc(d.subtitle)}</span></button>`;}).join(''):'<p style="text-align:center;padding:18px 8px;color:#c9a978">Пока здесь нет прошлых выпусков. Они будут появляться после публикации следующих новостей.</p>';
   }
   window.openGazetteArchive=function(){renderArchive();show('mGazetteArchive');};
+  window.closeGazetteReading=function(){
+    if(archivedReading){const reading=document.getElementById('gazetteReadingContent');if(reading&&latestReadingMarkup!==null)reading.innerHTML=latestReadingMarkup;archivedReading=false;latestReadingMarkup=null;}
+    hide('mGazette');
+  };
   window.openArchivedGazette=function(index){
     const item=readArchive()[Number(index)];if(!item)return;
     const d=clean(item.issue||item),reading=document.getElementById('gazetteReadingContent');
-    if(reading)reading.innerHTML=`<article class="gazette-reading-article"><div class="gazette-reading-rubric">${esc(d.rubric)}</div><div class="gazette-reading-date">${esc(d.date)}</div><h2>${esc(d.headline)}</h2><h3>${esc(d.subtitle)}</h3>${String(d.articleText||'').split(/\\n{2,}/).map(paragraph=>`<p>${esc(paragraph).replace(/\\n/g,'<br>')}</p>`).join('')}<button type="button" style="width:100%;margin-top:14px" onclick="hide('mGazette');openGazetteArchive()">← Вернуться в архив</button></article>`;
+    if(reading){
+      if(!archivedReading)latestReadingMarkup=reading.innerHTML;
+      archivedReading=true;
+      reading.innerHTML=`<article class="gazette-reading-article"><div class="gazette-reading-rubric">${esc(d.rubric)}</div><div class="gazette-reading-date">${esc(d.date)}</div><h2>${esc(d.headline)}</h2><h3>${esc(d.subtitle)}</h3>${String(d.articleText||'').split(/\n{2,}/).map(paragraph=>`<p>${esc(paragraph).replace(/\n/g,'<br>')}</p>`).join('')}<button type="button" style="width:100%;margin-top:14px" onclick="closeGazetteReading();openGazetteArchive()">← Вернуться в архив</button></article>`;
+    }
     hide('mGazetteArchive');show('mGazette');
     const editAction=document.getElementById('gazetteEditFromReading');if(editAction)editAction.hidden=true;
   };
