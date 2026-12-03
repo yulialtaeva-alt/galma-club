@@ -3095,7 +3095,7 @@ function updBars(){
     sl.classList.remove('hidden');
     sl.innerHTML='<div style="font-size:10px;color:#d1bfa7;margin-bottom:3px">👁 Зрители за столом:</div>'+curT.sp.map(sid=>{
       const spP=findP(sid),lg=spP?publicRatingStyle(spP,'total').c:'ring-yellow';
-      return `<div class="spec-item"><div class="ava-xs ${lg}" onclick="${spP?`openCard('${spP.id}')`:''}" style="cursor:${spP?'pointer':'default'}">${avaH(spP)}</div><span onclick="${spP?`openCard('${spP.id}')`:''}" style="cursor:${spP?'pointer':'default'}">${spP?escChat(spP.nick):sid}</span></div>`;
+      return `<div class="spec-item"><div class="ava-xs ${lg}" onclick="${spP?`openCard('${spP.id}')`:''}" style="cursor:${spP?'pointer':'default'}">${avaH(spP)}</div><span onclick="${spP?`openCard('${spP.id}')`:''}" style="cursor:${spP?'pointer':'default'}">${spP?escChat(spP.nick):sid}</span>${spP&&me.contacts.includes(spP.id)?'<span class="contact-mark" title="В контактах" aria-label="В контактах"></span>':''}</div>`;
     }).join('');
   }else{sl.classList.add('hidden')}
 }
