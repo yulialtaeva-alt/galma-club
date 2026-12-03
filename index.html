@@ -1841,6 +1841,12 @@ body, #mainWrap {
   box-shadow:inset 0 0 0 1px rgba(26,6,11,.9),inset 0 0 0 2px rgba(229,189,119,.22),0 2px 5px rgba(0,0,0,.8)!important;
 }
 </style>
+<style id="galma-news-archive-style">
+.gazette-archive-item{display:flex;width:100%;flex-direction:column;gap:4px;text-align:left;padding:12px 13px;margin:0 0 9px;border:1px solid rgba(229,189,119,.42);border-radius:9px;background:linear-gradient(180deg,rgba(76,25,31,.88),rgba(25,8,12,.96));color:#f0d8ae;box-shadow:inset 0 1px rgba(255,224,170,.12),0 3px 8px #0006}
+.gazette-archive-item strong{font:600 15px 'GalmaSerif',Georgia,serif;color:#f3ca82}
+.gazette-archive-item>span:last-child{font-size:11px;color:#d7c09b}
+.gazette-archive-date{font-size:10px;color:#b99766;letter-spacing:.06em}
+</style>
 </head>
 <body>
 <!-- СТАРТОВАЯ ЗАСТАВКА -->
@@ -1952,6 +1958,9 @@ body, #mainWrap {
           </button>
           <button type="button" onclick="show('mChallenges')">
             <img src="nav_challenges.webp" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span class="hub-fb" style="display:none">⚔️</span><span>Вызовы</span>
+          </button>
+          <button type="button" onclick="openGazetteArchive()">
+            <img src="nav_news.webp" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span class="hub-fb" style="display:none">📰</span><span>Новости</span>
           </button>
         </nav>
         <section class="hub-express-box" aria-label="Galma Express">
@@ -2191,6 +2200,7 @@ body, #mainWrap {
 <div id="mLeagues" class="modal-bg hidden"><div class="modal-win" style="height:auto"><div class="modal-head"><h3 style="margin:0">👑 Лиги клуба</h3><button class="close-x" onclick="hide('mLeagues')">✕</button></div><div class="modal-scroll" style="font-size:13px;line-height:1.6;color:#e3d1b6">Лиги Гальмы объединяют игроков по уровню рейтинга. Соревнуйтесь, набирайте очки и поднимайтесь к вершине клубной таблицы.</div></div></div>
 <div id="mChallenges" class="modal-bg hidden"><div class="modal-win" style="height:auto"><div class="modal-head"><h3 style="margin:0">⚔️ Вызовы</h3><button class="close-x" onclick="hide('mChallenges')">✕</button></div><div class="modal-scroll" style="font-size:13px;line-height:1.6;color:#e3d1b6">Здесь будут отображаться персональные вызовы и приглашения на партию.</div></div></div>
 <div id="mExpressSchedule" class="modal-bg hidden"><div class="modal-win" style="height:auto"><div class="modal-head"><h3 style="margin:0">🚂 Расписание Galma Express</h3><button class="close-x" onclick="hide('mExpressSchedule')">✕</button></div><div class="modal-scroll" style="font-size:13px;line-height:1.6;color:#e3d1b6">Ближайший рейс отправится к следующему клубному турниру. Дата и время будут объявлены отдельно.</div></div></div>
+<div id="mGazetteArchive" class="modal-bg hidden"><div class="modal-win" style="height:auto;max-height:88vh"><div class="modal-head"><h3 style="margin:0">📰 Архив Galma Gazette</h3><button class="close-x" onclick="hide('mGazetteArchive')">✕</button></div><div id="gazetteArchiveList" class="modal-scroll" style="font-size:13px;line-height:1.55;color:#e3d1b6"></div></div></div>
 
 <script>const DAY14=12096e5,DAY7=6048e5,DAY2=1728e5,presets=new Array('👑','💎','🧭','🦉','🐎','⚓','🔥','🌙','🐉','🦊','🛡️','🎭');
 const boardThemes=new Array(
@@ -3763,6 +3773,8 @@ initEmojiPickers();
     textX:-2,textY:2,textWidth:100,textAlign:'left',fontScale:1.2,textRotateY:-15,textRotateX:13,textSkewY:-3
   };
   let draft=null;
+  let publishedBeforeEdit=null;
+  const ARCHIVE='galma_gazette_archive';
   const clone=o=>JSON.parse(JSON.stringify(o));
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   function clean(d){
@@ -3831,11 +3843,33 @@ initEmojiPickers();
     const toggle=document.getElementById('gzTogglePhoto');
     if(toggle)toggle.textContent=draft.photoRemoved?'Вернуть фотографию · восстановить две колонки':'Убрать фотографию';
   }
-  window.closeGazetteEditor=function(){draft=null;hide('mGazetteEdit');};
+  function readArchive(){
+    try{const value=JSON.parse(localStorage.getItem(ARCHIVE)||'[]');return Array.isArray(value)?value:[];}
+    catch(e){return [];}
+  }
+  function renderArchive(){
+    const list=document.getElementById('gazetteArchiveList');if(!list)return;
+    const items=readArchive();
+    list.innerHTML=items.length?items.map((item,index)=>{const d=clean(item.issue||item);return `<button type="button" class="gazette-archive-item" onclick="openArchivedGazette(${index})"><span class="gazette-archive-date">${esc(d.date)}</span><strong>${esc(d.headline)}</strong><span>${esc(d.subtitle)}</span></button>`;}).join(''):'<p style="text-align:center;padding:18px 8px;color:#c9a978">Пока здесь нет прошлых выпусков. Они будут появляться после публикации следующих новостей.</p>';
+  }
+  window.openGazetteArchive=function(){renderArchive();show('mGazetteArchive');};
+  window.openArchivedGazette=function(index){
+    const item=readArchive()[Number(index)];if(!item)return;
+    const d=clean(item.issue||item),reading=document.getElementById('gazetteReadingContent');
+    if(reading)reading.innerHTML=`<article class="gazette-reading-article"><div class="gazette-reading-rubric">${esc(d.rubric)}</div><div class="gazette-reading-date">${esc(d.date)}</div><h2>${esc(d.headline)}</h2><h3>${esc(d.subtitle)}</h3>${String(d.articleText||'').split(/\\n{2,}/).map(paragraph=>`<p>${esc(paragraph).replace(/\\n/g,'<br>')}</p>`).join('')}<button type="button" style="width:100%;margin-top:14px" onclick="hide('mGazette');openGazetteArchive()">← Вернуться в архив</button></article>`;
+    hide('mGazetteArchive');show('mGazette');
+    const editAction=document.getElementById('gazetteEditFromReading');if(editAction)editAction.hidden=true;
+  };
+  window.closeGazetteEditor=function(){
+    if(publishedBeforeEdit){try{localStorage.setItem(STORE,JSON.stringify(publishedBeforeEdit.issue));}catch(e){}render();}
+    publishedBeforeEdit=null;draft=null;hide('mGazetteEdit');
+  };
   window.openGazetteEditor=function(){
     if(typeof isGuest==='undefined'||isGuest||typeof me==='undefined'||typeof isReservedAdminNick!=='function'||!isReservedAdminNick(me.nick)){
       if(typeof pop==='function')pop('Доступ закрыт','Редакция доступна только Ари и Морти.',true);return;
     }
+    let prior=null;try{prior=JSON.parse(localStorage.getItem(STORE)||'null');}catch(e){}
+    publishedBeforeEdit=prior&&typeof prior==='object'?{issue:clean(prior),exists:true}:{issue:clean(defaults),exists:false};
     draft=load();
     [['gzHeadline','headline'],['gzSubtitle','subtitle'],['gzRubric','rubric'],['gzDate','date'],['gzArticleText','articleText'],['gzColor','color']].forEach(([id,key])=>setField(id,key));
     const file=document.getElementById('gzPhotoFile');if(file)file.value='';
@@ -3898,13 +3932,22 @@ initEmojiPickers();
     }));
     const publish=document.getElementById('gzPublish');if(publish)publish.addEventListener('click',()=>{
       if(!draft)return;const data=clean(draft);
-      try{localStorage.setItem(STORE,JSON.stringify(data));}
-      catch(e){const status=document.getElementById('gzPublishStatus');if(status)status.textContent='Не удалось сохранить выпуск: фотография слишком большая. Выберите другое изображение.';return;}
-      render();draft=null;hide('mGazetteEdit');hide('mGazette');
+      try{
+        if(publishedBeforeEdit&&publishedBeforeEdit.exists){
+          const archive=readArchive(),previous=publishedBeforeEdit.issue;
+          if(!archive.some(item=>JSON.stringify(item.issue||item)===JSON.stringify(previous))){
+            archive.unshift({savedAt:Date.now(),issue:previous});if(archive.length>50)archive.length=50;
+            localStorage.setItem(ARCHIVE,JSON.stringify(archive));
+          }
+        }
+        localStorage.setItem(STORE,JSON.stringify(data));
+      }
+      catch(e){const status=document.getElementById('gzPublishStatus');if(status)status.textContent='Не удалось сохранить выпуск или архив: возможно, превышен объём хранилища. Выберите фотографию меньшего размера.';return;}
+      publishedBeforeEdit=null;render();draft=null;hide('mGazetteEdit');hide('mGazette');
       if(typeof window.toggleGazette==='function')window.toggleGazette(true);
       if(typeof pop==='function')pop('Выпуск опубликован','Новая Galma Gazette появилась в игровом зале.',false);
     });
-    const cancel=document.getElementById('gzCancel');if(cancel)cancel.addEventListener('click',()=>{draft=null;hide('mGazetteEdit');});
+    const cancel=document.getElementById('gzCancel');if(cancel)cancel.addEventListener('click',()=>window.closeGazetteEditor());
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{bindEditor();render();},{once:true});
   else{bindEditor();render();}
