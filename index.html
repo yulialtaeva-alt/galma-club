@@ -3823,7 +3823,8 @@ initEmojiPickers();
     root.querySelectorAll(selector).forEach(set);
   }
   function set(el){
-    const n=Array.from((el.textContent||'').trim()).length;
+    const label=el.getAttribute('title')||el.childNodes[0]?.textContent||el.textContent||'';
+    const n=Array.from(String(label).trim()).length;
     if(!n)return;
     const value=String(Math.max(1,n));
     if(el.style.getPropertyValue('--nick-len')!==value)el.style.setProperty('--nick-len',value);
@@ -3850,62 +3851,54 @@ initEmojiPickers();
 </style>
 
 <style id="galma-hall-cards-and-nicknames-final">
-/* Hall cards may grow slightly for a two-line nickname, but stay within a narrow height range. */
+/* Hall cards: small controlled height variation for longer names. */
 #tabHall .tables-grid{align-items:start!important;}
 #tabHall .tables-grid .t-card{
-  position:relative!important;
-  box-sizing:border-box!important;
-  height:auto!important;
-  min-height:126px!important;
-  max-height:144px!important;
-  align-self:start!important;
-  padding:8px 4px 7px!important;
+  position:relative!important;box-sizing:border-box!important;
+  height:auto!important;min-height:126px!important;max-height:148px!important;
+  align-self:start!important;padding:8px 5px 8px!important;
   border:1px solid rgba(229,189,119,.55)!important;
-  border-radius:13px!important;
-  box-shadow:0 8px 18px rgba(0,0,0,.64)!important;
+  border-radius:13px!important;box-shadow:0 8px 18px rgba(0,0,0,.64)!important;
   overflow:hidden!important;
 }
 #tabHall .tables-grid .t-card::after{content:none!important;display:none!important;}
 #tabHall .tables-grid .t-card>.table-leather-frame{display:none!important;}
 #tabHall .tables-grid .t-card .table-players{
-  display:grid!important;
-  grid-template-columns:minmax(0,1fr) 12px minmax(0,1fr)!important;
-  align-items:start!important;
-  gap:2px!important;
-  width:100%!important;min-width:0!important;
+  position:relative!important;display:grid!important;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+  align-items:start!important;gap:12px!important;width:100%!important;min-width:0!important;
 }
 #tabHall .tables-grid .t-card .table-player{
   display:flex!important;flex-direction:column!important;align-items:center!important;
   width:100%!important;min-width:0!important;max-width:100%!important;
-  gap:2px!important;overflow:hidden!important;
+  gap:3px!important;overflow:visible!important;
 }
 #tabHall .tables-grid .t-card .table-nick{
-  display:-webkit-box!important;
-  width:100%!important;min-width:0!important;max-width:100%!important;
-  box-sizing:border-box!important;
-  white-space:normal!important;
-  overflow:hidden!important;text-overflow:clip!important;
+  display:-webkit-box!important;width:100%!important;min-width:0!important;max-width:100%!important;
+  box-sizing:border-box!important;text-align:center!important;
+  white-space:normal!important;overflow:hidden!important;text-overflow:clip!important;
   overflow-wrap:anywhere!important;word-break:normal!important;
   -webkit-box-orient:vertical!important;-webkit-line-clamp:2!important;
-  font-size:clamp(7.5px,calc(132px / var(--nick-len,12)),11px)!important;
-  line-height:1.08!important;
-  min-height:1.08em!important;max-height:2.16em!important;
-  text-align:center!important;
+  font-size:clamp(8.2px,calc(160px / var(--nick-len,12)),10.5px)!important;
+  line-height:1.12!important;min-height:1.12em!important;max-height:2.24em!important;
 }
 #tabHall .tables-grid .t-card .table-nick.vacant{
-  display:block!important;white-space:nowrap!important;
-  overflow:hidden!important;text-overflow:clip!important;
-  font-size:clamp(8px,2.2vw,10px)!important;
-  line-height:1.1!important;min-height:1.1em!important;max-height:1.1em!important;
+  display:-webkit-box!important;white-space:normal!important;
+  overflow-wrap:anywhere!important;word-break:normal!important;
+  font-size:clamp(8.5px,2.4vw,10px)!important;
+  line-height:1.12!important;min-height:1.12em!important;max-height:2.24em!important;
 }
 #tabHall .tables-grid .t-card .table-rating{
   white-space:nowrap!important;max-width:100%!important;
   font-size:9px!important;line-height:1.05!important;
 }
 #tabHall .tables-grid .t-card .table-duel-mark{
-  width:12px!important;min-width:12px!important;text-align:center!important;
+  position:absolute!important;left:50%!important;top:17px!important;
+  transform:translateX(-50%)!important;width:12px!important;
+  min-width:12px!important;text-align:center!important;z-index:2!important;
+  pointer-events:none!important;font-size:12px!important;
 }
-/* The same one-line, no-ellipsis nickname fitting is used throughout the interface. */
+/* One-line nickname fitting outside the hall cards. */
 #vGame #topNick,#vGame #botNick,#vClub .hdr .user-corner #hdrNick,
 #top20Grid .top-grid>b:nth-of-type(2),#cNickBig,#matchOppNick,
 #vGame .spec-item>span,.draw-player>b,.nick-fit{
