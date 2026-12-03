@@ -2545,12 +2545,11 @@ function drawHall(){
   if($('hallFilterReset'))$('hallFilterReset').classList.toggle('hidden',!activeFilter);
   $('tGrid').innerHTML=sorted.map((t,idx)=>{
     const p1=t.p1?findP(t.p1):null,p2=t.p2?findP(t.p2):null;
-    const player=p=>p?`<div class="table-player" aria-label="${escChat(p.nick)}"><div class="ava-xs ${publicRatingStyle(p,'total').c}">${avaH(p)}</div><div class="table-nick" title="${escChat(p.nick)}">${escChat(p.nick)}${me.contacts.includes(p.id)?'<span class="contact-mark" title="В контактах" aria-label="Друг">★ Друг</span>':''}</div><div class="table-rating">${displayRating(p)}</div></div>`:`<div class="table-player"><div class="ava-empty">+</div><div class="table-nick vacant">Ожидание</div></div>`;
-    const frameIndex=idx%2; const frameSrc=frameIndex===0?'table_leather_frame.webp':'table_leather_frame2.webp';
-    const cardClasses=`t-card skin-${idx%2} rot-${idx%4} frame-leather-${frameIndex}`;
+    const player=p=>p?`<div class="table-player" aria-label="${escChat(p.nick)}"><div class="ava-xs ${publicRatingStyle(p,'total').c}">${avaH(p)}</div><div class="table-nick" style="--nick-len:${Math.max(1,Array.from(String(p.nick||'')).length)}" title="${escChat(p.nick)}">${escChat(p.nick)}${me.contacts.includes(p.id)?'<span class="contact-mark" title="В контактах" aria-label="Друг">★ Друг</span>':''}</div><div class="table-rating">${displayRating(p)}</div></div>`:`<div class="table-player"><div class="ava-empty">+</div><div class="table-nick vacant">Ожидание</div></div>`;
+    const cardClasses=`t-card skin-${idx%2} rot-${idx%4}`;
     const rawTitle=String(t.n??'');
     const cardTitle=/стол/i.test(rawTitle)?rawTitle:`Стол ${rawTitle}`;
-    return `<div class="${cardClasses}" onclick="openPrev(${Number(t.id)})"><img class="table-leather-frame" src="${frameSrc}" alt="" aria-hidden="true" onerror="this.remove()"><div class="table-topline"><div class="table-title">${escChat(cardTitle)}</div>${t.sp&&t.sp.length?`<div class="eye" aria-label="Зрители">👁 ${t.sp.length}</div>`:''}</div><div class="table-players">${player(p1)}<span class="table-duel-mark" aria-hidden="true">✦</span>${player(p2)}</div></div>`;
+    return `<div class="${cardClasses}" onclick="openPrev(${Number(t.id)})"><div class="table-topline"><div class="table-title">${escChat(cardTitle)}</div>${t.sp&&t.sp.length?`<div class="eye" aria-label="Зрители">👁 ${t.sp.length}</div>`:''}</div><div class="table-players">${player(p1)}<span class="table-duel-mark" aria-hidden="true">✦</span>${player(p2)}</div></div>`;
   }).join('');$('pagerBar').innerHTML='';
 }
 let hallSortAutoCloseTimer=null;
@@ -3823,24 +3822,29 @@ initEmojiPickers();
 </style>
 
 <style id="galma-hall-cards-and-nicknames-final">
-/* Hall cards: move the table number up and use real frame images, not the conflicted pseudo-element. */
+/* Hall cards: identical thin fallback edge; no mismatched frame artwork layered over the leather. */
 #tabHall .tables-grid .t-card{
+  position:relative!important;
+  box-sizing:border-box!important;
+  height:100%!important;
+  min-height:126px!important;
   padding:8px 4px 7px!important;
-  border:1px solid rgba(229,189,119,.48)!important;
+  border:1px solid rgba(229,189,119,.55)!important;
+  border-radius:13px!important;
   box-shadow:0 8px 18px rgba(0,0,0,.64)!important;
 }
 #tabHall .tables-grid .t-card::after{content:none!important;display:none!important;}
-#tabHall .tables-grid .t-card>.table-leather-frame{
-  position:absolute!important;inset:0!important;display:block!important;
-  width:100%!important;height:100%!important;max-width:none!important;
-  object-fit:fill!important;z-index:4!important;pointer-events:none!important;
-  margin:0!important;padding:0!important;border:0!important;border-radius:inherit!important;
-  box-shadow:none!important;
-}
-/* Nicks always wrap; never clip or replace their ending with an ellipsis. */
+#tabHall .tables-grid .t-card>.table-leather-frame{display:none!important;}
+/* Keep hall cards even: fit the full nickname on one line by reducing its font size when needed. */
 #tabHall .tables-grid .t-card .table-nick{
-  white-space:normal!important;overflow:visible!important;text-overflow:clip!important;
-  overflow-wrap:anywhere!important;word-break:normal!important;hyphens:auto!important;
+  display:block!important;
+  width:100%!important;max-width:100%!important;min-width:0!important;
+  box-sizing:border-box!important;
+  white-space:nowrap!important;
+  overflow:visible!important;
+  text-overflow:clip!important;
+  overflow-wrap:normal!important;word-break:normal!important;
+  font-size:clamp(7px,calc(220px / var(--nick-len,12)),12px)!important;
   line-height:1.15!important;
 }
 #vGame #topNick,#vGame #botNick{
