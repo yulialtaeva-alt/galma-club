@@ -2701,7 +2701,7 @@ function p1(){
     const dirty=Boolean(dAva||dTheme);
     $('cEdit').innerHTML=`<div style="font-size:11px;color:#d1bfa7;margin-bottom:6px">📅 Регистрация: <b>${escChat(me.reg)}</b></div>
     <button class="sec" style="width:100%;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center" onclick="openBoardsModal()"><span>🎨 Стиль доски: <b>${escChat(thObj.t)}</b></span><span>Образцы ↗</span></button>
-    <label class="fld-lbl">Никнейм (смена 1 раз в 14 дней)</label><input id="eNick" value="${escChat(me.nick)}" oninput="$('btnSave').classList.remove('hidden')">
+    <label class="fld-lbl">Никнейм (смена 1 раз в 14 дней)</label><input id="eNick" value="${escChat(me.nick)}" maxlength="12" oninput="if(this.value.length>12)this.value=this.value.slice(0,12);$('btnSave').classList.remove('hidden')">
     <label class="fld-lbl">Имя *</label><input id="eName" value="${escChat(me.name)}" placeholder="Ваше имя" oninput="$('btnSave').classList.remove('hidden')">
     <label class="fld-lbl">Город</label><input id="eCity" value="${escChat(me.city)}" placeholder="Город" oninput="$('btnSave').classList.remove('hidden')">
     <label class="fld-lbl">Пол</label><select id="eSex" onchange="$('btnSave').classList.remove('hidden')"><option value="" ${!me.sex?'selected':''}>Не указан</option><option value="Женский" ${me.sex==='Женский'?'selected':''}>Женский</option><option value="Мужской" ${me.sex==='Мужской'?'selected':''}>Мужской</option></select>
@@ -2731,7 +2731,7 @@ function saveP(){
   const nn=$('eNick').value.trim(),nm=$('eName').value.trim(),city=$('eCity').value.trim(),sex=$('eSex').value,year=$('eYear').value.trim(),newPassword=$('ePass')?$('ePass').value:'',now=Date.now();
   // Validate the entire draft before mutating persistent profile state.
   if(!nn||!nm)return pop('Ошибка','Никнейм и Имя обязательны!',true);
-  if(nn.length>24||nm.length>48||city.length>64)return pop('Ошибка','Никнейм — до 24 символов, имя — до 48, город — до 64.',true);
+  if((nn.length>12&&nn!==me.nick)||nm.length>48||city.length>64)return pop('Ошибка','Никнейм — до 12 символов, имя — до 48, город — до 64.',true);
   if(year&&(!/^\d{4}$/.test(year)||Number(year)<1900||Number(year)>new Date().getFullYear()))return pop('Ошибка','Укажите корректный год рождения.',true);
   if(sex&&!['Женский','Мужской'].includes(sex))return pop('Ошибка','Некорректное значение пола.',true);
   const nickChanged=nn!==me.nick,avaChanged=Boolean(dAva);
