@@ -1864,6 +1864,19 @@ body, #mainWrap {
 @media(max-width:360px){.hub-nav-grid button{min-height:68px!important}.hub-nav-grid button img,.hub-nav-grid button .hub-fb{width:38px!important;height:38px!important;flex-basis:38px!important;line-height:38px!important}}
 /* A narrow steel rail replaces the drawn divider line between the Express and navigation. */
 .hub-nav-grid{background:linear-gradient(180deg,rgba(35,39,42,.95) 0%,#c9c7bd 18%,#68747a 38%,#e3dfd1 52%,#555e64 76%,#171b1e 100%) top center/100% 4px no-repeat!important;padding-top:16px!important;margin-top:13px!important}
+
+/* Full-width night sky: continuous background from the metal rail through the Express train, with the train artwork kept in the foreground. */
+.hall-bottom-hub{position:relative!important;isolation:isolate!important;background:transparent!important}
+.hall-bottom-hub:before{
+  content:"";position:absolute;z-index:-1;top:0;bottom:0;
+  left:calc(50% - 50vw);width:100vw;
+  background:
+    linear-gradient(180deg,rgba(7,12,25,.12) 0%,rgba(5,8,19,.18) 58%,rgba(5,6,12,.48) 100%),
+    url('galma_night_sky.webp') center top/100% 100% no-repeat;
+  pointer-events:none;
+}
+.hub-express-box{background:transparent!important}
+
 /* Full-bleed Express artwork, train lowered and aligned to the right edge, with clear sky above. */
 .hall-bottom-hub{overflow:hidden!important}
 .hub-express-box{position:relative!important;width:100vw!important;max-width:none!important;margin-top:24px!important;padding:30px 0 0!important;gap:0!important;align-items:stretch!important;min-height:0!important;overflow:visible!important}
