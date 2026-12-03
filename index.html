@@ -1838,13 +1838,13 @@ body, #mainWrap {
       <button id="authTabLog" class="sub-btn" onclick="setAuthMode('log')">Вход</button>
     </div>
     <label class="fld-lbl">Под каким именем вас узнают в Гальме?</label>
-    <input id="inNick" placeholder="Ваш никнейм">
+    <input id="inNick" placeholder="Ваш никнейм" maxlength="12" oninput="if(this.value.length>12)this.value=this.value.slice(0,12)">
     <div id="regExtra">
       <label class="fld-lbl">Ваше имя *</label>
       <input id="inName" placeholder="Ваше имя">
     </div>
     <label class="fld-lbl">Пароль *</label>
-    <input id="inPass" type="password" placeholder="Введите пароль">
+    <div style="display:flex;align-items:flex-start;gap:6px"><input id="inPass" type="password" placeholder="Введите пароль" style="flex:1;min-width:0"><button id="authPassToggle" type="button" class="sec" onclick="toggleAuthPassword()" aria-label="Показать пароль" title="Показать пароль" style="width:42px;min-width:42px;flex:0 0 42px;margin-bottom:8px;padding:8px 0;font-size:17px;line-height:1">👁</button></div>
     <button id="btnAuthGo" style="width:100%" onclick="doAuth()">Стать своим</button>
     <button class="sec" style="width:100%;margin-top:8px" onclick="showGuestRules()">Войти инкогнито</button>
   </div>
@@ -2422,6 +2422,13 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&navigator
 function setAuthMode(m){
   authMode=m;$('authTabReg').classList.toggle('active',m==='reg');$('authTabLog').classList.toggle('active',m==='log');
   $('regExtra').classList.toggle('hidden',m==='log');$('btnAuthGo').innerText=m==='reg'?'Стать своим':'Войти в клуб';
+}
+function toggleAuthPassword(){
+  const input=$('inPass'),button=$('authPassToggle'),visible=input.type==='password';
+  input.type=visible?'text':'password';
+  button.innerText=visible?'🙈':'👁';
+  button.setAttribute('aria-label',visible?'Скрыть пароль':'Показать пароль');
+  button.title=visible?'Скрыть пароль':'Показать пароль';
 }
 if(me.nick){hide('vAuth');show('vClub');setTimeout(()=>{drawHall();if(profileReturnNotice)pop('С возвращением в клуб!','После перерыва ваш рейтинг возвращён к стартовым 50 очкам.',false);},80)}
 const ADMIN_LOGIN_CREDENTIALS={ari:{nick:'Ари',password:'7787067Ариэлька!'},morty:{nick:'Морти',password:'7ПораШифтануться'}};
