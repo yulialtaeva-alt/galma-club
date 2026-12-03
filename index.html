@@ -1865,22 +1865,37 @@ body, #mainWrap {
 /* A narrow steel rail replaces the drawn divider line between the Express and navigation. */
 .hub-nav-grid{background:linear-gradient(180deg,rgba(35,39,42,.95) 0%,#c9c7bd 18%,#68747a 38%,#e3dfd1 52%,#555e64 76%,#171b1e 100%) top center/100% 4px no-repeat!important;padding-top:16px!important;margin-top:13px!important}
 
-/* Full-width night sky: continuous background from the metal rail through the Express train, with the train artwork kept in the foreground. */
-.hall-bottom-hub{position:relative!important;isolation:isolate!important;background:transparent!important}
-.hall-bottom-hub:before{
-  content:"";position:absolute;z-index:-1;top:0;bottom:0;
-  left:calc(50% - 50vw);width:100vw;
+/* Быстрая навигация находится над небом; металлическая полоса — нижняя кромка навигации. */
+.hall-bottom-hub{position:relative!important;isolation:isolate!important;background:transparent!important;overflow:hidden!important}
+.hub-nav-grid{
+  order:0!important;position:relative!important;z-index:3!important;
+  margin:0!important;padding:0 7px 17px!important;
+  background:linear-gradient(180deg,rgba(35,39,42,.95) 0%,#c9c7bd 18%,#68747a 38%,#e3dfd1 52%,#555e64 76%,#171b1e 100%) bottom center/100% 4px no-repeat!important;
+}
+.hub-express-box{
+  order:1!important;position:relative!important;isolation:isolate!important;
+  width:100vw!important;max-width:none!important;margin:0!important;
+  padding:12px 0 0!important;gap:0!important;align-items:stretch!important;
+  min-height:0!important;overflow:hidden!important;background:transparent!important;
+}
+.hub-express-box:before{
+  content:"";position:absolute;z-index:-1;inset:0;
   background:
-    linear-gradient(180deg,rgba(7,12,25,.12) 0%,rgba(5,8,19,.18) 58%,rgba(5,6,12,.48) 100%),
-    url('galma_night_sky.webp') center top/100% 100% no-repeat;
+    linear-gradient(180deg,rgba(7,12,25,.12) 0%,rgba(5,8,19,.18) 60%,rgba(5,6,12,.34) 100%),
+    url('galma_night_sky.webp') center top/100% auto no-repeat;
   pointer-events:none;
 }
-.hub-express-box{background:transparent!important}
-
-/* Full-bleed Express artwork, train lowered and aligned to the right edge, with clear sky above. */
-.hall-bottom-hub{overflow:hidden!important}
-.hub-express-box{position:relative!important;width:100vw!important;max-width:none!important;margin-top:24px!important;padding:30px 0 0!important;gap:0!important;align-items:stretch!important;min-height:0!important;overflow:visible!important}
-.hub-express-img{display:block!important;width:108vw!important;max-width:none!important;height:auto!important;margin:0 0 -5px -8vw!important;align-self:flex-start!important;object-fit:contain!important;object-position:right bottom!important;transform:translateY(15px)!important;filter:drop-shadow(0 4px 8px rgba(0,0,0,.8))!important}
+/* Мягко растворяем верхний и нижний края поезда в небе, не затрагивая его масштаб и положение. */
+.hub-express-img{
+  display:block!important;width:108vw!important;max-width:none!important;height:auto!important;
+  margin:0 0 -5px -8vw!important;align-self:flex-start!important;
+  object-fit:contain!important;object-position:right bottom!important;
+  transform:translateY(15px)!important;
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.28) 5%,#000 16%,#000 82%,rgba(0,0,0,.72) 92%,transparent 100%)!important;
+  mask-image:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.28) 5%,#000 16%,#000 82%,rgba(0,0,0,.72) 92%,transparent 100%)!important;
+  filter:drop-shadow(0 4px 8px rgba(0,0,0,.8))!important;
+}
+.hall-bottom-divider{display:none!important}
 /* Schedule action sits over the timetable area as an integrated display control. */
 .hub-express-btn{position:absolute!important;z-index:6!important;left:7.5%!important;top:43%!important;width:auto!important;max-width:44%!important;min-height:34px!important;margin:0!important;padding:7px 11px!important;border-radius:3px!important;border:1px solid rgba(226,195,133,.92)!important;background:linear-gradient(180deg,rgba(27,37,42,.96),rgba(8,15,19,.98))!important;box-shadow:inset 0 0 0 1px rgba(228,207,162,.22),0 2px 5px rgba(0,0,0,.65)!important;color:#f3dfb5!important;font:600 11px "GalmaSerif",Georgia,serif!important;letter-spacing:.02em!important;text-shadow:0 1px 2px #000!important;white-space:nowrap!important}
 @media(max-width:390px){.hub-express-btn{left:7%!important;top:42%!important;min-height:30px!important;padding:5px 7px!important;font-size:10px!important}}
