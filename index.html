@@ -1797,6 +1797,11 @@ body, #mainWrap {
   border:1px solid rgba(229,189,119,.48)!important;color:#f5d69c!important;
 }
 
+/* Table card header: title left, viewer count right on the same centered line. */
+#tabHall .t-card .table-topline,.t-card .table-topline{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:5px!important;width:100%!important;min-width:0!important;margin:0 0 5px!important;}
+#tabHall .t-card .table-topline .table-title,.t-card .table-topline .table-title{flex:1 1 auto!important;min-width:0!important;text-align:left!important;margin:0!important;}
+#tabHall .t-card .table-topline .eye,.t-card .table-topline .eye{position:relative!important;inset:auto!important;flex:0 0 auto!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;white-space:nowrap!important;margin:0!important;}
+
 /* Lift the left edge of the Gazette read button */
 #galmaGazetteBanner .gazette-read-btn{
   right:12%!important;bottom:8%!important;
@@ -2590,7 +2595,7 @@ function drawHall(){
     const isGoldFrame=(idx%3===0); const cardClasses=`t-card skin-${idx%2} rot-${idx%4} ${isGoldFrame?'frame-gold':'frame-leather-'+(idx%2)}`;
     const rawTitle=String(t.n??'');
     const cardTitle=/стол/i.test(rawTitle)?rawTitle:`Стол ${rawTitle}`;
-    return `<div class="${cardClasses}" onclick="openPrev(${Number(t.id)})"><div class="table-title">${escChat(cardTitle)}</div><div class="table-players">${player(p1)}<span class="table-duel-mark" aria-hidden="true">✦</span>${player(p2)}</div>${t.sp&&t.sp.length?`<div class="eye" aria-label="Зрители">👁 ${t.sp.length}</div>`:''}</div>`;
+    return `<div class="${cardClasses}" onclick="openPrev(${Number(t.id)})"><div class="table-topline"><div class="table-title">${escChat(cardTitle)}</div>${t.sp&&t.sp.length?`<div class="eye" aria-label="Зрители">👁 ${t.sp.length}</div>`:''}</div><div class="table-players">${player(p1)}<span class="table-duel-mark" aria-hidden="true">✦</span>${player(p2)}</div></div>`;
   }).join('');$('pagerBar').innerHTML='';
 }
 let hallSortAutoCloseTimer=null;
