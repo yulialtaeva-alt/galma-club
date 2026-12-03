@@ -1766,6 +1766,72 @@ body, #mainWrap {
 
 <link rel="preload" as="image" href="burgundy_leather.webp?v=2" fetchpriority="high">
 <link rel="preload" as="image" href="btn_frame_gold.webp?v=3" fetchpriority="high">
+<style id="galma-bottom-express-hub">
+.hall-tables-divider,.hall-bottom-divider{
+  width:100%;height:6px;margin:0;overflow:hidden;line-height:0;
+}
+.hall-tables-divider{margin-top:10px;}
+.hall-tables-divider img,.hall-bottom-divider img{
+  width:108%;max-width:none;margin-left:-4%;height:6px;
+  object-fit:cover;display:block;
+}
+.hall-bottom-hub{
+  position:relative;display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);
+  gap:10px;align-items:center;padding:14px 10px;margin:0;
+  width:100vw;margin-left:calc(50% - 50vw);box-sizing:border-box;
+  background:linear-gradient(180deg,rgba(12,4,7,.82) 0%,rgba(8,3,5,.90) 100%),url('hall.webp') center bottom/cover no-repeat;
+}
+.hub-nav-grid{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;min-width:0;
+}
+.hub-nav-grid button{
+  min-width:0;min-height:78px;padding:8px 4px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  color:#f5d69c;font:11px 'GalmaSerif',Georgia,serif;
+  background:url('burgundy_leather.webp?v=2') center/cover no-repeat;
+  border:1px solid rgba(229,189,119,.68);border-radius:11px;
+  box-shadow:inset 0 0 0 1px #1a060b,inset 0 0 0 2px rgba(229,189,119,.28),0 4px 10px rgba(0,0,0,.65);
+  text-shadow:0 1px 2px #000;
+}
+.hub-nav-grid button img,.hub-nav-grid button .hub-fb{
+  width:30px;height:30px;object-fit:contain;flex:0 0 30px;
+  font-size:25px;line-height:30px;text-align:center;
+  filter:drop-shadow(0 1px 2px rgba(0,0,0,.8));
+}
+.hub-nav-grid button>span:last-child{line-height:1.15;text-align:center;}
+.hub-express-box{
+  min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:7px;text-align:center;background:transparent;padding:0;
+}
+.hub-express-title{
+  font:600 clamp(12px,2.8vw,16px) 'GalmaSerif',Georgia,serif;
+  letter-spacing:.14em;color:#f3c677;text-shadow:0 2px 4px #000;
+}
+.hub-express-img{
+  display:block;width:100%;max-width:195px;height:auto;object-fit:contain;
+  filter:drop-shadow(0 4px 8px rgba(0,0,0,.85));
+}
+.hub-express-desc{
+  margin:0;max-width:230px;color:#e4cfad;font:11px/1.35 'GalmaSerif',Georgia,serif;
+  text-shadow:0 1px 3px #000;
+}
+.hub-express-btn{
+  width:100%;max-width:210px;min-height:34px;padding:6px 8px;
+  border:1px solid rgba(229,189,119,.78);border-radius:8px;
+  background:linear-gradient(180deg,#7a4b22,#3a1b16);
+  box-shadow:inset 0 1px 0 rgba(255,224,166,.3),0 3px 8px rgba(0,0,0,.6);
+  color:#ffe2ad;font:11px 'GalmaSerif',Georgia,serif;text-shadow:0 1px 2px #000;
+}
+@media(max-width:360px){
+  .hall-bottom-hub{gap:7px;padding:12px 7px;}
+  .hub-nav-grid{gap:6px;}
+  .hub-nav-grid button{min-height:72px;}
+  .hub-express-desc{font-size:10px;}
+  .hub-express-btn{font-size:10px;}
+}
+</style>
 </head>
 <body>
 <!-- СТАРТОВАЯ ЗАСТАВКА -->
@@ -1863,6 +1929,30 @@ body, #mainWrap {
       </div>
       <div class="tables-grid" id="tGrid"></div>
       <div id="pagerBar" style="display:flex;justify-content:center;align-items:center;gap:12px;margin-top:8px;font-size:12px"></div>
+      <div class="hall-tables-divider" aria-hidden="true"><img src="divider_diamond.webp" alt="" onerror="this.src='divider_gold.webp'"></div>
+      <section class="hall-bottom-hub" aria-label="Навигация и Galma Express">
+        <nav class="hub-nav-grid" aria-label="Разделы клуба">
+          <button type="button" onclick="goTab('tour')">
+            <img src="nav_tour.webp" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span class="hub-fb" style="display:none">🏆</span><span>Турниры</span>
+          </button>
+          <button type="button" onclick="show('mLeagues')">
+            <img src="nav_leagues.webp" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span class="hub-fb" style="display:none">👑</span><span>Лиги</span>
+          </button>
+          <button type="button" onclick="drawTop();show('mTop')">
+            <img src="nav_top.webp" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span class="hub-fb" style="display:none">📊</span><span>Рейтинг</span>
+          </button>
+          <button type="button" onclick="show('mChallenges')">
+            <img src="nav_challenges.webp" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span class="hub-fb" style="display:none">⚔️</span><span>Вызовы</span>
+          </button>
+        </nav>
+        <section class="hub-express-box" aria-label="Galma Express">
+          <div class="hub-express-title">GALMA EXPRESS</div>
+          <img src="galma_express.webp" alt="Galma Express" class="hub-express-img" onerror="this.style.display='none'">
+          <p class="hub-express-desc">Ближайший рейс — к следующему клубному турниру</p>
+          <button type="button" class="hub-express-btn" onclick="show('mExpressSchedule')">Смотреть расписание</button>
+        </section>
+      </section>
+      <div class="hall-bottom-divider" aria-hidden="true"><img src="divider_gold.webp" alt=""></div>
     </div>
 
     <!-- ВКЛАДКИ ТУРНИРЫ И ЧЕМПИОНАТЫ -->
@@ -2089,6 +2179,9 @@ body, #mainWrap {
 <div id="mOff" class="modal-bg hidden" style="z-index:2200"><div class="modal-win" style="height:auto;text-align:center"><h3>⚠️ Связь потеряна</h3><p style="font-size:13px">Восстанавливаем подключение к партии...</p><button style="width:100%" onclick="hide('mOff')">Переподключиться</button></div></div>
 <div id="mGuestRules" class="modal-bg hidden" style="z-index:2400"><div class="modal-win" style="height:auto;text-align:center;max-width:390px"><div class="guest-mask-frame"><img class="guest-mask-art" src="guest-mask.png" alt="Чёрная маска гостя с золотой отделкой"></div><div class="guest-kicker">ЧАСТНЫЙ КЛУБ · ГОСТЕВОЙ ДОСТУП</div><h3 style="margin:0 0 10px;color:#f3c677">Правила гостя</h3><p style="font-size:13px;line-height:1.65;color:#e8dccb;margin:0 0 14px">Сегодня вы можете наслаждаться игрой, не раскрывая своего имени.<br><br>Но помните: за закрытыми дверями клуба ничего не сохраняется. После выхода из Гальмы ваша гостевая история исчезнет вместе с маской.<br><br>Хотите оставить свой след в клубе? Зарегистрируйтесь и станьте его полноправным участником.</p><button style="width:100%" onclick="enterGuest()">Принять маску</button><button class="sec" style="width:100%;margin-top:7px" onclick="hide('mGuestRules');setAuthMode('reg')">Зарегистрироваться</button><button class="sec" style="width:100%;margin-top:7px" onclick="hide('mGuestRules')">Вернуться</button></div></div>
 <div id="mAl" class="modal-bg hidden" style="z-index:2500"><div class="modal-win" style="height:auto;text-align:center"><h3 id="alT">Внимание</h3><p id="alM" style="font-size:13px"></p><button style="width:100%" onclick="hide('mAl')">Понятно</button></div></div>
+<div id="mLeagues" class="modal-bg hidden"><div class="modal-win" style="height:auto"><div class="modal-head"><h3 style="margin:0">👑 Лиги клуба</h3><button class="close-x" onclick="hide('mLeagues')">✕</button></div><div class="modal-scroll" style="font-size:13px;line-height:1.6;color:#e3d1b6">Лиги Гальмы объединяют игроков по уровню рейтинга. Соревнуйтесь, набирайте очки и поднимайтесь к вершине клубной таблицы.</div></div></div>
+<div id="mChallenges" class="modal-bg hidden"><div class="modal-win" style="height:auto"><div class="modal-head"><h3 style="margin:0">⚔️ Вызовы</h3><button class="close-x" onclick="hide('mChallenges')">✕</button></div><div class="modal-scroll" style="font-size:13px;line-height:1.6;color:#e3d1b6">Здесь будут отображаться персональные вызовы и приглашения на партию.</div></div></div>
+<div id="mExpressSchedule" class="modal-bg hidden"><div class="modal-win" style="height:auto"><div class="modal-head"><h3 style="margin:0">🚂 Расписание Galma Express</h3><button class="close-x" onclick="hide('mExpressSchedule')">✕</button></div><div class="modal-scroll" style="font-size:13px;line-height:1.6;color:#e3d1b6">Ближайший рейс отправится к следующему клубному турниру. Дата и время будут объявлены отдельно.</div></div></div>
 
 <script>const DAY14=12096e5,DAY7=6048e5,DAY2=1728e5,presets=new Array('👑','💎','🧭','🦉','🐎','⚓','🔥','🌙','🐉','🦊','🛡️','🎭');
 const boardThemes=new Array(
