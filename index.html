@@ -1845,6 +1845,33 @@ body, #mainWrap {
 .gazette-archive-item>span:last-child{font-size:11px;color:#d7c09b}
 .gazette-archive-date{font-size:10px;color:#b99766;letter-spacing:.06em}
 </style>
+<style id="galma-december-hall-express-refinement">
+/* Contact marks on occupied seats, spectators and the table card itself. */
+.contact-mark{position:relative!important;display:inline-block!important;flex:0 0 13px!important;width:13px!important;height:13px!important;margin:0 0 0 4px!important;vertical-align:middle!important;font-size:0!important}
+.contact-mark:before{content:""!important;position:absolute!important;left:4px!important;top:0!important;width:5px!important;height:5px!important;border-radius:50%!important;background:linear-gradient(180deg,#fff0bd,#d9a64e)!important;box-shadow:0 0 4px rgba(255,205,90,.65)!important}
+.contact-mark:after{content:""!important;position:absolute!important;left:1px!important;bottom:0!important;width:11px!important;height:7px!important;border-radius:6px 6px 3px 3px!important;background:linear-gradient(180deg,#ffe6a1,#d69a38)!important;box-shadow:0 0 4px rgba(255,205,90,.5)!important}
+.t-card.has-contact-spectator .table-topline:before{content:"";position:absolute;right:25px;top:4px;width:13px;height:13px;z-index:4;background:radial-gradient(circle at 50% 22%,#ffe6a1 0 2.4px,transparent 2.8px),radial-gradient(ellipse at 50% 100%,#d69a38 0 5.5px,transparent 5.9px);filter:drop-shadow(0 1px 2px #000)}
+/* Replace the default chat glyph with a clear outline chat icon. */
+#tabHall .ticker-chat{gap:5px!important}
+.ticker-chat-icon{width:20px;height:20px;display:block;flex:0 0 20px;fill:none;stroke:#f5d69c;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px #000)}
+/* Enlarge only the newspaper thumbnail next to Chat. */
+#gazetteRestore.gazette-restore{flex-basis:48px!important;width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important;margin-left:5px!important}
+#gazetteRestore img{width:42px!important;height:42px!important;object-fit:contain!important}
+/* Larger quick-navigation icons. */
+.hub-nav-grid button{min-height:72px!important;gap:4px!important}
+.hub-nav-grid button img,.hub-nav-grid button .hub-fb{width:42px!important;height:42px!important;flex:0 0 42px!important;line-height:42px!important;font-size:32px!important}
+@media(min-width:650px){.hub-nav-grid button{min-height:80px!important}.hub-nav-grid button img,.hub-nav-grid button .hub-fb{width:48px!important;height:48px!important;flex-basis:48px!important;line-height:48px!important}}
+@media(max-width:360px){.hub-nav-grid button{min-height:68px!important}.hub-nav-grid button img,.hub-nav-grid button .hub-fb{width:38px!important;height:38px!important;flex-basis:38px!important;line-height:38px!important}}
+/* A narrow steel rail replaces the drawn divider line between the Express and navigation. */
+.hub-nav-grid{background:linear-gradient(180deg,rgba(35,39,42,.95) 0%,#c9c7bd 18%,#68747a 38%,#e3dfd1 52%,#555e64 76%,#171b1e 100%) top center/100% 4px no-repeat!important;padding-top:16px!important;margin-top:13px!important}
+/* Full-bleed Express artwork, train lowered and aligned to the right edge, with clear sky above. */
+.hall-bottom-hub{overflow:hidden!important}
+.hub-express-box{position:relative!important;width:100vw!important;max-width:none!important;margin-top:24px!important;padding:30px 0 0!important;gap:0!important;align-items:stretch!important;min-height:0!important;overflow:visible!important}
+.hub-express-img{display:block!important;width:108vw!important;max-width:none!important;height:auto!important;margin:0 0 -5px -8vw!important;align-self:flex-start!important;object-fit:contain!important;object-position:right bottom!important;transform:translateY(15px)!important;filter:drop-shadow(0 4px 8px rgba(0,0,0,.8))!important}
+/* Schedule action sits over the timetable area as an integrated display control. */
+.hub-express-btn{position:absolute!important;z-index:6!important;left:7.5%!important;top:43%!important;width:auto!important;max-width:44%!important;min-height:34px!important;margin:0!important;padding:7px 11px!important;border-radius:3px!important;border:1px solid rgba(226,195,133,.92)!important;background:linear-gradient(180deg,rgba(27,37,42,.96),rgba(8,15,19,.98))!important;box-shadow:inset 0 0 0 1px rgba(228,207,162,.22),0 2px 5px rgba(0,0,0,.65)!important;color:#f3dfb5!important;font:600 11px "GalmaSerif",Georgia,serif!important;letter-spacing:.02em!important;text-shadow:0 1px 2px #000!important;white-space:nowrap!important}
+@media(max-width:390px){.hub-express-btn{left:7%!important;top:42%!important;min-height:30px!important;padding:5px 7px!important;font-size:10px!important}}
+</style>
 </head>
 <body>
 <!-- СТАРТОВАЯ ЗАСТАВКА -->
@@ -1922,7 +1949,7 @@ body, #mainWrap {
       <div class="ticker" onclick="openLobbyChat()">
         <img src="horn.webp" alt="" class="ticker-horn" onerror="this.style.display='none'">
         <span id="tickTxt" style="font-size:12px;color:#ffe8c2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:74%">Ваше слово, господа...</span>
-        <span class="ticker-chat">💬 Чат<span id="lobbyUnreadBadge" class="hidden">1</span></span>
+        <span class="ticker-chat"><svg class="ticker-chat-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-5.5 4v-4.3A2.5 2.5 0 0 1 4 13.5z"/></svg><span>Чат</span><span id="lobbyUnreadBadge" class="hidden">1</span></span>
         <button type="button" id="gazetteRestore" class="gazette-restore" aria-label="Открыть газету" title="Открыть газету" onclick="event.stopPropagation();toggleGazette(true)" style="display:none"><img src="nav_news.webp" alt="" onerror="this.onerror=null;this.src='gazette_card.webp'"></button>
       </div>
       <div id="hallSortBar" class="hall-sort-wrap">
@@ -2657,8 +2684,9 @@ function drawHall(){
   if($('hallFilterReset'))$('hallFilterReset').classList.toggle('hidden',!activeFilter);
   $('tGrid').innerHTML=sorted.map((t,idx)=>{
     const p1=t.p1?findP(t.p1):null,p2=t.p2?findP(t.p2):null;
-    const player=p=>p?`<div class="table-player" aria-label="${escChat(p.nick)}"><div class="ava-xs ${publicRatingStyle(p,'total').c}">${avaH(p)}</div><div class="table-nick" title="${escChat(p.nick)}">${escChat(p.nick)}${me.contacts.includes(p.id)?'<span class="contact-mark" title="В контактах" aria-label="Друг">★ Друг</span>':''}</div><div class="table-rating">${displayRating(p)}</div></div>`:`<div class="table-player"><div class="ava-empty">+</div></div>`;
-    const cardClasses=`t-card skin-${idx%2} rot-${idx%4}`;
+    const player=p=>p?`<div class="table-player" aria-label="${escChat(p.nick)}"><div class="ava-xs ${publicRatingStyle(p,'total').c}">${avaH(p)}</div><div class="table-nick" title="${escChat(p.nick)}">${escChat(p.nick)}${me.contacts.includes(p.id)?'<span class="contact-mark" title="В контактах" aria-label="Друг"></span>':''}</div><div class="table-rating">${displayRating(p)}</div></div>`:`<div class="table-player"><div class="ava-empty">+</div></div>`;
+    const hasContactSpectator=(t.sp||[]).some(sid=>me.contacts.includes(sid));
+    const cardClasses=`t-card skin-${idx%2} rot-${idx%4}${hasContactSpectator?' has-contact-spectator':''}`;
     const rawTitle=String(t.n??'');
     const cardTitle=/стол/i.test(rawTitle)?rawTitle:`Стол ${rawTitle}`;
     return `<div class="${cardClasses}" onclick="openPrev(${Number(t.id)})"><div class="table-topline"><div class="table-title">${escChat(cardTitle)}</div>${t.sp&&t.sp.length?`<div class="eye" aria-label="Зрители">👁 ${t.sp.length}</div>`:''}</div><div class="table-players">${player(p1)}<span class="table-duel-mark" aria-hidden="true">✦</span>${player(p2)}</div></div>`;
