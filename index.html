@@ -2546,10 +2546,11 @@ function drawHall(){
   $('tGrid').innerHTML=sorted.map((t,idx)=>{
     const p1=t.p1?findP(t.p1):null,p2=t.p2?findP(t.p2):null;
     const player=p=>p?`<div class="table-player" aria-label="${escChat(p.nick)}"><div class="ava-xs ${publicRatingStyle(p,'total').c}">${avaH(p)}</div><div class="table-nick" title="${escChat(p.nick)}">${escChat(p.nick)}${me.contacts.includes(p.id)?'<span class="contact-mark" title="В контактах" aria-label="Друг">★ Друг</span>':''}</div><div class="table-rating">${displayRating(p)}</div></div>`:`<div class="table-player"><div class="ava-empty">+</div><div class="table-nick vacant">Ожидание</div></div>`;
-    const isGoldFrame=(idx%3===0); const cardClasses=`t-card skin-${idx%2} rot-${idx%4} ${isGoldFrame?'frame-gold':'frame-leather-'+(idx%2)}`;
+    const frameIndex=idx%2; const frameSrc=frameIndex===0?'table_leather_frame.webp':'table_leather_frame2.webp';
+    const cardClasses=`t-card skin-${idx%2} rot-${idx%4} frame-leather-${frameIndex}`;
     const rawTitle=String(t.n??'');
     const cardTitle=/стол/i.test(rawTitle)?rawTitle:`Стол ${rawTitle}`;
-    return `<div class="${cardClasses}" onclick="openPrev(${Number(t.id)})"><div class="table-topline"><div class="table-title">${escChat(cardTitle)}</div>${t.sp&&t.sp.length?`<div class="eye" aria-label="Зрители">👁 ${t.sp.length}</div>`:''}</div><div class="table-players">${player(p1)}<span class="table-duel-mark" aria-hidden="true">✦</span>${player(p2)}</div></div>`;
+    return `<div class="${cardClasses}" onclick="openPrev(${Number(t.id)})"><img class="table-leather-frame" src="${frameSrc}" alt="" aria-hidden="true" onerror="this.remove()"><div class="table-topline"><div class="table-title">${escChat(cardTitle)}</div>${t.sp&&t.sp.length?`<div class="eye" aria-label="Зрители">👁 ${t.sp.length}</div>`:''}</div><div class="table-players">${player(p1)}<span class="table-duel-mark" aria-hidden="true">✦</span>${player(p2)}</div></div>`;
   }).join('');$('pagerBar').innerHTML='';
 }
 let hallSortAutoCloseTimer=null;
@@ -3819,4 +3820,42 @@ initEmojiPickers();
 /* Меняем только толщину полоски; ширину и геометрию баннера не трогаем. */
 .hall-top-divider{height:3px!important;}
 .hall-top-divider img{height:3px!important;}
+</style>
+
+<style id="galma-hall-cards-and-nicknames-final">
+/* Hall cards: move the table number up and use real frame images, not the conflicted pseudo-element. */
+#tabHall .tables-grid .t-card{
+  padding:8px 4px 7px!important;
+  border:1px solid rgba(229,189,119,.48)!important;
+  box-shadow:0 8px 18px rgba(0,0,0,.64)!important;
+}
+#tabHall .tables-grid .t-card::after{content:none!important;display:none!important;}
+#tabHall .tables-grid .t-card>.table-leather-frame{
+  position:absolute!important;inset:0!important;display:block!important;
+  width:100%!important;height:100%!important;max-width:none!important;
+  object-fit:fill!important;z-index:4!important;pointer-events:none!important;
+  margin:0!important;padding:0!important;border:0!important;border-radius:inherit!important;
+  box-shadow:none!important;
+}
+/* Nicks always wrap; never clip or replace their ending with an ellipsis. */
+#tabHall .tables-grid .t-card .table-nick{
+  white-space:normal!important;overflow:visible!important;text-overflow:clip!important;
+  overflow-wrap:anywhere!important;word-break:normal!important;hyphens:auto!important;
+  line-height:1.15!important;
+}
+#vGame #topNick,#vGame #botNick{
+  display:block!important;max-width:100%!important;white-space:normal!important;
+  overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere!important;
+  word-break:normal!important;hyphens:auto!important;line-height:1.15!important;
+}
+#vClub .hdr .user-corner #hdrNick{
+  max-width:110px!important;white-space:normal!important;overflow:visible!important;
+  text-overflow:clip!important;overflow-wrap:anywhere!important;word-break:normal!important;
+}
+#top20Grid .top-grid>b:nth-of-type(2){
+  min-width:0!important;max-width:100%!important;white-space:normal!important;
+  overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere!important;
+  word-break:normal!important;
+}
+#lLog .chat-row-text{overflow-wrap:anywhere!important;word-break:normal!important;}
 </style>
