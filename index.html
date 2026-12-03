@@ -3811,6 +3811,32 @@ initEmojiPickers();
 
 
 
+
+<script id="galma-fit-all-nicknames">
+(function(){
+  const selector = '.table-nick,#topNick,#botNick,#hdrNick,#cNickBig,#matchOppNick,#top20Grid .top-grid>b:nth-of-type(2),#vGame .spec-item>span,.draw-player>b,.nick-fit';
+  function fit(root){
+    if(!root || !root.querySelectorAll) return;
+    if(root.matches && root.matches(selector)) set(root);
+    root.querySelectorAll(selector).forEach(set);
+  }
+  function set(el){
+    const n=Array.from((el.textContent||'').trim()).length;
+    if(!n)return;
+    const value=String(Math.max(1,n));
+    if(el.style.getPropertyValue('--nick-len')!==value)el.style.setProperty('--nick-len',value);
+  }
+  fit(document);
+  const observer=new MutationObserver(records=>{
+    for(const record of records){
+      if(record.type==='characterData')fit(record.target.parentElement);
+      else record.addedNodes.forEach(node=>{if(node.nodeType===1)fit(node);else if(node.nodeType===3)fit(node.parentElement);});
+    }
+  });
+  observer.observe(document.body,{subtree:true,childList:true,characterData:true});
+})();
+</script>
+
 </body>
 </html>
 
@@ -3847,19 +3873,24 @@ initEmojiPickers();
   font-size:clamp(7px,calc(220px / var(--nick-len,12)),12px)!important;
   line-height:1.15!important;
 }
-#vGame #topNick,#vGame #botNick{
-  display:block!important;max-width:100%!important;white-space:normal!important;
-  overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere!important;
-  word-break:normal!important;hyphens:auto!important;line-height:1.15!important;
+/* The same one-line, no-ellipsis nickname fitting is used throughout the interface. */
+#vGame #topNick,#vGame #botNick,#vClub .hdr .user-corner #hdrNick,
+#top20Grid .top-grid>b:nth-of-type(2),#cNickBig,#matchOppNick,
+#vGame .spec-item>span,.draw-player>b,.nick-fit{
+  display:block!important;min-width:0!important;max-width:100%!important;
+  box-sizing:border-box!important;white-space:nowrap!important;
+  overflow:visible!important;text-overflow:clip!important;
+  overflow-wrap:normal!important;word-break:normal!important;
+  font-size:clamp(7px,calc(var(--nick-max,12px) * 12 / var(--nick-len,12)),var(--nick-max,12px))!important;
+  line-height:1.15!important;
 }
-#vClub .hdr .user-corner #hdrNick{
-  max-width:110px!important;white-space:normal!important;overflow:visible!important;
-  text-overflow:clip!important;overflow-wrap:anywhere!important;word-break:normal!important;
-}
-#top20Grid .top-grid>b:nth-of-type(2){
-  min-width:0!important;max-width:100%!important;white-space:normal!important;
-  overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere!important;
-  word-break:normal!important;
+#vGame #topNick,#vGame #botNick{--nick-max:14px;}
+#vClub .hdr .user-corner #hdrNick{--nick-max:13px;}
+#top20Grid .top-grid>b:nth-of-type(2){--nick-max:12px;}
+#cNickBig,#matchOppNick{--nick-max:20px;}
+#vGame .spec-item>span,.draw-player>b{--nick-max:12px;}
+#vGame.fs-layout #topNick,#vGame.fs-layout #botNick{
+  max-width:calc(100% - 44px)!important;overflow:visible!important;
 }
 #lLog .chat-row-text{overflow-wrap:anywhere!important;word-break:normal!important;}
 </style>
