@@ -1321,7 +1321,7 @@ body:not(.in-hall) #vClub{display:none!important}
 #tabHall .hall-actions{width:100%!important}
 
 /* Newspaper controls: dark wine outline, retaining the existing paper perspective */
-#galmaGazetteBanner .gazette-read-btn,#galmaGazetteBanner .gazette-collapse{border:1.5px solid #4a0e17!important;box-shadow:inset 0 0 0 1px rgba(229,189,119,.35),0 2px 4px #0008!important}
+#galmaGazetteBanner .gazette-read-btn,#galmaGazetteBanner .gazette-collapse{border:1.5px solid #650d20!important;outline:1px solid rgba(53,5,16,.72)!important;box-shadow:inset 0 0 0 1px rgba(111,17,37,.65),0 2px 4px #0008!important}
 
 /* Photo calibration affects both live banner and editor preview */
 #galmaGazetteBanner .gazette-photo-frame,.gazette-editor-preview .gazette-photo-frame{transform:perspective(var(--photo-perspective,200px)) translate3d(var(--photo-x,0%),var(--photo-y,0%),0) rotateY(-27deg) rotateX(31deg) rotateZ(-.5deg)!important;transform-origin:center center!important}
@@ -1850,7 +1850,7 @@ body, #mainWrap {
 .contact-mark{position:relative!important;display:inline-block!important;flex:0 0 13px!important;width:13px!important;height:13px!important;margin:0 0 0 4px!important;vertical-align:middle!important;font-size:0!important}
 .contact-mark:before{content:""!important;position:absolute!important;left:4px!important;top:0!important;width:5px!important;height:5px!important;border-radius:50%!important;background:linear-gradient(180deg,#fff0bd,#d9a64e)!important;box-shadow:0 0 4px rgba(255,205,90,.65)!important}
 .contact-mark:after{content:""!important;position:absolute!important;left:1px!important;bottom:0!important;width:11px!important;height:7px!important;border-radius:6px 6px 3px 3px!important;background:linear-gradient(180deg,#ffe6a1,#d69a38)!important;box-shadow:0 0 4px rgba(255,205,90,.5)!important}
-.t-card.has-contact-spectator .table-topline:before{content:"";position:absolute;right:25px;top:4px;width:13px;height:13px;z-index:4;background:radial-gradient(circle at 50% 22%,#ffe6a1 0 2.4px,transparent 2.8px),radial-gradient(ellipse at 50% 100%,#d69a38 0 5.5px,transparent 5.9px);filter:drop-shadow(0 1px 2px #000)}
+.t-card.has-contact-spectator{position:relative!important}.t-card.has-contact-spectator:after{content:"";position:absolute;right:6px;bottom:5px;width:22px;height:22px;z-index:8;background:url("contact_icon.webp.webp") center/contain no-repeat;filter:drop-shadow(0 1px 2px #000);pointer-events:none}
 /* Replace the default chat glyph with a clear outline chat icon. */
 #tabHall .ticker-chat{gap:5px!important}
 .ticker-chat-icon{width:20px;height:20px;display:block;flex:0 0 20px;fill:none;stroke:#f5d69c;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px #000)}
@@ -2684,9 +2684,9 @@ function drawHall(){
   if($('hallFilterReset'))$('hallFilterReset').classList.toggle('hidden',!activeFilter);
   $('tGrid').innerHTML=sorted.map((t,idx)=>{
     const p1=t.p1?findP(t.p1):null,p2=t.p2?findP(t.p2):null;
-    const player=p=>p?`<div class="table-player" aria-label="${escChat(p.nick)}"><div class="ava-xs ${publicRatingStyle(p,'total').c}">${avaH(p)}</div><div class="table-nick" title="${escChat(p.nick)}">${escChat(p.nick)}${me.contacts.includes(p.id)?'<span class="contact-mark" title="В контактах" aria-label="Друг"></span>':''}</div><div class="table-rating">${displayRating(p)}</div></div>`:`<div class="table-player"><div class="ava-empty">+</div></div>`;
-    const hasContactSpectator=(t.sp||[]).some(sid=>me.contacts.includes(sid));
-    const cardClasses=`t-card skin-${idx%2} rot-${idx%4}${hasContactSpectator?' has-contact-spectator':''}`;
+    const player=p=>p?`<div class="table-player" aria-label="${escChat(p.nick)}"><div class="ava-xs ${publicRatingStyle(p,'total').c}">${avaH(p)}</div><div class="table-nick" title="${escChat(p.nick)}">${escChat(p.nick)}</div><div class="table-rating">${displayRating(p)}</div></div>`:`<div class="table-player"><div class="ava-empty">+</div></div>`;
+    const hasContactAtTable=[p1,p2].some(p=>p&&me.contacts.includes(p.id))||(t.sp||[]).some(sid=>me.contacts.includes(sid));
+    const cardClasses=`t-card skin-${idx%2} rot-${idx%4}${hasContactAtTable?' has-contact-spectator':''}`;
     const rawTitle=String(t.n??'');
     const cardTitle=/стол/i.test(rawTitle)?rawTitle:`Стол ${rawTitle}`;
     return `<div class="${cardClasses}" onclick="openPrev(${Number(t.id)})"><div class="table-topline"><div class="table-title">${escChat(cardTitle)}</div>${t.sp&&t.sp.length?`<div class="eye" aria-label="Зрители">👁 ${t.sp.length}</div>`:''}</div><div class="table-players">${player(p1)}<span class="table-duel-mark" aria-hidden="true">✦</span>${player(p2)}</div></div>`;
