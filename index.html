@@ -1697,14 +1697,14 @@ body, #mainWrap {
 #tabHall .hall-actions button::before{
   content:""!important;
   position:absolute!important;
-  inset:0!important;
+  inset:1px 2px!important;
   z-index:0!important;
   pointer-events:none!important;
-  border-radius:9px!important;
+  border-radius:10px!important;
   background-image:url('burgundy_leather.webp?v=2')!important;
   background-position:center!important;
-  background-size:cover!important;
-  background-repeat:no-repeat!important;
+  background-size:80% auto!important;
+  background-repeat:repeat!important;
   opacity:1!important;
   mix-blend-mode:normal!important;
   filter:none!important;
@@ -1723,9 +1723,9 @@ body, #mainWrap {
 #tabHall .hall-actions .hall-create-icon{
   position:relative!important;
   z-index:2!important;
-  width:40px!important;
+  width:46px!important;
   height:40px!important;
-  flex:0 0 40px!important;
+  flex:0 0 46px!important;
   object-fit:contain!important;
   margin:0 9px 0 0!important;
 }
@@ -1749,13 +1749,17 @@ body, #mainWrap {
 </style>
 
 <style id="galma-gazette-no-raster-shimmer">
-/* Убираем масштабирование при сворачивании: оно вызывало повторную растеризацию текстур в Safari. */
+/* При закрытии не масштабируем и не анимируем изменение высоты: Safari не перерисовывает текстуры кадр за кадром. */
 #galmaGazetteBanner{
   transform:none!important;
-  transition:opacity 1.2s ease,max-height 1.2s ease,margin 1.2s ease!important;
+  transition:none!important;
 }
 #galmaGazetteBanner.gazette-hidden{
   transform:none!important;
+  transition:none!important;
+}
+#galmaGazetteBanner .gazette-paper{
+  filter:none!important;
 }
 </style>
 
