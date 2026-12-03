@@ -1764,6 +1764,8 @@ body, #mainWrap {
 </style>
 
 
+<link rel="preload" as="image" href="burgundy_leather.webp?v=2" fetchpriority="high">
+<link rel="preload" as="image" href="btn_frame_gold.webp?v=3" fetchpriority="high">
 </head>
 <body>
 <!-- СТАРТОВАЯ ЗАСТАВКА -->
@@ -3848,30 +3850,60 @@ initEmojiPickers();
 </style>
 
 <style id="galma-hall-cards-and-nicknames-final">
-/* Hall cards: identical thin fallback edge; no mismatched frame artwork layered over the leather. */
+/* Hall cards may grow slightly for a two-line nickname, but stay within a narrow height range. */
+#tabHall .tables-grid{align-items:start!important;}
 #tabHall .tables-grid .t-card{
   position:relative!important;
   box-sizing:border-box!important;
-  height:100%!important;
+  height:auto!important;
   min-height:126px!important;
+  max-height:144px!important;
+  align-self:start!important;
   padding:8px 4px 7px!important;
   border:1px solid rgba(229,189,119,.55)!important;
   border-radius:13px!important;
   box-shadow:0 8px 18px rgba(0,0,0,.64)!important;
+  overflow:hidden!important;
 }
 #tabHall .tables-grid .t-card::after{content:none!important;display:none!important;}
 #tabHall .tables-grid .t-card>.table-leather-frame{display:none!important;}
-/* Keep hall cards even: fit the full nickname on one line by reducing its font size when needed. */
+#tabHall .tables-grid .t-card .table-players{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) 12px minmax(0,1fr)!important;
+  align-items:start!important;
+  gap:2px!important;
+  width:100%!important;min-width:0!important;
+}
+#tabHall .tables-grid .t-card .table-player{
+  display:flex!important;flex-direction:column!important;align-items:center!important;
+  width:100%!important;min-width:0!important;max-width:100%!important;
+  gap:2px!important;overflow:hidden!important;
+}
 #tabHall .tables-grid .t-card .table-nick{
-  display:block!important;
-  width:100%!important;max-width:100%!important;min-width:0!important;
+  display:-webkit-box!important;
+  width:100%!important;min-width:0!important;max-width:100%!important;
   box-sizing:border-box!important;
-  white-space:nowrap!important;
-  overflow:visible!important;
-  text-overflow:clip!important;
-  overflow-wrap:normal!important;word-break:normal!important;
-  font-size:clamp(7px,calc(220px / var(--nick-len,12)),12px)!important;
-  line-height:1.15!important;
+  white-space:normal!important;
+  overflow:hidden!important;text-overflow:clip!important;
+  overflow-wrap:anywhere!important;word-break:normal!important;
+  -webkit-box-orient:vertical!important;-webkit-line-clamp:2!important;
+  font-size:clamp(7.5px,calc(132px / var(--nick-len,12)),11px)!important;
+  line-height:1.08!important;
+  min-height:1.08em!important;max-height:2.16em!important;
+  text-align:center!important;
+}
+#tabHall .tables-grid .t-card .table-nick.vacant{
+  display:block!important;white-space:nowrap!important;
+  overflow:hidden!important;text-overflow:clip!important;
+  font-size:clamp(8px,2.2vw,10px)!important;
+  line-height:1.1!important;min-height:1.1em!important;max-height:1.1em!important;
+}
+#tabHall .tables-grid .t-card .table-rating{
+  white-space:nowrap!important;max-width:100%!important;
+  font-size:9px!important;line-height:1.05!important;
+}
+#tabHall .tables-grid .t-card .table-duel-mark{
+  width:12px!important;min-width:12px!important;text-align:center!important;
 }
 /* The same one-line, no-ellipsis nickname fitting is used throughout the interface. */
 #vGame #topNick,#vGame #botNick,#vClub .hdr .user-corner #hdrNick,
