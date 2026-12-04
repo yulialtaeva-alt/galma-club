@@ -2185,6 +2185,19 @@ body, #mainWrap {
 /* Keep horizontal clipping without turning the full club into a nested vertical scroll container. */
 #vClub{overflow-x:clip!important;overflow-y:visible!important;}
 </style>
+
+<style id="galma-mobile-landscape-gate">
+/* На телефонах в альбомной ориентации клуб доступен только во время полноэкранной партии. */
+@media (orientation:landscape) and (pointer:coarse) and (hover:none) and (max-height:600px){
+  #mobileLandscapeGate{position:fixed;inset:0;z-index:10000;display:none;align-items:center;justify-content:center;padding:24px;background:rgba(8,6,5,.97);color:#f3e4c7;text-align:center;box-sizing:border-box;}
+  body.mobile-landscape-locked #mobileLandscapeGate{display:flex;}
+  #mobileLandscapeGate .gate-card{width:min(420px,100%);padding:26px 22px;border:1px solid rgba(212,175,55,.65);border-radius:18px;background:linear-gradient(145deg,rgba(47,31,20,.98),rgba(17,12,9,.98));box-shadow:0 18px 55px rgba(0,0,0,.65);}
+  #mobileLandscapeGate .gate-icon{font-size:42px;line-height:1.2;margin-bottom:14px;}
+  #mobileLandscapeGate h2{margin:0 0 12px;color:#f3c677;font:700 21px Georgia,serif;}
+  #mobileLandscapeGate p{margin:0;color:#e5d4b9;font-size:14px;line-height:1.55;}
+  #mobileLandscapeGate .gate-note{margin-top:12px;color:#c5a875;font-size:12px;}
+}
+</style>
 </head>
 <body>
 <!-- СТАРТОВАЯ ЗАСТАВКА -->
@@ -4348,6 +4361,29 @@ initEmojiPickers();
 })();
 </script>
 
+
+<div id="mobileLandscapeGate" role="dialog" aria-modal="true" aria-labelledby="mobileLandscapeTitle">
+  <div class="gate-card">
+    <div class="gate-icon" aria-hidden="true">↻</div>
+    <h2 id="mobileLandscapeTitle">Поверните телефон вертикально</h2>
+    <p>Клуб Гальма на мобильном устройстве работает в вертикальной ориентации.</p>
+    <p class="gate-note">Горизонтальный режим доступен только во время партии, если открыть её на весь экран.</p>
+  </div>
+</div>
+<script id="galma-mobile-landscape-gate-runtime">
+(function(){
+  const mq=window.matchMedia('(orientation:landscape) and (pointer:coarse) and (hover:none) and (max-height:600px)');
+  function sync(){
+    const locked=mq.matches&&!document.body.classList.contains('fs-mode');
+    document.body.classList.toggle('mobile-landscape-locked',locked);
+  }
+  sync();
+  if(mq.addEventListener)mq.addEventListener('change',sync);else if(mq.addListener)mq.addListener(sync);
+  window.addEventListener('orientationchange',sync,{passive:true});
+  window.addEventListener('resize',sync,{passive:true});
+  new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['class']});
+})();
+</script>
 </body>
 </html>
 
