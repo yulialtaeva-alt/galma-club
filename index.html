@@ -1927,6 +1927,67 @@ body, #mainWrap {
 .hub-express-btn{position:absolute!important;z-index:6!important;left:7.5%!important;top:43%!important;width:auto!important;max-width:44%!important;min-height:34px!important;margin:0!important;padding:7px 11px!important;border-radius:3px!important;border:1px solid rgba(226,195,133,.92)!important;background:linear-gradient(180deg,rgba(27,37,42,.96),rgba(8,15,19,.98))!important;box-shadow:inset 0 0 0 1px rgba(228,207,162,.22),0 2px 5px rgba(0,0,0,.65)!important;color:#f3dfb5!important;font:600 11px "GalmaSerif",Georgia,serif!important;letter-spacing:.02em!important;text-shadow:0 1px 2px #000!important;white-space:nowrap!important}
 @media(max-width:390px){.hub-express-btn{left:7%!important;top:42%!important;min-height:30px!important;padding:5px 7px!important;font-size:10px!important}}
 </style>
+<style id="galma-final-friends-express-layout">
+/* Friend marker is a real image element, independent of the table's decorative pseudo-elements. */
+#tabHall .t-card{position:relative!important}
+#tabHall .t-card .table-contact-badge{
+  position:absolute!important;right:7px!important;bottom:7px!important;
+  display:block!important;width:22px!important;height:22px!important;
+  object-fit:contain!important;z-index:30!important;
+  filter:drop-shadow(0 1px 2px rgba(0,0,0,.95))!important;
+  pointer-events:none!important;
+}
+/* Keep the quick navigation on the same night-sky background, above the train. */
+.hall-bottom-hub{
+  position:relative!important;isolation:isolate!important;
+  overflow:visible!important;background:transparent!important;
+  padding:0!important;margin:0!important;
+}
+.hall-bottom-hub:before{
+  content:""!important;position:absolute!important;z-index:-1!important;
+  inset:0!important;pointer-events:none!important;
+  background:
+    linear-gradient(180deg,rgba(7,12,25,.12) 0%,rgba(5,8,19,.18) 62%,rgba(5,6,12,.34) 100%),
+    url('galma_night_sky.webp') center top/100% auto no-repeat!important;
+}
+.hub-nav-grid{
+  order:0!important;position:relative!important;z-index:2!important;
+  margin:0!important;padding:13px 7px 0!important;
+  background:transparent!important;
+}
+.hub-express-rail{display:none!important}
+.hub-express-box{
+  order:1!important;position:relative!important;width:100vw!important;
+  max-width:none!important;margin:0!important;padding:12px 0 0!important;
+  gap:0!important;align-items:stretch!important;min-height:0!important;
+  overflow:visible!important;background:transparent!important;
+}
+/* Schedule button integrated into the lower-left corner of the timetable artwork. */
+.hub-express-btn{
+  position:absolute!important;z-index:6!important;
+  left:2.5%!important;top:57%!important;
+  width:auto!important;max-width:40%!important;min-height:38px!important;
+  margin:0!important;padding:8px 12px!important;border-radius:4px!important;
+  border:1px solid rgba(238,205,145,.98)!important;
+  background:linear-gradient(180deg,rgba(23,31,35,.97),rgba(5,10,14,.99))!important;
+  box-shadow:inset 0 0 0 1px rgba(255,229,177,.28),0 2px 8px rgba(0,0,0,.82),0 0 8px rgba(225,170,89,.22)!important;
+  color:#ffe6b7!important;font:600 12px "GalmaSerif",Georgia,serif!important;
+  letter-spacing:.025em!important;text-shadow:0 1px 3px #000!important;
+  white-space:nowrap!important;
+}
+@media(max-width:390px){
+  .hub-express-btn{left:2.2%!important;top:57%!important;max-width:43%!important;min-height:36px!important;padding:7px 9px!important;font-size:11px!important}
+}
+/* The supplied decorative rail belongs below the train; the sky ends with the train section. */
+.hall-bottom-divider{
+  display:block!important;width:100%!important;height:6px!important;
+  margin:0!important;overflow:hidden!important;line-height:0!important;
+}
+.hall-bottom-divider img{
+  display:block!important;width:108%!important;max-width:none!important;
+  height:6px!important;margin-left:-4%!important;object-fit:cover!important;
+}
+</style>
 </head>
 <body>
 <!-- СТАРТОВАЯ ЗАСТАВКА -->
@@ -2043,7 +2104,6 @@ body, #mainWrap {
             <img src="nav_news.webp" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span class="hub-fb" style="display:none">📰</span><span>Новости</span>
           </button>
         </nav>
-        <div class="hub-express-rail" aria-hidden="true"><img src="divider_gold.webp" alt=""></div>
         <section class="hub-express-box" aria-label="Galma Express">
           <div class="hub-express-title">GALMA EXPRESS</div>
           <img src="galma_express.webp" alt="Galma Express" class="hub-express-img" onerror="this.style.display='none'">
@@ -2745,7 +2805,7 @@ function drawHall(){
     const cardClasses=`t-card skin-${idx%2} rot-${idx%4}${hasContactAtTable?' has-contact-spectator':''}`;
     const rawTitle=String(t.n??'');
     const cardTitle=/стол/i.test(rawTitle)?rawTitle:`Стол ${rawTitle}`;
-    return `<div class="${cardClasses}" onclick="openPrev(${Number(t.id)})"><div class="table-topline"><div class="table-title">${escChat(cardTitle)}</div>${t.sp&&t.sp.length?`<div class="eye" aria-label="Зрители">👁 ${t.sp.length}</div>`:''}</div><div class="table-players">${player(p1)}<span class="table-duel-mark" aria-hidden="true">✦</span>${player(p2)}</div></div>`;
+    return `<div class="${cardClasses}" onclick="openPrev(${Number(t.id)})">${hasContactAtTable?'<img class="table-contact-badge" src="contact_icon.webp.webp" alt="" aria-label="Друг в контактах">':''}<div class="table-topline"><div class="table-title">${escChat(cardTitle)}</div>${t.sp&&t.sp.length?`<div class="eye" aria-label="Зрители">👁 ${t.sp.length}</div>`:''}</div><div class="table-players">${player(p1)}<span class="table-duel-mark" aria-hidden="true">✦</span>${player(p2)}</div></div>`;
   }).join('');$('pagerBar').innerHTML='';
 }
 let hallSortAutoCloseTimer=null;
