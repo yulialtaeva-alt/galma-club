@@ -2165,38 +2165,36 @@ body, #mainWrap {
 }
 </style>
 <style id="galma-express-sky-overlay-final">
-/* Нижний блок: полоса — строго перед небом; поезд поднят на небо; вторая полоса сразу после поезда. */
-#tabHall .hall-bottom-hub{
-  position:relative!important;left:calc(50% - 50vw)!important;
-  width:100vw!important;max-width:none!important;
-  display:flex!important;flex-direction:column!important;
-  gap:0!important;margin:0!important;padding:0!important;
-  isolation:isolate!important;overflow:visible!important;
-  background:transparent!important;
-}
-#tabHall .hall-bottom-hub:before{
-  content:""!important;position:absolute!important;z-index:0!important;
-  top:6px!important;left:0!important;right:0!important;bottom:0!important;
-  background:
-    linear-gradient(180deg,rgba(7,12,25,.10) 0%,rgba(5,8,19,.16) 65%,rgba(5,6,12,.38) 100%),
-    url('galma_night_sky.webp') center top/100% auto repeat-y!important;
-  pointer-events:none!important;
-}
+/* Полоса стоит перед небом; небо начинается сразу за ней. Нижняя полоса — сразу за поездом. */
 #tabHall .hall-tables-divider,
 #tabHall .hall-bottom-divider{
-  position:relative!important;left:0!important;right:auto!important;
+  position:relative!important;left:calc(50% - 50vw)!important;
   display:block!important;width:100vw!important;max-width:none!important;
   height:auto!important;min-height:0!important;
   margin:0!important;padding:0!important;border:0!important;
   transform:none!important;overflow:visible!important;line-height:0!important;
   flex:0 0 auto!important;
 }
-#tabHall .hall-tables-divider{order:0!important;}
 #tabHall .hall-tables-divider img,
 #tabHall .hall-bottom-divider img{
   display:block!important;width:100%!important;max-width:none!important;
   height:auto!important;max-height:none!important;
   margin:0!important;padding:0!important;object-fit:fill!important;
+}
+#tabHall .hall-bottom-hub{
+  position:relative!important;left:calc(50% - 50vw)!important;
+  width:100vw!important;max-width:none!important;
+  display:flex!important;flex-direction:column!important;
+  gap:0!important;margin:0!important;padding:0!important;
+  isolation:isolate!important;overflow:visible!important;background:transparent!important;
+}
+#tabHall .hall-bottom-hub:before{
+  content:""!important;position:absolute!important;z-index:0!important;
+  top:0!important;left:0!important;right:0!important;bottom:0!important;
+  background:
+    linear-gradient(180deg,rgba(7,12,25,.10) 0%,rgba(5,8,19,.16) 65%,rgba(5,6,12,.38) 100%),
+    url('galma_night_sky.webp') center top/100% auto repeat-y!important;
+  pointer-events:none!important;
 }
 #tabHall .hub-nav-grid{
   position:relative!important;z-index:1!important;order:1!important;
@@ -2204,6 +2202,7 @@ body, #mainWrap {
 }
 #tabHall .hub-express-box{
   position:relative!important;z-index:1!important;order:2!important;
+  display:flex!important;flex-direction:column!important;align-items:flex-start!important;
   width:100vw!important;max-width:none!important;
   margin:0!important;padding:0!important;gap:0!important;
   overflow:visible!important;background:transparent!important;
@@ -2211,14 +2210,16 @@ body, #mainWrap {
 #tabHall .hub-express-img{
   position:relative!important;z-index:2!important;
   display:block!important;width:100vw!important;max-width:none!important;
-  height:auto!important;margin:-28px 0 -28px!important;padding:0!important;
-  object-fit:contain!important;object-position:center bottom!important;
-  transform:none!important;
+  height:auto!important;margin:-28px 0 0!important;padding:0!important;
+  object-fit:contain!important;object-position:center bottom!important;transform:none!important;
   -webkit-mask-image:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.22) 4%,rgba(0,0,0,.72) 10%,#000 18%,#000 100%)!important;
   mask-image:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.22) 4%,rgba(0,0,0,.72) 10%,#000 18%,#000 100%)!important;
 }
-#tabHall .hub-express-btn{position:absolute!important;z-index:3!important;}
-#tabHall .hall-bottom-divider{position:relative!important;z-index:2!important;margin:0!important;padding:0!important;}
+#tabHall .hub-express-box .hall-bottom-divider{
+  position:relative!important;z-index:3!important;
+  margin:-2px 0 0!important;padding:0!important;
+}
+#tabHall .hub-express-btn{position:absolute!important;z-index:4!important;}
 </style>
 </head>
 <body>
@@ -2317,8 +2318,8 @@ body, #mainWrap {
       </div>
       <div class="tables-grid" id="tGrid"></div>
       <div id="pagerBar" style="display:flex;justify-content:center;align-items:center;gap:12px;margin-top:8px;font-size:12px"></div>
+      <div class="hall-tables-divider" aria-hidden="true"><img src="divider_diamond.webp" alt="" onerror="this.src='divider_gold.webp'"></div>
       <section class="hall-bottom-hub" aria-label="Навигация и Galma Express">
-        <div class="hall-tables-divider" aria-hidden="true"><img src="divider_diamond.webp" alt="" onerror="this.src='divider_gold.webp'"></div>
         <nav class="hub-nav-grid" aria-label="Разделы клуба">
           <button type="button" onclick="goTab('tour')">
             <img src="nav_tour.webp" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span class="hub-fb" style="display:none">🏆</span><span>Турниры</span>
@@ -2339,11 +2340,12 @@ body, #mainWrap {
         <section class="hub-express-box" aria-label="Galma Express">
           <div class="hub-express-title">GALMA EXPRESS</div>
           <img src="galma_express.webp" alt="Galma Express" class="hub-express-img" onerror="this.style.display='none'">
+          <div class="hall-bottom-divider" aria-hidden="true"><img src="divider_gold.webp" alt=""></div>
           <p class="hub-express-desc">Ближайший рейс — к следующему клубному турниру</p>
           <button type="button" class="hub-express-btn" onclick="show('mExpressSchedule')">Смотреть расписание</button>
         </section>
       </section>
-      <div class="hall-bottom-divider" aria-hidden="true"><img src="divider_gold.webp" alt=""></div>
+      
     </div>
 
     <!-- ВКЛАДКИ ТУРНИРЫ И ЧЕМПИОНАТЫ -->
