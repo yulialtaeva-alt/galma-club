@@ -2222,6 +2222,58 @@ body, #mainWrap {
 }
 #tabHall .hub-express-btn{position:absolute!important;z-index:5!important;}
 </style>
+
+<style id="galma-bottom-composition-rebuilt">
+/* Полностью новая нижняя сцена: верхняя стальная полоса → небо → поезд → нижняя стальная полоса. */
+#tabHall .hall-tables-divider.galma-rail-top,
+#tabHall .hall-bottom-divider{
+  position:relative!important;left:0!important;right:auto!important;
+  display:block!important;width:100vw!important;max-width:100vw!important;
+  height:auto!important;min-height:0!important;
+  margin:0 0 0 calc(50% - 50vw)!important;padding:0!important;
+  overflow:visible!important;line-height:0!important;transform:none!important;
+  flex:0 0 auto!important;
+}
+#tabHall .hall-tables-divider.galma-rail-top img,
+#tabHall .hall-bottom-divider img{
+  display:block!important;width:100%!important;max-width:100%!important;
+  height:auto!important;max-height:none!important;margin:0!important;padding:0!important;
+  object-fit:fill!important;
+}
+#tabHall .hall-bottom-hub{
+  position:relative!important;left:0!important;right:auto!important;
+  display:block!important;width:100vw!important;max-width:100vw!important;
+  margin:0 0 0 calc(50% - 50vw)!important;padding:0!important;
+  overflow:visible!important;background:none!important;isolation:isolate!important;
+}
+#tabHall .hall-bottom-hub:before{display:none!important;content:none!important}
+#tabHall .galma-sky-stage{
+  position:relative!important;display:block!important;
+  width:100vw!important;max-width:100vw!important;margin:0!important;padding:0!important;
+  overflow:visible!important;line-height:0!important;
+}
+#tabHall .galma-sky-img{
+  position:relative!important;z-index:0!important;display:block!important;
+  width:100vw!important;max-width:100vw!important;height:auto!important;
+  margin:0!important;padding:0!important;object-fit:contain!important;
+}
+#tabHall .galma-sky-stage>.hub-nav-grid{
+  position:absolute!important;z-index:5!important;top:0!important;left:0!important;right:0!important;
+  display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  width:100%!important;max-width:100%!important;margin:0!important;padding:0 7px!important;
+  background:transparent!important;box-sizing:border-box!important;
+}
+#tabHall .galma-sky-stage>.hub-nav-grid button{
+  min-width:0!important;min-height:72px!important;margin:0!important;
+}
+#tabHall .galma-sky-stage>.hub-express-img{
+  position:relative!important;z-index:3!important;display:block!important;
+  width:100vw!important;max-width:100vw!important;height:auto!important;
+  margin:-28.17vw 0 0!important;padding:0!important;
+  object-fit:contain!important;object-position:center top!important;transform:none!important;
+}
+#tabHall .hall-bottom-divider{margin-top:0!important}
+</style>
 </head>
 <body>
 <!-- СТАРТОВАЯ ЗАСТАВКА -->
@@ -2319,8 +2371,10 @@ body, #mainWrap {
       </div>
       <div class="tables-grid" id="tGrid"></div>
       <div id="pagerBar" style="display:flex;justify-content:center;align-items:center;gap:12px;margin-top:8px;font-size:12px"></div>
-      <div class="hall-tables-divider" aria-hidden="true"><img src="divider_diamond.webp" alt="" onerror="this.src='divider_gold.webp'"></div>
-      <section class="hall-bottom-hub" aria-label="Навигация и Galma Express">
+      <div class="hall-tables-divider galma-rail-top" aria-hidden="true"><img src="divider_gold.webp" alt=""></div>
+      <section class="hall-bottom-hub" aria-label="Galma Express и быстрая навигация">
+        <div class="galma-sky-stage">
+          <img class="galma-sky-img" src="galma_night_sky.webp" alt="">
         <nav class="hub-nav-grid" aria-label="Разделы клуба">
           <button type="button" onclick="goTab('tour')">
             <img src="nav_tour.webp" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span class="hub-fb" style="display:none">🏆</span><span>Турниры</span>
@@ -2338,13 +2392,9 @@ body, #mainWrap {
             <img src="nav_news.webp" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span class="hub-fb" style="display:none">📰</span><span>Новости</span>
           </button>
         </nav>
-        <section class="hub-express-box" aria-label="Galma Express">
-          <div class="hub-express-title">GALMA EXPRESS</div>
-          <img src="galma_express.webp" alt="Galma Express" class="hub-express-img" onerror="this.style.display='none'">
-          <div class="hall-bottom-divider" aria-hidden="true"><img src="divider_gold.webp" alt=""></div>
-          <p class="hub-express-desc">Ближайший рейс — к следующему клубному турниру</p>
-          <button type="button" class="hub-express-btn" onclick="show('mExpressSchedule')">Смотреть расписание</button>
-        </section>
+          <img src="galma_express.webp" alt="Galma Express" class="hub-express-img">
+        </div>
+        <div class="hall-bottom-divider" aria-hidden="true"><img src="divider_gold.webp" alt=""></div>
       </section>
       
     </div>
