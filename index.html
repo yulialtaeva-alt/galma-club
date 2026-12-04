@@ -4618,3 +4618,23 @@ initEmojiPickers();
   }
 }
 </style>
+
+<style id="galma-mobile-landscape-gameboard-fit">
+/* Только полноэкранная партия на телефоне в альбомной ориентации: освобождаем высоту для квадратной доски. */
+@media (orientation:landscape) and (pointer:coarse) and (hover:none) and (max-height:600px){
+  body.fs-mode #vGame.fs-layout{
+    grid-template-rows:58px minmax(0,1fr)!important;
+    gap:2px!important;
+    padding:calc(3px + env(safe-area-inset-top)) 3px calc(42px + env(safe-area-inset-bottom))!important;
+  }
+  body.fs-mode #vGame.fs-layout #topStrip,
+  body.fs-mode #vGame.fs-layout #botStrip{
+    min-height:0!important;height:100%!important;padding:3px 2px!important;
+  }
+  body.fs-mode #vGame.fs-layout .board-wrap{
+    width:min(calc(100vw - 8px),calc(100dvh - 58px))!important;
+    height:auto!important;max-height:100%!important;aspect-ratio:1!important;
+    padding:4px!important;box-sizing:border-box!important;
+  }
+}
+</style>
