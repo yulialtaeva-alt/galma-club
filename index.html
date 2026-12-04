@@ -684,16 +684,6 @@ html,body{
 }
 
 
-<style id="galma-ios-scroll-background-test">
-/* Диагностика прокрутки iOS: убираем дублирующее fixed-закрепление и принудительную композитизацию фона. */
-html{background-attachment:scroll!important;}
-body.in-hall{background-attachment:scroll!important;}
-body.in-hall::before{
-  transform:none!important;
-  will-change:auto!important;
-  backface-visibility:visible!important;
-}
-</style>
 </style>
 <style id="galma-hall-clean-final">
 body.in-hall{background:transparent!important;position:relative;isolation:isolate;padding-bottom:0!important;}
@@ -4540,5 +4530,17 @@ initEmojiPickers();
     font-size:8.5px!important;
     transform:perspective(390px) rotateY(17deg) rotateZ(-3deg)!important;
   }
+}
+</style>
+
+
+<style id="galma-ios-scroll-background-test">
+/* Диагностика прокрутки iOS: эти правила намеренно стоят после всех старых переопределений. */
+html{background-attachment:scroll!important;}
+body.in-hall{background-attachment:scroll!important;}
+body.in-hall::before{
+  transform:none!important;
+  will-change:auto!important;
+  backface-visibility:visible!important;
 }
 </style>
