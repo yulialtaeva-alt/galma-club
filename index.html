@@ -2233,7 +2233,7 @@ body, #mainWrap {
       <button id="authTabReg" class="sub-btn active" onclick="setAuthMode('reg')">Регистрация</button>
       <button id="authTabLog" class="sub-btn" onclick="setAuthMode('log')">Вход</button>
     </div>
-    <label class="fld-lbl">Под каким именем вы войдёте в историю Гальмы?</label>
+    <label class="fld-lbl" id="authNickLabel">Какой ваш ник войдёт в историю клуба?</label>
     <input id="inNick" placeholder="Ваш никнейм" maxlength="12" oninput="if(this.value.length>12)this.value=this.value.slice(0,12)">
     <div id="regExtra">
       <label class="fld-lbl">Ваше имя (необязательно)</label>
@@ -2849,6 +2849,8 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&navigator
 
 function setAuthMode(m){
   authMode=m;$('authTabReg').classList.toggle('active',m==='reg');$('authTabLog').classList.toggle('active',m==='log');
+  $('authNickLabel').innerText=m==='reg'?'Какой ваш ник войдёт в историю клуба?':'Ваш ник';
+  $('inNick').placeholder='Ваш ник';
   $('regExtra').classList.toggle('hidden',m==='log');$('btnAuthGo').innerText=m==='reg'?'Стать своим':'Войти в клуб';
 }
 function toggleAuthPassword(){
