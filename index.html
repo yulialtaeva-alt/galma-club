@@ -2018,6 +2018,23 @@ body, #mainWrap {
   height:auto!important;margin:0!important;object-fit:fill!important;
 }
 </style>
+<style id="galma-contact-row-card-layout">
+/* Контакт — отдельная строка под названием стола и счётчиком зрителей. */
+#tabHall .tables-grid,.tables-grid{align-items:start!important}
+#tabHall .t-card,.t-card{height:auto!important;align-self:start!important}
+#tabHall .t-card .table-contact-badge{display:none!important}
+#tabHall .t-card .table-contact-row{
+  display:flex!important;align-items:center!important;justify-content:flex-end!important;
+  width:100%!important;height:25px!important;min-height:25px!important;
+  box-sizing:border-box!important;margin:0 0 3px!important;padding:0 5px!important;
+  position:relative!important;inset:auto!important;line-height:0!important;
+}
+#tabHall .t-card .table-contact-row img{
+  display:block!important;position:static!important;width:24px!important;height:24px!important;
+  max-width:24px!important;max-height:24px!important;object-fit:contain!important;
+  filter:drop-shadow(0 1px 2px rgba(0,0,0,.95))!important;
+}
+</style>
 </head>
 <body>
 <!-- СТАРТОВАЯ ЗАСТАВКА -->
@@ -2831,11 +2848,11 @@ function drawHall(){
   $('tGrid').innerHTML=sorted.map((t,idx)=>{
     const p1=t.p1?findP(t.p1):null,p2=t.p2?findP(t.p2):null;
     const player=p=>p?`<div class="table-player" aria-label="${escChat(p.nick)}"><div class="ava-xs ${publicRatingStyle(p,'total').c}">${avaH(p)}</div><div class="table-nick" title="${escChat(p.nick)}">${escChat(p.nick)}</div><div class="table-rating">${displayRating(p)}</div></div>`:`<div class="table-player"><div class="ava-empty">+</div></div>`;
-    const hasContactAtTable=[p1,p2].some(p=>p&&me.contacts.includes(p.id))||(t.sp||[]).some(sid=>me.contacts.includes(sid));
+    const isMyContact=id=>me.contacts.some(cid=>String(cid)===String(id));const hasContactAtTable=[p1,p2].some(p=>p&&isMyContact(p.id))||(t.sp||[]).some(isMyContact);
     const cardClasses=`t-card skin-${idx%2} rot-${idx%4}${hasContactAtTable?' has-contact-spectator':''}`;
     const rawTitle=String(t.n??'');
     const cardTitle=/стол/i.test(rawTitle)?rawTitle:`Стол ${rawTitle}`;
-    return `<div class="${cardClasses}" onclick="openPrev(${Number(t.id)})">${hasContactAtTable?'<img class="table-contact-badge" src="contact_icon.webp.webp" alt="" aria-label="Друг в контактах">':''}<div class="table-topline"><div class="table-title">${escChat(cardTitle)}</div>${t.sp&&t.sp.length?`<div class="eye" aria-label="Зрители">👁 ${t.sp.length}</div>`:''}</div><div class="table-players">${player(p1)}<span class="table-duel-mark" aria-hidden="true">✦</span>${player(p2)}</div></div>`;
+    return `<div class="${cardClasses}" onclick="openPrev(${Number(t.id)})"><div class="table-topline"><div class="table-title">${escChat(cardTitle)}</div>${t.sp&&t.sp.length?`<div class="eye" aria-label="Зрители">👁 ${t.sp.length}</div>`:''}</div>${hasContactAtTable?'<div class="table-contact-row"><img src="contact_icon.webp.webp" alt="" aria-label="Друг в контактах"></div>':''}<div class="table-players">${player(p1)}<span class="table-duel-mark" aria-hidden="true">✦</span>${player(p2)}</div></div>`;
   }).join('');$('pagerBar').innerHTML='';
 }
 let hallSortAutoCloseTimer=null;
