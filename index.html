@@ -2084,6 +2084,23 @@ body, #mainWrap {
   height:auto!important;margin:0!important;object-fit:fill!important;
 }
 </style>
+<style id="galma-contact-row-above-title">
+/* Контакт — отдельная строка в правом верхнем углу, перед номером стола и глазом. */
+#tabHall .t-card.has-contact-spectator .table-contact-row{
+  display:flex!important;align-items:center!important;justify-content:flex-end!important;
+  width:100%!important;height:32px!important;min-height:32px!important;
+  box-sizing:border-box!important;margin:0 0 2px!important;padding:0 7px!important;
+  position:relative!important;line-height:0!important;
+}
+#tabHall .t-card.has-contact-spectator .table-contact-row img{
+  display:block!important;position:static!important;
+  width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;
+  max-width:30px!important;max-height:30px!important;object-fit:contain!important;
+  filter:drop-shadow(0 1px 3px rgba(0,0,0,.95))!important;
+}
+#tabHall .t-card.has-contact-spectator{height:auto!important;min-height:0!important;max-height:none!important}
+#tabHall .t-card:not(.has-contact-spectator){height:auto!important;max-height:none!important}
+</style>
 </head>
 <body>
 <!-- СТАРТОВАЯ ЗАСТАВКА -->
@@ -2901,7 +2918,7 @@ function drawHall(){
     const cardClasses=`t-card skin-${idx%2} rot-${idx%4}${hasContactAtTable?' has-contact-spectator':''}`;
     const rawTitle=String(t.n??'');
     const cardTitle=/стол/i.test(rawTitle)?rawTitle:`Стол ${rawTitle}`;
-    return `<div class="${cardClasses}" onclick="openPrev(${Number(t.id)})"><div class="table-topline"><div class="table-title">${escChat(cardTitle)}</div>${t.sp&&t.sp.length?`<div class="eye" aria-label="Зрители">👁 ${t.sp.length}</div>`:''}</div>${hasContactAtTable?'<div class="table-contact-row"><img src="contact_icon.webp.webp" alt="" aria-label="Друг в контактах"></div>':''}<div class="table-players">${player(p1)}<span class="table-duel-mark" aria-hidden="true">✦</span>${player(p2)}</div></div>`;
+    return `<div class="${cardClasses}" onclick="openPrev(${Number(t.id)})">${hasContactAtTable?'<div class="table-contact-row"><img src="contact_icon.webp.webp" alt="" aria-label="Друг в контактах"></div>':''}<div class="table-topline"><div class="table-title">${escChat(cardTitle)}</div>${t.sp&&t.sp.length?`<div class="eye" aria-label="Зрители">👁 ${t.sp.length}</div>`:''}</div><div class="table-players">${player(p1)}<span class="table-duel-mark" aria-hidden="true">✦</span>${player(p2)}</div></div>`;
   }).join('');$('pagerBar').innerHTML='';
 }
 let hallSortAutoCloseTimer=null;
