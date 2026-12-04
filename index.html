@@ -684,7 +684,7 @@ html,body{
 }
 </style>
 <style id="galma-hall-clean-final">
-body.in-hall{background:transparent!important;position:relative;isolation:isolate;}
+body.in-hall{background:transparent!important;position:relative;isolation:isolate;padding-bottom:env(safe-area-inset-bottom)!important;}
 body.in-hall::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:#100904 url('hall_bg.webp') center top/cover no-repeat!important;}
 @media (orientation:landscape) and (min-width:700px){body.in-hall::before{background-position:center 38%!important;background-size:cover!important;}}
 #vClub{background:transparent!important;position:relative;}
@@ -2033,10 +2033,10 @@ body, #mainWrap {
 #tabHall .hall-tables-divider img{
   position:absolute!important;
   top:-15.5vw!important;
-  left:0!important;right:0!important;
+  left:-2vw!important;right:auto!important;
   display:block!important;
-  width:100vw!important;
-  min-width:100vw!important;max-width:none!important;
+  width:104vw!important;
+  min-width:104vw!important;max-width:none!important;
   height:auto!important;
   margin:0!important;
   padding:0!important;
@@ -2051,7 +2051,8 @@ body, #mainWrap {
   flex-direction:column!important;
   gap:0!important;
   margin:0!important;
-  padding:0!important;
+  padding:0 0 env(safe-area-inset-bottom)!important;
+  margin-bottom:0!important;
   isolation:isolate!important;
   overflow:visible!important;
   background:transparent!important;
@@ -2155,11 +2156,11 @@ body, #mainWrap {
 #tabHall .hub-express-box .hall-bottom-divider img{
   /* У divider_gold.webp большие прозрачные поля: показываем только сам металл. */
   position:absolute!important;
-  top:-15.5vw!important;
-  left:0!important;
+  top:-16.12vw!important;
+  left:-2vw!important;
   display:block!important;
-  width:100vw!important;
-  min-width:100vw!important;
+  width:104vw!important;
+  min-width:104vw!important;
   max-width:none!important;
   height:auto!important;
   margin:0!important;
@@ -3297,7 +3298,7 @@ function expireWaitingTable(tableId){
   const isCurrent=Boolean(curT&&curT.id===tableId);
   if(isCurrent){stopOpponentWait();stopMatchReplyClock();matchInvitePending=false;hide('mMatchReply');clearInterval(iv);iv=null;}
   tbls=tbls.filter(t=>t.id!==tableId);
-  if(isCurrent){gameLive=false;curT=null;activeTableId=null;waitOpponentDeadline=0;hide('vGame');$('mainWrap').classList.add('hall-wide');show('vClub');drawHall();pop('Время ожидания истекло','Стол закрыт. Вы возвращены в игровой зал.',false);}
+  if(isCurrent){gameLive=false;curT=null;activeTableId=null;waitOpponentDeadline=0;hide('vGame');$('mainWrap').classList.add('hall-wide');show('vClub');drawHall();}
   else drawHall();
 }
 
