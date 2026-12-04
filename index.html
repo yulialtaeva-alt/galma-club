@@ -682,6 +682,18 @@ html,body{
   opacity:.42!important;filter:blur(13px)!important;
   background:radial-gradient(ellipse at 50% 45%,rgba(210,170,100,.16) 0%,transparent 84%)!important;
 }
+
+
+<style id="galma-ios-scroll-background-test">
+/* Диагностика прокрутки iOS: убираем дублирующее fixed-закрепление и принудительную композитизацию фона. */
+html{background-attachment:scroll!important;}
+body.in-hall{background-attachment:scroll!important;}
+body.in-hall::before{
+  transform:none!important;
+  will-change:auto!important;
+  backface-visibility:visible!important;
+}
+</style>
 </style>
 <style id="galma-hall-clean-final">
 body.in-hall{background:transparent!important;position:relative;isolation:isolate;padding-bottom:0!important;}
