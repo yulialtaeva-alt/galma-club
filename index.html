@@ -3007,6 +3007,20 @@ function hallLeagueKey(rating){
   const r=Number(rating)||0;
   if(r>=320)return 'top';if(r>=250)return 'premier';if(r>=180)return 'super';if(r>=120)return 'first';if(r>=60)return 'second';return 'third';
 }
+function syncHallContactRows(){
+  const grid=$('tGrid');if(!grid)return;
+  const cards=Array.from(grid.children).filter(el=>el.classList.contains('t-card'));
+  const rows=new Map();
+  cards.forEach(card=>{
+    const top=Math.round(card.getBoundingClientRect().top);
+    if(!rows.has(top))rows.set(top,[]);
+    rows.get(top).push(card);
+  });
+  rows.forEach(row=>{
+    const rowHasContact=row.some(card=>!!card.querySelector('.table-contact-row'));
+    row.forEach(card=>card.classList.toggle('row-has-contact',rowHasContact));
+  });
+}
 function drawHall(){
   updateHdr();
   const last=lMsgs.at(-1);$('tickTxt').innerText=last?last.s+': '+last.t:'Ваше слово, господа...';updateLobbyUnreadBadge();
@@ -3040,7 +3054,7 @@ function drawHall(){
     const rawTitle=String(t.n??'');
     const cardTitle=/стол/i.test(rawTitle)?rawTitle:`Стол ${rawTitle}`;
     return `<div class="${cardClasses}" onclick="openPrev(${Number(t.id)})">${hasContactAtTable?'<div class="table-contact-row"><img src="contact_icon.webp.webp" alt="" aria-label="Друг в контактах"></div>':''}<div class="table-topline"><div class="table-title">${escChat(cardTitle)}</div>${t.sp&&t.sp.length?`<div class="eye" aria-label="Зрители">👁 ${t.sp.length}</div>`:''}</div><div class="table-players">${player(p1)}<span class="table-duel-mark" aria-hidden="true">✦</span>${player(p2)}</div></div>`;
-  }).join('');$('pagerBar').innerHTML='';
+  }).join('');syncHallContactRows();$('pagerBar').innerHTML='';
 }
 let hallSortAutoCloseTimer=null;
 function scheduleHallSortAutoClose(){
@@ -4467,7 +4481,7 @@ initEmojiPickers();
   overflow:hidden!important;
   padding:8px 5px 10px!important;
 }
-#tabHall .tables-grid>.t-card.has-contact-spectator{
+#tabHall .tables-grid>.t-card.row-has-contact{
   padding-top:38px!important;
 }
 #tabHall .tables-grid>.t-card .table-contact-row{
