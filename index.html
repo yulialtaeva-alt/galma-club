@@ -4468,8 +4468,7 @@ initEmojiPickers();
 </style>
 
 <style id="galma-express-button-perspective-final">
-/* Точная посадка кнопки расписания внутрь табло: левая сторона выше,
-   правая визуально уже и дальше; перспектива задаётся геометрией, не rotateY. */
+/* Вся кнопка, включая текст и рамку, наклоняется как единая плоскость табло. */
 #tabHall .hub-express-btn{
   left:4.2%!important;
   top:36.5%!important;
@@ -4479,11 +4478,10 @@ initEmojiPickers();
   margin:0!important;
   padding:4px 6px!important;
   box-sizing:border-box!important;
-  border:1px solid rgba(255,174,67,.18)!important;
+  border:1px solid rgba(205,180,137,.58)!important;
   border-radius:2px!important;
   background:linear-gradient(180deg,rgba(25,32,34,.96),rgba(5,10,13,.99))!important;
-  box-shadow:inset 0 0 0 1px rgba(255,157,35,.96),
-             inset 0 0 0 2px rgba(255,205,105,.28),
+  box-shadow:inset 0 0 0 1px rgba(225,210,180,.10),
              0 1px 4px rgba(0,0,0,.78)!important;
   color:#ffe8bd!important;
   font:600 9px "GalmaSerif",Georgia,serif!important;
@@ -4491,9 +4489,9 @@ initEmojiPickers();
   line-height:1.05!important;
   text-shadow:0 1px 2px #000!important;
   white-space:nowrap!important;
-  transform:none!important;
-  clip-path:polygon(0 0,100% 13%,100% 87%,0 100%)!important;
-  transform-origin:left center!important;
+  clip-path:none!important;
+  transform:perspective(420px) rotateY(17deg) rotateZ(-3deg)!important;
+  transform-origin:center center!important;
 }
 @media(max-width:390px){
   #tabHall .hub-express-btn{
@@ -4503,6 +4501,7 @@ initEmojiPickers();
     min-height:24px!important;
     padding:4px 5px!important;
     font-size:8.5px!important;
+    transform:perspective(390px) rotateY(17deg) rotateZ(-3deg)!important;
   }
 }
 </style>
