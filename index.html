@@ -1766,7 +1766,39 @@ body, #mainWrap {
 
 <link rel="preload" as="image" href="burgundy_leather.webp?v=2" fetchpriority="high">
 <link rel="preload" as="image" href="btn_frame_gold.webp?v=3" fetchpriority="high">
-<style id="galma-bottom-express-hub-cleaned">
+<style id="galma-bottom-express-hub">
+.hall-tables-divider,.hall-bottom-divider{
+  width:100%;height:6px;margin:0;overflow:hidden;line-height:0;
+}
+.hall-tables-divider{margin-top:10px;}
+.hall-tables-divider img,.hall-bottom-divider img{
+  width:108%;max-width:none;margin-left:-4%;height:6px;
+  object-fit:cover;display:block;
+}
+.hall-bottom-hub{
+  position:relative;display:flex;flex-direction:column;align-items:stretch;
+  gap:0;padding:0 0 8px;margin:0;
+  width:100vw;margin-left:calc(50% - 50vw);box-sizing:border-box;
+  background:linear-gradient(180deg,rgba(12,4,7,.74) 0%,rgba(8,3,5,.82) 100%),url('hall.webp') center bottom/cover no-repeat;
+}
+.hub-express-box{
+  order:0;min-width:0;width:100%;box-sizing:border-box;margin-top:16px;
+  display:flex;flex-direction:column;align-items:flex-start;justify-content:center;
+  gap:8px;text-align:left;background:transparent;padding:0;
+}
+.hub-express-title,.hub-express-desc{display:none;}
+.hub-express-img{
+  display:block;width:100%;max-width:none;height:auto;object-fit:contain;
+  object-position:left center;align-self:flex-start;margin:0;
+  filter:drop-shadow(0 4px 8px rgba(0,0,0,.85));
+}
+.hub-express-btn{
+  width:auto;max-width:220px;min-height:36px;padding:7px 12px;margin:0 10px;
+  border:1px solid rgba(229,189,119,.78);border-radius:8px;
+  background:linear-gradient(180deg,#7a4b22,#3a1b16);
+  box-shadow:inset 0 1px 0 rgba(255,224,166,.3),0 3px 8px rgba(0,0,0,.6);
+  color:#ffe2ad;font:12px 'GalmaSerif',Georgia,serif;text-shadow:0 1px 2px #000;
+}
 .hub-nav-grid{
   order:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
   gap:2px;min-width:0;width:100%;box-sizing:border-box;
@@ -1792,6 +1824,7 @@ body, #mainWrap {
   .hub-nav-grid button img,.hub-nav-grid button .hub-fb{width:36px;height:36px;flex-basis:36px;line-height:36px;}
 }
 @media(max-width:360px){
+  .hub-express-box{margin-top:12px;}
   .hub-nav-grid{gap:0;padding-left:3px;padding-right:3px;}
   .hub-nav-grid button{font-size:9px;}
   .hub-nav-grid button img,.hub-nav-grid button .hub-fb{width:29px;height:29px;flex-basis:29px;line-height:29px;}
@@ -1821,7 +1854,7 @@ body, #mainWrap {
 .gazette-archive-item>span:last-child{font-size:11px;color:#d7c09b}
 .gazette-archive-date{font-size:10px;color:#b99766;letter-spacing:.06em}
 </style>
-<style id="galma-december-hall-express-refinement-cleaned">
+<style id="galma-december-hall-express-refinement">
 /* Contact marks on occupied seats, spectators and the table card itself. */
 .contact-mark{position:relative!important;display:inline-block!important;flex:0 0 13px!important;width:13px!important;height:13px!important;margin:0 0 0 4px!important;vertical-align:middle!important;font-size:0!important}
 .contact-mark:before{content:""!important;position:absolute!important;left:4px!important;top:0!important;width:5px!important;height:5px!important;border-radius:50%!important;background:linear-gradient(180deg,#fff0bd,#d9a64e)!important;box-shadow:0 0 4px rgba(255,205,90,.65)!important}
@@ -1846,13 +1879,55 @@ body, #mainWrap {
 @media(max-width:360px){.hub-nav-grid button{min-height:68px!important}.hub-nav-grid button img,.hub-nav-grid button .hub-fb{width:38px!important;height:38px!important;flex-basis:38px!important;line-height:38px!important}}
 /* A narrow steel rail replaces the drawn divider line between the Express and navigation. */
 .hub-nav-grid{background:linear-gradient(180deg,rgba(35,39,42,.95) 0%,#c9c7bd 18%,#68747a 38%,#e3dfd1 52%,#555e64 76%,#171b1e 100%) top center/100% 4px no-repeat!important;padding-top:16px!important;margin-top:13px!important}
+
+/* Небо единым полотном под навигацией и поездом; ниже поезда блок заканчивается. */
+.hall-bottom-hub{
+  position:relative!important;isolation:isolate!important;
+  background:transparent!important;overflow:clip!important;
+  padding:0!important;margin-bottom:0!important;
+}
+.hall-bottom-hub:before{
+  content:"";position:absolute;z-index:-1;inset:0;
+  background:
+    linear-gradient(180deg,rgba(7,12,25,.12) 0%,rgba(5,8,19,.18) 62%,rgba(5,6,12,.34) 100%),
+    url('galma_night_sky.webp') center top/100% auto no-repeat;
+  pointer-events:none;
+}
 .hub-nav-grid{
   order:0!important;position:relative!important;z-index:2!important;
   margin:0!important;padding:0 7px 0!important;background:transparent!important;
 }
-@media(max-width:390px){}
+/* Используется готовый рисунок-разделитель из файлов проекта. */
+.hub-express-rail{
+  order:1!important;position:relative!important;z-index:2!important;
+  display:block!important;width:100vw!important;height:6px!important;
+  margin:0!important;padding:0!important;overflow:hidden!important;line-height:0!important;
+}
+.hub-express-rail img{
+  display:block!important;width:108%!important;height:6px!important;
+  max-width:none!important;margin-left:-4%!important;object-fit:cover!important;
+}
+.hub-express-box{
+  order:2!important;position:relative!important;width:100vw!important;
+  max-width:none!important;margin:0!important;padding:12px 0 0!important;
+  gap:0!important;align-items:stretch!important;min-height:0!important;
+  overflow:visible!important;background:transparent!important;
+}
+.hub-express-img{
+  display:block!important;width:108vw!important;max-width:none!important;height:auto!important;
+  margin:0 0 -5px -8vw!important;align-self:flex-start!important;
+  object-fit:contain!important;object-position:right bottom!important;
+  transform:translateY(15px)!important;
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.28) 5%,#000 16%,#000 82%,rgba(0,0,0,.72) 92%,transparent 100%)!important;
+  mask-image:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.28) 5%,#000 16%,#000 82%,rgba(0,0,0,.72) 92%,transparent 100%)!important;
+  filter:drop-shadow(0 4px 8px rgba(0,0,0,.8))!important;
+}
+.hall-bottom-divider{display:none!important}
+/* Schedule action sits over the timetable area as an integrated display control. */
+.hub-express-btn{position:absolute!important;z-index:6!important;left:7.5%!important;top:43%!important;width:auto!important;max-width:44%!important;min-height:34px!important;margin:0!important;padding:7px 11px!important;border-radius:3px!important;border:1px solid rgba(226,195,133,.92)!important;background:linear-gradient(180deg,rgba(27,37,42,.96),rgba(8,15,19,.98))!important;box-shadow:inset 0 0 0 1px rgba(228,207,162,.22),0 2px 5px rgba(0,0,0,.65)!important;color:#f3dfb5!important;font:600 11px "GalmaSerif",Georgia,serif!important;letter-spacing:.02em!important;text-shadow:0 1px 2px #000!important;white-space:nowrap!important}
+@media(max-width:390px){.hub-express-btn{left:7%!important;top:42%!important;min-height:30px!important;padding:5px 7px!important;font-size:10px!important}}
 </style>
-<style id="galma-final-friends-express-layout-cleaned">
+<style id="galma-final-friends-express-layout">
 /* Friend marker is a real image element, independent of the table's decorative pseudo-elements. */
 #tabHall .t-card{position:relative!important}
 #tabHall .t-card .table-contact-badge{
@@ -1862,19 +1937,85 @@ body, #mainWrap {
   filter:drop-shadow(0 1px 2px rgba(0,0,0,.95))!important;
   pointer-events:none!important;
 }
+/* Keep the quick navigation on the same night-sky background, above the train. */
+.hall-bottom-hub{
+  position:relative!important;isolation:isolate!important;
+  overflow:visible!important;background:transparent!important;
+  padding:0!important;margin:0!important;
+}
+.hall-bottom-hub:before{
+  content:""!important;position:absolute!important;z-index:-1!important;
+  inset:0!important;pointer-events:none!important;
+  background:
+    linear-gradient(180deg,rgba(7,12,25,.12) 0%,rgba(5,8,19,.18) 62%,rgba(5,6,12,.34) 100%),
+    url('galma_night_sky.webp') center top/100% auto no-repeat!important;
+}
 .hub-nav-grid{
   order:0!important;position:relative!important;z-index:2!important;
   margin:0!important;padding:13px 7px 0!important;
   background:transparent!important;
 }
+.hub-express-rail{display:none!important}
+.hub-express-box{
+  order:1!important;position:relative!important;width:100vw!important;
+  max-width:none!important;margin:0!important;padding:12px 0 0!important;
+  gap:0!important;align-items:stretch!important;min-height:0!important;
+  overflow:visible!important;background:transparent!important;
+}
+/* Schedule button integrated into the lower-left corner of the timetable artwork. */
+.hub-express-btn{
+  position:absolute!important;z-index:6!important;
+  left:2.5%!important;top:57%!important;
+  width:auto!important;max-width:40%!important;min-height:38px!important;
+  margin:0!important;padding:8px 12px!important;border-radius:4px!important;
+  border:1px solid rgba(238,205,145,.98)!important;
+  background:linear-gradient(180deg,rgba(23,31,35,.97),rgba(5,10,14,.99))!important;
+  box-shadow:inset 0 0 0 1px rgba(255,229,177,.28),0 2px 8px rgba(0,0,0,.82),0 0 8px rgba(225,170,89,.22)!important;
+  color:#ffe6b7!important;font:600 12px "GalmaSerif",Georgia,serif!important;
+  letter-spacing:.025em!important;text-shadow:0 1px 3px #000!important;
+  white-space:nowrap!important;
+}
 @media(max-width:390px){
+  .hub-express-btn{left:2.2%!important;top:57%!important;max-width:43%!important;min-height:36px!important;padding:7px 9px!important;font-size:11px!important}
+}
+/* The supplied decorative rail belongs below the train; the sky ends with the train section. */
+.hall-bottom-divider{
+  display:block!important;width:100%!important;height:6px!important;
+  margin:0!important;overflow:hidden!important;line-height:0!important;
+}
+.hall-bottom-divider img{
+  display:block!important;width:108%!important;max-width:none!important;
+  height:6px!important;margin-left:-4%!important;object-fit:cover!important;
 }
 </style>
-<style id="galma-fullbleed-sky-rails-and-larger-friend-cleaned">
+<style id="galma-fullbleed-sky-rails-and-larger-friend">
 /* Увеличенный значок контакта в углу карточки стола. */
 #tabHall .t-card .table-contact-badge{
   right:7px!important;bottom:7px!important;
   width:32px!important;height:32px!important;
+}
+/* Нижняя сцена и небо выходят ровно на края экрана, а не остаются в ширине внутренней колонки. */
+#tabHall .hall-bottom-hub{
+  position:relative!important;left:calc(50% - 50vw)!important;
+  width:100vw!important;max-width:none!important;
+}
+#tabHall .hall-bottom-hub:before{
+  left:0!important;right:0!important;width:100%!important;
+  background-size:100% auto!important;background-position:center top!important;
+}
+/* Обе декоративные металлические полосы — на всю ширину экрана, без обрезания и растяжения по высоте до 6px. */
+#tabHall .hall-tables-divider,
+#tabHall .hall-bottom-divider{
+  position:relative!important;left:calc(50% - 50vw)!important;
+  width:100vw!important;max-width:none!important;
+  height:auto!important;min-height:0!important;
+  margin-left:0!important;margin-right:0!important;
+  overflow:visible!important;line-height:0!important;
+}
+#tabHall .hall-tables-divider img,
+#tabHall .hall-bottom-divider img{
+  display:block!important;width:100%!important;max-width:none!important;
+  height:auto!important;margin:0!important;object-fit:fill!important;
 }
 </style>
 <style id="galma-contact-row-card-layout">
@@ -1894,7 +2035,7 @@ body, #mainWrap {
   filter:drop-shadow(0 1px 2px rgba(0,0,0,.95))!important;
 }
 </style>
-<style id="galma-contact-row-and-divider-final-fix-cleaned">
+<style id="galma-contact-row-and-divider-final-fix">
 /* Контактная строка располагается сразу под номером стола и счётчиком зрителей. */
 #tabHall .t-card{
   height:auto!important;min-height:0!important;align-self:start!important;
@@ -1919,6 +2060,29 @@ body, #mainWrap {
   align-items:start!important;align-content:start!important;
   grid-auto-rows:max-content!important;
 }
+/* Убираем двойной горизонтальный сдвиг: hub уже имеет собственную full-bleed ширину. */
+#tabHall .hall-bottom-hub{
+  left:0!important;right:auto!important;
+  width:100vw!important;max-width:none!important;
+  margin-left:calc(50% - 50vw)!important;margin-right:0!important;
+}
+#tabHall .hall-bottom-hub:before{
+  left:0!important;right:0!important;width:100%!important;
+}
+/* Разделители привязаны к потоку и растянуты на ширину экрана — без смещения второй раз. */
+#tabHall .hall-tables-divider,
+#tabHall .hall-bottom-divider{
+  position:relative!important;left:0!important;right:auto!important;
+  display:block!important;width:100vw!important;max-width:none!important;
+  height:auto!important;min-height:0!important;
+  margin-left:calc(50% - 50vw)!important;margin-right:0!important;
+  padding:0!important;overflow:visible!important;line-height:0!important;
+}
+#tabHall .hall-tables-divider img,
+#tabHall .hall-bottom-divider img{
+  display:block!important;width:100%!important;max-width:none!important;
+  height:auto!important;margin:0!important;object-fit:fill!important;
+}
 </style>
 <style id="galma-contact-row-above-title">
 /* Контакт — отдельная строка в правом верхнем углу, перед номером стола и глазом. */
@@ -1937,7 +2101,7 @@ body, #mainWrap {
 #tabHall .t-card.has-contact-spectator{height:auto!important;min-height:0!important;max-height:none!important}
 #tabHall .t-card:not(.has-contact-spectator){height:auto!important;max-height:none!important}
 </style>
-<style id="galma-card-row-height-and-rail-placement-cleaned">
+<style id="galma-card-row-height-and-rail-placement">
 /* Card rows grow naturally when a contact line exists; every card in that grid row stretches equally. */
 #tabHall .tables-grid{
   align-items:stretch!important;
@@ -1972,34 +2136,91 @@ body, #mainWrap {
   display:block!important;line-height:1.15!important;
   margin-top:2px!important;padding-bottom:1px!important;
 }
+/* The first rail now sits directly below quick navigation on the same sky; the second sits directly after the train. */
+#tabHall .hall-bottom-hub{
+  display:flex!important;flex-direction:column!important;
+  gap:0!important;padding:0!important;margin-top:0!important;margin-bottom:0!important;
+}
+#tabHall .hall-tables-divider,
+#tabHall .hall-bottom-divider{
+  position:relative!important;left:0!important;
+  display:block!important;width:100vw!important;max-width:none!important;
+  height:auto!important;min-height:0!important;
+  margin:0 0 0 calc(50% - 50vw)!important;
+  padding:0!important;overflow:visible!important;line-height:0!important;
+  transform:none!important;
+}
+#tabHall .hall-tables-divider img,
+#tabHall .hall-bottom-divider img{
+  display:block!important;width:100%!important;max-width:none!important;
+  height:auto!important;max-height:none!important;
+  margin:0!important;object-fit:contain!important;
+}
 #tabHall .hub-nav-grid{margin:0!important}
+#tabHall .hub-express-box{margin:0!important;padding:0!important}
+#tabHall .hub-express-img{
+  display:block!important;width:100vw!important;max-width:none!important;
+  height:auto!important;margin:0!important;
+  transform:none!important;
+}
 </style>
-<style id="galma-express-sky-overlay-final-cleaned">
+<style id="galma-express-sky-overlay-final">
+/* Геометрия: верхняя полоса → небо; поезд поверх неба; нижняя полоса сразу за поездом. */
+#tabHall .hall-tables-divider,
+#tabHall .hall-bottom-divider{
+  position:relative!important;left:calc(50% - 50vw)!important;
+  display:block!important;width:100vw!important;max-width:100vw!important;
+  height:auto!important;min-height:0!important;
+  margin:0!important;padding:0!important;border:0!important;
+  transform:none!important;overflow:visible!important;line-height:0!important;
+  flex:0 0 auto!important;
+}
+#tabHall .hall-tables-divider img,
+#tabHall .hall-bottom-divider img{
+  display:block!important;width:100%!important;max-width:100%!important;
+  height:auto!important;max-height:none!important;
+  margin:0!important;padding:0!important;object-fit:fill!important;
+}
+#tabHall .hall-bottom-hub{
+  position:relative!important;left:calc(50% - 50vw)!important;
+  width:100vw!important;max-width:100vw!important;
+  display:flex!important;flex-direction:column!important;
+  gap:0!important;margin:0!important;padding:0!important;
+  isolation:isolate!important;overflow:visible!important;background:transparent!important;
+}
+#tabHall .hall-bottom-hub:before{
+  content:""!important;position:absolute!important;z-index:0!important;
+  top:0!important;left:0!important;width:100%!important;
+  height:min(150vw,760px)!important;
+  background:
+    linear-gradient(180deg,rgba(7,12,25,.08) 0%,rgba(5,8,19,.12) 72%,rgba(5,6,12,.30) 100%),
+    url('galma_night_sky.webp') center top/100% auto no-repeat!important;
+  pointer-events:none!important;
+}
 #tabHall .hub-nav-grid{
   position:relative!important;z-index:1!important;order:1!important;
   margin:0!important;padding-top:13px!important;background:transparent!important;
 }
-</style>
-
-<style id="galma-bottom-composition-rebuilt-cleaned">
-</style>
-
-<style id="galma-bottom-scene-single-source">
-/* Единственная геометрия нижней сцены. Изображения соприкасаются по потоку. */
-#tabHall .hall-tables-divider.galma-rail-top,#tabHall .hall-bottom-divider{display:block!important;position:relative!important;left:0!important;width:100vw!important;max-width:100vw!important;height:auto!important;min-height:0!important;margin:0 0 0 calc(50% - 50vw)!important;padding:0!important;border:0!important;line-height:0!important;overflow:visible!important;transform:none!important;flex:0 0 auto!important}
-#tabHall .hall-tables-divider.galma-rail-top img,#tabHall .hall-bottom-divider img{display:block!important;width:100%!important;max-width:100%!important;height:auto!important;max-height:none!important;margin:0!important;padding:0!important;object-fit:fill!important}
-#tabHall .hall-bottom-hub{display:block!important;position:relative!important;left:0!important;width:100vw!important;max-width:100vw!important;margin:0 0 0 calc(50% - 50vw)!important;padding:0!important;overflow:visible!important;background:none!important;isolation:isolate!important}
-#tabHall .hall-bottom-hub:before{content:none!important;display:none!important}
-#tabHall .galma-sky-stage{display:block!important;position:relative!important;width:100%!important;max-width:100%!important;margin:0!important;padding:0!important;overflow:visible!important;line-height:0!important}
-#tabHall .galma-sky-img{display:block!important;position:relative!important;z-index:0!important;width:100%!important;max-width:100%!important;height:auto!important;margin:0!important;padding:0!important;object-fit:contain!important}
-#tabHall .galma-sky-stage>.hub-nav-grid{position:absolute!important;z-index:5!important;top:0!important;left:0!important;right:0!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;width:100%!important;max-width:100%!important;margin:0!important;padding:0 7px!important;background:transparent!important;box-sizing:border-box!important}
-#tabHall .galma-sky-stage>.hub-nav-grid button{min-width:0!important;min-height:72px!important;margin:0!important}
-#tabHall .hub-express-box{display:flex!important;position:relative!important;z-index:3!important;flex-direction:column!important;align-items:flex-start!important;width:100%!important;max-width:100%!important;margin:0!important;padding:0!important;gap:0!important;overflow:visible!important;background:transparent!important}
-#tabHall .hub-express-title{position:absolute!important;z-index:6!important;left:7%!important;top:6%!important;margin:0!important}
-#tabHall .hub-express-img{display:block!important;position:relative!important;z-index:3!important;width:100%!important;max-width:100%!important;height:auto!important;margin:-34vw 0 0!important;padding:0!important;object-fit:contain!important;object-position:center top!important;transform:none!important;-webkit-mask-image:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.12) 3%,rgba(0,0,0,.48) 8%,rgba(0,0,0,.86) 14%,#000 20%,#000 100%)!important;mask-image:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.12) 3%,rgba(0,0,0,.48) 8%,rgba(0,0,0,.86) 14%,#000 20%,#000 100%)!important}
-#tabHall .hub-express-box .hall-bottom-divider{position:relative!important;z-index:4!important;margin:-34vw 0 0 calc(50% - 50vw)!important}
-#tabHall .hub-express-desc{position:relative!important;z-index:6!important;margin:8px 12px!important}
-#tabHall .hub-express-btn{position:relative!important;z-index:6!important;margin:0 12px 12px!important}
+#tabHall .hub-express-box{
+  position:relative!important;z-index:2!important;
+  display:flex!important;flex-direction:column!important;align-items:flex-start!important;
+  width:100vw!important;max-width:100vw!important;
+  margin:0!important;padding:0!important;gap:0!important;
+  overflow:visible!important;background:transparent!important;
+}
+#tabHall .hub-express-img{
+  position:relative!important;z-index:2!important;
+  display:block!important;width:100vw!important;max-width:100vw!important;
+  height:auto!important;margin:-76px 0 0!important;padding:0!important;
+  object-fit:contain!important;object-position:center bottom!important;transform:none!important;
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.12) 3%,rgba(0,0,0,.48) 8%,rgba(0,0,0,.86) 14%,#000 20%,#000 100%)!important;
+  mask-image:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.12) 3%,rgba(0,0,0,.48) 8%,rgba(0,0,0,.86) 14%,#000 20%,#000 100%)!important;
+}
+#tabHall .hub-express-box .hall-bottom-divider{
+  position:relative!important;z-index:4!important;
+  margin:0!important;padding:0!important;
+}
+#tabHall .hub-express-btn{position:absolute!important;z-index:5!important;}
 </style>
 </head>
 <body>
@@ -2098,10 +2319,8 @@ body, #mainWrap {
       </div>
       <div class="tables-grid" id="tGrid"></div>
       <div id="pagerBar" style="display:flex;justify-content:center;align-items:center;gap:12px;margin-top:8px;font-size:12px"></div>
-      <div class="hall-tables-divider galma-rail-top" aria-hidden="true"><img src="divider_gold.webp" alt=""></div>
-      <section class="hall-bottom-hub" aria-label="Galma Express и быстрая навигация">
-        <div class="galma-sky-stage">
-          <img class="galma-sky-img" src="galma_night_sky.webp" alt="">
+      <div class="hall-tables-divider" aria-hidden="true"><img src="divider_diamond.webp" alt="" onerror="this.src='divider_gold.webp'"></div>
+      <section class="hall-bottom-hub" aria-label="Навигация и Galma Express">
         <nav class="hub-nav-grid" aria-label="Разделы клуба">
           <button type="button" onclick="goTab('tour')">
             <img src="nav_tour.webp" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span class="hub-fb" style="display:none">🏆</span><span>Турниры</span>
@@ -2121,12 +2340,11 @@ body, #mainWrap {
         </nav>
         <section class="hub-express-box" aria-label="Galma Express">
           <div class="hub-express-title">GALMA EXPRESS</div>
-          <img src="galma_express.webp" alt="Galma Express" class="hub-express-img">
+          <img src="galma_express.webp" alt="Galma Express" class="hub-express-img" onerror="this.style.display='none'">
           <div class="hall-bottom-divider" aria-hidden="true"><img src="divider_gold.webp" alt=""></div>
           <p class="hub-express-desc">Ближайший рейс — к следующему клубному турниру</p>
           <button type="button" class="hub-express-btn" onclick="show('mExpressSchedule')">Смотреть расписание</button>
         </section>
-        </div>
       </section>
       
     </div>
