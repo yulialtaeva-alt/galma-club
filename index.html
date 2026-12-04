@@ -2101,6 +2101,69 @@ body, #mainWrap {
 #tabHall .t-card.has-contact-spectator{height:auto!important;min-height:0!important;max-height:none!important}
 #tabHall .t-card:not(.has-contact-spectator){height:auto!important;max-height:none!important}
 </style>
+<style id="galma-card-row-height-and-rail-placement">
+/* Card rows grow naturally when a contact line exists; every card in that grid row stretches equally. */
+#tabHall .tables-grid{
+  align-items:stretch!important;
+  align-content:start!important;
+  grid-auto-rows:auto!important;
+}
+#tabHall .tables-grid .t-card{
+  display:flex!important;flex-direction:column!important;
+  align-self:stretch!important;justify-content:flex-start!important;
+  box-sizing:border-box!important;
+  height:100%!important;min-height:0!important;max-height:none!important;
+  overflow:hidden!important;
+  padding:8px 5px 12px!important;
+}
+#tabHall .tables-grid .t-card .table-contact-row{
+  display:flex!important;flex:0 0 34px!important;
+  height:34px!important;min-height:34px!important;
+  margin:0 0 5px!important;padding:0 7px!important;
+}
+#tabHall .tables-grid .t-card .table-topline{
+  flex:0 0 auto!important;min-height:20px!important;
+  margin:0 0 6px!important;
+}
+#tabHall .tables-grid .t-card .table-players{
+  flex:0 0 auto!important;min-height:0!important;
+  padding-bottom:2px!important;
+}
+#tabHall .tables-grid .t-card .table-player{
+  min-height:0!important;padding-bottom:4px!important;
+}
+#tabHall .tables-grid .t-card .table-rating{
+  display:block!important;line-height:1.15!important;
+  margin-top:2px!important;padding-bottom:1px!important;
+}
+/* The first rail now sits directly below quick navigation on the same sky; the second sits directly after the train. */
+#tabHall .hall-bottom-hub{
+  display:flex!important;flex-direction:column!important;
+  gap:0!important;padding:0!important;margin-top:0!important;margin-bottom:0!important;
+}
+#tabHall .hall-tables-divider,
+#tabHall .hall-bottom-divider{
+  position:relative!important;left:0!important;
+  display:block!important;width:100vw!important;max-width:none!important;
+  height:auto!important;min-height:0!important;
+  margin:0 0 0 calc(50% - 50vw)!important;
+  padding:0!important;overflow:visible!important;line-height:0!important;
+  transform:none!important;
+}
+#tabHall .hall-tables-divider img,
+#tabHall .hall-bottom-divider img{
+  display:block!important;width:100%!important;max-width:none!important;
+  height:auto!important;max-height:none!important;
+  margin:0!important;object-fit:contain!important;
+}
+#tabHall .hub-nav-grid{margin:0!important}
+#tabHall .hub-express-box{margin:0!important;padding:0!important}
+#tabHall .hub-express-img{
+  display:block!important;width:100vw!important;max-width:none!important;
+  height:auto!important;margin:0!important;
+  transform:none!important;
+}
+</style>
 </head>
 <body>
 <!-- СТАРТОВАЯ ЗАСТАВКА -->
@@ -2198,7 +2261,6 @@ body, #mainWrap {
       </div>
       <div class="tables-grid" id="tGrid"></div>
       <div id="pagerBar" style="display:flex;justify-content:center;align-items:center;gap:12px;margin-top:8px;font-size:12px"></div>
-      <div class="hall-tables-divider" aria-hidden="true"><img src="divider_diamond.webp" alt="" onerror="this.src='divider_gold.webp'"></div>
       <section class="hall-bottom-hub" aria-label="Навигация и Galma Express">
         <nav class="hub-nav-grid" aria-label="Разделы клуба">
           <button type="button" onclick="goTab('tour')">
@@ -2217,6 +2279,7 @@ body, #mainWrap {
             <img src="nav_news.webp" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span class="hub-fb" style="display:none">📰</span><span>Новости</span>
           </button>
         </nav>
+        <div class="hall-tables-divider" aria-hidden="true"><img src="divider_diamond.webp" alt="" onerror="this.src='divider_gold.webp'"></div>
         <section class="hub-express-box" aria-label="Galma Express">
           <div class="hub-express-title">GALMA EXPRESS</div>
           <img src="galma_express.webp" alt="Galma Express" class="hub-express-img" onerror="this.style.display='none'">
