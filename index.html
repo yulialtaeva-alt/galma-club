@@ -5119,25 +5119,43 @@ initEmojiPickers();
  window.galmaLab={get active(){return tables.length>0},cardMarkup};
  window.openLabCard=function(id){const t=tables.find(x=>x.id===id);if(!t)return;if((!t.readyBot&&t.owner===me.nick)||t.seat2===me.nick){openLabTable(id);return}openLabPreview(id)};
   window.openLabPreview=function(id){
-    const t=tables.find(x=>x.id===id);if(!t||t.invisible)return;
+    const t=tables.find(x=>String(x.id)===String(id));if(!t||t.invisible)return;
     state=t;
     const bot=t.readyBot?findP(t.readyBot):null;
-    const p1=bot?'<div style="display:flex;align-items:center;gap:8px">'+avaH(bot)+' <b>'+esc(bot.nick)+'</b> <span style="color:#c9ad7a">Тестировщик клуба</span></div>':'<div>① '+esc(t.owner||'Создатель')+'</div>';
+    const p1=bot?'<div style="display:flex;align-items:center;gap:8px">'+avaH(bot)+' <b>'+esc(bot.nick)+'</b></div>':'<div>① '+esc(t.owner||'Создатель')+'</div>';
     const p2=t.seat2?'<div>② '+esc(t.seat2)+'</div>':'<div>② Место для участника</div>';
     $('labPreviewContent').innerHTML='<div class="box" style="padding:10px;line-height:1.8">'+p1+p2+'<div style="border-top:1px solid rgba(212,175,55,.18);margin-top:8px;padding-top:8px"><b>Зрители: '+(Array.isArray(t.viewers)?t.viewers.length:0)+'</b><div>Вариант игры: '+modeName(t.mode)+'</div><div>Подсадка: '+(t.locked||t.joinClosed?'закрыта':'открыта')+'</div><div>Видимость: открыт в общем зале</div><div>Режим: свободная расстановка и разбор позиций</div></div></div>';
-    $('labPreviewJoin').hidden=Boolean(t.locked)||Boolean(t.joinClosed)||Boolean(t.seat2)||(!t.readyBot&&t.owner===me.nick);$('labPreviewJoin').disabled=Boolean(t.locked)||Boolean(t.joinClosed)||Boolean(t.seat2)||(!t.readyBot&&t.owner===me.nick);
-    $('labPreviewWatch').hidden=(!t.readyBot&&t.owner===me.nick)||t.seat2===me.nick;
+    const alreadySeated=t.seat2===me.nick||(t.seat2Id&&t.seat2Id===me.id);
+    const canJoin=Boolean(t.readyBot)&&!t.locked&&!t.joinClosed&&!t.seat2;
+    $('labPreviewJoin').hidden=!canJoin&&!alreadySeated;
+    $('labPreviewJoin').disabled=!canJoin&&!alreadySeated;
+    $('labPreviewWatch').hidden=alreadySeated||(!t.readyBot&&t.owner===me.nick);
     show('mLabPreview');
   };
   window.enterLabFromPreview=function(newRole){
-    const t=state;if(!t||t.invisible){hide('mLabPreview');return}
-    if(newRole==='player'){if(t.locked||t.joinClosed||t.seat2||(!t.readyBot&&t.owner===me.nick))return;t.seat2=me.nick;t.seat2Id=me.id;role='player'}
-    else{if((!t.readyBot&&t.owner===me.nick)||t.seat2===me.nick)return;role='spectator';t.viewers=Array.isArray(t.viewers)?t.viewers:[];if(!t.viewers.some(v=>v&&v.id===me.id))t.viewers.push({id:me.id,nick:me.nick});saveCurrent()}
+    const id=state&&state.id;
+    const t=tables.find(x=>String(x.id)===String(id));
+    if(!t||t.invisible){hide('mLabPreview');return}
+    if(newRole==='player'){
+      if(t.seat2===me.nick||(t.seat2Id&&t.seat2Id===me.id)){role='player'}
+      else{
+        if(!t.readyBot||t.locked||t.joinClosed||t.seat2){pop('Не удалось занять место','Проверьте, что место свободно и подсадка открыта.',true);return}
+        t.seat2=me.nick;t.seat2Id=me.id;role='player';
+        t.messages=Array.isArray(t.messages)?t.messages:[];
+        t.messages.push({name:'Система',text:me.nick+' занял место за столом.'});
+        save();
+      }
+    }else{
+      if(t.seat2===me.nick||(t.seat2Id&&t.seat2Id===me.id))return;
+      role='spectator';t.viewers=Array.isArray(t.viewers)?t.viewers:[];
+      if(!t.viewers.some(v=>v&&(v.id===me.id||v.nick===me.nick)))t.viewers.push({id:me.id,nick:me.nick});
+      save();
+    }
     hide('mLabPreview');openLabTable(t.id);
   };
   window.openLabCreate=function(){show('mLabCreate')};
  window.createLabTable=function(){const mode=$('labCreateMode').value;state={id:uid(),active:true,mode,board:homeBoard(mode),locked:false,joinClosed:false,invisible:false,ownerPresent:true,ownerId:me.id,viewers:[],createdAt:Date.now(),lastMoveAt:Date.now(),owner:me.nick,seat2:null,hints:[],messages:[{name:'Система',text:'Стол создан. Вы — создатель и управляете обеими сторонами.'}]};tables.push(state);role='owner';selected=null;save();hide('mLabCreate');drawHall();openLabTable(state.id);resetIdle()};
- window.openLabTable=function(id){const t=tables.find(x=>x.id===id)||tables[0];if(!t)return;state=t;role=(t.owner===me.nick&&t.ownerPresent!==false)?'owner':(t.seat2===me.nick?'player':'spectator');selected=null;hide('vClub');show('vLab');render();resetIdle();let seen=false;try{seen=localStorage.getItem('galma_lab_guide_seen')==='1'}catch(e){}if(!seen)showLabGuide()};
+ window.openLabTable=function(id){const t=tables.find(x=>String(x.id)===String(id))||tables[0];if(!t)return;state=t;role=(t.owner===me.nick&&t.ownerPresent!==false)?'owner':((t.seat2===me.nick||(t.seat2Id&&t.seat2Id===me.id))?'player':'spectator');selected=null;hide('vClub');show('vLab');render();resetIdle();let seen=false;try{seen=localStorage.getItem('galma_lab_guide_seen')==='1'}catch(e){}if(!seen)showLabGuide()};
  window.showLabGuide=function(){const el=$('labGuide');if(el)el.classList.remove('hidden')};
  window.closeLabGuide=function(){const el=$('labGuide');if(el)el.classList.add('hidden');try{localStorage.setItem('galma_lab_guide_seen','1')}catch(e){}};
  window.closeLabView=function(){if(state&&role==='spectator'){state.viewers=(state.viewers||[]).filter(v=>v&&v.id!==me.id);saveCurrent();save()}hide('vLab');show('vClub');drawHall()};
