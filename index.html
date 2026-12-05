@@ -4670,20 +4670,20 @@ function seedGameArchive(){
       {id:'demo_game_3',ts:now-3*24*60*60*1000,category:'champ',mode:'tri',p1Id:'demo_player_3',p1Nick:'Янтарь',p2Id:'demo_player_4',p2Nick:'Рубин',winnerId:null,resultText:'Ничья',moves:[{side:1,from:'5,0',to:'4,0'},{side:2,from:'2,7',to:'3,7'},{side:1,from:'5,1',to:'4,1'},{side:2,from:'2,6',to:'3,6'},{side:1,from:'6,0',to:'5,0'},{side:2,from:'1,7',to:'2,7'}]}
     ];
   }
-  if(!list.some(g=>g&&g.id==='demo_game_4')){
-    const ts=Date.now()-40*60*1000;
-    list.push({id:'demo_game_4',ts,dateStr:new Date(ts).toLocaleString('ru-RU'),category:'hall',mode:'m3x3',p1Id:'demo_ari',p1Nick:'Ari',p2Id:'demo_morty',p2Nick:'Morty',winnerId:'demo_morty',resultText:'Победа Morty · демонстрационный разбор',moves:[
-      {side:1,from:'7,1',to:'7,3'},{side:2,from:'2,6',to:'2,4'},
-      {side:1,from:'6,2',to:'4,2'},{side:2,from:'1,7',to:'3,7'},
-      {side:1,from:'6,1',to:'4,1'},{side:2,from:'1,6',to:'1,4'},
-      {side:1,from:'6,0',to:'4,0'},{side:2,from:'1,5',to:'3,5'},
-      {side:1,from:'5,1',to:'5,3'},{side:2,from:'1,4',to:'3,4'},
-      {side:1,from:'4,1',to:'4,3'},{side:2,from:'0,6',to:'0,4'},
-      {side:1,from:'7,2',to:'7,4'},{side:2,from:'3,5',to:'3,3'},
-      {side:1,from:'5,2',to:'5,4'},{side:2,from:'2,7',to:'4,7'},
-      {side:1,from:'5,0',to:'3,0'},{side:2,from:'2,5',to:'2,3'}
-    ]});
-  }
+  const demoTs=Date.now()-40*60*1000;
+  const demoGame={id:'demo_game_4',ts:demoTs,dateStr:new Date(demoTs).toLocaleString('ru-RU'),category:'hall',mode:'m3x3',p1Id:'demo_ari',p1Nick:'Ari',p2Id:'demo_morty',p2Nick:'Morty',winnerId:'demo_morty',resultText:'Победа Morty · демонстрационный разбор',moves:[
+    {side:1,from:'7,1',to:'7,3'},{side:2,from:'2,6',to:'2,4'},
+    {side:1,from:'6,2',to:'4,2'},{side:2,from:'1,7',to:'3,7'},
+    {side:1,from:'6,1',to:'4,1'},{side:2,from:'1,6',to:'1,4'},
+    {side:1,from:'6,0',to:'4,0'},{side:2,from:'1,5',to:'3,5'},
+    {side:1,from:'5,1',to:'5,3'},{side:2,from:'1,4',to:'3,4'},
+    {side:1,from:'4,1',to:'4,3'},{side:2,from:'0,6',to:'0,4'},
+    {side:1,from:'7,2',to:'7,4'},{side:2,from:'3,5',to:'3,3'},
+    {side:1,from:'5,2',to:'5,4'},{side:2,from:'2,7',to:'4,7'},
+    {side:1,from:'5,0',to:'3,0'},{side:2,from:'2,5',to:'2,3'}
+  ]};
+  const demoIndex=list.findIndex(g=>g&&g.id==='demo_game_4');
+  if(demoIndex>=0)list[demoIndex]=demoGame;else list.push(demoGame);
   writeGameArchive(list);
 }
 function saveCompletedGameArchive(w,winnerId,winner){
