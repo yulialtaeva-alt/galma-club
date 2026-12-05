@@ -5037,8 +5037,8 @@ initEmojiPickers();
 })();
 </script>
 <div id="mLabCreate" class="modal-bg hidden" style="z-index:1080"><div class="modal-win" style="height:auto;max-height:88vh;overflow:auto"><div class="modal-head"><h3 style="margin:0">✦ Лаборатория побед</h3><button class="close-x" onclick="hide('mLabCreate')">✕</button></div><p style="font-size:13px;color:#e8d8c2">Создайте особый стол для свободной расстановки и разбора позиций.</p><label style="display:block;margin:12px 0 5px">Вид игры</label><select id="labCreateMode" style="width:100%"><option value="m3x3">3×3 · 9 шашек</option><option value="m3x4">3×4 · 12 шашек</option><option value="tri">Треугольник · 10 шашек</option></select><div style="display:flex;gap:8px;margin-top:14px"><button type="button" style="flex:1" onclick="createLabTable()">Создать стол</button><button type="button" class="sec" style="flex:1" onclick="hide('mLabCreate')">Отмена</button></div></div></div>
-<div id="mLab" class="modal-bg hidden" style="z-index:1081"><div class="modal-win lab-window">
- <div class="modal-head"><div><h3 style="margin:0">✦ Лаборатория побед</h3><div id="labStatus" class="lab-status">Свободная доска</div></div><button class="close-x" onclick="closeLabView()">✕</button></div>
+<div id="vLab" class="lab-screen hidden"><div class="lab-screen-inner">
+ <div class="modal-head"><div><h3 style="margin:0">✦ Лаборатория побед</h3><div id="labStatus" class="lab-status">Свободная доска</div></div><button type="button" class="sec" onclick="closeLabView()">← В зал</button></div>
  <div class="lab-toolbar"><label>Вид игры <select id="labMode" onchange="changeLabMode(this.value)"><option value="m3x3">3×3</option><option value="m3x4">3×4</option><option value="tri">Треугольник</option></select></label><button type="button" class="sec" onclick="labInitial()">Начальная расстановка</button><button type="button" class="sec" onclick="labClear()">Очистить доску</button></div>
  <div class="lab-seatline"><span id="labSeatOne">① Создатель</span><span id="labSeatTwo">② Место свободно</span></div>
  <div class="lab-board-shell"><div id="labBoardWrap" class="board-wrap th-classic"><div id="labBoardBrand" aria-hidden="true">— GALMA CLUB PRIVÉ —</div><div id="labRanks" class="lab-ranks"></div><div id="labFiles" class="lab-files"></div><div id="labBoard" class="grid" aria-label="Свободная доска лаборатории"></div></div></div>
@@ -5050,7 +5050,7 @@ initEmojiPickers();
 </div></div>
 <style id="galma-lab-style">
 .lab-card{position:relative;grid-column:1/-1;min-height:74px;padding:12px 14px;border:1px solid rgba(204,157,86,.78);border-radius:13px;background:linear-gradient(135deg,rgba(45,17,25,.98),rgba(19,12,13,.98));box-shadow:inset 0 0 0 1px rgba(239,201,132,.10),0 8px 20px rgba(0,0,0,.45);color:#f4dfbd;display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer}.lab-card strong{display:block;color:#f0cc8c;font-size:14px}.lab-card small{display:block;color:#cbb69a;margin-top:4px}.lab-card .lab-lock{font-size:19px}
-.lab-window{width:min(94vw,620px)!important;max-height:94vh!important;height:auto!important;overflow:auto!important}.lab-status{font-size:11px;color:#d3b78d;margin-top:4px}.lab-toolbar{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin:12px 0}.lab-toolbar label{font-size:12px;color:#e8d8c2}.lab-toolbar select{margin-left:5px;max-width:125px}
+.lab-screen{position:fixed;inset:0;z-index:950;display:flex;align-items:stretch;justify-content:center;overflow-y:auto;overscroll-behavior:contain;background:radial-gradient(ellipse at top,#2b1b18 0%,#100c0b 72%);padding:calc(10px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom));box-sizing:border-box}.lab-screen-inner{width:min(100%,680px);min-height:100%;margin:0 auto;display:flex;flex-direction:column;gap:8px}.lab-screen .modal-head{flex:0 0 auto}.lab-screen .lab-board-shell{width:min(100%,460px,calc(100dvh - 350px));min-width:0}.lab-screen .lab-board-shell .board-wrap{width:100%;height:auto;aspect-ratio:1;flex:none}.lab-screen .lab-chat-log{height:clamp(76px,13dvh,120px)}.lab-screen .lab-foot{margin-top:auto;padding-bottom:4px}.lab-screen .lab-toolbar{margin:4px 0}.lab-screen .lab-seatline{margin:0}@media(max-height:700px){.lab-screen{padding-top:calc(5px + env(safe-area-inset-top));padding-bottom:calc(7px + env(safe-area-inset-bottom));gap:5px}.lab-screen .lab-board-shell{width:min(100%,calc(100dvh - 310px),380px)}.lab-screen .lab-chat-log{height:72px}}.lab-status{font-size:11px;color:#d3b78d;margin-top:4px}.lab-toolbar{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin:12px 0}.lab-toolbar label{font-size:12px;color:#e8d8c2}.lab-toolbar select{margin-left:5px;max-width:125px}
 .lab-seatline{display:flex;justify-content:space-between;gap:8px;margin:6px 0 8px;padding:8px 10px;border:1px solid rgba(212,175,55,.22);border-radius:8px;background:rgba(0,0,0,.2);font-size:11px;color:#e8d8c2}
 .lab-board-shell{width:min(100%,460px);margin:8px auto;padding:0;background:transparent;border:0;box-shadow:none}.lab-board-shell .board-wrap{width:100%;height:auto;aspect-ratio:1;flex:none;min-width:0;padding:15px}.lab-board-shell .grid{width:100%;height:100%}.lab-ranks{position:absolute;left:3px;top:15px;bottom:15px;display:flex;flex-direction:column;justify-content:space-around;z-index:3;font-size:9px;font-weight:700;color:#f3c677}.lab-files{position:absolute;bottom:2px;left:15px;right:15px;display:flex;justify-content:space-around;z-index:3;font-size:9px;font-weight:700;color:#f3c677}
 .lab-board-shell .cell{cursor:pointer}.lab-board-shell .cell.lab-selected:after{content:"";position:absolute;inset:2px;border:2px solid #f3c677;box-shadow:inset 0 0 0 1px #321b0b;pointer-events:none;z-index:5}
@@ -5064,7 +5064,7 @@ initEmojiPickers();
  function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
  function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
  function homeBoard(mode){const b=Array.from({length:8},()=>Array(8).fill(0));const h=homes(mode);h.p1S.forEach(k=>{const [r,c]=k.split(',').map(Number);b[r][c]=1});h.p2S.forEach(k=>{const [r,c]=k.split(',').map(Number);b[r][c]=2});return b}
- function resetIdle(){if(idleTimer)clearTimeout(idleTimer);if(!state)return;state.lastMoveAt=Date.now();save();idleTimer=setTimeout(function(){if(state&&Date.now()-Number(state.lastMoveAt||0)>=INACTIVE){state=null;selected=null;try{localStorage.removeItem(KEY)}catch(e){}hide('mLab');drawHall();if(typeof pop==='function')pop('Лаборатория закрыта','Пять минут не было перемещений шашек.',true)}},INACTIVE)}
+ function resetIdle(){if(idleTimer)clearTimeout(idleTimer);if(!state)return;state.lastMoveAt=Date.now();save();idleTimer=setTimeout(function(){if(state&&Date.now()-Number(state.lastMoveAt||0)>=INACTIVE){state=null;selected=null;try{localStorage.removeItem(KEY)}catch(e){}hide('vLab');show('vClub');drawHall();if(typeof pop==='function')pop('Лаборатория закрыта','Пять минут не было перемещений шашек.',true)}},INACTIVE)}
  function boardTheme(){const t=me&&me.bTheme?me.bTheme:'th-classic';return ['th-classic','th-sea','th-glam'].includes(t)?t:'th-classic'}
  function renderBoard(){
   const host=$('labBoard'),wrap=$('labBoardWrap');if(!host||!wrap||!state)return;
@@ -5099,8 +5099,8 @@ initEmojiPickers();
  window.galmaLab={get active(){return Boolean(state&&state.active)},cardMarkup(){return '<div class="lab-card" onclick="openLabTable()"><div><strong>✦ Лаборатория побед</strong><small>'+(state.locked?'Стол закрыт на ключ':'Свободная доска')+' · '+(state.mode==='m3x3'?'3×3':state.mode==='m3x4'?'3×4':'Треугольник')+'</small></div><span class="lab-lock">'+(state.locked?'🔒':'♟')+'</span></div>'}};
  window.openLabCreate=function(){if(state&&state.active){role='owner';openLabTable();return}show('mLabCreate')};
  window.createLabTable=function(){const mode=$('labCreateMode').value;state={active:true,mode:mode,board:homeBoard(mode),locked:false,createdAt:Date.now(),lastMoveAt:Date.now(),seat1:me.nick,seat2:null,messages:[{name:'Система',text:'Лабораторный стол открыт. Можно обсуждать позиции и переставлять шашки.'}]};role='owner';selected=null;save();hide('mLabCreate');drawHall();openLabTable();resetIdle()};
- window.openLabTable=function(){if(!state||!state.active)return;show('mLab');render()};
- window.closeLabView=function(){hide('mLab')};
+ window.openLabTable=function(){if(!state||!state.active)return;hide('vClub');show('vLab');render()};
+ window.closeLabView=function(){hide('vLab');show('vClub');drawHall()};
  window.changeLabMode=function(mode){if(!state||role==='spectator'||!['m3x3','m3x4','tri'].includes(mode))return;state.mode=mode;state.board=homeBoard(mode);selected=null;save();render();drawHall()};
  window.labInitial=function(){if(!state||role==='spectator')return;state.board=homeBoard(state.mode);selected=null;resetIdle();render()};
  window.labClear=function(){if(!state||role==='spectator')return;state.board=Array.from({length:8},()=>Array(8).fill(0));selected=null;resetIdle();render()};
@@ -5111,14 +5111,14 @@ initEmojiPickers();
  window.labToggleLock=function(){if(!state||role!=='owner')return;state.locked=!state.locked;save();render();drawHall()};
  window.labLeave=function(){
   if(!state)return;
-  if(role==='spectator'){role='spectator';hide('mLab');return}
+  if(role==='spectator'){role='spectator';hide('vLab');show('vClub');return}
   if(!confirm('Выход участника. Если покинут стол оба игрока, лаборатория закроется. Продолжить?'))return;
   if(role==='owner'){state.seat1=null;state.ownerLeft=true}else if(role==='player'){state.seat2=null}
   state.messages.push({name:'Система',text:me.nick+' покинул стол. Если оба места освободятся, лаборатория закроется.'});
-  if(!state.seat1&&!state.seat2){state=null;try{localStorage.removeItem(KEY)}catch(e){}if(idleTimer)clearTimeout(idleTimer);hide('mLab');drawHall();return}
-  role='spectator';selected=null;save();hide('mLab');drawHall();
+  if(!state.seat1&&!state.seat2){state=null;try{localStorage.removeItem(KEY)}catch(e){}if(idleTimer)clearTimeout(idleTimer);hide('vLab');show('vClub');drawHall();return}
+  role='spectator';selected=null;save();hide('vLab');show('vClub');drawHall();
  };
- window.removeLabTable=function(){if(role!=='owner')return pop('Нет доступа','Закрыть стол может только его создатель.',true);if(!confirm('Закрыть лабораторный стол и убрать его из зала?'))return;state=null;selected=null;if(idleTimer)clearTimeout(idleTimer);try{localStorage.removeItem(KEY)}catch(e){}hide('mLab');drawHall()};
+ window.removeLabTable=function(){if(role!=='owner')return pop('Нет доступа','Закрыть стол может только его создатель.',true);if(!confirm('Закрыть лабораторный стол и убрать его из зала?'))return;state=null;selected=null;if(idleTimer)clearTimeout(idleTimer);try{localStorage.removeItem(KEY)}catch(e){}hide('vLab');show('vClub');drawHall()};
  state=read();if(state){state.active=true;state.seat1=state.seat1||me.nick;state.messages=Array.isArray(state.messages)?state.messages:[];role='owner';}
 })();
 </script>
