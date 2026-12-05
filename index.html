@@ -4589,6 +4589,49 @@ function timeoutMatchInvite(){
   if(curT){drawTChat();saveActiveTableState();drawHall();}
 }
 
+const GAME_ARCHIVE_KEY='galma_games_archive_7d',GAME_ARCHIVE_TTL=7*24*60*60*1000;
+function gameArchiveCategory(){
+  const raw=String(curT&&(curT.category||curT.gameCategory||curT.sourceType||curT.context)||'').toLowerCase();
+  if(/champ/.test(raw))return 'champ';
+  if(/tour/.test(raw))return 'tour';
+  if($('tabChamp')&&!$('tabChamp').classList.contains('hidden'))return 'champ';
+  if($('tabTour')&&!$('tabTour').classList.contains('hidden'))return 'tour';
+  return 'hall';
+}
+function cleanGameArchive(list,now=Date.now()){
+  return (Array.isArray(list)?list:[]).filter(g=>g&&Number(g.ts)>0&&now-Number(g.ts)<=GAME_ARCHIVE_TTL&&now>=Number(g.ts)-60000);
+}
+function readGameArchive(){
+  try{return cleanGameArchive(JSON.parse(localStorage.getItem(GAME_ARCHIVE_KEY)||'[]'))}catch(e){return []}
+}
+function writeGameArchive(list){
+  try{localStorage.setItem(GAME_ARCHIVE_KEY,JSON.stringify(cleanGameArchive(list)))}catch(e){}
+}
+function seedGameArchive(){
+  let list=readGameArchive();
+  if(!list.length){
+    const now=Date.now();
+    const demos=[
+      {id:'demo_game_1',ts:now-2*60*60*1000,category:'hall',mode:'m3x3',p1Id:'demo_ari',p1Nick:'Ari',p2Id:'demo_morty',p2Nick:'Morty',winnerId:'demo_ari',resultText:'Победа Ari',moves:[{side:1,from:'5,0',to:'4,0'},{side:2,from:'2,7',to:'3,7'},{side:1,from:'5,1',to:'4,1'},{side:2,from:'2,6',to:'3,6'}]},
+      {id:'demo_game_2',ts:now-26*60*60*1000,category:'tour',mode:'m3x4',p1Id:'demo_player_1',p1Nick:'Север',p2Id:'demo_player_2',p2Nick:'Ветер',winnerId:'demo_player_2',resultText:'Победа Ветер',moves:[{side:1,from:'4,0',to:'3,0'},{side:2,from:'3,7',to:'4,7'},{side:1,from:'4,1',to:'3,1'},{side:2,from:'3,6',to:'4,6'},{side:1,from:'4,2',to:'3,2'}]},
+      {id:'demo_game_3',ts:now-3*24*60*60*1000,category:'champ',mode:'tri',p1Id:'demo_player_3',p1Nick:'Янтарь',p2Id:'demo_player_4',p2Nick:'Рубин',winnerId:null,resultText:'Ничья',moves:[{side:1,from:'5,0',to:'4,0'},{side:2,from:'2,7',to:'3,7'},{side:1,from:'5,1',to:'4,1'},{side:2,from:'2,6',to:'3,6'},{side:1,from:'6,0',to:'5,0'},{side:2,from:'1,7',to:'2,7'}]}
+    ];
+    list=demos;
+  }
+  writeGameArchive(list);
+}
+function saveCompletedGameArchive(w,winnerId,winner){
+  if(!curT)return;
+  const now=Date.now(),p1Id=curT.p1==='me'?me.id:curT.p1,p2Id=curT.p2==='me'?me.id:curT.p2;
+  const p1=curT.p1==='me'?me:findP(curT.p1),p2=curT.p2==='me'?me:findP(curT.p2);
+  const resultText=w===0?'Ничья':('Победа '+(winner&&winner.nick||(w===1?p1&&p1.nick:p2&&p2.nick)||('стороны '+w)));
+  const record={id:'game_'+now.toString(36)+'_'+Math.random().toString(36).slice(2,7),ts:now,dateStr:new Date(now).toLocaleString('ru-RU'),category:gameArchiveCategory(),mode:curT.m,p1Id,p1Nick:p1&&p1.nick||String(curT.p1||''),p2Id,p2Nick:p2&&p2.nick||String(curT.p2||''),winnerId,resultText,moves:Array.isArray(moveHistory)?moveHistory.slice():[]};
+  const archive=readGameArchive();
+  archive.push(record);
+  writeGameArchive(archive);
+}
+seedGameArchive();
+
 function endG(w,rsn){
   // Защита от некорректного кода результата: допустимы только ничья или победа стороны 1/2.
   if(w!==0&&w!==1&&w!==2)return;
@@ -4643,6 +4686,7 @@ function endG(w,rsn){
   const winnerId=w===0?null:(w===1?curT.p1:curT.p2);
   const loserId=w===0?null:(w===1?curT.p2:curT.p1);
   const winner=winnerId?findP(winnerId):null,loser=loserId?findP(loserId):null;
+  saveCompletedGameArchive(w,winnerId,winner);
   if(!matchP1Id&&curT.p1)matchP1Id=curT.p1;if(!matchP2Id&&curT.p2)matchP2Id=curT.p2;
   const scorePairValid=(matchP1Id===curT.p1&&matchP2Id===curT.p2)||(matchP1Id===curT.p2&&matchP2Id===curT.p1);
   if(!scorePairValid){matchScore={p1:0,p2:0,draws:0,games:0,version:2};matchP1Id=curT.p1;matchP2Id=curT.p2;matchRecorded=false;}
