@@ -5177,6 +5177,7 @@ initEmojiPickers();
     $('labPreviewJoin').textContent='Присоединиться к эксперименту';
     $('labPreviewWatch').textContent='Войти зрителем';
     show('mLabPreview');
+    if(t.readyBot){let seen=false;try{seen=localStorage.getItem('galma_lab_guide_seen')==='1'}catch(e){}if(!seen)showLabGuide()}
   };
   window.enterLabFromPreview=function(newRole){
     const id=state&&state.id;
@@ -5201,7 +5202,7 @@ initEmojiPickers();
   };
   window.openLabCreate=function(){show('mLabCreate')};
  window.createLabTable=function(){stopMatchReplyClock();matchInvitePending=false;hide('mMatchReply');const mode=$('labCreateMode').value;state={id:uid(),active:true,mode,board:homeBoard(mode),locked:false,joinClosed:false,invisible:false,ownerPresent:true,ownerId:me.id,viewers:[],createdAt:Date.now(),lastMoveAt:Date.now(),owner:me.nick,seat2:null,hints:[],messages:[{name:'Система',text:'Стол создан. Вы — создатель и управляете обеими сторонами.'}]};tables.push(state);role='owner';selected=null;save();hide('mLabCreate');drawHall();openLabTable(state.id);resetIdle()};
- window.openLabTable=function(id){const t=tables.find(x=>String(x.id)===String(id))||tables[0];if(!t)return;state=t;role=(t.owner===me.nick&&t.ownerPresent!==false)?'owner':((t.seat2===me.nick||(t.seat2Id&&t.seat2Id===me.id))?'player':'spectator');selected=null;hide('vClub');show('vLab');render();resetIdle();let seen=false;try{seen=localStorage.getItem('galma_lab_guide_seen')==='1'}catch(e){}if(!seen)showLabGuide()};
+ window.openLabTable=function(id){const t=tables.find(x=>String(x.id)===String(id))||tables[0];if(!t)return;state=t;role=(t.owner===me.nick&&t.ownerPresent!==false)?'owner':((t.seat2===me.nick||(t.seat2Id&&t.seat2Id===me.id))?'player':'spectator');selected=null;hide('labGuide');hide('vClub');show('vLab');render();resetIdle()};
  window.showLabGuide=function(){const el=$('labGuide');if(el)el.classList.remove('hidden')};
  window.closeLabGuide=function(){const el=$('labGuide');if(el)el.classList.add('hidden');try{localStorage.setItem('galma_lab_guide_seen','1')}catch(e){}};
  window.closeLabView=function(){if(state&&role==='spectator'){state.viewers=(state.viewers||[]).filter(v=>v&&v.id!==me.id);saveCurrent();save()}hide('vLab');show('vClub');drawHall()};
