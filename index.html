@@ -2488,7 +2488,15 @@ body, #mainWrap {
  .gazette-article-preview-panel{max-height:62vh}
 }
 </style>
-</head>
+<style id="galma-gazette-inline-links">
+.gz-link-tools{display:grid;gap:6px;margin:12px 0;padding:11px;border:1px solid rgba(211,174,112,.42);border-radius:8px;background:rgba(7,5,8,.34)}
+.gz-link-tools-title{font:700 12px Georgia,serif;letter-spacing:.08em;color:#f0d39d}
+.gz-link-tools label{margin:3px 0 0!important}
+.gz-link-tools select,.gz-link-tools input{width:100%;min-height:38px;box-sizing:border-box;padding:8px 9px;border:1px solid #80563d;border-radius:7px;background:#160b09;color:#f4e5c9}
+.gazette-inline-link{color:#8e2e39!important;text-decoration:underline!important;text-decoration-color:#b48a51!important;text-underline-offset:3px;font-weight:700;cursor:pointer}
+.gazette-inline-link:after{content:" ↗";font-size:.78em;color:#9a7444}
+.gazette-player-link{color:#315b50!important}
+</style></head>
 <body>
 <!-- СТАРТОВАЯ ЗАСТАВКА -->
 <div id="splashScreen" onclick="this.style.display='none'" style="position:fixed;inset:0;z-index:2000;background:#0e0906;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:calc(18px + env(safe-area-inset-bottom)) 18px 48px;overflow:hidden"><img src="splash.webp" alt="Гальма" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;pointer-events:none"><div style="position:absolute;left:0;right:0;bottom:0;height:24%;background:linear-gradient(transparent,rgba(8,4,2,.88));pointer-events:none"></div>
@@ -2734,6 +2742,41 @@ body, #mainWrap {
           <p class="gazette-editor-hint">Пишите материалы подряд. Для новой страницы используйте разделитель. Упоминание игрока в формате @Ник покажет его аватар, если профиль доступен в этом браузере.</p>
           <textarea id="gzArticleText" rows="9" placeholder="Текст первой страницы..."></textarea>
           <div class="gazette-editor-page-tools"><button type="button" id="gzInsertPageBreak">＋ Новая страница</button><button type="button" id="gzInsertMention">＠ Вставить ник</button></div>
+          <div class="gz-link-tools">
+            <div class="gz-link-tools-title">↗ Ссылки внутри статьи</div>
+            <label for="gzLinkTarget">Раздел или подраздел клуба</label>
+            <select id="gzLinkTarget">
+              <option value="">Выберите место в клубе</option>
+              <option value="hall">Игровой зал</option>
+              <option value="top">Зал славы</option>
+              <option value="tour">Турниры</option>
+              <option value="champ">Чемпионаты</option>
+              <option value="rules">Правила клуба</option>
+              <option value="help">Поддержка клуба</option>
+              <option value="leagues">Лиги клуба</option>
+              <option value="challenges">Вызовы</option>
+              <option value="express">Galma Express · календарь</option>
+              <option value="legends">Легенды клуба</option>
+              <option value="gazette">Архив газеты</option>
+              <option value="myprofile">Мой профиль · анкета</option>
+              <option value="myrating">Мой профиль · рейтинг</option>
+              <option value="mychamp">Мой профиль · чемпионаты</option>
+              <option value="mytours">Мой профиль · турниры</option>
+              <option value="mycontacts">Мой профиль · контакты</option>
+            </select>
+            <button type="button" id="gzInsertClubLink" class="gazette-editor-wide-button">＋ Вставить ссылку на раздел</button>
+            <label for="gzLinkPlayer">Ссылка на игрока</label>
+            <input id="gzLinkPlayer" type="text" list="gazetteNickSuggestions" placeholder="Начните вводить ник игрока">
+            <select id="gzPlayerSubsection">
+              <option value="profile">Профиль · анкета</option>
+              <option value="rating">Профиль · рейтинг</option>
+              <option value="champ">Профиль · чемпионаты</option>
+              <option value="tours">Профиль · турниры</option>
+              <option value="contacts">Профиль · контакты</option>
+            </select>
+            <button type="button" id="gzInsertPlayerLink" class="gazette-editor-wide-button">＋ Вставить ссылку на игрока</button>
+            <p class="gazette-editor-hint">Ссылки вставляются в место курсора. В опубликованном выпуске они открывают соответствующий раздел или карточку игрока.</p>
+          </div>
           <datalist id="gazetteNickSuggestions"></datalist>
           <label for="gzColor">Цвет всего текста на газете</label>
           <input id="gzColor" type="color" value="#432515">
@@ -4535,11 +4578,47 @@ initEmojiPickers();
     try{const raw=JSON.parse(localStorage.getItem('g_accounts_registry')||'null');const src=Array.isArray(raw)?raw:(raw&&(raw.accounts??raw.profiles??raw.users??raw));const list=Array.isArray(src)?src:(src&&typeof src==='object'?Object.values(src):[]);return list.find(p=>String(p?.nick??p?.username??'').trim().toLocaleLowerCase('ru-RU')===key)||null;}catch(e){return null;}
   }
   function renderGazetteText(text){
-    return esc(text).replace(/\n/g,'<br>').replace(/@([\p{L}\p{N}_-]{2,32})/gu,(token,nick)=>{
-      const p=findGazettePlayer(nick);if(!p)return token;let avatar='?';try{avatar=typeof avaH==='function'?avaH(p):'?';}catch(e){}
-      return `<span class="gazette-player-mention"><span class="gazette-player-avatar">${avatar}</span><b>${esc(p.nick||nick)}</b></span>`;
-    });
+    return esc(text)
+      .replace(/\[\[club:([a-z]+)\|([^\]]{1,80})\]\]/giu,(token,key,label)=>`<a href="#" class="gazette-inline-link" data-gz-club="${esc(key.toLowerCase())}" onclick="return openGazetteClubLink(this)">${label}</a>`)
+      .replace(/\[\[player:([^\]|]{1,32})(?:\|([a-z]+))?\]\]/giu,(token,nick,tab)=>`<a href="#" class="gazette-inline-link gazette-player-link" data-gz-player="${esc(nick)}" data-gz-player-tab="${esc((tab||'profile').toLowerCase())}" onclick="return openGazettePlayerLink(this)">${esc(nick)}</a>`)
+      .replace(/\n/g,'<br>')
+      .replace(/@([\p{L}\p{N}_-]{2,32})/gu,(token,nick)=>{
+        const p=findGazettePlayer(nick);if(!p)return token;let avatar='?';try{avatar=typeof avaH==='function'?avaH(p):'?';}catch(e){}
+        return `<span class="gazette-player-mention"><span class="gazette-player-avatar">${avatar}</span><b>${esc(p.nick||nick)}</b></span>`;
+      });
   }
+  const GAZETTE_CLUB_LINKS={
+    hall:()=>{goTab('hall');},
+    top:()=>{drawTop();show('mTop');},
+    tour:()=>goTab('tour'),
+    champ:()=>goTab('champ'),
+    rules:()=>show('mRules'),
+    help:()=>show('mHelp'),
+    leagues:()=>show('mLeagues'),
+    challenges:()=>show('mChallenges'),
+    express:()=>show('mExpressSchedule'),
+    legends:()=>{if(typeof openClubLegends==='function')openClubLegends();else show('mClubLegends');},
+    gazette:()=>window.openGazetteArchive&&window.openGazetteArchive(),
+    myprofile:()=>{openCard('me');setTab(1);},
+    myrating:()=>{openCard('me');setTab(2);},
+    mychamp:()=>{openCard('me');setTab(3);},
+    mytours:()=>{openCard('me');setTab(4);},
+    mycontacts:()=>{openCard('me');setTab(5);}
+  };
+  window.openGazetteClubLink=function(el){
+    const key=String(el?.dataset?.gzClub||'').toLowerCase(),action=GAZETTE_CLUB_LINKS[key];
+    if(!action){if(typeof pop==='function')pop('Ссылка недоступна','Этот раздел пока не подключён.',true);return false;}
+    try{action();}catch(e){if(typeof pop==='function')pop('Не удалось открыть раздел','Попробуйте перейти через меню клуба.',true);}
+    return false;
+  };
+  window.openGazettePlayerLink=function(el){
+    const nick=String(el?.dataset?.gzPlayer||'').trim(),tab=String(el?.dataset?.gzPlayerTab||'profile').toLowerCase();
+    const p=findGazettePlayer(nick),known=p&&(p.id==='me'||findP(p.id));
+    if(!known){if(typeof pop==='function')pop('Профиль пока недоступен','Игрок найден в списке упоминаний, но его карточка пока не подключена в этой версии клуба.',true);return false;}
+    openCard(p.id);
+    const tabs={profile:1,rating:2,champ:3,tours:4,contacts:5};setTab(tabs[tab]||1);
+    return false;
+  };
   function renderGazettePages(text){
     const pages=String(text||'').split(/\n\s*===\s*СТРАНИЦА\s*===\s*\n/iu);
     return pages.map((page,index)=>`<section class="gazette-reading-page"><div class="gazette-page-kicker">GALMA GAZETTE · СТРАНИЦА ${index+1}</div>${page.split(/\n{2,}/).map(paragraph=>`<p>${renderGazetteText(paragraph)}</p>`).join('')}</section>`).join('');
@@ -4687,6 +4766,25 @@ initEmojiPickers();
     const mentionButton=document.getElementById('gzInsertMention');if(mentionButton)mentionButton.addEventListener('click',()=>{
       const nick=prompt('Введите точный ник игрока:');if(!nick)return;const area=document.getElementById('gzArticleText');if(!area)return;
       area.setRangeText('@'+nick.trim().replace(/^@/,''),area.selectionStart,area.selectionEnd,'end');area.dispatchEvent(new Event('input',{bubbles:true}));area.focus();
+    });
+    const insertToken=(token)=>{
+      const area=document.getElementById('gzArticleText');if(!area)return;
+      area.setRangeText(token,area.selectionStart,area.selectionEnd,'end');
+      area.dispatchEvent(new Event('input',{bubbles:true}));area.focus();
+    };
+    const clubLinkButton=document.getElementById('gzInsertClubLink');
+    if(clubLinkButton)clubLinkButton.addEventListener('click',()=>{
+      const select=document.getElementById('gzLinkTarget'),key=select&&select.value;
+      if(!key){const status=document.getElementById('gzPublishStatus');if(status)status.textContent='Сначала выберите раздел клуба.';return;}
+      const label=select.options[select.selectedIndex].text.replace(/[\]|]/g,'').trim();
+      insertToken('[[club:'+key+'|'+label+']]');
+    });
+    const playerLinkButton=document.getElementById('gzInsertPlayerLink');
+    if(playerLinkButton)playerLinkButton.addEventListener('click',()=>{
+      const field=document.getElementById('gzLinkPlayer'),nick=String(field?.value||'').trim().replace(/^@/,'');
+      if(!nick){const status=document.getElementById('gzPublishStatus');if(status)status.textContent='Укажите ник игрока.';return;}
+      const playerTab=document.getElementById('gzPlayerSubsection')?.value||'profile';
+      insertToken('[[player:'+nick+'|'+playerTab+']]');
     });
     const nickList=document.getElementById('gazetteNickSuggestions');if(nickList){
       const known=[];if(typeof me!=='undefined'&&me?.nick)known.push(me.nick);if(typeof bots!=='undefined'&&Array.isArray(bots))bots.forEach(p=>{if(p?.nick)known.push(p.nick);});
