@@ -2748,7 +2748,7 @@ body, #mainWrap {
             <button type="button" class="gazette-preview-tab" data-preview="article">Статья целиком</button>
           </div>
           <div class="gazette-editor-preview" id="gazetteEditorPreview" aria-label="Живое 3D-превью обложки газеты"></div>
-          <section class="gazette-article-preview-panel" id="gazetteArticlePreviewPanel">
+          <section class="gazette-article-preview-panel preview-hidden" id="gazetteArticlePreviewPanel">
             <div class="gazette-article-preview-heading">ПРЕДПРОСМОТР ПУБЛИКАЦИИ · КАК УВИДИТ ЧИТАТЕЛЬ</div>
             <div id="gazetteArticlePreview" class="gazette-article-preview"></div>
           </section>
@@ -4741,7 +4741,7 @@ initEmojiPickers();
       const item=templates[kind];if(!item){const status=document.getElementById('gzPublishStatus');if(status)status.textContent='Выберите тип публикации.';return;}
       const headline=document.getElementById('gzHeadline'),subtitle=document.getElementById('gzSubtitle'),rubric=document.getElementById('gzRubric'),area=document.getElementById('gzArticleText');
       if(headline)headline.value=item.headline;if(subtitle)subtitle.value=item.subtitle;if(rubric)rubric.value=item.rubric;
-      if(area){const prior=area.value.trim();area.value=(prior?prior+'\\n\\n=== СТРАНИЦА ===\\n\\n':'')+item.body;area.dispatchEvent(new Event('input',{bubbles:true}));}
+      if(area){const prior=area.value.trim();area.value=(prior?prior+'\n\n=== СТРАНИЦА ===\n\n':'')+item.body;area.dispatchEvent(new Event('input',{bubbles:true}));}
       [headline,subtitle,rubric].forEach(el=>{if(el)el.dispatchEvent(new Event('input',{bubbles:true}));});
       const status=document.getElementById('gzPublishStatus');if(status)status.textContent='Шаблон добавлен. Замените подсказки своими данными и проверьте статью в полном предпросмотре.';
     });
