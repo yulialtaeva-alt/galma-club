@@ -5160,15 +5160,22 @@ initEmojiPickers();
   window.openLabPreview=function(id){
     const t=tables.find(x=>String(x.id)===String(id));if(!t||t.invisible)return;
     state=t;
-    const bot=t.readyBot?findP(t.readyBot):null;
-    const p1=bot?'<div style="display:flex;align-items:center;gap:8px">'+avaH(bot)+' <b>'+esc(bot.nick)+'</b></div>':'<div>① '+esc(t.owner||'Создатель')+'</div>';
-    const p2=t.seat2?'<div>② '+esc(t.seat2)+'</div>':'<div>② Место для участника</div>';
-    $('labPreviewContent').innerHTML='<div class="box" style="padding:10px;line-height:1.8">'+p1+p2+'<div style="border-top:1px solid rgba(212,175,55,.18);margin-top:8px;padding-top:8px"><b>Зрители: '+(Array.isArray(t.viewers)?t.viewers.length:0)+'</b><div>Вариант игры: '+modeName(t.mode)+'</div><div>Подсадка: '+(t.locked||t.joinClosed?'закрыта':'открыта')+'</div><div>Видимость: открыт в общем зале</div><div>Режим: свободная расстановка и разбор позиций</div></div></div>';
+    const owner=t.readyBot?findP(t.readyBot):(findP(t.ownerId)||(t.owner===me.nick?me:bots.find(p=>p.nick===t.owner)||null));
+    const second=t.seat2?(t.seat2===me.nick?me:(t.seat2Id&&t.seat2Id===me.id?me:(findP(t.seat2Id)||findP(t.seat2)||bots.find(p=>p.nick===t.seat2)||null))):null;
+    const playerRow=(p,nick,seat)=>p
+      ?'<div style="display:flex;align-items:center;gap:9px;margin:7px 0"><span class="ava-xs '+publicRatingStyle(p,'total').c+'" style="flex:0 0 34px;width:34px;height:34px">'+avaH(p)+'</span><span><b>'+esc(p.nick)+'</b><span style="display:block;font-size:11px;color:#c9ad7a">Рейтинг '+displayRating(p)+'</span></span><span style="margin-left:auto;color:#d8c29e;font-size:11px">'+seat+'</span></div>'
+      :'<div style="display:flex;align-items:center;gap:9px;margin:7px 0"><span class="ava-empty" style="width:34px;height:34px;display:grid;place-items:center">＋</span><span>'+esc(nick||'Место свободно')+'</span><span style="margin-left:auto;color:#d8c29e;font-size:11px">'+seat+'</span></div>';
+    const viewers=Array.isArray(t.viewers)?t.viewers:[];
+    const viewerRows=viewers.map(v=>{const p=v&&(v.id?findP(v.id):findP(v.nick));return p?'<span style="display:inline-flex;align-items:center;gap:5px;margin:3px 8px 3px 0"><span class="ava-xs" style="width:25px;height:25px">'+avaH(p)+'</span><span>'+esc(p.nick)+'</span></span>':'<span style="margin-right:8px">'+esc(v&&v.nick||'Зритель')+'</span>'}).join('');
+    $('labPreviewContent').innerHTML='<div class="box" style="padding:12px;line-height:1.55"><div style="font-size:11px;letter-spacing:.08em;color:#c9ad7a;text-transform:uppercase">Участники эксперимента</div>'+playerRow(owner,t.owner||'Создатель','Создатель')+playerRow(second,'Место для участника','Участник')+'<div style="border-top:1px solid rgba(212,175,55,.2);margin-top:10px;padding-top:9px"><b>Зрители ('+viewers.length+')</b><div style="margin-top:5px">'+(viewerRows||'<span style="color:#c9ad7a">Пока никого</span>')+'</div><div style="margin-top:10px;font-size:12px;color:#d8c29e">Вариант игры: '+modeName(t.mode)+'<br>Подсадка: '+(t.locked||t.joinClosed?'закрыта':'открыта')+'<br>Режим: свободная расстановка и разбор позиций</div></div></div>';
     const alreadySeated=t.seat2===me.nick||(t.seat2Id&&t.seat2Id===me.id);
-    const canJoin=Boolean(t.readyBot)&&!t.locked&&!t.joinClosed&&!t.seat2;
-    $('labPreviewJoin').hidden=!canJoin&&!alreadySeated;
-    $('labPreviewJoin').disabled=!canJoin&&!alreadySeated;
-    const alreadyOwner=(t.owner===me.nick&&t.ownerPresent!==false);$('labPreviewWatch').hidden=alreadySeated||alreadyOwner;
+    const alreadyOwner=(t.owner===me.nick&&t.ownerPresent!==false);
+    const canJoin=!alreadyOwner&&!alreadySeated&&!t.seat2&&!t.locked&&!t.joinClosed;
+    $('labPreviewJoin').hidden=!canJoin;
+    $('labPreviewJoin').disabled=!canJoin;
+    $('labPreviewWatch').hidden=alreadySeated||alreadyOwner;
+    $('labPreviewJoin').textContent='Присоединиться к эксперименту';
+    $('labPreviewWatch').textContent='Войти зрителем';
     show('mLabPreview');
   };
   window.enterLabFromPreview=function(newRole){
@@ -5178,7 +5185,7 @@ initEmojiPickers();
     if(newRole==='player'){
       if(t.seat2===me.nick||(t.seat2Id&&t.seat2Id===me.id)){role='player'}
       else{
-        if(!t.readyBot||t.locked||t.joinClosed||t.seat2){pop('Не удалось занять место','Проверьте, что место свободно и подсадка открыта.',true);return}
+        if(t.locked||t.joinClosed||t.seat2||(t.owner===me.nick&&t.ownerPresent!==false)){pop('Не удалось занять место','Проверьте, что место свободно и подсадка открыта.',true);return}
         t.seat2=me.nick;t.seat2Id=me.id;role='player';
         t.messages=Array.isArray(t.messages)?t.messages:[];
         t.messages.push({name:'Система',text:me.nick+' занял место за столом.'});
@@ -5194,7 +5201,7 @@ initEmojiPickers();
   };
   window.openLabCreate=function(){show('mLabCreate')};
  window.createLabTable=function(){const mode=$('labCreateMode').value;state={id:uid(),active:true,mode,board:homeBoard(mode),locked:false,joinClosed:false,invisible:false,ownerPresent:true,ownerId:me.id,viewers:[],createdAt:Date.now(),lastMoveAt:Date.now(),owner:me.nick,seat2:null,hints:[],messages:[{name:'Система',text:'Стол создан. Вы — создатель и управляете обеими сторонами.'}]};tables.push(state);role='owner';selected=null;save();hide('mLabCreate');drawHall();openLabTable(state.id);resetIdle()};
- window.openLabTable=function(id){const t=tables.find(x=>String(x.id)===String(id))||tables[0];if(!t)return;state=t;role=(t.owner===me.nick&&t.ownerPresent!==false)?'owner':((t.seat2===me.nick||(t.seat2Id&&t.seat2Id===me.id))?'player':'spectator');selected=null;hide('vClub');show('vLab');render();resetIdle();let seen=false;try{seen=localStorage.getItem('galma_lab_guide_seen')==='1'}catch(e){}if(!seen)showLabGuide()};
+ window.openLabTable=function(id){const t=tables.find(x=>String(x.id)===String(id))||tables[0];if(!t)return;state=t;role=(t.owner===me.nick&&t.ownerPresent!==false)?'owner':((t.seat2===me.nick||(t.seat2Id&&t.seat2Id===me.id))?'player':'spectator');selected=null;hide('labGuide');hide('vClub');show('vLab');render();resetIdle()};
  window.showLabGuide=function(){const el=$('labGuide');if(el)el.classList.remove('hidden')};
  window.closeLabGuide=function(){const el=$('labGuide');if(el)el.classList.add('hidden');try{localStorage.setItem('galma_lab_guide_seen','1')}catch(e){}};
  window.closeLabView=function(){if(state&&role==='spectator'){state.viewers=(state.viewers||[]).filter(v=>v&&v.id!==me.id);saveCurrent();save()}hide('vLab');show('vClub');drawHall()};
