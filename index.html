@@ -2521,6 +2521,7 @@ body, #mainWrap {
   <button class="nav-btn" id="navTour" onclick="goTab('tour')">⚔️ Турниры</button>
   <button class="nav-btn" id="navChamp" onclick="goTab('champ')">👑 Чемпионаты</button>
   <button class="nav-btn" onclick="toggleMenu(false);openClubLegends()">✦ Легенды клуба</button>
+  <button class="nav-btn" onclick="toggleMenu(false);openClubRecords()">🏅 Рекорды клуба</button>
   <button class="nav-btn" onclick="toggleMenu(false);show('mRules')">📜 Правила клуба</button>
   <button class="nav-btn" onclick="toggleMenu(false);show('mHelp')">🛟 Поддержка клуба</button>
 </div>
@@ -2881,6 +2882,7 @@ body, #mainWrap {
 </div></div>
 
 <div id="mConv" class="modal-bg hidden" style="z-index:1050"><div class="modal-win" style="height:auto;max-width:340px"><div class="modal-head"><h3 style="margin:0">Конвенции</h3><button class="close-x" onclick="hide('mConv')">✕</button></div><div id="convBody" style="font-size:13px;line-height:1.7"></div></div></div>
+<div id="mClubRecords" class="modal-bg hidden" style="z-index:1320"><div class="modal-win" style="height:auto;max-height:78vh"><div class="modal-head"><h3 id="clubRecordsTitle" style="margin:0">Рекорды клуба</h3><button class="close-x" onclick="hide('mClubRecords')">✕</button></div><div id="clubRecordsIntro" style="font-size:13px;line-height:1.7;color:#d8c5a8;text-align:center;padding:18px 8px">Раздел подготовлен. Состав рекордов и правила их учёта мы определим отдельно.</div></div></div>
 <div id="mCard" class="modal-bg hidden" style="z-index:1020"><div class="modal-win" style="height:86vh">
 <div class="modal-head"><h3 id="cHeader" style="margin:0">Профиль</h3><button class="close-x" onclick="closeCard()">✕</button></div>
 <div class="tabs-row"><button class="tab-btn active" id="tb1" onclick="setTab(1)">Анкета</button><button class="tab-btn" id="tb2" onclick="setTab(2)">Рейтинг</button><button class="tab-btn" id="tb3" onclick="setTab(3)">Чемп.</button><button class="tab-btn" id="tb4" onclick="setTab(4)">Турниры</button><button class="tab-btn" id="tb5" onclick="setTab(5)">Контакты</button></div>
@@ -2888,6 +2890,7 @@ body, #mainWrap {
 <div id="pane1"><div style="display:flex;flex-direction:column;align-items:center;margin-bottom:8px"><div id="cAvaBox" class="ava-big ring-yellow">👑</div><div id="cLeague" style="font-size:11px;color:#d1bfa7;margin-top:4px"></div><div id="cNickBig" style="font-size:19px;font-weight:700;color:#f3c677"></div></div>
 <div id="cAvaEdit" class="box hidden" style="padding:8px"><div style="font-size:11px;color:#d1bfa7">Выберите аватарку (1 раз в 7 дней) или загрузите фото:</div><div class="preset-grid" id="presetGrid"></div><input type="file" accept="image/*" style="font-size:12px;padding:4px" onchange="upAva(event)"></div>
 <div id="cView" style="font-size:13px;line-height:1.8"></div><div id="cEdit" class="hidden"></div><div id="giftsBox" style="margin-top:12px"></div>
+<div style="margin-top:10px"><button type="button" class="sec" style="width:100%;text-align:left" onclick="openPersonalRecords(cur.id)">🏅 Личные рекорды</button></div>
 <div id="cOtherBtns" class="hidden" style="display:flex;gap:8px;margin-top:10px"><button style="flex:1" onclick="openPM(cur.id,cur.nick)">✉️ Написать</button><button class="sec" style="flex:1" onclick="addContact(cur.id)">➕ В контакты</button></div></div>
 <div id="pane2" class="hidden"><div class="sub-tabs" id="sub2"></div><div id="ratBox" class="box" style="text-align:center;font-size:13px"></div><div id="hideWrap" class="hidden"><button class="sec" style="width:100%" onclick="togHide()">Скрыть / Показать статистику</button></div></div>
 <div id="pane3" class="hidden"><div class="sub-tabs" id="sub3"></div><div id="champBox"></div></div>
@@ -3523,6 +3526,17 @@ function drawTop(){
 function addContact(id){if(me.contacts.includes(id))return pop('Контакты','Игрок уже в контактах.',false);if(me.contacts.length>=10)return pop('Лимит контактов','У вас уже 10 игроков в контактах. Удалите одного из списка контактов, чтобы добавить нового.',true);me.contacts.push(id);saveM();p1();drawHall();pop('Готово','Игрок добавлен в контакты.',false)}
 function removeContact(id){me.contacts=me.contacts.filter(x=>x!==id);saveM();p5();drawHall();pop('Контакты','Игрок удалён из контактов.',false)}
 function openCard(id){cur=findP(id)||me;dAva=null;dTheme=null;$('cHeader').innerText=cur.id==='me'?'Мой профиль':'Карточка игрока';$('tb5').classList.toggle('hidden',cur.id!=='me');show('mCard');setTab(1)}
+function openClubRecords(){
+  $('clubRecordsTitle').innerText='Рекорды клуба';
+  $('clubRecordsIntro').innerText='Раздел подготовлен. Состав рекордов и правила их учёта мы определим отдельно.';
+  show('mClubRecords');
+}
+function openPersonalRecords(id){
+  const p=findP(id)||(id==='me'?me:null);
+  $('clubRecordsTitle').innerText='Личные рекорды';
+  $('clubRecordsIntro').innerText=(p&&p.nick?p.nick+' · ':'')+'Личные достижения игрока появятся здесь после того, как мы отдельно согласуем состав и правила учёта рекордов.';
+  show('mClubRecords');
+}
 function closeCard(){hide('mCard');drawHall()}
 function setTab(n){sub='total';new Array(1,2,3,4,5).forEach(i=>{$('tb'+i).classList.toggle('active',i===n);$('pane'+i).classList.toggle('hidden',i!==n)});if(n===1)p1();if(n===2)p2();if(n===3)p3();if(n===4)p4();if(n===5)p5()}
 const CLUB_GIFTS_KEY='galma_club_gifts_draft_v2';
