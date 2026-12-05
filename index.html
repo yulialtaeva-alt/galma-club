@@ -2425,6 +2425,10 @@ body, #mainWrap {
   max-height:calc(91vh - 185px);overflow-y:auto;padding:13px 15px 8px!important;
   background:repeating-linear-gradient(0deg,rgba(87,65,42,.025) 0 1px,transparent 1px 4px),linear-gradient(90deg,rgba(135,99,60,.045),transparent 8%,transparent 92%,rgba(135,99,60,.045)),#e8dcc1;
 }
+#mGazetteArchive .gazette-archive-date-nav{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;padding:0 0 12px;border-bottom:1px solid rgba(92,68,43,.35);margin-bottom:12px}
+#mGazetteArchive .gazette-archive-date-nav button{padding:6px 9px;border:1px solid #927653;border-radius:2px;background:#e2d2b2;color:#38291d;font:700 10px Georgia,serif;cursor:pointer}
+#mGazetteArchive .gazette-archive-date-nav button:disabled{opacity:.35;cursor:default}
+#mGazetteArchive .gazette-archive-date-nav input{max-width:145px;padding:5px;border:1px solid #927653;background:#f1e6cf;color:#38291d;font:12px Georgia,serif}
 #mGazetteArchive .gazette-archive-item{
   position:relative;display:grid;width:100%;grid-template-columns:1fr;gap:5px;text-align:left;
   margin:0 0 12px;padding:13px 14px 11px;border:0;border-top:1px solid #8e795c;border-bottom:1px solid #8e795c;border-radius:0;
@@ -2879,7 +2883,7 @@ body, #mainWrap {
 <div id="mConv" class="modal-bg hidden" style="z-index:1050"><div class="modal-win" style="height:auto;max-width:340px"><div class="modal-head"><h3 style="margin:0">Конвенции</h3><button class="close-x" onclick="hide('mConv')">✕</button></div><div id="convBody" style="font-size:13px;line-height:1.7"></div></div></div>
 <div id="mCard" class="modal-bg hidden" style="z-index:1020"><div class="modal-win" style="height:86vh">
 <div class="modal-head"><h3 id="cHeader" style="margin:0">Профиль</h3><button class="close-x" onclick="closeCard()">✕</button></div>
-<div class="tabs-row"><button class="tab-btn active" id="tb1" onclick="setTab(1)">Анкета</button><button class="tab-btn" id="tb2" onclick="setTab(2)">Рейтинг</button><button class="tab-btn" id="tb3" onclick="setTab(3)">Чемп.</button><button class="tab-btn" id="tb4" onclick="setTab(4)">Турниры</button><button class="tab-btn" id="tb5" onclick="setTab(5)">Контакты</button></div>
+<div class="tabs-row"><button class="tab-btn active" id="tb1" onclick="setTab(1)">Анкета</button><button class="tab-btn" id="tb2" onclick="setTab(2)">Рейтинг</button><button class="tab-btn" id="tb3" onclick="setTab(3)">Чемп.</button><button class="tab-btn" id="tb4" onclick="setTab(4)">Турниры</button><button class="tab-btn" id="tb5" onclick="setTab(5)">Контакты</button><button class="tab-btn" id="tb6" onclick="setTab(6)">Подарки</button></div>
 <div class="modal-scroll">
 <div id="pane1"><div style="display:flex;flex-direction:column;align-items:center;margin-bottom:8px"><div id="cAvaBox" class="ava-big ring-yellow">👑</div><div id="cLeague" style="font-size:11px;color:#d1bfa7;margin-top:4px"></div><div id="cNickBig" style="font-size:19px;font-weight:700;color:#f3c677"></div></div>
 <div id="cAvaEdit" class="box hidden" style="padding:8px"><div style="font-size:11px;color:#d1bfa7">Выберите аватарку (1 раз в 7 дней) или загрузите фото:</div><div class="preset-grid" id="presetGrid"></div><input type="file" accept="image/*" style="font-size:12px;padding:4px" onchange="upAva(event)"></div>
@@ -2889,6 +2893,7 @@ body, #mainWrap {
 <div id="pane3" class="hidden"><div class="sub-tabs" id="sub3"></div><div id="champBox"></div></div>
 <div id="pane4" class="hidden"><div class="sub-tabs" id="sub4"></div><div id="tourBox" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center"></div></div>
 <div id="pane5" class="hidden"><div id="contactsBox"></div></div>
+<div id="pane6" class="hidden"><div id="giftsBox"></div></div>
 </div></div></div>
 <div id="mLobbyChat" class="chat-overlay hidden" style="z-index:1140"><div class="modal-head"><h3 style="margin:0">Общий чат зала</h3><button class="close-x" onclick="hide('mLobbyChat')">✕</button></div><div id="lLog" class="modal-scroll" style="background:rgba(0,0,0,.55);padding:8px;border-radius:8px;margin-bottom:8px;font-size:12px"></div><div class="emoji-composer"><div class="emoji-input-row"><input id="lInp" placeholder="Написать в зал..." style="margin:0"><button type="button" class="emoji-toggle" onclick="toggleEmoji('lEmoji')" aria-label="Смайлики">😊</button><button onclick="sendL()">Отпр</button></div><div id="lEmoji" class="emoji-picker hidden"></div></div></div>
 <div id="mPeek" class="modal-bg hidden"><div class="modal-win" style="height:80vh"><div class="modal-head"><h3 style="margin:0">👁 Кто в зале</h3><button class="close-x" onclick="hide('mPeek')">✕</button></div><div id="peekBox" class="modal-scroll"></div></div></div>
@@ -2993,7 +2998,11 @@ let tbls=defTables();
   }
   tbls=tables;
 })();
-let lMsgs=new Array({id:'morty',s:'Морти',t:'Добро пожаловать в клуб Гальма!'});
+function lobbyDayKey(date=new Date()){return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');}
+function loadLobbyMessages(){const key=lobbyDayKey();try{const raw=JSON.parse(localStorage.getItem('galma_lobby_chat_daily')||'null');if(raw&&raw.day===key&&Array.isArray(raw.messages))return raw.messages.slice(-200);}catch(e){}return [{id:'morty',s:'Морти',t:'Добро пожаловать в клуб Гальма!'}];}
+let lobbyChatDay=lobbyDayKey();let lMsgs=loadLobbyMessages();
+function syncLobbyChatDay(){const key=lobbyDayKey();if(key===lobbyChatDay)return false;lobbyChatDay=key;lMsgs=[{id:'morty',s:'Морти',t:'Новый день — новый разговор. Добро пожаловать!'}];try{localStorage.setItem('galma_lobby_chat_daily',JSON.stringify({day:key,messages:lMsgs}));}catch(e){}return true;}
+function saveLobbyMessages(){try{localStorage.setItem('galma_lobby_chat_daily',JSON.stringify({day:lobbyChatDay,messages:lMsgs.slice(-200)}));}catch(e){}}
 const PROFILE_RESET_MS=30*86400000,PROFILE_RELEASE_MS=60*86400000;
 let profileReturnNotice=false;
 function resetProfileForInactivity(profile,now=Date.now()){
@@ -3393,6 +3402,7 @@ function syncHallContactRows(){
   });
 }
 function drawHall(){
+  syncLobbyChatDay();
   updateHdr();
   const last=lMsgs.at(-1);$('tickTxt').innerText=last?last.s+': '+last.t:'Ваше слово, господа...';updateLobbyUnreadBadge();
   $('lLog').innerHTML=lMsgs.map(x=>{
@@ -3459,7 +3469,7 @@ function updateHallFilters(){
 function resetHallFilters(){hallFreeOnly=false;hallLeagueFilter='all';hallTypeFilter='all';drawHall();}
 
 
-function sendL(){const v=$('lInp').value.trim().slice(0,500);if(!v)return;lMsgs.push({id:'me',s:me.nick,t:v});lMsgs=lMsgs.slice(-200);$('lInp').value='';drawHall()}
+function sendL(){syncLobbyChatDay();const v=$('lInp').value.trim().slice(0,500);if(!v)return;lMsgs.push({id:'me',s:me.nick,t:v});lMsgs=lMsgs.slice(-200);saveLobbyMessages();$('lInp').value='';drawHall()}
 function openCreate(){
   if(tbls.some(t=>t.owner==='me'))return pop('Внимание','У вас уже есть созданный стол!',true);
   $('crMin').disabled=Boolean(isGuest);if(isGuest)$('crMin').value='0';
@@ -3513,7 +3523,8 @@ function addContact(id){if(me.contacts.includes(id))return pop('Контакты
 function removeContact(id){me.contacts=me.contacts.filter(x=>x!==id);saveM();p5();drawHall();pop('Контакты','Игрок удалён из контактов.',false)}
 function openCard(id){cur=findP(id)||me;dAva=null;dTheme=null;$('cHeader').innerText=cur.id==='me'?'Мой профиль':'Карточка игрока';$('tb5').classList.toggle('hidden',cur.id!=='me');show('mCard');setTab(1)}
 function closeCard(){hide('mCard');drawHall()}
-function setTab(n){sub='total';new Array(1,2,3,4,5).forEach(i=>{$('tb'+i).classList.toggle('active',i===n);$('pane'+i).classList.toggle('hidden',i!==n)});if(n===1)p1();if(n===2)p2();if(n===3)p3();if(n===4)p4();if(n===5)p5()}
+function setTab(n){sub='total';new Array(1,2,3,4,5,6).forEach(i=>{$('tb'+i).classList.toggle('active',i===n);$('pane'+i).classList.toggle('hidden',i!==n)});if(n===1)p1();if(n===2)p2();if(n===3)p3();if(n===4)p4();if(n===5)p5();if(n===6)p6()}
+function p6(){const gifts=Array.isArray(cur.gifts)?cur.gifts:[];$('giftsBox').innerHTML=`<div style="font-size:12px;color:#d1bfa7;line-height:1.6;margin-bottom:10px">Подарки и знаки внимания от клуба, Ари и Морти. Здесь сохраняются повод и дата вручения.</div>`+(gifts.length?gifts.slice().sort((a,b)=>(Number(b.ts)||0)-(Number(a.ts)||0)).map(g=>`<div class="box" style="margin-bottom:8px"><div style="font-weight:700;color:#f3c677">🎁 ${escChat(g.title||'Подарок клуба')}</div><div style="font-size:12px;margin-top:4px">${escChat(g.reason||'')}</div><div style="font-size:11px;color:#d1bfa7;margin-top:5px">От: ${escChat(g.from||'Клуб Гальма')} · ${escChat(g.date||'')}</div></div>`).join(''):'<div class="box" style="text-align:center;color:#d1bfa7;line-height:1.7">Пока подарков нет.<br><span style="font-size:11px">Когда клуб вручит награду, она появится здесь с названием, поводом и датой.</span></div>')}
 function setSub(k,n){sub=k;if(n===2)p2();if(n===3)p3();if(n===4)p4()}
 function openBoardsModal(){
   const curTh=dTheme||me.bTheme;
@@ -4682,9 +4693,18 @@ initEmojiPickers();
     try{const value=JSON.parse(localStorage.getItem(ARCHIVE)||'[]');return Array.isArray(value)?value:[];}
     catch(e){return [];}
   }
+  let archiveSelectedDate='';
+  function archiveDateKey(item){const ts=Number(item.savedAt)||0;if(!ts)return '';const d=new Date(ts);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');}
+  window.changeGazetteArchiveDate=function(delta){const dates=[...new Set(readArchive().map(archiveDateKey).filter(Boolean))].sort();if(!dates.length)return;let current=archiveSelectedDate||dates[0];let i=dates.indexOf(current);if(i<0)i=0;archiveSelectedDate=dates[Math.max(0,Math.min(dates.length-1,i+delta))];renderArchive();};
+  window.setGazetteArchiveDate=function(value){archiveSelectedDate=String(value||'');renderArchive();};
   function renderArchive(){
     const list=document.getElementById('gazetteArchiveList');if(!list)return;
-    const items=readArchive().slice().sort((a,b)=>(Number(b.savedAt)||0)-(Number(a.savedAt)||0));
+    const allItems=readArchive().slice().sort((a,b)=>(Number(b.savedAt)||0)-(Number(a.savedAt)||0));
+    const dates=[...new Set(allItems.map(archiveDateKey).filter(Boolean))].sort();
+    if(archiveSelectedDate&&!dates.includes(archiveSelectedDate))archiveSelectedDate=dates.at(-1)||'';
+    const items=archiveSelectedDate?allItems.filter(item=>archiveDateKey(item)===archiveSelectedDate):allItems;
+    const nav=`<div class="gazette-archive-date-nav"><button type="button" onclick="changeGazetteArchiveDate(-1)" ${!archiveSelectedDate||dates.indexOf(archiveSelectedDate)<=0?'disabled':''}>← День</button><input type="date" aria-label="Дата выпуска" value="${esc(archiveSelectedDate)}" min="${dates[0]||''}" max="${dates.at(-1)||''}" onchange="setGazetteArchiveDate(this.value)"><button type="button" onclick="changeGazetteArchiveDate(1)" ${!archiveSelectedDate||dates.indexOf(archiveSelectedDate)>=dates.length-1?'disabled':''}>День →</button><button type="button" onclick="setGazetteArchiveDate('')">Все даты</button></div>`;
+    list.innerHTML=nav+(items.length?items.map((item,index)=>{
     list.innerHTML=items.length?items.map((item,index)=>{
       const d=clean(item.issue||item);
       const preview=String(d.articleText||d.subtitle||'').replace(/\s+/g,' ').trim().slice(0,210);
@@ -4696,9 +4716,9 @@ initEmojiPickers();
         <span class="gazette-archive-excerpt">${esc(preview)}</span>
         <span class="gazette-archive-read">ЧИТАТЬ ВЫПУСК <b>→</b></span>
       </button>`;
-    }).join(''):'<div class="gazette-archive-empty"><div class="gazette-empty-ornament">✦</div><strong>ПЕРВЫЕ ПОЛОСЫ ЕЩЁ ВПЕРЕДИ</strong><p>Здесь будут храниться прежние выпуски Galma Gazette — с клубными новостями, турнирами и важными событиями.</p><span>АРХИВ ПОПОЛНИТСЯ ПОСЛЕ СЛЕДУЮЩЕЙ ПУБЛИКАЦИИ</span></div>';
+    }).join(''):(allItems.length?'<div class="gazette-archive-empty"><strong>В ЭТОТ ДЕНЬ ВЫПУСКОВ НЕТ</strong><p>Выберите другую дату или откройте все выпуски.</p></div>':'<div class="gazette-archive-empty"><div class="gazette-empty-ornament">✦</div><strong>ПЕРВЫЕ ПОЛОСЫ ЕЩЁ ВПЕРЕДИ</strong><p>Здесь будут храниться прежние выпуски Galma Gazette — с клубными новостями, турнирами и важными событиями.</p><span>АРХИВ ПОПОЛНИТСЯ ПОСЛЕ СЛЕДУЮЩЕЙ ПУБЛИКАЦИИ</span></div>');
   }
-  window.openGazetteArchive=function(){renderArchive();show('mGazetteArchive');};
+  window.openGazetteArchive=function(){archiveSelectedDate='';renderArchive();show('mGazetteArchive');};
   window.closeGazetteReading=function(){
     if(archivedReading){const reading=document.getElementById('gazetteReadingContent');if(reading&&latestReadingMarkup!==null)reading.innerHTML=latestReadingMarkup;archivedReading=false;latestReadingMarkup=null;}
     hide('mGazette');
