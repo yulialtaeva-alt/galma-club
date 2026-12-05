@@ -2097,7 +2097,7 @@ body, #mainWrap {
   top:0!important;left:0!important;right:0!important;
   order:0!important;
   display:grid!important;
-  grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  grid-template-columns:repeat(6,minmax(0,1fr))!important;
   align-items:stretch!important;
   gap:3px!important;
   width:100%!important;max-width:none!important;
@@ -2579,6 +2579,7 @@ body, #mainWrap {
           <button type="button" onclick="openGazetteArchive()">
             <img src="nav_news.webp" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span class="hub-fb" style="display:none">📰</span><span>Новости</span>
           </button>
+          <button type="button" onclick="openClubLegends()"><span class="hub-fb">✦</span><span>Легенды</span></button>
         </nav>
         <section class="hub-express-box" aria-label="Galma Express">
           <div class="hub-express-title">GALMA EXPRESS</div>
@@ -2686,6 +2687,12 @@ body, #mainWrap {
           <input id="gzRubric" maxlength="90" type="text" value="СПЕЦИАЛЬНЫЙ ВЫПУСК · GALMA CLUB PRIVÉ">
           <label for="gzDate">Дата выпуска</label>
           <input id="gzDate" maxlength="50" type="text">
+          <div class="gz-legend-template-box">
+            <label class="gz-legend-check"><input id="gzSaveAsLegend" type="checkbox"> Добавить эту историю в раздел «Легенды клуба»</label>
+            <label for="gzLegendPlayer">Игрок — герой публикации</label>
+            <select id="gzLegendPlayer"><option value="">Выберите игрока</option></select>
+            <button type="button" id="gzInsertLegendTemplate" class="gazette-editor-wide-button">✦ Вставить шаблон «История легенды»</button>
+          </div>
           <label for="gzArticleText">Материалы газеты · сколько угодно страниц</label>
           <p class="gazette-editor-hint">Пишите материалы подряд. Для новой страницы используйте разделитель. Упоминание игрока в формате @Ник покажет его аватар, если профиль доступен в этом браузере.</p>
           <textarea id="gzArticleText" rows="9" placeholder="Текст первой страницы..."></textarea>
@@ -5041,3 +5048,182 @@ initEmojiPickers();
   }
 }
 </style>
+
+
+<style id="galma-club-legends">
+.gz-legend-template-box{display:grid;gap:7px;margin:10px 0 12px;padding:10px;border:1px solid rgba(211,174,112,.42);border-radius:8px;background:rgba(7,5,8,.34)}
+.gz-legend-template-box label{margin:0}
+.gz-legend-template-box select{width:100%;min-height:36px}
+.gz-legend-check{display:flex!important;align-items:center;gap:8px;color:#f1d7a6!important}
+.gz-legend-check input{width:auto!important;min-width:0!important}
+#tabHall .hub-nav-grid{grid-template-columns:repeat(6,minmax(0,1fr))!important}
+#tabHall .hub-nav-grid button>span:last-child{font-size:clamp(8px,2.3vw,10px)!important}
+#tabHall .hub-nav-grid button .hub-fb{display:flex;align-items:center;justify-content:center;color:#e7c27d}
+#mClubLegends,#mLegendEditor{z-index:1190}
+#mLegendEditor{z-index:1210}
+#mCard{z-index:1300!important}
+.legends-window{width:min(760px,95vw)!important;max-width:760px!important;max-height:92vh!important;height:auto!important;padding:0!important;overflow:hidden!important;border:1px solid #a98553!important;background:linear-gradient(145deg,#17131a,#09080d 72%)!important;box-shadow:0 20px 65px #000d,inset 0 0 0 3px rgba(210,174,112,.12)!important}
+.legends-head{padding:20px 16px 15px;text-align:center;border-bottom:1px solid rgba(205,168,105,.45);background:radial-gradient(ellipse at 50% 0%,rgba(160,119,65,.22),transparent 70%)}
+.legends-kicker{font:700 9px Georgia,serif;letter-spacing:2.5px;color:#c7a46c}
+.legends-title{margin:6px 0 4px;color:#f1d8aa;font:900 clamp(27px,7vw,39px)/1 Georgia,serif;letter-spacing:1px}
+.legends-motto{font:italic 12px Georgia,serif;color:#bca987}
+.legends-body{max-height:calc(92vh - 145px);overflow:auto;padding:14px}
+.legends-toolbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.legends-toolbar p{margin:0;color:#c7b89e;font:12px Georgia,serif}
+.legends-toolbar button,.legend-action{border:1px solid #a98553!important;background:linear-gradient(180deg,#5c2630,#291018)!important;color:#f3dfb5!important}
+.legends-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.legend-card{display:grid;grid-template-columns:76px minmax(0,1fr);gap:11px;align-items:start;padding:11px;border:1px solid rgba(195,157,99,.38);border-radius:8px;background:linear-gradient(145deg,rgba(81,59,49,.35),rgba(18,14,19,.82));color:#ead9b9}
+.legend-portrait{width:76px;height:88px;display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid #a98553;border-radius:5px;background:radial-gradient(circle,#3b2c32,#100c12);font-size:35px}
+.legend-portrait img{width:100%;height:100%;object-fit:cover}
+.legend-player{display:block;margin:1px 0 5px;padding:0;border:0;background:none;color:#f0d39d;font:700 16px Georgia,serif;text-align:left;cursor:pointer}
+.legend-card h4{margin:0 0 5px;color:#f4e7ce;font:700 14px/1.25 Georgia,serif}
+.legend-meta{margin-bottom:6px;color:#b99c70;font:italic 10px Georgia,serif}
+.legend-excerpt{color:#c8bda9;font:12px/1.45 Georgia,serif;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.legend-open{margin-top:8px;padding:5px 0;border:0;background:none;color:#e4c18a;font:700 10px Georgia,serif;letter-spacing:1px;cursor:pointer}
+.legends-empty{text-align:center;padding:38px 16px;color:#d0bd9d;border:1px dashed rgba(195,157,99,.4);border-radius:8px}
+.legends-empty strong{display:block;margin:8px 0;color:#f0d39d;font:700 17px Georgia,serif}
+.legends-detail{color:#e9dcc4;font:14px/1.7 Georgia,serif}
+.legends-detail h2{color:#f0d39d;font:700 25px/1.2 Georgia,serif}
+.legends-detail h3{color:#c9a878;font:italic 15px Georgia,serif}
+.legends-detail p{white-space:pre-wrap;overflow-wrap:anywhere}
+.legend-detail-player{display:flex;align-items:center;gap:12px;margin:10px 0 18px;padding:10px;border:1px solid rgba(195,157,99,.4);border-radius:8px;background:rgba(120,85,55,.12)}
+.legend-detail-player .legend-portrait{width:64px;height:64px;flex:0 0 64px;border-radius:50%}
+.legend-form{display:grid;gap:9px;padding:14px}
+.legend-form label{display:grid;gap:4px;color:#e7c995;font-size:12px}
+.legend-form input,.legend-form select,.legend-form textarea{width:100%;box-sizing:border-box;padding:9px;border:1px solid rgba(195,157,99,.55);border-radius:5px;background:#100d12;color:#f3e5cc}
+.legend-form textarea{min-height:150px;resize:vertical}
+.legend-form-actions{display:flex;gap:8px}
+.legend-form-actions button{flex:1}
+@media(max-width:560px){.legends-grid{grid-template-columns:1fr}.legend-card{grid-template-columns:68px minmax(0,1fr)}.legend-portrait{width:68px;height:78px}.legends-body{padding:10px}.legends-toolbar{align-items:flex-start;flex-direction:column}}
+</style>
+<div id="mClubLegends" class="modal-bg hidden">
+  <div class="modal-win legends-window">
+    <div class="legends-head">
+      <button class="close-x" onclick="hide('mClubLegends')" aria-label="Закрыть">✕</button>
+      <div class="legends-kicker">GALMA CLUB · ИСТОРИЯ В ИМЕНАХ</div>
+      <div class="legends-title">ЛЕГЕНДЫ КЛУБА</div>
+      <div class="legends-motto">Имена, которые остаются в истории</div>
+    </div>
+    <div class="modal-scroll legends-body" id="clubLegendsContent"></div>
+  </div>
+</div>
+<div id="mLegendEditor" class="modal-bg hidden">
+  <div class="modal-win legends-window">
+    <div class="modal-head"><h3 style="margin:0">✦ Новая история легенды</h3><button class="close-x" onclick="closeLegendEditor()">✕</button></div>
+    <div class="modal-scroll">
+      <div class="legend-form">
+        <label>Игрок<select id="legendPlayerSelect"></select></label>
+        <label>Заголовок истории<input id="legendTitle" maxlength="120" placeholder="Например: Игрок, изменивший историю клуба"></label>
+        <label>Достижение или особый вклад<input id="legendSubtitle" maxlength="180" placeholder="Победы, рекорд, организация турниров…"></label>
+        <label>Период / дата<input id="legendPeriod" maxlength="60" placeholder="Например: сезон 2026"></label>
+        <label>История<textarea id="legendStory" maxlength="30000" placeholder="Расскажите, чем этот игрок запомнился клубу…"></textarea></label>
+        <div class="legend-form-actions"><button type="button" onclick="saveClubLegend()">Сохранить легенду</button><button type="button" class="sec" onclick="closeLegendEditor()">Отмена</button></div>
+        <div id="legendEditorStatus" style="color:#d7bd8c;font-size:11px" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script id="galma-club-legends-runtime">
+(function(){
+  const KEY='galma_club_legends';
+  let editingId=null;
+  const $=id=>document.getElementById(id);
+  const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const records=()=>{try{const v=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(v)?v:[];}catch(e){return [];}};
+  const playerList=()=>[...(typeof me!=='undefined'&&me&&me.nick?[me]:[]),...(typeof bots!=='undefined'&&Array.isArray(bots)?bots:[])].filter((p,i,a)=>p&&p.id&&a.findIndex(x=>x.id===p.id)===i);
+  const player=id=>typeof findP==='function'?findP(id):null;
+  const avatar=p=>{try{return typeof avaH==='function'?avaH(p):'?';}catch(e){return '?';}};
+  const canEdit=()=>typeof isGuest!=='undefined'&&!isGuest&&typeof me!=='undefined'&&typeof isReservedAdminNick==='function'&&isReservedAdminNick(me.nick);
+  function portrait(p){return '<div class="legend-portrait">'+(p?avatar(p):'✦')+'</div>';}
+  function render(){
+    const host=$('clubLegendsContent');if(!host)return;
+    const items=records().sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0));
+    const toolbar='<div class="legends-toolbar"><p>Память клуба — в людях, партиях и поступках.</p>'+(canEdit()?'<button type="button" onclick="openLegendEditor()">＋ Добавить легенду</button>':'')+'</div>';
+    if(!items.length){host.innerHTML=toolbar+'<div class="legends-empty"><div style="font-size:27px;color:#c7a46c">✦</div><strong>Первая глава ещё впереди</strong>Здесь будут истории игроков, чьи достижения и вклад стали частью истории Galma Club.</div>';return;}
+    host.innerHTML=toolbar+'<div class="legends-grid">'+items.map(item=>{
+      const p=player(item.playerId);
+      const excerpt=String(item.story||'').replace(/===\s*СТРАНИЦА\s*===/giu,' ').replace(/\s+/g,' ').trim().slice(0,190);
+      return '<article class="legend-card">'+portrait(p)+'<div><button type="button" class="legend-player" onclick="openLegendPlayer(\''+esc(item.playerId)+'\')">'+esc(p?p.nick:(item.playerNick||'Игрок клуба'))+'</button><h4>'+esc(item.title||'История легенды')+'</h4><div class="legend-meta">'+esc(item.period||'')+'</div><div class="legend-excerpt">'+esc(item.subtitle||'')+(excerpt?' · '+esc(excerpt):'')+'</div><button type="button" class="legend-open" onclick="openClubLegend(\''+esc(item.id)+'\')">ЧИТАТЬ ИСТОРИЮ →</button></div></article>';
+    }).join('')+'</div>';
+  }
+  window.openClubLegends=function(){render();show('mClubLegends');};
+  window.openClubLegend=function(id){
+    const item=records().find(x=>String(x.id)===String(id));if(!item)return;
+    const p=player(item.playerId);
+    const host=$('clubLegendsContent');
+    host.innerHTML='<button type="button" class="sec" onclick="openClubLegends()">← К списку легенд</button><article class="legends-detail"><div class="legend-detail-player">'+portrait(p)+'<div><button type="button" class="legend-player" onclick="openLegendPlayer(\''+esc(item.playerId)+'\')">'+esc(p?p.nick:(item.playerNick||'Игрок клуба'))+'</button><div class="legend-meta">'+esc(item.period||'')+'</div><div>'+esc(item.subtitle||'')+'</div></div></div><div class="legends-kicker">GALMA CLUB · ЛЕГЕНДЫ КЛУБА</div><h2>'+esc(item.title||'История легенды')+'</h2><h3>'+esc(item.distinction||'')+'</h3><p>'+esc(item.story||'').replace(/\n/g,'<br>')+'</p>'+(p?'<button type="button" class="legend-action" onclick="openLegendPlayer(\''+esc(item.playerId)+'\')">Открыть карточку игрока ↗</button>':'<p>Карточка игрока пока недоступна в этом браузере.</p>')+(canEdit()?'<div style="display:flex;gap:8px;margin-top:14px"><button type="button" onclick="openLegendEditor(\''+esc(item.id)+'\')">Редактировать</button><button type="button" class="sec" onclick="deleteClubLegend(\''+esc(item.id)+'\')">Удалить</button></div>':'')+'</article>';
+  };
+  window.openLegendPlayer=function(id){if(!id||!player(id))return;if(typeof openCard==='function')openCard(id);};
+  window.openLegendEditor=function(id){
+    if(!canEdit()){if(typeof pop==='function')pop('Доступ закрыт','Добавлять истории могут только редакторы клуба.',true);return;}
+    editingId=id||null;
+    const select=$('legendPlayerSelect');
+    const players=playerList();
+    select.innerHTML='<option value="">Выберите игрока</option>'+players.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.nick)+'</option>').join('');
+    const item=id?records().find(x=>String(x.id)===String(id)):null;
+    select.value=item?item.playerId:'';
+    $('legendTitle').value=item?item.title:'';
+    $('legendSubtitle').value=item?item.subtitle:'';
+    $('legendPeriod').value=item?item.period:'';
+    $('legendStory').value=item?item.story:'';
+    $('legendEditorStatus').textContent='';
+    show('mLegendEditor');
+  };
+  window.closeLegendEditor=function(){hide('mLegendEditor');editingId=null;};
+  window.saveClubLegend=function(){
+    const playerId=$('legendPlayerSelect').value;
+    const p=player(playerId);
+    const title=$('legendTitle').value.trim();
+    const story=$('legendStory').value.trim();
+    if(!p||!title||!story){$('legendEditorStatus').textContent='Выберите игрока, укажите заголовок и напишите историю.';return;}
+    const list=records();
+    const item={id:editingId||('legend-'+Date.now().toString(36)),playerId:playerId,playerNick:p.nick,title:title,subtitle:$('legendSubtitle').value.trim(),period:$('legendPeriod').value.trim(),distinction:'ЛЕГЕНДЫ КЛУБА · GALMA CLUB',story:story,createdAt:Date.now()};
+    const index=list.findIndex(x=>String(x.id)===String(item.id));
+    if(index>=0)list[index]=item;else list.unshift(item);
+    try{localStorage.setItem(KEY,JSON.stringify(list));}
+    catch(e){$('legendEditorStatus').textContent='Не удалось сохранить историю: возможно, переполнено хранилище браузера.';return;}
+    closeLegendEditor();render();
+    if(typeof pop==='function')pop('Легенда сохранена','История появилась в разделе «Легенды клуба».',false);
+  };
+  window.deleteClubLegend=function(id){
+    if(!canEdit()||!confirm('Удалить эту историю из раздела «Легенды клуба»?'))return;
+    localStorage.setItem(KEY,JSON.stringify(records().filter(x=>String(x.id)!==String(id))));
+    render();
+  };
+  function fillGazettePlayers(){
+    const select=$('gzLegendPlayer');if(!select)return;
+    const current=select.value;
+    const players=playerList();
+    select.innerHTML='<option value="">Выберите игрока</option>'+players.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.nick)+'</option>').join('');
+    if(players.some(p=>String(p.id)===String(current)))select.value=current;
+  }
+  const originalOpen=window.openGazetteEditor;
+  if(typeof originalOpen==='function')window.openGazetteEditor=function(){originalOpen();fillGazettePlayers();const flag=$('gzSaveAsLegend');if(flag)flag.checked=false;};
+  const templateButton=$('gzInsertLegendTemplate');
+  if(templateButton)templateButton.addEventListener('click',function(){
+    fillGazettePlayers();
+    const select=$('gzLegendPlayer');const player=select&&playerList().find(p=>String(p.id)===String(select.value));
+    if(!player){const status=$('gzPublishStatus');if(status)status.textContent='Сначала выберите игрока — героя истории.';return;}
+    const values={gzHeadline:'История легенды: '+player.nick,gzSubtitle:'ИМЯ, КОТОРОЕ ВОШЛО В ИСТОРИЮ GALMA CLUB',gzRubric:'ЛЕГЕНДЫ КЛУБА · GALMA CLUB PRIVÉ',gzArticleText:'ИСТОРИЯ ЛЕГЕНДЫ\n\nИгрок: @'+player.nick+'\n\nПуть в клубе:\n\nГлавные достижения:\n\nВклад в историю клуба:\n\nИстория игрока:\n\n=== СТРАНИЦА ===\n\nПродолжение истории...'};
+    Object.keys(values).forEach(id=>{const el=$(id);if(el){el.value=values[id];el.dispatchEvent(new Event('input',{bubbles:true}));}});
+    const flag=$('gzSaveAsLegend');if(flag)flag.checked=true;
+    const status=$('gzPublishStatus');if(status)status.textContent='Шаблон вставлен. Заполните историю и опубликуйте выпуск.';
+  });
+  const publishButton=$('gzPublish');
+  if(publishButton)publishButton.addEventListener('click',function(){
+    const flag=$('gzSaveAsLegend');if(!flag||!flag.checked)return;
+    const playerId=$('gzLegendPlayer')&&$('gzLegendPlayer').value;
+    const p=player(playerId);
+    if(!p)return;
+    const title=$('gzHeadline').value.trim();
+    const story=$('gzArticleText').value.trim();
+    if(!title||!story)return;
+    const list=records();
+    const exists=list.some(item=>item.playerId===playerId&&item.title===title&&item.story===story);
+    if(!exists){
+      list.unshift({id:'legend-'+Date.now().toString(36),playerId:playerId,playerNick:p.nick,title:title,subtitle:$('gzSubtitle').value.trim(),period:$('gzDate').value.trim(),distinction:$('gzRubric').value.trim(),story:story,createdAt:Date.now(),source:'gazette'});
+      try{localStorage.setItem(KEY,JSON.stringify(list));}catch(e){}
+    }
+  });
+})();
+</script>
