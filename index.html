@@ -5062,7 +5062,7 @@ initEmojiPickers();
  window.changeLabMode=function(mode){if(!state||!['m3x3','m3x4','tri'].includes(mode))return;state.mode=mode;state.board=homeBoard(mode);selected=null;save();render();drawHall()};
  window.labInitial=function(){if(!state||role==='spectator')return;state.board=homeBoard(state.mode);selected=null;save();render()};
  window.labClear=function(){if(!state||role==='spectator')return;state.board=Array.from({length:8},()=>Array(8).fill(0));selected=null;save();render()};
- window.labTap=function(r,c){if(!state||role==='spectator')return;const v=state.board[r][c];if(selected){const [sr,sc]=selected.map(Number);if(sr===r&&sc===c){selected=null}else if(!v){state.board[r][c]=state.board[sr][sc];state.board[sr][sc]=0;selected=null}else{selected=[r,c]}}else if(v)selected=[r,c];save();render()};
+ window.labTap=function(r,c){if(!state||role==='spectator')return;const v=state.board[r][c];if(selected){const [sr,sc]=selected.split(',').map(Number);if(sr===r&&sc===c){selected=null}else if(!v){state.board[r][c]=state.board[sr][sc];state.board[sr][sc]=0;selected=null}else{selected=r+','+c}}else if(v)selected=r+','+c;save();render()};
  window.labJoin=function(){if(!state)return;if(state.locked&&role!=='owner')return pop('Стол закрыт','Создатель закрыл лабораторию на ключ.',true);role='player';render()};
  window.labSpectate=function(){if(!state)return;role='spectator';selected=null;render()};
  window.labToggleLock=function(){if(!state||role!=='owner')return;state.locked=!state.locked;save();render();drawHall()};
