@@ -4015,6 +4015,7 @@ function openPM(pid,nick){
   show('mPM');
 }
 function openSharedGameRecord(id){
+ cur=me;
  const msg=(Reflect.get(me.pm,pmPeerId)||[]).find(m=>String(m.t||'').startsWith('GALMA_RECORD:')&&(()=>{try{return JSON.parse(m.t.slice(13)).id===id}catch(e){return false}})());
  if(!msg)return pop('Запись недоступна','Ссылка на запись не найдена в этом чате.',true);
  let g;try{g=JSON.parse(msg.t.slice(13))}catch(e){}if(!g)return;
