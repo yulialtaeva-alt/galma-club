@@ -756,6 +756,22 @@ body.in-hall::before{
   background-repeat:no-repeat,no-repeat!important;
 }
 
+/* iOS Safari: keep the hall backdrop at a stable small-viewport size while scrolling.
+   Avoid cover re-calculation when the browser chrome expands/collapses. */
+@media (max-width:767px){
+  body.in-hall::before{
+    position:fixed!important;
+    inset:0 auto auto 0!important;
+    width:100%!important;
+    height:100vh!important;
+    height:100svh!important;
+    background-size:100% 100%,100% 100%!important;
+    background-position:center top,center top!important;
+    background-attachment:scroll!important;
+    transform:none!important;
+    will-change:auto!important;
+  }
+}
 /* === GALMA HALL CLEAN FINAL — unified hall presentation and functional controls === */
 #logoFb{display:none!important}
 @media(min-width:768px){}
