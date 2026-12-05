@@ -4704,10 +4704,9 @@ initEmojiPickers();
     if(archiveSelectedDate&&!dates.includes(archiveSelectedDate))archiveSelectedDate=dates.at(-1)||'';
     const items=archiveSelectedDate?allItems.filter(item=>archiveDateKey(item)===archiveSelectedDate):allItems;
     const nav=`<div class="gazette-archive-date-nav"><button type="button" onclick="changeGazetteArchiveDate(-1)" ${!archiveSelectedDate||dates.indexOf(archiveSelectedDate)<=0?'disabled':''}>← День</button><input type="date" aria-label="Дата выпуска" value="${esc(archiveSelectedDate)}" min="${dates[0]||''}" max="${dates.at(-1)||''}" onchange="setGazetteArchiveDate(this.value)"><button type="button" onclick="changeGazetteArchiveDate(1)" ${!archiveSelectedDate||dates.indexOf(archiveSelectedDate)>=dates.length-1?'disabled':''}>День →</button><button type="button" onclick="setGazetteArchiveDate('')">Все даты</button></div>`;
-    list.innerHTML=nav+(items.length?items.map((item,index)=>{
-    list.innerHTML=items.length?items.map((item,index)=>{
-      const d=clean(item.issue||item);
-      const preview=String(d.articleText||d.subtitle||'').replace(/\s+/g,' ').trim().slice(0,210);
+    const content=items.length?items.map(item=>{
+      const index=allItems.indexOf(item),d=clean(item.issue||item);
+      const preview=String(d.articleText||d.subtitle||'').replace(/\\s+/g,' ').trim().slice(0,210);
       return `<button type="button" class="gazette-archive-item" onclick="openArchivedGazette(${index})">
         <span class="gazette-archive-date">${esc(d.date)}</span>
         <span class="gazette-archive-rubric">${esc(d.rubric||'ХРОНИКА КЛУБА')}</span>
@@ -4717,6 +4716,7 @@ initEmojiPickers();
         <span class="gazette-archive-read">ЧИТАТЬ ВЫПУСК <b>→</b></span>
       </button>`;
     }).join(''):(allItems.length?'<div class="gazette-archive-empty"><strong>В ЭТОТ ДЕНЬ ВЫПУСКОВ НЕТ</strong><p>Выберите другую дату или откройте все выпуски.</p></div>':'<div class="gazette-archive-empty"><div class="gazette-empty-ornament">✦</div><strong>ПЕРВЫЕ ПОЛОСЫ ЕЩЁ ВПЕРЕДИ</strong><p>Здесь будут храниться прежние выпуски Galma Gazette — с клубными новостями, турнирами и важными событиями.</p><span>АРХИВ ПОПОЛНИТСЯ ПОСЛЕ СЛЕДУЮЩЕЙ ПУБЛИКАЦИИ</span></div>');
+    list.innerHTML=nav+content;
   }
   window.openGazetteArchive=function(){archiveSelectedDate='';renderArchive();show('mGazetteArchive');};
   window.closeGazetteReading=function(){
