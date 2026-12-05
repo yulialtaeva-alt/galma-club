@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Гальма — Уголки с Ари и Морти — восстановленная Galma43</title>
 <link rel="apple-touch-icon" href="logo.webp">
-<link rel="preload" as="image" href="news_heroes.webp?v=2">
-<link rel="preload" as="image" href="gazette_card.webp">
+<link rel="preload" as="image" href="news_heroes.webp?v=2" fetchpriority="high">
+<link rel="preload" as="image" href="gazette_card.webp" fetchpriority="high">
 <link rel="preload" as="image" href="hall.webp" fetchpriority="high">
 <link rel="preload" as="image" href="table-floor.webp">
 <link rel="preload" as="image" href="white.webp">
@@ -2516,7 +2516,302 @@ body, #mainWrap {
 .gazette-inline-link{color:#8e2e39!important;text-decoration:underline!important;text-decoration-color:#b48a51!important;text-underline-offset:3px;font-weight:700;cursor:pointer}
 .gazette-inline-link:after{content:" ↗";font-size:.78em;color:#9a7444}
 .gazette-player-link{color:#315b50!important}
-</style></head>
+</style>
+<link rel="preload" as="image" href="hall_bg.webp" fetchpriority="high">
+<style id="galma-divider-thickness-only">
+/* Меняем только толщину полоски; ширину и геометрию баннера не трогаем. */
+.hall-top-divider{height:3px!important;}
+.hall-top-divider img{height:3px!important;}
+</style>
+<style id="galma-hall-cards-and-nicknames-final">
+/* Hall cards: small controlled height variation for longer names. */
+#tabHall .tables-grid{align-items:start!important;}
+#tabHall .tables-grid .t-card{
+  position:relative!important;box-sizing:border-box!important;
+  height:auto!important;min-height:126px!important;max-height:148px!important;
+  align-self:start!important;padding:8px 5px 8px!important;
+  border:1px solid rgba(229,189,119,.55)!important;
+  border-radius:13px!important;box-shadow:0 8px 18px rgba(0,0,0,.64)!important;
+  overflow:hidden!important;
+}
+#tabHall .tables-grid .t-card::after{content:none!important;display:none!important;}
+#tabHall .tables-grid .t-card>.table-leather-frame{display:none!important;}
+#tabHall .tables-grid .t-card .table-players{
+  position:relative!important;display:grid!important;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+  align-items:start!important;gap:12px!important;width:100%!important;min-width:0!important;
+}
+#tabHall .tables-grid .t-card .table-player{
+  display:flex!important;flex-direction:column!important;align-items:center!important;
+  width:100%!important;min-width:0!important;max-width:100%!important;
+  gap:3px!important;overflow:visible!important;
+}
+#tabHall .tables-grid .t-card .table-nick{
+  display:-webkit-box!important;width:100%!important;min-width:0!important;max-width:100%!important;
+  box-sizing:border-box!important;text-align:center!important;
+  white-space:normal!important;overflow:hidden!important;text-overflow:clip!important;
+  overflow-wrap:anywhere!important;word-break:normal!important;hyphens:none!important;
+  -webkit-box-orient:vertical!important;-webkit-line-clamp:2!important;
+  font-size:clamp(8.5px,2.35vw,10.5px)!important;
+  line-height:1.14!important;min-height:1.14em!important;max-height:2.28em!important;
+}
+
+#tabHall .tables-grid .t-card .table-rating{
+  white-space:nowrap!important;max-width:100%!important;
+  font-size:9px!important;line-height:1.05!important;
+}
+#tabHall .tables-grid .t-card .table-duel-mark{
+  position:absolute!important;left:50%!important;top:17px!important;
+  transform:translateX(-50%)!important;width:12px!important;
+  min-width:12px!important;text-align:center!important;z-index:2!important;
+  pointer-events:none!important;font-size:12px!important;
+}
+/* One-line nickname fitting outside the hall cards. */
+#vGame #topNick,#vGame #botNick,#vClub .hdr .user-corner #hdrNick,
+#top20Grid .top-grid>b:nth-of-type(2),#cNickBig,#matchOppNick,
+#vGame .spec-item>span,.draw-player>b,.nick-fit{
+  display:block!important;min-width:0!important;max-width:100%!important;
+  box-sizing:border-box!important;white-space:nowrap!important;
+  overflow:visible!important;text-overflow:clip!important;
+  overflow-wrap:normal!important;word-break:normal!important;
+  font-size:clamp(7px,calc(var(--nick-max,12px) * 12 / var(--nick-len,12)),var(--nick-max,12px))!important;
+  line-height:1.15!important;
+}
+#vGame #topNick,#vGame #botNick{--nick-max:14px;}
+#vClub .hdr .user-corner #hdrNick{--nick-max:13px;}
+#top20Grid .top-grid>b:nth-of-type(2){--nick-max:12px;}
+#cNickBig,#matchOppNick{--nick-max:20px;}
+#vGame .spec-item>span,.draw-player>b{--nick-max:12px;}
+#vGame.fs-layout #topNick,#vGame.fs-layout #botNick{
+  max-width:calc(100% - 44px)!important;overflow:visible!important;
+}
+#lLog .chat-row-text{overflow-wrap:anywhere!important;word-break:normal!important;}
+</style>
+<style id="galma-hall-card-grid-and-contact-final">
+/* Общая высота обычная; дополнительное место получает только строка, где есть значок друга. */
+#tabHall .tables-grid{
+  display:grid!important;
+  align-items:stretch!important;
+  align-content:start!important;
+  grid-auto-rows:auto!important;
+}
+#tabHall .tables-grid>.t-card{
+  position:relative!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-self:stretch!important;
+  justify-content:flex-start!important;
+  height:100%!important;
+  min-height:126px!important;
+  max-height:none!important;
+  box-sizing:border-box!important;
+  overflow:hidden!important;
+  padding:8px 5px 10px!important;
+}
+#tabHall .tables-grid>.t-card.row-has-contact{
+  padding-top:38px!important;
+}
+#tabHall .tables-grid>.t-card .table-contact-row{
+  position:absolute!important;
+  top:4px!important;
+  right:6px!important;
+  z-index:5!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:30px!important;
+  height:30px!important;
+  min-width:30px!important;
+  min-height:30px!important;
+  margin:0!important;
+  padding:0!important;
+  flex:none!important;
+  pointer-events:none!important;
+}
+#tabHall .tables-grid>.t-card .table-contact-row img{
+  display:block!important;
+  position:static!important;
+  width:30px!important;
+  height:30px!important;
+  min-width:30px!important;
+  min-height:30px!important;
+  max-width:30px!important;
+  max-height:30px!important;
+  object-fit:contain!important;
+}
+#tabHall .tables-grid>.t-card .table-topline{
+  position:relative!important;
+  flex:0 0 auto!important;
+  min-height:20px!important;
+  margin:0 0 6px!important;
+  padding-right:0!important;
+}
+#tabHall .tables-grid>.t-card .table-players{
+  flex:0 0 auto!important;
+  min-height:0!important;
+  padding-bottom:2px!important;
+}
+#tabHall .tables-grid>.t-card .table-player{
+  min-height:0!important;
+  padding-bottom:4px!important;
+  overflow:visible!important;
+}
+#tabHall .tables-grid>.t-card .table-nick{
+  min-height:2.28em!important;
+  max-height:2.28em!important;
+  -webkit-line-clamp:2!important;
+}
+#tabHall .tables-grid>.t-card .table-rating{
+  display:block!important;
+  visibility:visible!important;
+  white-space:nowrap!important;
+  line-height:1.15!important;
+  margin-top:2px!important;
+  padding-bottom:1px!important;
+}
+</style>
+<style id="galma-express-button-perspective-final">
+/* Вся кнопка, включая текст и рамку, наклоняется как единая плоскость табло. */
+#tabHall .hub-express-btn{
+  left:4.2%!important;
+  top:36.5%!important;
+  width:auto!important;
+  max-width:29%!important;
+  min-height:26px!important;
+  margin:0!important;
+  padding:4px 6px!important;
+  box-sizing:border-box!important;
+  border:1px solid rgba(205,180,137,.58)!important;
+  border-radius:2px!important;
+  background:linear-gradient(180deg,rgba(25,32,34,.96),rgba(5,10,13,.99))!important;
+  box-shadow:inset 0 0 0 1px rgba(225,210,180,.10),
+             0 1px 4px rgba(0,0,0,.78)!important;
+  color:#ffe8bd!important;
+  font:600 9px "GalmaSerif",Georgia,serif!important;
+  letter-spacing:0!important;
+  line-height:1.05!important;
+  text-shadow:0 1px 2px #000!important;
+  white-space:nowrap!important;
+  clip-path:none!important;
+  transform:perspective(170px) rotateY(38deg) rotateZ(12deg)!important;
+  transform-origin:left center!important;
+}
+@media(max-width:767px){
+  #tabHall .hub-express-btn{
+    left:12%!important;
+    top:calc(38.5% + 2px)!important;
+    max-width:30%!important;
+    min-height:24px!important;
+    padding:4px 5px!important;
+    font-size:8.5px!important;
+    /* Левый край опущен ещё на 2px; правый по-прежнему ниже за счёт перспективного наклона. */
+    border:1px solid rgba(235,197,128,.92)!important;
+    background:linear-gradient(180deg,rgba(75,48,25,.97),rgba(17,17,18,.99))!important;
+    box-shadow:inset 0 1px 0 rgba(255,231,185,.30),
+               inset 0 0 0 1px rgba(220,173,100,.22),
+               0 0 7px rgba(224,158,68,.42),
+               0 2px 5px rgba(0,0,0,.88)!important;
+    color:#fff0cf!important;
+    text-shadow:0 1px 2px #000,0 0 5px rgba(255,207,132,.38)!important;
+    transform:perspective(280px) rotateY(27deg) rotateZ(7.5deg) skewX(7.5deg)!important;
+    transform-origin:left center!important;
+  }
+}
+</style>
+<style id="galma-phone-contact-icon-spacing">
+/* Только телефоны: увеличиваем силуэт друга и сокращаем расстояние до строки стола. */
+@media(max-width:767px){
+  #tabHall .tables-grid>.t-card.row-has-contact{padding-top:42px!important}
+  #tabHall .tables-grid>.t-card .table-contact-row{
+    top:1px!important;right:3px!important;
+    width:40px!important;height:40px!important;
+    min-width:40px!important;min-height:40px!important;
+  }
+  #tabHall .tables-grid>.t-card .table-contact-row img{
+    width:40px!important;height:40px!important;
+    min-width:40px!important;min-height:40px!important;
+    max-width:40px!important;max-height:40px!important;
+  }
+}
+</style>
+<style id="galma-phone-portrait-background-stability">
+/* iOS portrait: prevent the fixed hall backdrop from being promoted/transformed as a composited layer during scroll. */
+@media (max-width:767px) and (orientation:portrait){
+  body.in-hall::before{
+    transform:none!important;
+    -webkit-transform:none!important;
+    will-change:auto!important;
+    backface-visibility:visible!important;
+    -webkit-backface-visibility:visible!important;
+  }
+}
+</style>
+<style id="galma-mobile-landscape-gameboard-fit">
+/* Только полноэкранная партия на телефоне в альбомной ориентации: освобождаем высоту для квадратной доски. */
+@media (orientation:landscape) and (pointer:coarse) and (hover:none) and (max-height:600px){
+  body.fs-mode #vGame.fs-layout{
+    grid-template-rows:58px minmax(0,1fr)!important;
+    gap:2px!important;
+    padding:calc(3px + env(safe-area-inset-top)) 3px calc(42px + env(safe-area-inset-bottom))!important;
+  }
+  body.fs-mode #vGame.fs-layout #topStrip,
+  body.fs-mode #vGame.fs-layout #botStrip{
+    min-height:0!important;height:100%!important;padding:3px 2px!important;
+  }
+  body.fs-mode #vGame.fs-layout .board-wrap{
+    width:min(calc(100vw - 8px),calc(100dvh - 58px))!important;
+    height:auto!important;max-height:100%!important;aspect-ratio:1!important;
+    padding:4px!important;box-sizing:border-box!important;
+  }
+}
+</style>
+<style id="galma-club-legends">
+.gz-legend-template-box{display:grid;gap:7px;margin:10px 0 12px;padding:10px;border:1px solid rgba(211,174,112,.42);border-radius:8px;background:rgba(7,5,8,.34)}
+.gz-legend-template-box label{margin:0}
+.gz-legend-template-box select{width:100%;min-height:36px}
+.gz-legend-check{display:flex!important;align-items:center;gap:8px;color:#f1d7a6!important}
+.gz-legend-check input{width:auto!important;min-width:0!important}
+#tabHall .hub-nav-grid{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+#tabHall .hub-nav-grid button>span:last-child{font-size:clamp(8px,2.3vw,10px)!important}
+#tabHall .hub-nav-grid button .hub-fb{display:flex;align-items:center;justify-content:center;color:#e7c27d}
+#mClubLegends,#mLegendEditor{z-index:1190}
+#mLegendEditor{z-index:1210}
+#mCard{z-index:1300!important}
+.legends-window{width:min(760px,95vw)!important;max-width:760px!important;max-height:92vh!important;height:auto!important;padding:0!important;overflow:hidden!important;border:1px solid #a98553!important;background:linear-gradient(145deg,#17131a,#09080d 72%)!important;box-shadow:0 20px 65px #000d,inset 0 0 0 3px rgba(210,174,112,.12)!important}
+.legends-head{padding:20px 16px 15px;text-align:center;border-bottom:1px solid rgba(205,168,105,.45);background:radial-gradient(ellipse at 50% 0%,rgba(160,119,65,.22),transparent 70%)}
+.legends-kicker{font:700 9px Georgia,serif;letter-spacing:2.5px;color:#c7a46c}
+.legends-title{margin:6px 0 4px;color:#f1d8aa;font:900 clamp(27px,7vw,39px)/1 Georgia,serif;letter-spacing:1px}
+.legends-motto{font:italic 12px Georgia,serif;color:#bca987}
+.legends-body{max-height:calc(92vh - 145px);overflow:auto;padding:14px}
+.legends-toolbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.legends-toolbar p{margin:0;color:#c7b89e;font:12px Georgia,serif}
+.legends-toolbar button,.legend-action{border:1px solid #a98553!important;background:linear-gradient(180deg,#5c2630,#291018)!important;color:#f3dfb5!important}
+.legends-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.legend-card{display:grid;grid-template-columns:76px minmax(0,1fr);gap:11px;align-items:start;padding:11px;border:1px solid rgba(195,157,99,.38);border-radius:8px;background:linear-gradient(145deg,rgba(81,59,49,.35),rgba(18,14,19,.82));color:#ead9b9}
+.legend-portrait{width:76px;height:88px;display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid #a98553;border-radius:5px;background:radial-gradient(circle,#3b2c32,#100c12);font-size:35px}
+.legend-portrait img{width:100%;height:100%;object-fit:cover}
+.legend-player{display:block;margin:1px 0 5px;padding:0;border:0;background:none;color:#f0d39d;font:700 16px Georgia,serif;text-align:left;cursor:pointer}
+.legend-card h4{margin:0 0 5px;color:#f4e7ce;font:700 14px/1.25 Georgia,serif}
+.legend-meta{margin-bottom:6px;color:#b99c70;font:italic 10px Georgia,serif}
+.legend-excerpt{color:#c8bda9;font:12px/1.45 Georgia,serif;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.legend-open{margin-top:8px;padding:5px 0;border:0;background:none;color:#e4c18a;font:700 10px Georgia,serif;letter-spacing:1px;cursor:pointer}
+.legends-empty{text-align:center;padding:38px 16px;color:#d0bd9d;border:1px dashed rgba(195,157,99,.4);border-radius:8px}
+.legends-empty strong{display:block;margin:8px 0;color:#f0d39d;font:700 17px Georgia,serif}
+.legends-detail{color:#e9dcc4;font:14px/1.7 Georgia,serif}
+.legends-detail h2{color:#f0d39d;font:700 25px/1.2 Georgia,serif}
+.legends-detail h3{color:#c9a878;font:italic 15px Georgia,serif}
+.legends-detail p{white-space:pre-wrap;overflow-wrap:anywhere}
+.legend-detail-player{display:flex;align-items:center;gap:12px;margin:10px 0 18px;padding:10px;border:1px solid rgba(195,157,99,.4);border-radius:8px;background:rgba(120,85,55,.12)}
+.legend-detail-player .legend-portrait{width:64px;height:64px;flex:0 0 64px;border-radius:50%}
+.legend-form{display:grid;gap:9px;padding:14px}
+.legend-form label{display:grid;gap:4px;color:#e7c995;font-size:12px}
+.legend-form input,.legend-form select,.legend-form textarea{width:100%;box-sizing:border-box;padding:9px;border:1px solid rgba(195,157,99,.55);border-radius:5px;background:#100d12;color:#f3e5cc}
+.legend-form textarea{min-height:150px;resize:vertical}
+.legend-form-actions{display:flex;gap:8px}
+.legend-form-actions button{flex:1}
+@media(max-width:560px){.legends-grid{grid-template-columns:1fr}.legend-card{grid-template-columns:68px minmax(0,1fr)}.legend-portrait{width:68px;height:78px}.legends-body{padding:10px}.legends-toolbar{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
 <body>
 <!-- СТАРТОВАЯ ЗАСТАВКА -->
 <div id="splashScreen" onclick="this.style.display='none'" style="position:fixed;inset:0;z-index:2000;background:#0e0906;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:calc(18px + env(safe-area-inset-bottom)) 18px 48px;overflow:hidden"><img src="splash.webp" alt="Гальма" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;pointer-events:none"><div style="position:absolute;left:0;right:0;bottom:0;height:24%;background:linear-gradient(transparent,rgba(8,4,2,.88));pointer-events:none"></div>
@@ -2582,7 +2877,7 @@ body, #mainWrap {
 
     <div id="galmaGazetteBanner" aria-label="Galma Gazette">
       
-      <div class="gazette-heroes"><img src="news_heroes.webp?v=2" alt="Ари и Морти" onerror="this.style.display='none'"></div>
+      <div class="gazette-heroes"><img src="news_heroes.webp?v=2" alt="Ари и Морти" onerror="this.style.display='none'" decoding="sync" fetchpriority="high"></div>
       <div class="gazette-paper">
         <button type="button" class="gazette-collapse" aria-label="Свернуть газету" onclick="toggleGazette(false)">✕</button>
         <div id="gazetteBannerContent"></div>
@@ -5231,311 +5526,26 @@ initEmojiPickers();
 </html>
 
 
-<style id="galma-divider-thickness-only">
-/* Меняем только толщину полоски; ширину и геометрию баннера не трогаем. */
-.hall-top-divider{height:3px!important;}
-.hall-top-divider img{height:3px!important;}
-</style>
-
-<style id="galma-hall-cards-and-nicknames-final">
-/* Hall cards: small controlled height variation for longer names. */
-#tabHall .tables-grid{align-items:start!important;}
-#tabHall .tables-grid .t-card{
-  position:relative!important;box-sizing:border-box!important;
-  height:auto!important;min-height:126px!important;max-height:148px!important;
-  align-self:start!important;padding:8px 5px 8px!important;
-  border:1px solid rgba(229,189,119,.55)!important;
-  border-radius:13px!important;box-shadow:0 8px 18px rgba(0,0,0,.64)!important;
-  overflow:hidden!important;
-}
-#tabHall .tables-grid .t-card::after{content:none!important;display:none!important;}
-#tabHall .tables-grid .t-card>.table-leather-frame{display:none!important;}
-#tabHall .tables-grid .t-card .table-players{
-  position:relative!important;display:grid!important;
-  grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
-  align-items:start!important;gap:12px!important;width:100%!important;min-width:0!important;
-}
-#tabHall .tables-grid .t-card .table-player{
-  display:flex!important;flex-direction:column!important;align-items:center!important;
-  width:100%!important;min-width:0!important;max-width:100%!important;
-  gap:3px!important;overflow:visible!important;
-}
-#tabHall .tables-grid .t-card .table-nick{
-  display:-webkit-box!important;width:100%!important;min-width:0!important;max-width:100%!important;
-  box-sizing:border-box!important;text-align:center!important;
-  white-space:normal!important;overflow:hidden!important;text-overflow:clip!important;
-  overflow-wrap:anywhere!important;word-break:normal!important;hyphens:none!important;
-  -webkit-box-orient:vertical!important;-webkit-line-clamp:2!important;
-  font-size:clamp(8.5px,2.35vw,10.5px)!important;
-  line-height:1.14!important;min-height:1.14em!important;max-height:2.28em!important;
-}
-
-#tabHall .tables-grid .t-card .table-rating{
-  white-space:nowrap!important;max-width:100%!important;
-  font-size:9px!important;line-height:1.05!important;
-}
-#tabHall .tables-grid .t-card .table-duel-mark{
-  position:absolute!important;left:50%!important;top:17px!important;
-  transform:translateX(-50%)!important;width:12px!important;
-  min-width:12px!important;text-align:center!important;z-index:2!important;
-  pointer-events:none!important;font-size:12px!important;
-}
-/* One-line nickname fitting outside the hall cards. */
-#vGame #topNick,#vGame #botNick,#vClub .hdr .user-corner #hdrNick,
-#top20Grid .top-grid>b:nth-of-type(2),#cNickBig,#matchOppNick,
-#vGame .spec-item>span,.draw-player>b,.nick-fit{
-  display:block!important;min-width:0!important;max-width:100%!important;
-  box-sizing:border-box!important;white-space:nowrap!important;
-  overflow:visible!important;text-overflow:clip!important;
-  overflow-wrap:normal!important;word-break:normal!important;
-  font-size:clamp(7px,calc(var(--nick-max,12px) * 12 / var(--nick-len,12)),var(--nick-max,12px))!important;
-  line-height:1.15!important;
-}
-#vGame #topNick,#vGame #botNick{--nick-max:14px;}
-#vClub .hdr .user-corner #hdrNick{--nick-max:13px;}
-#top20Grid .top-grid>b:nth-of-type(2){--nick-max:12px;}
-#cNickBig,#matchOppNick{--nick-max:20px;}
-#vGame .spec-item>span,.draw-player>b{--nick-max:12px;}
-#vGame.fs-layout #topNick,#vGame.fs-layout #botNick{
-  max-width:calc(100% - 44px)!important;overflow:visible!important;
-}
-#lLog .chat-row-text{overflow-wrap:anywhere!important;word-break:normal!important;}
-</style>
-
-
-<style id="galma-hall-card-grid-and-contact-final">
-/* Общая высота обычная; дополнительное место получает только строка, где есть значок друга. */
-#tabHall .tables-grid{
-  display:grid!important;
-  align-items:stretch!important;
-  align-content:start!important;
-  grid-auto-rows:auto!important;
-}
-#tabHall .tables-grid>.t-card{
-  position:relative!important;
-  display:flex!important;
-  flex-direction:column!important;
-  align-self:stretch!important;
-  justify-content:flex-start!important;
-  height:100%!important;
-  min-height:126px!important;
-  max-height:none!important;
-  box-sizing:border-box!important;
-  overflow:hidden!important;
-  padding:8px 5px 10px!important;
-}
-#tabHall .tables-grid>.t-card.row-has-contact{
-  padding-top:38px!important;
-}
-#tabHall .tables-grid>.t-card .table-contact-row{
-  position:absolute!important;
-  top:4px!important;
-  right:6px!important;
-  z-index:5!important;
-  display:flex!important;
-  align-items:center!important;
-  justify-content:center!important;
-  width:30px!important;
-  height:30px!important;
-  min-width:30px!important;
-  min-height:30px!important;
-  margin:0!important;
-  padding:0!important;
-  flex:none!important;
-  pointer-events:none!important;
-}
-#tabHall .tables-grid>.t-card .table-contact-row img{
-  display:block!important;
-  position:static!important;
-  width:30px!important;
-  height:30px!important;
-  min-width:30px!important;
-  min-height:30px!important;
-  max-width:30px!important;
-  max-height:30px!important;
-  object-fit:contain!important;
-}
-#tabHall .tables-grid>.t-card .table-topline{
-  position:relative!important;
-  flex:0 0 auto!important;
-  min-height:20px!important;
-  margin:0 0 6px!important;
-  padding-right:0!important;
-}
-#tabHall .tables-grid>.t-card .table-players{
-  flex:0 0 auto!important;
-  min-height:0!important;
-  padding-bottom:2px!important;
-}
-#tabHall .tables-grid>.t-card .table-player{
-  min-height:0!important;
-  padding-bottom:4px!important;
-  overflow:visible!important;
-}
-#tabHall .tables-grid>.t-card .table-nick{
-  min-height:2.28em!important;
-  max-height:2.28em!important;
-  -webkit-line-clamp:2!important;
-}
-#tabHall .tables-grid>.t-card .table-rating{
-  display:block!important;
-  visibility:visible!important;
-  white-space:nowrap!important;
-  line-height:1.15!important;
-  margin-top:2px!important;
-  padding-bottom:1px!important;
-}
-</style>
-
-<style id="galma-express-button-perspective-final">
-/* Вся кнопка, включая текст и рамку, наклоняется как единая плоскость табло. */
-#tabHall .hub-express-btn{
-  left:4.2%!important;
-  top:36.5%!important;
-  width:auto!important;
-  max-width:29%!important;
-  min-height:26px!important;
-  margin:0!important;
-  padding:4px 6px!important;
-  box-sizing:border-box!important;
-  border:1px solid rgba(205,180,137,.58)!important;
-  border-radius:2px!important;
-  background:linear-gradient(180deg,rgba(25,32,34,.96),rgba(5,10,13,.99))!important;
-  box-shadow:inset 0 0 0 1px rgba(225,210,180,.10),
-             0 1px 4px rgba(0,0,0,.78)!important;
-  color:#ffe8bd!important;
-  font:600 9px "GalmaSerif",Georgia,serif!important;
-  letter-spacing:0!important;
-  line-height:1.05!important;
-  text-shadow:0 1px 2px #000!important;
-  white-space:nowrap!important;
-  clip-path:none!important;
-  transform:perspective(170px) rotateY(38deg) rotateZ(12deg)!important;
-  transform-origin:left center!important;
-}
-@media(max-width:767px){
-  #tabHall .hub-express-btn{
-    left:12%!important;
-    top:calc(38.5% + 2px)!important;
-    max-width:30%!important;
-    min-height:24px!important;
-    padding:4px 5px!important;
-    font-size:8.5px!important;
-    /* Левый край опущен ещё на 2px; правый по-прежнему ниже за счёт перспективного наклона. */
-    border:1px solid rgba(235,197,128,.92)!important;
-    background:linear-gradient(180deg,rgba(75,48,25,.97),rgba(17,17,18,.99))!important;
-    box-shadow:inset 0 1px 0 rgba(255,231,185,.30),
-               inset 0 0 0 1px rgba(220,173,100,.22),
-               0 0 7px rgba(224,158,68,.42),
-               0 2px 5px rgba(0,0,0,.88)!important;
-    color:#fff0cf!important;
-    text-shadow:0 1px 2px #000,0 0 5px rgba(255,207,132,.38)!important;
-    transform:perspective(280px) rotateY(27deg) rotateZ(7.5deg) skewX(7.5deg)!important;
-    transform-origin:left center!important;
-  }
-}
-</style>
 
 
 
-<style id="galma-phone-contact-icon-spacing">
-/* Только телефоны: увеличиваем силуэт друга и сокращаем расстояние до строки стола. */
-@media(max-width:767px){
-  #tabHall .tables-grid>.t-card.row-has-contact{padding-top:42px!important}
-  #tabHall .tables-grid>.t-card .table-contact-row{
-    top:1px!important;right:3px!important;
-    width:40px!important;height:40px!important;
-    min-width:40px!important;min-height:40px!important;
-  }
-  #tabHall .tables-grid>.t-card .table-contact-row img{
-    width:40px!important;height:40px!important;
-    min-width:40px!important;min-height:40px!important;
-    max-width:40px!important;max-height:40px!important;
-  }
-}
-</style>
 
 
-<style id="galma-phone-portrait-background-stability">
-/* iOS portrait: prevent the fixed hall backdrop from being promoted/transformed as a composited layer during scroll. */
-@media (max-width:767px) and (orientation:portrait){
-  body.in-hall::before{
-    transform:none!important;
-    -webkit-transform:none!important;
-    will-change:auto!important;
-    backface-visibility:visible!important;
-    -webkit-backface-visibility:visible!important;
-  }
-}
-</style>
-
-<style id="galma-mobile-landscape-gameboard-fit">
-/* Только полноэкранная партия на телефоне в альбомной ориентации: освобождаем высоту для квадратной доски. */
-@media (orientation:landscape) and (pointer:coarse) and (hover:none) and (max-height:600px){
-  body.fs-mode #vGame.fs-layout{
-    grid-template-rows:58px minmax(0,1fr)!important;
-    gap:2px!important;
-    padding:calc(3px + env(safe-area-inset-top)) 3px calc(42px + env(safe-area-inset-bottom))!important;
-  }
-  body.fs-mode #vGame.fs-layout #topStrip,
-  body.fs-mode #vGame.fs-layout #botStrip{
-    min-height:0!important;height:100%!important;padding:3px 2px!important;
-  }
-  body.fs-mode #vGame.fs-layout .board-wrap{
-    width:min(calc(100vw - 8px),calc(100dvh - 58px))!important;
-    height:auto!important;max-height:100%!important;aspect-ratio:1!important;
-    padding:4px!important;box-sizing:border-box!important;
-  }
-}
-</style>
 
 
-<style id="galma-club-legends">
-.gz-legend-template-box{display:grid;gap:7px;margin:10px 0 12px;padding:10px;border:1px solid rgba(211,174,112,.42);border-radius:8px;background:rgba(7,5,8,.34)}
-.gz-legend-template-box label{margin:0}
-.gz-legend-template-box select{width:100%;min-height:36px}
-.gz-legend-check{display:flex!important;align-items:center;gap:8px;color:#f1d7a6!important}
-.gz-legend-check input{width:auto!important;min-width:0!important}
-#tabHall .hub-nav-grid{grid-template-columns:repeat(5,minmax(0,1fr))!important}
-#tabHall .hub-nav-grid button>span:last-child{font-size:clamp(8px,2.3vw,10px)!important}
-#tabHall .hub-nav-grid button .hub-fb{display:flex;align-items:center;justify-content:center;color:#e7c27d}
-#mClubLegends,#mLegendEditor{z-index:1190}
-#mLegendEditor{z-index:1210}
-#mCard{z-index:1300!important}
-.legends-window{width:min(760px,95vw)!important;max-width:760px!important;max-height:92vh!important;height:auto!important;padding:0!important;overflow:hidden!important;border:1px solid #a98553!important;background:linear-gradient(145deg,#17131a,#09080d 72%)!important;box-shadow:0 20px 65px #000d,inset 0 0 0 3px rgba(210,174,112,.12)!important}
-.legends-head{padding:20px 16px 15px;text-align:center;border-bottom:1px solid rgba(205,168,105,.45);background:radial-gradient(ellipse at 50% 0%,rgba(160,119,65,.22),transparent 70%)}
-.legends-kicker{font:700 9px Georgia,serif;letter-spacing:2.5px;color:#c7a46c}
-.legends-title{margin:6px 0 4px;color:#f1d8aa;font:900 clamp(27px,7vw,39px)/1 Georgia,serif;letter-spacing:1px}
-.legends-motto{font:italic 12px Georgia,serif;color:#bca987}
-.legends-body{max-height:calc(92vh - 145px);overflow:auto;padding:14px}
-.legends-toolbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
-.legends-toolbar p{margin:0;color:#c7b89e;font:12px Georgia,serif}
-.legends-toolbar button,.legend-action{border:1px solid #a98553!important;background:linear-gradient(180deg,#5c2630,#291018)!important;color:#f3dfb5!important}
-.legends-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.legend-card{display:grid;grid-template-columns:76px minmax(0,1fr);gap:11px;align-items:start;padding:11px;border:1px solid rgba(195,157,99,.38);border-radius:8px;background:linear-gradient(145deg,rgba(81,59,49,.35),rgba(18,14,19,.82));color:#ead9b9}
-.legend-portrait{width:76px;height:88px;display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid #a98553;border-radius:5px;background:radial-gradient(circle,#3b2c32,#100c12);font-size:35px}
-.legend-portrait img{width:100%;height:100%;object-fit:cover}
-.legend-player{display:block;margin:1px 0 5px;padding:0;border:0;background:none;color:#f0d39d;font:700 16px Georgia,serif;text-align:left;cursor:pointer}
-.legend-card h4{margin:0 0 5px;color:#f4e7ce;font:700 14px/1.25 Georgia,serif}
-.legend-meta{margin-bottom:6px;color:#b99c70;font:italic 10px Georgia,serif}
-.legend-excerpt{color:#c8bda9;font:12px/1.45 Georgia,serif;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.legend-open{margin-top:8px;padding:5px 0;border:0;background:none;color:#e4c18a;font:700 10px Georgia,serif;letter-spacing:1px;cursor:pointer}
-.legends-empty{text-align:center;padding:38px 16px;color:#d0bd9d;border:1px dashed rgba(195,157,99,.4);border-radius:8px}
-.legends-empty strong{display:block;margin:8px 0;color:#f0d39d;font:700 17px Georgia,serif}
-.legends-detail{color:#e9dcc4;font:14px/1.7 Georgia,serif}
-.legends-detail h2{color:#f0d39d;font:700 25px/1.2 Georgia,serif}
-.legends-detail h3{color:#c9a878;font:italic 15px Georgia,serif}
-.legends-detail p{white-space:pre-wrap;overflow-wrap:anywhere}
-.legend-detail-player{display:flex;align-items:center;gap:12px;margin:10px 0 18px;padding:10px;border:1px solid rgba(195,157,99,.4);border-radius:8px;background:rgba(120,85,55,.12)}
-.legend-detail-player .legend-portrait{width:64px;height:64px;flex:0 0 64px;border-radius:50%}
-.legend-form{display:grid;gap:9px;padding:14px}
-.legend-form label{display:grid;gap:4px;color:#e7c995;font-size:12px}
-.legend-form input,.legend-form select,.legend-form textarea{width:100%;box-sizing:border-box;padding:9px;border:1px solid rgba(195,157,99,.55);border-radius:5px;background:#100d12;color:#f3e5cc}
-.legend-form textarea{min-height:150px;resize:vertical}
-.legend-form-actions{display:flex;gap:8px}
-.legend-form-actions button{flex:1}
-@media(max-width:560px){.legends-grid{grid-template-columns:1fr}.legend-card{grid-template-columns:68px minmax(0,1fr)}.legend-portrait{width:68px;height:78px}.legends-body{padding:10px}.legends-toolbar{align-items:flex-start;flex-direction:column}}
-</style>
+
+
+
+
+
+
+
+
+
+
+
+
+
 <div id="mClubLegends" class="modal-bg hidden">
   <div class="modal-win legends-window">
     <div class="legends-head">
