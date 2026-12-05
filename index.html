@@ -3380,6 +3380,7 @@ function updateLobbyUnreadBadge(){
   badge.textContent=count>10?'10+':String(count);badge.classList.remove('hidden');
 }
 function openLobbyChat(){
+  syncLobbyChatDay();drawHall();
   try{localStorage.setItem(lobbySeenStorageKey(),String(lMsgs.length));}catch(e){}
   updateLobbyUnreadBadge();show('mLobbyChat');
 }
@@ -3524,7 +3525,35 @@ function removeContact(id){me.contacts=me.contacts.filter(x=>x!==id);saveM();p5(
 function openCard(id){cur=findP(id)||me;dAva=null;dTheme=null;$('cHeader').innerText=cur.id==='me'?'Мой профиль':'Карточка игрока';$('tb5').classList.toggle('hidden',cur.id!=='me');show('mCard');setTab(1)}
 function closeCard(){hide('mCard');drawHall()}
 function setTab(n){sub='total';new Array(1,2,3,4,5,6).forEach(i=>{$('tb'+i).classList.toggle('active',i===n);$('pane'+i).classList.toggle('hidden',i!==n)});if(n===1)p1();if(n===2)p2();if(n===3)p3();if(n===4)p4();if(n===5)p5();if(n===6)p6()}
-function p6(){const gifts=Array.isArray(cur.gifts)?cur.gifts:[];$('giftsBox').innerHTML=`<div style="font-size:12px;color:#d1bfa7;line-height:1.6;margin-bottom:10px">Подарки и знаки внимания от клуба, Ари и Морти. Здесь сохраняются повод и дата вручения.</div>`+(gifts.length?gifts.slice().sort((a,b)=>(Number(b.ts)||0)-(Number(a.ts)||0)).map(g=>`<div class="box" style="margin-bottom:8px"><div style="font-weight:700;color:#f3c677">🎁 ${escChat(g.title||'Подарок клуба')}</div><div style="font-size:12px;margin-top:4px">${escChat(g.reason||'')}</div><div style="font-size:11px;color:#d1bfa7;margin-top:5px">От: ${escChat(g.from||'Клуб Гальма')} · ${escChat(g.date||'')}</div></div>`).join(''):'<div class="box" style="text-align:center;color:#d1bfa7;line-height:1.7">Пока подарков нет.<br><span style="font-size:11px">Когда клуб вручит награду, она появится здесь с названием, поводом и датой.</span></div>')}
+const CLUB_GIFTS_KEY='galma_club_gifts_v1';
+function readClubGifts(){try{const v=JSON.parse(localStorage.getItem(CLUB_GIFTS_KEY)||'[]');return Array.isArray(v)?v:[];}catch(e){return [];}}
+function canManageClubGifts(){return !isGuest&&typeof me!=='undefined'&&me&&typeof isReservedAdminNick==='function'&&isReservedAdminNick(me.nick);}
+function issueClubGift(){
+  if(!canManageClubGifts())return pop('Доступ закрыт','Вручать подарки могут только Ари и Морти.',true);
+  const title=$('clubGiftTitle')?.value.trim()||'',reason=$('clubGiftReason')?.value.trim()||'',from=$('clubGiftFrom')?.value||'Клуб Гальма';
+  if(!title||!reason)return pop('Не хватает данных','Укажите название подарка и повод вручения.',true);
+  const list=readClubGifts(),now=Date.now();
+  const gift={id:'gift-'+now.toString(36)+'-'+Math.random().toString(36).slice(2,7),playerId:String(cur.id),playerNick:String(cur.nick||''),title,reason,from,date:new Date(now).toLocaleDateString('ru-RU'),ts:now,issuedBy:String(me.nick||'')};
+  list.push(gift);
+  try{localStorage.setItem(CLUB_GIFTS_KEY,JSON.stringify(list));}
+  catch(e){return pop('Не удалось сохранить','Хранилище браузера недоступно или заполнено.',true);}
+  p6();pop('Подарок вручён','Запись появилась в карточке игрока на этом устройстве.',false);
+}
+function deleteClubGift(id){
+  if(!canManageClubGifts())return;
+  if(!confirm('Удалить запись о вручённом подарке?'))return;
+  try{localStorage.setItem(CLUB_GIFTS_KEY,JSON.stringify(readClubGifts().filter(g=>String(g.id)!==String(id))));}catch(e){}
+  p6();
+}
+function p6(){
+  const local=Array.isArray(cur.gifts)?cur.gifts:[];
+  const issued=readClubGifts().filter(g=>String(g.playerId)===String(cur.id));
+  const seen=new Set(),gifts=[...issued,...local].filter(g=>{const key=String(g.id||[g.title,g.date,g.from,g.ts].join('|'));if(seen.has(key))return false;seen.add(key);return true;}).sort((a,b)=>(Number(b.ts)||0)-(Number(a.ts)||0));
+  const admin=canManageClubGifts();
+  $('giftsBox').innerHTML=`<div style="font-size:12px;color:#d1bfa7;line-height:1.6;margin-bottom:10px">Подарки и знаки внимания от клуба, Ари и Морти. Здесь сохраняются название, повод и дата вручения.</div>`+
+    (admin?`<div class="box" style="margin-bottom:10px"><b style="display:block;color:#f3c677;margin-bottom:8px">🎁 Вручить подарок игроку: ${escChat(cur.nick||'')}</b><label class="fld-lbl">От кого</label><select id="clubGiftFrom"><option value="Клуб Гальма">Клуб Гальма</option><option value="Ари" ${String(me.nick).toLowerCase()==='ари'||String(me.nick).toLowerCase()==='ari'?'selected':''}>Ари</option><option value="Морти" ${String(me.nick).toLowerCase()==='морти'||String(me.nick).toLowerCase()==='morty'?'selected':''}>Морти</option></select><label class="fld-lbl">Название подарка</label><input id="clubGiftTitle" maxlength="100" placeholder="Например: Особая награда клуба"><label class="fld-lbl">Повод вручения</label><textarea id="clubGiftReason" rows="2" maxlength="500" placeholder="За какое достижение или событие вручается подарок"></textarea><button type="button" style="width:100%" onclick="issueClubGift()">Вручить подарок</button><div style="font-size:10px;color:#bda98d;margin-top:6px">Запись сохранится в локальном хранилище этого браузера до подключения общей базы.</div></div>`:'')+
+    (gifts.length?gifts.map(g=>`<div class="box" style="margin-bottom:8px"><div style="font-weight:700;color:#f3c677">🎁 ${escChat(g.title||'Подарок клуба')}</div><div style="font-size:12px;margin-top:4px;white-space:pre-wrap">${escChat(g.reason||'')}</div><div style="font-size:11px;color:#d1bfa7;margin-top:5px">От: ${escChat(g.from||'Клуб Гальма')} · ${escChat(g.date||'')}</div>${admin&&g.id&&String(g.id).startsWith('gift-')?`<button type="button" class="sec" style="margin-top:7px;padding:5px 8px;font-size:10px" onclick="deleteClubGift('${escChat(g.id)}')">Удалить запись</button>`:''}</div>`).join(''):'<div class="box" style="text-align:center;color:#d1bfa7;line-height:1.7">Пока подарков нет.<br><span style="font-size:11px">Когда клуб вручит награду, она появится здесь с названием, поводом и датой.</span></div>');
+}
 function setSub(k,n){sub=k;if(n===2)p2();if(n===3)p3();if(n===4)p4()}
 function openBoardsModal(){
   const curTh=dTheme||me.bTheme;
@@ -4718,7 +4747,7 @@ initEmojiPickers();
     }).join(''):(allItems.length?'<div class="gazette-archive-empty"><strong>В ЭТОТ ДЕНЬ ВЫПУСКОВ НЕТ</strong><p>Выберите другую дату или откройте все выпуски.</p></div>':'<div class="gazette-archive-empty"><div class="gazette-empty-ornament">✦</div><strong>ПЕРВЫЕ ПОЛОСЫ ЕЩЁ ВПЕРЕДИ</strong><p>Здесь будут храниться прежние выпуски Galma Gazette — с клубными новостями, турнирами и важными событиями.</p><span>АРХИВ ПОПОЛНИТСЯ ПОСЛЕ СЛЕДУЮЩЕЙ ПУБЛИКАЦИИ</span></div>');
     list.innerHTML=nav+content;
   }
-  window.openGazetteArchive=function(){archiveSelectedDate='';renderArchive();show('mGazetteArchive');};
+  window.openGazetteArchive=function(){const dates=[...new Set(readArchive().map(archiveDateKey).filter(Boolean))].sort();archiveSelectedDate=dates.at(-1)||'';renderArchive();show('mGazetteArchive');};
   window.closeGazetteReading=function(){
     if(archivedReading){const reading=document.getElementById('gazetteReadingContent');if(reading&&latestReadingMarkup!==null)reading.innerHTML=latestReadingMarkup;archivedReading=false;latestReadingMarkup=null;}
     hide('mGazette');
