@@ -2464,6 +2464,30 @@ body, #mainWrap {
   #mGazetteArchive .gazette-archive-item strong{font-size:18px}
 }
 </style>
+<style id="galma-gazette-full-article-preview">
+.gz-event-template-box{display:grid;gap:6px;margin:10px 0 12px;padding:10px;border:1px solid rgba(211,174,112,.42);border-radius:8px;background:rgba(7,5,8,.34)}
+.gz-event-template-box label{margin:0!important}
+.gz-event-template-box select{width:100%;min-height:38px;margin:0 0 3px;background:#160b09;color:#f4e5c9;border:1px solid #80563d;border-radius:8px;padding:9px}
+.gazette-preview-switch{display:none}
+.gazette-article-preview-panel{min-width:0;max-height:650px;overflow:auto;padding:12px;border:1px solid rgba(211,166,91,.48);border-radius:10px;background:#e9dfcc;color:#392b20}
+.gazette-article-preview-heading{margin:0 0 10px;text-align:center;color:#8b2637;font:700 10px/1.4 Georgia,serif;letter-spacing:.12em}
+.gazette-article-preview .gazette-reading-article{max-width:100%;margin:0 auto;padding:14px 16px;background:#f4ecdc;box-shadow:0 2px 8px #34271925}
+.gazette-article-preview .gazette-reading-page{break-inside:avoid}
+.gazette-article-preview .gazette-reading-page p{white-space:pre-wrap}
+.gazette-editor-stage{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:12px;align-items:start}
+.gazette-editor-stage .gazette-editor-preview{grid-column:1;grid-row:1;margin:0 auto 12px}
+.gazette-editor-stage .gazette-article-preview-panel{grid-column:2;grid-row:1}
+.gazette-editor-stage .gazette-editor-calibration,.gazette-editor-stage .gazette-editor-publish-actions{grid-column:1/-1;width:100%}
+@media(max-width:760px){
+ .gazette-editor-stage{display:flex;flex-direction:column}
+ .gazette-preview-switch{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%;margin:0 0 8px}
+ .gazette-preview-tab{padding:9px 5px!important;font:700 11px system-ui,sans-serif!important}
+ .gazette-preview-tab.active{border-color:#e0b66e!important;background:linear-gradient(145deg,#8b482d,#4a1715)!important}
+ .gazette-editor-stage .gazette-editor-preview,.gazette-editor-stage .gazette-article-preview-panel{width:100%;margin:0 0 10px}
+ .gazette-editor-stage .gazette-editor-preview.preview-hidden,.gazette-editor-stage .gazette-article-preview-panel.preview-hidden{display:none!important}
+ .gazette-article-preview-panel{max-height:62vh}
+}
+</style>
 </head>
 <body>
 <!-- СТАРТОВАЯ ЗАСТАВКА -->
@@ -2687,6 +2711,19 @@ body, #mainWrap {
           <input id="gzRubric" maxlength="90" type="text" value="СПЕЦИАЛЬНЫЙ ВЫПУСК · GALMA CLUB PRIVÉ">
           <label for="gzDate">Дата выпуска</label>
           <input id="gzDate" maxlength="50" type="text">
+          <div class="gz-event-template-box">
+            <label for="gzEventTemplate">Шаблоны событий · быстрый старт</label>
+            <select id="gzEventTemplate">
+              <option value="">Выберите тип публикации</option>
+              <option value="match">Матч · репортаж и счёт</option>
+              <option value="tournament">Турнир / чемпионат · положение</option>
+              <option value="predictions">Тотализатор · прогнозы</option>
+              <option value="standings">Таблица / предварительные результаты</option>
+              <option value="links">Ссылки на столы и результаты</option>
+            </select>
+            <button type="button" id="gzInsertEventTemplate" class="gazette-editor-wide-button">＋ Вставить шаблон события</button>
+            <p class="gazette-editor-hint">Шаблон — только заготовка. Все поля можно переписать; обычная статья без шаблона тоже доступна.</p>
+          </div>
           <div class="gz-legend-template-box">
             <label class="gz-legend-check"><input id="gzSaveAsLegend" type="checkbox"> Добавить эту историю в раздел «Легенды клуба»</label>
             <label for="gzLegendPlayer">Игрок — герой публикации</label>
@@ -2706,7 +2743,15 @@ body, #mainWrap {
         </section>
 
         <section class="gazette-editor-stage" id="gazetteEditorStage">
-          <div class="gazette-editor-preview" id="gazetteEditorPreview" aria-label="Живое 3D-превью газеты"></div>
+          <div class="gazette-preview-switch" id="gazettePreviewSwitch" aria-label="Выбор предпросмотра">
+            <button type="button" class="gazette-preview-tab active" data-preview="cover">Обложка</button>
+            <button type="button" class="gazette-preview-tab" data-preview="article">Статья целиком</button>
+          </div>
+          <div class="gazette-editor-preview" id="gazetteEditorPreview" aria-label="Живое 3D-превью обложки газеты"></div>
+          <section class="gazette-article-preview-panel" id="gazetteArticlePreviewPanel">
+            <div class="gazette-article-preview-heading">ПРЕДПРОСМОТР ПУБЛИКАЦИИ · КАК УВИДИТ ЧИТАТЕЛЬ</div>
+            <div id="gazetteArticlePreview" class="gazette-article-preview"></div>
+          </section>
           <details class="gazette-editor-calibration" id="gzCalibrationPanel">
             <summary class="gazette-cal-summary">⚙ Настройки газеты <span>Развернуть / свернуть</span></summary>
             <div class="gazette-cal-body">
@@ -4499,6 +4544,14 @@ initEmojiPickers();
     const pages=String(text||'').split(/\n\s*===\s*СТРАНИЦА\s*===\s*\n/iu);
     return pages.map((page,index)=>`<section class="gazette-reading-page"><div class="gazette-page-kicker">GALMA GAZETTE · СТРАНИЦА ${index+1}</div>${page.split(/\n{2,}/).map(paragraph=>`<p>${renderGazetteText(paragraph)}</p>`).join('')}</section>`).join('');
   }
+  function articleMarkup(d){
+    return `<article class="gazette-reading-article">
+      <div class="gazette-reading-rubric">${esc(d.rubric)}</div>
+      <div class="gazette-reading-date">${esc(d.date)}</div>
+      <h2>${esc(d.headline)}</h2><h3>${esc(d.subtitle)}</h3>
+      ${renderGazettePages(d.articleText)}
+    </article>`;
+  }
   function markup(d,readMode){
     const innerClass='gazette-content-inner'+(d.photoRemoved?' photo-removed':'');
     const photo=d.photoRemoved?'':`<div class="gazette-photo-frame" style="--photo-x:${d.photoX}%;--photo-y:${d.photoY}%;--photo-width:${d.photoWidth}%;--photo-height:${d.photoHeight}%;--photo-rotate-y:${d.photoRotateY}deg;--photo-rotate-x:${d.photoRotateX}deg;--photo-skew-y:${d.photoSkewY}deg;--photo-scale:${d.photoScale}"><img src="${esc(d.photo)}" alt="Фото выпуска" onerror="this.style.display='none'"></div>`;
@@ -4537,6 +4590,8 @@ initEmojiPickers();
     draft=clean(draft);
     const preview=document.getElementById('gazetteEditorPreview');
     if(preview)preview.innerHTML=markup(draft,true);
+    const articlePreview=document.getElementById('gazetteArticlePreview');
+    if(articlePreview)articlePreview.innerHTML=articleMarkup(draft);
     try{localStorage.setItem(STORE,JSON.stringify(draft));}catch(e){}
     const liveBanner=document.getElementById('gazetteBannerContent');if(liveBanner)liveBanner.innerHTML=markup(draft,false);
     const vals={gzValTextX:`${draft.textX}%`,gzValTextY:`${draft.textY}%`,gzValTextWidth:`${draft.textWidth}%`,gzValTextRotateY:`${draft.textRotateY}°`,gzValTextRotateX:`${draft.textRotateX}°`,gzValTextSkewY:`${draft.textSkewY}°`,gzValFontScale:`${draft.fontScale.toFixed(1)}×`,gzValPhotoX:`${draft.photoX}%`,gzValPhotoY:`${draft.photoY}%`,gzValPhotoWidth:`${draft.photoWidth}%`,gzValPhotoHeight:`${draft.photoHeight}%`,gzValPhotoScale:`${draft.photoScale.toFixed(2)}×`,gzValPhotoRotateY:`${draft.photoRotateY}°`,gzValPhotoRotateX:`${draft.photoRotateX}°`,gzValPhotoSkewY:`${draft.photoSkewY}°`};
@@ -4664,6 +4719,32 @@ initEmojiPickers();
       document.querySelectorAll('#mGazetteEdit .gazette-mode-tab').forEach(item=>{const active=item===tab;item.classList.toggle('active',active);item.setAttribute('aria-selected',active?'true':'false');});
       document.querySelectorAll('#mGazetteEdit .gazette-mode-panel').forEach(panel=>{panel.hidden=panel.dataset.panel!==mode;});
     }));
+    const previewTabs=document.querySelectorAll('#gazettePreviewSwitch [data-preview]');
+    previewTabs.forEach(tab=>tab.addEventListener('click',()=>{
+      const mode=tab.dataset.preview;
+      previewTabs.forEach(item=>item.classList.toggle('active',item===tab));
+      const cover=document.getElementById('gazetteEditorPreview');
+      const article=document.getElementById('gazetteArticlePreviewPanel');
+      if(cover)cover.classList.toggle('preview-hidden',mode!=='cover');
+      if(article)article.classList.toggle('preview-hidden',mode!=='article');
+    }));
+    const eventTemplateButton=document.getElementById('gzInsertEventTemplate');
+    if(eventTemplateButton)eventTemplateButton.addEventListener('click',()=>{
+      const select=document.getElementById('gzEventTemplate'),kind=select&&select.value;
+      const templates={
+        match:{headline:'Главный матч дня',subtitle:'Результат и хроника встречи',rubric:'МАТЧ · GALMA CLUB',body:'МАТЧЕВАЯ ХРОНИКА\n\nУчастники: @Игрок 1 — @Игрок 2\n\nДата и время: [указать]\nСтол / ссылка: [вставить ссылку]\n\nСчёт: [указать результат]\n\nХод матча:\n[Ключевые моменты, решающие партии и впечатления]\n\nКомментарий участников:\n[Добавить цитаты или впечатления]'},
+        tournament:{headline:'Чемпионат Galma Club',subtitle:'Положение, этапы и важные даты',rubric:'ТУРНИР · ОФИЦИАЛЬНОЕ ОБЪЯВЛЕНИЕ',body:'ПОЛОЖЕНИЕ ТУРНИРА / ЧЕМПИОНАТА\n\nНазвание: [указать]\nДаты проведения: [с — по]\nФормат: [система проведения, дисциплины]\nУчастники: [кто допущен]\n\nЭТАПЫ\n1. [этап и дата]\n2. [этап и дата]\n3. [финал и дата]\n\nРегламент: [основные правила]\n\nРасписание матчей и текущие результаты: [вставить ссылку на страницу турнира]\n\nОрганизаторы: [указать]'},
+        predictions:{headline:'Тотализатор Galma Club',subtitle:'Ваш прогноз может стать решающим',rubric:'ПРОГНОЗЫ · GALMA CLUB',body:'ТОТАЛИЗАТОР / ПРОГНОЗЫ\n\nСобытие: [указать матч или турнир]\nПриём прогнозов до: [дата и время]\n\nВАРИАНТЫ ПРОГНОЗА\n1. [вариант]\n2. [вариант]\n3. [вариант]\n\nКак принять участие: [правила и способ отправки]\n\nИтоги и правильный прогноз: [добавить после завершения]\n\nПодробности: [ссылка]'},
+        standings:{headline:'Предварительные результаты',subtitle:'Турнирная таблица после очередного этапа',rubric:'ТАБЛИЦА · ТЕКУЩЕЕ ПОЛОЖЕНИЕ',body:'ПРЕДВАРИТЕЛЬНАЯ ТАБЛИЦА / РЕЗУЛЬТАТЫ\n\nТурнир: [название]\nЭтап / тур: [указать]\nДата обновления: [дата и время]\n\nМЕСТО | ИГРОК | ОЧКИ | СЫГРАНО\n1. [игрок] — [очки] — [матчи]\n2. [игрок] — [очки] — [матчи]\n3. [игрок] — [очки] — [матчи]\n\nПримечания: [тай-брейки, незавершённые матчи]\n\nПолная таблица: [ссылка]'},
+        links:{headline:'Турнирные столы и результаты',subtitle:'Все важные ссылки в одном месте',rubric:'НАВИГАЦИЯ ТУРНИРА · GALMA CLUB',body:'БЫСТРЫЕ ССЫЛКИ\n\nРасписание по дням: [вставить ссылку]\nТурнирная сетка: [вставить ссылку]\nТекущая таблица: [вставить ссылку]\nРезультаты завершённых матчей: [вставить ссылку]\nОткрытые игровые столы: [вставить ссылку]\n\nКонтакт организатора: @Ник\n\nСсылки обновляются по мере проведения турнира.'}
+      };
+      const item=templates[kind];if(!item){const status=document.getElementById('gzPublishStatus');if(status)status.textContent='Выберите тип публикации.';return;}
+      const headline=document.getElementById('gzHeadline'),subtitle=document.getElementById('gzSubtitle'),rubric=document.getElementById('gzRubric'),area=document.getElementById('gzArticleText');
+      if(headline)headline.value=item.headline;if(subtitle)subtitle.value=item.subtitle;if(rubric)rubric.value=item.rubric;
+      if(area){const prior=area.value.trim();area.value=(prior?prior+'\\n\\n=== СТРАНИЦА ===\\n\\n':'')+item.body;area.dispatchEvent(new Event('input',{bubbles:true}));}
+      [headline,subtitle,rubric].forEach(el=>{if(el)el.dispatchEvent(new Event('input',{bubbles:true}));});
+      const status=document.getElementById('gzPublishStatus');if(status)status.textContent='Шаблон добавлен. Замените подсказки своими данными и проверьте статью в полном предпросмотре.';
+    });
     const publish=document.getElementById('gzPublish');if(publish)publish.addEventListener('click',()=>{
       if(!draft)return;const data=clean(draft);
       try{
