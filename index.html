@@ -2686,8 +2686,11 @@ body, #mainWrap {
           <input id="gzRubric" maxlength="90" type="text" value="СПЕЦИАЛЬНЫЙ ВЫПУСК · GALMA CLUB PRIVÉ">
           <label for="gzDate">Дата выпуска</label>
           <input id="gzDate" maxlength="50" type="text">
-          <label for="gzArticleText">Текст статьи (в окне чтения)</label>
-          <textarea id="gzArticleText" rows="5"></textarea>
+          <label for="gzArticleText">Материалы газеты · сколько угодно страниц</label>
+          <p class="gazette-editor-hint">Пишите материалы подряд. Для новой страницы используйте разделитель. Упоминание игрока в формате @Ник покажет его аватар, если профиль доступен в этом браузере.</p>
+          <textarea id="gzArticleText" rows="9" placeholder="Текст первой страницы..."></textarea>
+          <div class="gazette-editor-page-tools"><button type="button" id="gzInsertPageBreak">＋ Новая страница</button><button type="button" id="gzInsertMention">＠ Вставить ник</button></div>
+          <datalist id="gazetteNickSuggestions"></datalist>
           <label for="gzColor">Цвет всего текста на газете</label>
           <input id="gzColor" type="color" value="#432515">
           
@@ -4423,6 +4426,17 @@ initEmojiPickers();
 })();
 </script>
 
+<style id="galma-gazette-multipage">
+.gazette-editor-hint{font:12px/1.45 Georgia,serif;color:#7c6348;margin:5px 0 8px}
+.gazette-editor-page-tools{display:flex;gap:7px;flex-wrap:wrap;margin:7px 0 12px}
+.gazette-editor-page-tools button{border:1px solid #9a7449;border-radius:6px;padding:7px 10px;background:#4b1722;color:#f5dfb7;font:12px Georgia,serif}
+.gazette-reading-page{position:relative;margin:0 0 18px;padding:18px 15px 22px;background:linear-gradient(115deg,#f7edda,#eee0c5 48%,#f5ead5);border:1px solid #c9b28d;box-shadow:0 3px 10px #24160d22;color:#38291d}
+.gazette-page-kicker{text-align:center;font:10px Georgia,serif;letter-spacing:.14em;color:#8b2637;border-bottom:1px solid #b69a70;padding-bottom:7px;margin-bottom:12px}
+.gazette-reading-page p{font:15px/1.65 Georgia,'Times New Roman',serif;text-align:justify;margin:0 0 12px;color:#392b20;overflow-wrap:anywhere}
+.gazette-player-mention{display:inline-flex;align-items:center;gap:5px;vertical-align:middle;white-space:nowrap;padding:2px 7px 2px 3px;margin:1px 2px;border:1px solid #c6a879;border-radius:20px;background:#ead9b9;color:#492b24;font:700 .9em Georgia,serif}
+.gazette-player-avatar{display:inline-flex;width:25px;height:25px;flex:0 0 25px;align-items:center;justify-content:center;overflow:hidden;border-radius:50%;background:#d2bd98;border:1px solid #a98a5b}
+.gazette-player-avatar img{width:100%;height:100%;object-fit:cover}
+</style>
 <script id="galma-gazette-editor-runtime">
 (function(){
   const STORE='galma_gazette_live';
@@ -4453,7 +4467,7 @@ initEmojiPickers();
       photoRemoved:Boolean(d.photoRemoved),
       photoScale:n(d.photoScale,.5,2.5,1.2),
       photoX:n(d.photoX,-45,45,0),photoY:n(d.photoY,-45,45,0),photoWidth:n(d.photoWidth,20,60,36),photoHeight:n(d.photoHeight,40,120,84),photoRotateY:n(d.photoRotateY,-60,60,-27),photoRotateX:n(d.photoRotateX,-50,50,31),photoSkewY:n(d.photoSkewY,-25,25,-2),
-      articleText:String(d.articleText??defaults.articleText).slice(0,12000),
+      articleText:String(d.articleText??defaults.articleText).slice(0,250000),
       textX:n(d.textX,-45,45,-2),textY:n(d.textY,-45,45,2),textWidth:n(d.textWidth,50,130,100),textAlign:['left','center','right'].includes(d.textAlign)?d.textAlign:'left',
       fontScale:n(d.fontScale,.5,2.5,1.2),textRotateY:n(d.textRotateY,-60,60,-15),textRotateX:n(d.textRotateX,-50,50,13),textSkewY:n(d.textSkewY,-25,25,-3)
     };
@@ -4461,6 +4475,22 @@ initEmojiPickers();
   function load(){
     try{const saved=JSON.parse(localStorage.getItem(STORE)||'null');return clean(saved&&typeof saved==='object'?Object.assign({},defaults,saved):defaults);}
     catch(e){return clean(defaults);}
+  }
+  function findGazettePlayer(nick){
+    const key=String(nick||'').trim().toLocaleLowerCase('ru-RU');if(!key)return null;
+    if(typeof me!=='undefined'&&me&&String(me.nick||'').trim().toLocaleLowerCase('ru-RU')===key)return me;
+    if(typeof bots!=='undefined'&&Array.isArray(bots)){const found=bots.find(p=>String(p.nick||'').trim().toLocaleLowerCase('ru-RU')===key);if(found)return found;}
+    try{const raw=JSON.parse(localStorage.getItem('g_accounts_registry')||'null');const src=Array.isArray(raw)?raw:(raw&&(raw.accounts??raw.profiles??raw.users??raw));const list=Array.isArray(src)?src:(src&&typeof src==='object'?Object.values(src):[]);return list.find(p=>String(p?.nick??p?.username??'').trim().toLocaleLowerCase('ru-RU')===key)||null;}catch(e){return null;}
+  }
+  function renderGazetteText(text){
+    return esc(text).replace(/\n/g,'<br>').replace(/@([\p{L}\p{N}_-]{2,32})/gu,(token,nick)=>{
+      const p=findGazettePlayer(nick);if(!p)return token;let avatar='?';try{avatar=typeof avaH==='function'?avaH(p):'?';}catch(e){}
+      return `<span class="gazette-player-mention"><span class="gazette-player-avatar">${avatar}</span><b>${esc(p.nick||nick)}</b></span>`;
+    });
+  }
+  function renderGazettePages(text){
+    const pages=String(text||'').split(/\n\s*===\s*СТРАНИЦА\s*===\s*\n/iu);
+    return pages.map((page,index)=>`<section class="gazette-reading-page"><div class="gazette-page-kicker">GALMA GAZETTE · СТРАНИЦА ${index+1}</div>${page.split(/\n{2,}/).map(paragraph=>`<p>${renderGazetteText(paragraph)}</p>`).join('')}</section>`).join('');
   }
   function markup(d,readMode){
     const innerClass='gazette-content-inner'+(d.photoRemoved?' photo-removed':'');
@@ -4485,7 +4515,7 @@ initEmojiPickers();
       <div class="gazette-reading-date">${esc(d.date)}</div>
       <h2>${esc(d.headline)}</h2>
       <h3>${esc(d.subtitle)}</h3>
-      ${String(d.articleText||'').split(/\n{2,}/).map(paragraph=>`<p>${esc(paragraph).replace(/\n/g,'<br>')}</p>`).join('')}
+      ${renderGazettePages(d.articleText)}
       ${canEdit?'<button type="button" style="width:100%;margin-top:14px" onclick="hide(\'mGazette\');openGazetteEditor()">✍️ Редактировать выпуск</button>':''}
     </article>`;
     const editAction=document.getElementById('gazetteEditFromReading');
@@ -4538,7 +4568,7 @@ initEmojiPickers();
     if(reading){
       if(!archivedReading)latestReadingMarkup=reading.innerHTML;
       archivedReading=true;
-      reading.innerHTML=`<article class="gazette-reading-article"><div class="gazette-reading-rubric">${esc(d.rubric)}</div><div class="gazette-reading-date">${esc(d.date)}</div><h2>${esc(d.headline)}</h2><h3>${esc(d.subtitle)}</h3>${String(d.articleText||'').split(/\n{2,}/).map(paragraph=>`<p>${esc(paragraph).replace(/\n/g,'<br>')}</p>`).join('')}<button type="button" style="width:100%;margin-top:14px" onclick="closeGazetteReading();openGazetteArchive()">← Вернуться в архив</button></article>`;
+      reading.innerHTML=`<article class="gazette-reading-article"><div class="gazette-reading-rubric">${esc(d.rubric)}</div><div class="gazette-reading-date">${esc(d.date)}</div><h2>${esc(d.headline)}</h2><h3>${esc(d.subtitle)}</h3>${renderGazettePages(d.articleText)}<button type="button" style="width:100%;margin-top:14px" onclick="closeGazetteReading();openGazetteArchive()">← Вернуться в архив</button></article>`;
     }
     hide('mGazetteArchive');show('mGazette');
     const editAction=document.getElementById('gazetteEditFromReading');if(editAction)editAction.hidden=true;
@@ -4588,6 +4618,20 @@ initEmojiPickers();
     const restore=document.getElementById('gzRestorePhoto');if(restore)restore.addEventListener('click',()=>{
       if(!draft)return;draft.photo=ORIGINAL_PHOTO;draft.photoRemoved=false;draft.photoScale=1.2;draft.photoX=0;draft.photoY=0;draft.photoWidth=36;draft.photoHeight=84;draft.photoRotateY=-27;draft.photoRotateX=31;draft.photoSkewY=-2;const file=document.getElementById('gzPhotoFile');if(file)file.value='';updatePreview();
     });
+    const pageBreak=document.getElementById('gzInsertPageBreak');if(pageBreak)pageBreak.addEventListener('click',()=>{
+      const area=document.getElementById('gzArticleText');if(!area)return;
+      const marker='\\n\\n=== СТРАНИЦА ===\\n\\n';area.setRangeText(marker,area.selectionStart,area.selectionEnd,'end');area.dispatchEvent(new Event('input',{bubbles:true}));area.focus();
+    });
+    const mentionButton=document.getElementById('gzInsertMention');if(mentionButton)mentionButton.addEventListener('click',()=>{
+      const nick=prompt('Введите точный ник игрока:');if(!nick)return;const area=document.getElementById('gzArticleText');if(!area)return;
+      area.setRangeText('@'+nick.trim().replace(/^@/,''),area.selectionStart,area.selectionEnd,'end');area.dispatchEvent(new Event('input',{bubbles:true}));area.focus();
+    });
+    const nickList=document.getElementById('gazetteNickSuggestions');if(nickList){
+      const known=[];if(typeof me!=='undefined'&&me?.nick)known.push(me.nick);if(typeof bots!=='undefined'&&Array.isArray(bots))bots.forEach(p=>{if(p?.nick)known.push(p.nick);});
+      try{const raw=JSON.parse(localStorage.getItem('g_accounts_registry')||'null'),src=Array.isArray(raw)?raw:(raw&&(raw.accounts??raw.profiles??raw.users??raw)),list=Array.isArray(src)?src:(src&&typeof src==='object'?Object.values(src):[]);list.forEach(p=>{const n=p?.nick??p?.username;if(n)known.push(n);});}catch(e){}
+      nickList.innerHTML=[...new Set(known)].sort((a,b)=>String(a).localeCompare(String(b),'ru')).map(n=>'<option value="'+esc(n)+'"></option>').join('');
+      const area=document.getElementById('gzArticleText');if(area)area.setAttribute('list','gazetteNickSuggestions');
+    }
     const upload=document.getElementById('gzPhotoFile');if(upload)upload.addEventListener('change',ev=>{
       const file=ev.target.files&&ev.target.files[0];if(!file||!draft)return;
       if(!file.type.startsWith('image/')){const status=document.getElementById('gzPublishStatus');if(status)status.textContent='Выбери файл изображения.';return;}
@@ -4619,7 +4663,7 @@ initEmojiPickers();
         if(publishedBeforeEdit&&publishedBeforeEdit.exists){
           const archive=readArchive(),previous=publishedBeforeEdit.issue;
           if(!archive.some(item=>JSON.stringify(item.issue||item)===JSON.stringify(previous))){
-            archive.unshift({savedAt:Date.now(),issue:previous});if(archive.length>50)archive.length=50;
+            archive.unshift({savedAt:Date.now(),issue:previous});
             localStorage.setItem(ARCHIVE,JSON.stringify(archive));
           }
         }
