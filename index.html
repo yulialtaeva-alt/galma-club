@@ -4516,7 +4516,7 @@ initEmojiPickers();
     const items=readArchive().slice().sort((a,b)=>(Number(b.savedAt)||0)-(Number(a.savedAt)||0));
     list.innerHTML=items.length?items.map((item,index)=>{
       const d=clean(item.issue||item);
-      const preview=String(d.articleText||d.subtitle||'').replace(/\\s+/g,' ').trim().slice(0,210);
+      const preview=String(d.articleText||d.subtitle||'').replace(/\s+/g,' ').trim().slice(0,210);
       return `<button type="button" class="gazette-archive-item" onclick="openArchivedGazette(${index})">
         <span class="gazette-archive-date">${esc(d.date)}</span>
         <span class="gazette-archive-rubric">${esc(d.rubric||'ХРОНИКА КЛУБА')}</span>
@@ -4533,7 +4533,7 @@ initEmojiPickers();
     hide('mGazette');
   };
   window.openArchivedGazette=function(index){
-    const item=readArchive()[Number(index)];if(!item)return;
+    const item=readArchive().slice().sort((a,b)=>(Number(b.savedAt)||0)-(Number(a.savedAt)||0))[Number(index)];if(!item)return;
     const d=clean(item.issue||item),reading=document.getElementById('gazetteReadingContent');
     if(reading){
       if(!archivedReading)latestReadingMarkup=reading.innerHTML;
