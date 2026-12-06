@@ -3490,10 +3490,19 @@ function ensureTableState(t){
 }
 
 
+function saveRegularTableSession(){
+  if(!curT||!curT.id)return;
+  try{sessionStorage.setItem('galma_active_regular_table_v1',JSON.stringify({table:curT,role,myCol,vSide}));}catch(e){}
+}
+function clearRegularTableSession(){
+  try{sessionStorage.removeItem('galma_active_regular_table_v1');}catch(e){}
+}
 function saveActiveTableState(){
   if(!curT)return;
-  const st=ensureTableState(curT);if(role==='spectator'){st.tMsgs=tMsgs.slice(-200);return;}
+  const st=ensureTableState(curT);
+  if(role==='spectator'){st.tMsgs=tMsgs.slice(-200);saveRegularTableSession();return;}
   st.board=brd.map(row=>row.slice());st.turn=turn;st.m1=m1;st.m2=m2;st.sel=sel?{...sel}:null;st.hints=hints.slice();st.tms={...tms};st.gameLive=Boolean(gameLive&&curT.p1&&curT.p2);st.tMsgs=tMsgs.slice(-200);st.matchScore={...matchScore};st.matchP1Id=matchP1Id;st.matchP2Id=matchP2Id;st.matchRecorded=matchRecorded;st.drawCooldown=drawCooldown?{...drawCooldown}:null;st.moveHistory=Array.isArray(moveHistory)?moveHistory.slice():[];st.waitDeadline=curT.p1&&curT.p2?(matchInvitePending&&matchInviteDirection==='seatChallenge'?(waitOpponentDeadline||st.waitDeadline||0):0):(waitOpponentDeadline||st.waitDeadline||0);activeTableId=curT.id;
+  saveRegularTableSession();
 }
 
 
@@ -4067,7 +4076,7 @@ function openPeekHall(){
     const p1=t.p1?findP(t.p1):null,p2=t.p2?findP(t.p2):null,free=!p1||!p2,g1=p1?publicRatingStyle(p1,t.m).c:'',g2=p2?publicRatingStyle(p2,t.m).c:'';
     const r1=p1?'<div style="display:flex;align-items:center;gap:5px"><div class="ava-xs '+g1+'" onclick="openCard(\''+p1.id+'\')" style="cursor:pointer">'+avaH(p1)+'</div><span onclick="openCard(\''+p1.id+'\')" style="cursor:pointer">'+escChat(p1.nick)+' ('+displayRating(p1)+')</span></div>':'⚪ Свободно';
     const r2=p2?'<div style="display:flex;align-items:center;gap:5px"><div class="ava-xs '+g2+'" onclick="openCard(\''+p2.id+'\')" style="cursor:pointer">'+avaH(p2)+'</div><span onclick="openCard(\''+p2.id+'\')" style="cursor:pointer">'+escChat(p2.nick)+' ('+displayRating(p2)+')</span></div>':'🟢 Свободно';
-    const spectators=(t.sp||[]).map(id=>findP(id)).filter(Boolean),spectatorLine=spectators.length?'<div>'+spectators.map(p=>'<span style="display:inline-flex;align-items:center;gap:4px;margin:2px 7px 2px 0"><span class="ava-xs" onclick="openCard(\''+p.id+'\')" style="cursor:pointer">'+avaH(p)+'</span><span onclick="openCard(\''+p.id+'\')" style="cursor:pointer">'+escChat(p.nick)+'</span></span>').join('')+'</div>':'';
+    const spectators=(t.sp||[]).map(id=>findP(id)).filter(Boolean),spectatorLine=spectators.length?'<div>'+spectators.map(p=>'<span style="display:inline-flex;align-items:center;gap:4px;margin:2px 7px 2px 0"><span class="ava-xs" onclick="openCard(\''+p.id+'\')" style="cursor:pointer">'+avaH(p)+'</span><span onclick="openCard(\''+p.id+'\')" style="cursor:pointer">'+escChat(p.nick)+'</span>'+(me.contacts.includes(p.id)?'<img src="contact_icon.webp.webp" alt="Друг" style="width:24px;height:24px;object-fit:contain;vertical-align:middle;margin-left:5px">':'')+'</span>').join('')+'</div>':'';
     const currentRating=playerRating(me),canSit=free&&t.id!==curT.id&&currentRating>=t.min,ratingHint=free&&t.id!==curT.id&&currentRating<t.min?'<div style="font-size:11px;color:#e5bd79;margin-top:6px">Для посадки нужен рейтинг '+t.min+'. Ваш рейтинг: '+currentRating+'.</div>':'',canWatch=t.id!==curT.id;
     const actions=(canSit?'<button style="flex:1;min-width:125px;margin-top:6px;padding:7px" onclick="switchPeekTable('+t.id+',\'player\')">🪑 Пересесть игроком</button>':'')+(canWatch?'<button class="sec" style="flex:1;min-width:125px;margin-top:6px;padding:7px" onclick="switchPeekTable('+t.id+',\'spectator\')">👁 Перейти зрителем</button>':'')+ratingHint,live=Boolean(ensureTableState(t).gameLive);
     return '<div class="box" style="padding:8px"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px"><b style="color:#f3c677">'+escChat(t.n)+'</b><span style="font-size:11px;color:'+(live?'#7ed6a5':'#d1bfa7')+'">'+(live?'Идёт партия':'Ожидание')+'</span></div><div style="font-size:12px;line-height:1.8">'+r1+r2+(spectators.length?'<div style="margin-top:5px;border-top:1px solid rgba(212,175,55,.18);padding-top:5px"><b>👁 Зрители ('+spectators.length+'):</b>'+spectatorLine+'</div>':'')+'</div><div style="display:flex;flex-wrap:wrap;gap:5px">'+actions+'</div></div>';
@@ -4135,11 +4144,11 @@ function joinTable(rl){
   loadTableState(target);if(target.p1&&target.p2&&wasWaiting){st.waitDeadline=priorWaitDeadline;waitOpponentDeadline=priorWaitDeadline;}updRole();
   if(target.p1&&target.p2){if(!gameLive&&role==='player'){if(wasWaiting){drawBoard();beginMatchInvite('seatChallenge');}else startMatch();}else{drawBoard();if(gameLive&&role==='player')resumeGameClock();}}
   else{gameLive=false;drawBoard();if(!tMsgs.length)tMsgs.push({s:'Система',t:'Стол открыт в зале. Ожидаем второго игрока.'});drawTChat();updBars();if(role==='player')startOpponentWait();}
-  normalizeTableIntegrity(target.id);updRole();updBars();drawHall();
+  normalizeTableIntegrity(target.id);updRole();updBars();saveRegularTableSession();drawHall();
 }
 
 
-function sitAtCurrentTable(){
+function sitAtCurrentTable();
   if(!curT||gameLive||role!=='spectator')return;
   const target=curT;if(target.p1&&target.p2)return pop('Стол занят','Свободного места сейчас нет.',true);
   if(ratingGate(target))return;
@@ -4157,7 +4166,7 @@ function sitAtCurrentTable(){
   loadTableState(target);if(target.p1&&target.p2&&wasWaiting){st.waitDeadline=priorWaitDeadline;waitOpponentDeadline=priorWaitDeadline;}drawBoard();updRole();
   if(target.p1&&target.p2){if(wasWaiting)beginMatchInvite('seatChallenge');else startMatch();}
   else startOpponentWait();
-  tMsgs.push({s:'Система',t:'Вы заняли свободное место за столом.'});drawTChat();updBars();saveActiveTableState();normalizeTableIntegrity(target.id);drawHall();
+  tMsgs.push({s:'Система',t:'Вы заняли свободное место за столом.'});drawTChat();updBars();saveActiveTableState();saveRegularTableSession();normalizeTableIntegrity(target.id);drawHall();
 }
 
 
@@ -4169,7 +4178,7 @@ function expireWaitingTable(tableId){
   const isCurrent=Boolean(curT&&curT.id===tableId);
   if(isCurrent){stopOpponentWait();stopMatchReplyClock();matchInvitePending=false;hide('mMatchReply');clearInterval(iv);iv=null;}
   tbls=tbls.filter(t=>t.id!==tableId);
-  if(isCurrent){gameLive=false;curT=null;activeTableId=null;waitOpponentDeadline=0;hide('vGame');$('mainWrap').classList.add('hall-wide');show('vClub');drawHall();}
+  if(isCurrent){clearRegularTableSession();gameLive=false;curT=null;activeTableId=null;waitOpponentDeadline=0;hide('vGame');$('mainWrap').classList.add('hall-wide');show('vClub');drawHall();}
   else drawHall();
 }
 
@@ -4278,7 +4287,7 @@ function updBars(){
     sl.classList.remove('hidden');
     sl.innerHTML='<div style="font-size:10px;color:#d1bfa7;margin-bottom:3px">👁 Зрители за столом:</div>'+curT.sp.map(sid=>{
       const spP=findP(sid),lg=spP?publicRatingStyle(spP,'total').c:'ring-yellow';
-      return `<div class="spec-item"><div class="ava-xs ${lg}" onclick="${spP?`openCard('${spP.id}')`:''}" style="cursor:${spP?'pointer':'default'}">${avaH(spP)}</div><span onclick="${spP?`openCard('${spP.id}')`:''}" style="cursor:${spP?'pointer':'default'}">${spP?escChat(spP.nick):sid}</span>${spP&&me.contacts.includes(spP.id)?'<img src="contact_icon.webp.webp" alt="Друг" title="Друг" style="width:16px;height:16px;object-fit:contain;vertical-align:middle;margin-left:4px">':''}</div>`;
+      return `<div class="spec-item"><div class="ava-xs ${lg}" onclick="${spP?`openCard('${spP.id}')`:''}" style="cursor:${spP?'pointer':'default'}">${avaH(spP)}</div><span onclick="${spP?`openCard('${spP.id}')`:''}" style="cursor:${spP?'pointer':'default'}">${spP?escChat(spP.nick):sid}</span>${spP&&me.contacts.includes(spP.id)?'<img src="contact_icon.webp.webp" alt="Друг" title="Друг" style="width:24px;height:24px;object-fit:contain;vertical-align:middle;margin-left:5px">':''}</div>`;
     }).join('');
   }else{sl.classList.add('hidden')}
 }
@@ -4610,7 +4619,7 @@ function expirePostGameTableById(tableId){
   if(!expired.state||typeof expired.state!=='object')expired.state={};
   expired.state.postGameDeadline=0;
   resetMatchState(expired);tbls=tbls.filter(t=>t.id!==expired.id);
-  if(curT&&curT.id===expired.id){stopPostGameClock();stopMatchReplyClock();matchInvitePending=false;if(fs)toggleFS();fs=false;document.body.classList.remove('fs-mode');$('vGame').classList.remove('fs-layout');$('btnExitFS').classList.add('hidden');activeTableId=null;waitOpponentDeadline=0;curT=null;role='spectator';hide('mRes');hide('mMatchReply');hide('mPrev');hide('mDraw');hide('mDrawSent');hide('mDrawAsk');hide('mExitAsk');hide('vGame');$('mainWrap').classList.add('hall-wide');show('vClub');drawHall();}else drawHall();
+  if(curT&&curT.id===expired.id){clearRegularTableSession();stopPostGameClock();stopMatchReplyClock();matchInvitePending=false;if(fs)toggleFS();fs=false;document.body.classList.remove('fs-mode');$('vGame').classList.remove('fs-layout');$('btnExitFS').classList.add('hidden');activeTableId=null;waitOpponentDeadline=0;curT=null;role='spectator';hide('mRes');hide('mMatchReply');hide('mPrev');hide('mDraw');hide('mDrawSent');hide('mDrawAsk');hide('mExitAsk');hide('vGame');$('mainWrap').classList.add('hall-wide');show('vClub');drawHall();}else drawHall();
 }
 function expirePostGameTable(){if(curT)expirePostGameTableById(curT.id);}
 function startPostGameClock(){
@@ -4887,7 +4896,7 @@ function answerMatchInvite(accepted){
 }
 
 function quitT(){
-  if(!curT)return;const leaving=curT;
+  if(!curT)return;const leaving=curT;clearRegularTableSession();
   stopPostGameClock();stopMatchReplyClock();matchInvitePending=false;hide('mMatchReply');hide('mRes');hide('mDraw');hide('mDrawSent');hide('mExitAsk');
   if(fs)toggleFS();moveToken++;cancelMoveAnimation();moveBusy=false;drawOfferPending=false;
   if(role==='player')saveActiveTableState();
@@ -4922,6 +4931,36 @@ initEmojiPickers();
   const input=$(id);if(input)input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
 });
 
+
+
+(function restoreRegularTableSession(){
+  let saved=null,labSession=null;
+  try{saved=JSON.parse(sessionStorage.getItem('galma_active_regular_table_v1')||'null');labSession=JSON.parse(sessionStorage.getItem('galma_active_session')||'null')}catch(e){}
+  if(!saved||!saved.table||!saved.table.id||(labSession&&labSession.screen==='lab'&&labSession.tableId))return;
+  const snap=saved.table,id=snap.id;
+  let table=tbls.find(t=>String(t.id)===String(id));
+  if(!table){table=snap;tbls.push(table)}else Object.assign(table,snap);
+  tbls.forEach(t=>{if(String(t.id)===String(id))return;t.sp=(t.sp||[]).filter(x=>x!=='me');if(t.p1==='me')t.p1=null;if(t.p2==='me')t.p2=null;});
+  role=saved.role==='player'?'player':'spectator';
+  myCol=Number(saved.myCol)||((table.p1==='me')?1:((table.p2==='me')?2:1));
+  vSide=Number(saved.vSide)||myCol;
+  if(role==='player'){
+    if(table.p1!=='me'&&table.p2!=='me'){if(myCol===1)table.p1='me';else table.p2='me';}
+    table.sp=(table.sp||[]).filter(x=>x!=='me');
+  }else if(!(table.p1==='me'||table.p2==='me')){
+    table.sp=Array.isArray(table.sp)?table.sp:[];
+    if(!table.sp.includes('me'))table.sp.push('me');
+  }
+  curT=table;activeTableId=table.id;
+  loadTableState(curT);
+  $('mainWrap').classList.remove('hall-wide');
+  hide('vClub');show('vGame');
+  drawTChat();drawBoard();updRole();updBars();
+  if(gameLive&&role==='player')resumeGameClock();
+  else if(role==='player'&&!(curT.p1&&curT.p2))startOpponentWait();
+  else if(!gameLive&&curT.p1&&curT.p2)startPostGameClock();
+  saveRegularTableSession();
+})();
 
 /* Gazette runtime restored below from the calibrated editor implementation. */
 /* Stage53 core revision candidate: league-free, table lifecycle invariants enforced. */</script>
@@ -5687,8 +5726,8 @@ initEmojiPickers();
  window.openLabPeekHall=function(){
    const regular=tbls.map(t=>{
      const p1=t.p1?findP(t.p1):null,p2=t.p2?findP(t.p2):null,free=!p1||!p2,g1=p1?publicRatingStyle(p1,t.m).c:'',g2=p2?publicRatingStyle(p2,t.m).c:'';
-     const playerLine=(p,g)=>p?'<div style="display:flex;align-items:center;gap:5px;margin:2px 0"><div class="ava-xs '+g+'" onclick="event.stopPropagation();openCard(\''+p.id+'\')" style="cursor:pointer">'+avaH(p)+'</div><span onclick="event.stopPropagation();openCard(\''+p.id+'\')" style="cursor:pointer">'+escChat(p.nick)+' ('+displayRating(p)+')</span></div>':'<div>Свободно</div>';
-     const spectators=(t.sp||[]).map(id=>findP(id)).filter(Boolean),specLine=spectators.length?'<div>'+spectators.map(p=>'<span style="display:inline-flex;align-items:center;gap:4px;margin:2px 7px 2px 0"><span class="ava-xs" onclick="event.stopPropagation();openCard(\''+p.id+'\')" style="cursor:pointer">'+avaH(p)+'</span><span onclick="event.stopPropagation();openCard(\''+p.id+'\')" style="cursor:pointer">'+escChat(p.nick)+'</span></span>').join('')+'</div>':'';
+     const playerLine=(p,g)=>p?'<div style="display:flex;align-items:center;gap:5px;margin:2px 0"><div class="ava-xs '+g+'" onclick="event.stopPropagation();openCard(\''+p.id+'\')" style="cursor:pointer">'+avaH(p)+'</div><span onclick="event.stopPropagation();openCard(\''+p.id+'\')" style="cursor:pointer">'+escChat(p.nick)+' ('+displayRating(p)+')</span>'+(me.contacts.includes(p.id)?'<img src="contact_icon.webp.webp" alt="Друг" style="width:24px;height:24px;object-fit:contain;vertical-align:middle;margin-left:5px">':'')+'</div>':'<div>Свободно</div>';
+     const spectators=(t.sp||[]).map(id=>findP(id)).filter(Boolean),specLine=spectators.length?'<div>'+spectators.map(p=>'<span style="display:inline-flex;align-items:center;gap:4px;margin:2px 7px 2px 0"><span class="ava-xs" onclick="event.stopPropagation();openCard(\''+p.id+'\')" style="cursor:pointer">'+avaH(p)+'</span><span onclick="event.stopPropagation();openCard(\''+p.id+'\')" style="cursor:pointer">'+escChat(p.nick)+'</span>'+(me.contacts.includes(p.id)?'<img src="contact_icon.webp.webp" alt="Друг" style="width:24px;height:24px;object-fit:contain;vertical-align:middle;margin-left:5px">':'')+'</span>').join('')+'</div>':'';
      const live=Boolean(ensureTableState(t).gameLive),canSit=free&&playerRating(me)>=t.min,actions=(canSit?'<button style="flex:1;min-width:125px;margin-top:6px;padding:7px" onclick="labPeekOpenRegular('+Number(t.id)+')">🪑 Перейти за стол</button>':'')+'<button class="sec" style="flex:1;min-width:125px;margin-top:6px;padding:7px" onclick="labPeekOpenRegular('+Number(t.id)+')">👁 Посмотреть стол</button>';
      return '<div class="box" style="padding:8px"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px"><b style="color:#f3c677">'+escChat(t.n)+'</b><span style="font-size:11px;color:'+(live?'#7ed6a5':'#d1bfa7')+'">'+(live?'Идёт партия':'Ожидание')+'</span></div><div style="font-size:12px;line-height:1.8">'+playerLine(p1,g1)+playerLine(p2,g2)+(spectators.length?'<div style="margin-top:5px;border-top:1px solid rgba(212,175,55,.18);padding-top:5px"><b>👁 Зрители ('+spectators.length+'):</b>'+specLine+'</div>':'')+'</div><div style="display:flex;flex-wrap:wrap;gap:5px">'+actions+'</div></div>';
    }).join('');
