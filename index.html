@@ -5656,7 +5656,7 @@ initEmojiPickers();
 
 /* Observatory replay and archive controls — scoped to #vLab and #mLabArchive. */
 #vLab .lab-replay-bar{margin:9px 0;padding:9px 10px;border:1px solid rgba(229,189,119,.42);border-radius:10px;background:rgba(11,16,30,.82);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);color:#f3c677}
-#vLab .lab-replay-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11px}
+#vLab .lab-replay-head{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;white-space:nowrap;font-size:10px}#vLab #labBookmarkSet,#vLab #labBookmarkGo{flex:0 0 auto;white-space:nowrap;font-size:9px!important;padding:5px 6px!important}
 #vLab #labBranchBadge{color:#e8d49c;border:1px solid rgba(229,189,119,.4);border-radius:12px;padding:3px 7px}
 #vLab #labReturnBase{margin-left:auto;padding:5px 7px!important;font-size:10px!important}
 #vLab #labStepSlider{display:block;width:100%;margin:9px 0;accent-color:#caa66a}
@@ -5946,7 +5946,7 @@ const labActivityHost=$('vLab');if(labActivityHost){labActivityHost.addEventList
   const counter=$('labPlyCounter');if(counter){const actions=replay?labActiveMoves().slice(0,replay.step):[];const counts=replay?{1:actions.filter(a=>Number(a.side)===1).length,2:actions.filter(a=>Number(a.side)===2).length}:{1:Number(state&&state.plyCounts&&state.plyCounts[1])||0,2:Number(state&&state.plyCounts&&state.plyCounts[2])||0};const last=replay?actions.length?Number(actions[actions.length-1].side):0:Number(state&&state.lastPlySide)||0;counter.querySelector('[data-side="1"]').textContent='Б '+counts[1];counter.querySelector('[data-side="2"]').textContent='Ч '+counts[2];const seq=replay?actions.slice(-2).map(a=>Number(a.side)):(state&&Array.isArray(state.lastPlySequence)?state.lastPlySequence:[]);counter.querySelectorAll('.lab-ply-side').forEach(el=>{const side=Number(el.dataset.side);el.classList.toggle('is-last',side===last);el.classList.toggle('has-repeat',seq.length===2&&seq[0]===side&&seq[1]===side)});}
   const bar=$('labReplayBar');if(!bar)return;
   if(replay){const total=replay.activeBranch?replay.branchOrigin+replay.branchMoves.length:replay.baseMoves.length;bar.hidden=false;$('labReplayPosition').textContent='Позиция разбора: '+replay.step+' / '+total;$('labStepSlider').max=String(total);$('labStepSlider').value=String(Math.min(replay.step,total));$('labBranchBadge').hidden=!(replay.activeBranch&&replay.fromArchive);$('labReturnBase').hidden=!(replay.activeBranch&&replay.fromArchive)}
-  else{const moves=Number(state&&state.moves)||0;bar.hidden=!(state&&moves>0);if(!bar.hidden){$('labReplayPosition').textContent='Позиция разбора: '+moves+' / '+moves;$('labStepSlider').max=String(moves);$('labStepSlider').value=String(moves)}$('labBranchBadge').hidden=true;$('labReturnBase').hidden=true}
+  else{const moves=Number(state&&state.moves)||0;bar.hidden=!state;if(!bar.hidden){$('labReplayPosition').textContent='Позиция разбора: '+moves+' / '+moves;$('labStepSlider').max=String(moves);$('labStepSlider').value=String(moves)}$('labBranchBadge').hidden=true;$('labReturnBase').hidden=true}
  }
  function labRecordAction(side,from,to,beforeBoard){
   if(!replay)replay={id:null,mode:state.mode,baseBoard:labCloneBoard(beforeBoard||homeBoard(state.mode)),baseMoves:[],branchMoves:[],branchOrigin:0,activeBranch:true,fromArchive:false,step:0};
