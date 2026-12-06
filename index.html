@@ -2854,20 +2854,24 @@ body, #mainWrap {
   box-shadow:none!important;
   overflow:visible!important;
 }
+/* Frame is a real image element, not ::after: the latter is already used by the shared card skin layers. */
 #tabHall .tables-grid .t-card.lab-hall-card::after{
-  content:""!important;
+  content:none!important;display:none!important;
+}
+#tabHall .tables-grid .t-card.lab-hall-card .lab-card-frame-overlay{
   display:block!important;
   position:absolute!important;
-  inset:2px!important;
-  width:auto!important;height:auto!important;
+  top:0!important;right:0!important;bottom:0!important;left:0!important;
+  width:100%!important;height:100%!important;
+  min-width:0!important;min-height:0!important;
+  max-width:none!important;max-height:none!important;
+  margin:0!important;padding:0!important;
   box-sizing:border-box!important;
-  z-index:8!important;pointer-events:none!important;opacity:1!important;
+  object-fit:fill!important;object-position:center!important;
   border:0!important;border-radius:inherit!important;
-  box-shadow:none!important;transform:none!important;
-  background-image:url("./observatory_card_frame.webp?v=2")!important;
-  background-position:center!important;
-  background-size:100% 100%!important;
-  background-repeat:no-repeat!important;
+  opacity:1!important;visibility:visible!important;
+  z-index:20!important;pointer-events:none!important;
+  transform:none!important;filter:none!important;
 }
 </style>
 </head>
@@ -5772,7 +5776,7 @@ initEmojiPickers();
     const viewers=Array.isArray(t.viewers)?t.viewers.length:0;
     const contacts=[p1,p2,...(t.viewers||[]).map(v=>v&&(v.id?findP(v.id):findP(v.nick)))];
     const hasContact=contacts.some(p=>p&&Array.isArray(me.contacts)&&me.contacts.includes(p.id));
-    return '<div class="t-card lab-hall-card skin-'+(idx%2)+' rot-'+(idx%4)+(hasContact?' has-contact-spectator':'')+'" onclick="openLabCard(\''+esc(t.id)+'\')">'+(hasContact?'<div class="table-contact-row"><img src="contact_icon.webp.webp" alt="Контакт за столом"></div>':'')+'<div class="table-topline"><div class="table-title">Обсерватория · '+modeName(t.mode)+'</div>'+marker+'</div><div class="table-players">'+labHallPlayer(p1,t.owner,t.id)+'<span class="table-duel-mark">✦</span>'+labHallPlayer(p2,t.seat2,t.id)+'</div>'+(viewers?'<div class="eye lab-viewer-eye" aria-label="Зрители">👁 '+viewers+'</div>':'')+'</div>';
+    return '<div class="t-card lab-hall-card skin-'+(idx%2)+' rot-'+(idx%4)+(hasContact?' has-contact-spectator':'')+'" onclick="openLabCard(\''+esc(t.id)+'\')">'+(hasContact?'<div class="table-contact-row"><img src="contact_icon.webp.webp" alt="Контакт за столом"></div>':'')+'<div class="table-topline"><div class="table-title">Обсерватория · '+modeName(t.mode)+'</div>'+marker+'</div><div class="table-players">'+labHallPlayer(p1,t.owner,t.id)+'<span class="table-duel-mark">✦</span>'+labHallPlayer(p2,t.seat2,t.id)+'</div>'+(viewers?'<div class="eye lab-viewer-eye" aria-label="Зрители">👁 '+viewers+'</div>':'')+'<img class="lab-card-frame-overlay" src="observatory_card_frame.webp?v=4" alt="" aria-hidden="true">'+ '</div>';
   }).join('');
 }
  window.labLeaveForPeekSwitch=function(nextId){const host=$('vLab');if(!host||host.classList.contains('hidden')||!state||String(state.id)===String(nextId))return;if(role==='spectator'){state.viewers=(state.viewers||[]).filter(v=>v&&(v.id!==me.id&&v.nick!==me.nick));saveCurrent();if(idleTimer)clearTimeout(idleTimer);hide('vLab');show('vClub');drawHall()}else window.labLeave()};
