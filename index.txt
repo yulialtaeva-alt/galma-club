@@ -8,6 +8,7 @@
 <link rel="preload" as="image" href="news_heroes.webp?v=2" fetchpriority="high">
 <link rel="preload" as="image" href="gazette_card.webp" fetchpriority="high">
 <link rel="preload" as="image" href="hall.webp" fetchpriority="high">
+<link rel="preload" as="image" href="observatory_bg.webp" fetchpriority="high">
 <link rel="preload" as="image" href="table-floor.webp">
 <link rel="preload" as="image" href="board-frame-classic.webp" fetchpriority="high">
 <link rel="preload" as="image" href="white.webp">
@@ -2820,6 +2821,7 @@ body, #mainWrap {
   isolation:isolate!important;
 }
 #tabHall .tables-grid .t-card.lab-hall-card::after{
+  display:block!important;
   content:""!important;
   position:absolute!important;
   inset:0!important;
@@ -4148,7 +4150,7 @@ function joinTable(rl){
 }
 
 
-function sitAtCurrentTable();
+function sitAtCurrentTable(){
   if(!curT||gameLive||role!=='spectator')return;
   const target=curT;if(target.p1&&target.p2)return pop('Стол занят','Свободного места сейчас нет.',true);
   if(ratingGate(target))return;
@@ -5643,6 +5645,11 @@ initEmojiPickers();
 </style>
 <style id="galma-lab-preview-style">.lab-mode-icon{width:38px;height:38px;min-width:38px;padding:5px;display:flex;align-items:center;justify-content:center}.lab-mode-icon img{width:25px;height:25px;object-fit:contain}.lab-mode-icon.is-active{border-color:rgba(243,198,119,.9);background:rgba(212,175,55,.2);box-shadow:inset 0 0 0 1px rgba(243,198,119,.22),0 0 8px rgba(212,175,55,.16)}.lab-card-lock{width:22px;height:22px;object-fit:contain;margin-left:auto}.lab-hall-card .table-topline{display:flex;align-items:center;gap:8px}</style>
 <style id="galma-lab-hall-card-style">#tabHall .tables-grid .t-card.lab-hall-card{cursor:pointer!important;background-color:#100b16!important;background-image:linear-gradient(180deg,rgba(10,7,13,.18),rgba(5,4,9,.38)),url('./observatory_bg.webp')!important;background-position:center center!important;background-size:cover!important;background-repeat:no-repeat!important}.lab-hall-card .table-rating{font-size:9px;color:#c9ad7a}.lab-hall-card .lab-viewer-eye{position:absolute!important;left:6px!important;right:auto!important;top:auto!important;bottom:6px!important;z-index:5!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;padding:2px 6px!important;border:1px solid rgba(229,189,119,.48)!important;border-radius:8px!important;background:rgba(8,7,13,.88)!important;color:#f5d69c!important;font-size:10px!important;line-height:1.2!important}.lab-card-meta{font-size:10px;color:#d7bd91;text-align:center;padding:3px 2px 0;letter-spacing:.02em}</style>
+<style id="galma-observatory-card-eye-final-position">
+/* Keep the viewer counter anchored to the lower-left corner of each Observatory card. */
+#tabHall .tables-grid .t-card.lab-hall-card{position:relative!important;}
+#tabHall .tables-grid .t-card.lab-hall-card .lab-viewer-eye{position:absolute!important;left:6px!important;right:auto!important;bottom:6px!important;top:auto!important;z-index:9!important;}
+</style>
 <style id="galma-observatory-card-background-fix">
 /* Keep the Observatory sky as the card surface; disable the shared leather texture layer only here. */
 #tabHall .tables-grid .t-card.lab-hall-card{background-color:#090d19!important;background-image:linear-gradient(180deg,rgba(7,9,20,.12),rgba(5,6,15,.28)),url("./observatory_bg.webp")!important;background-position:center center!important;background-size:cover!important;background-repeat:no-repeat!important;}
