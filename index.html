@@ -3407,7 +3407,7 @@ function ensureLeagueHistory(p){
  if(!Number.isFinite(Number(h.maxRating)))h.maxRating=current;
  h.maxRating=Math.max(current,Number(h.maxRating)||0);
  if(!Number.isFinite(Number(h.highestLeagueRank)))h.highestLeagueRank=leagueForRating(current).rank;
- h.highestLeagueRank=Math.max(h.highestLeagueRank,leagueForRating(current).rank);
+ h.highestLeagueRank=Math.min(Number(h.highestLeagueRank)||3,leagueForRating(h.maxRating).rank);
  if(!h.awards||typeof h.awards!=='object')h.awards={};
  if(!h.version){
    GALMA_LEAGUE_RULES.forEach(l=>l.stages.forEach(st=>{if(current>=st.rating)h.awards[st.key]=true;}));
@@ -3421,7 +3421,7 @@ function recordLeagueProgress(p,oldRating,newRating){
  ensureLeagueHistory(p);
  const h=p.leagueHistory,old=Math.max(0,Number(oldRating)||0),now=Math.max(0,Number(newRating)||0);
  h.maxRating=Math.max(Number(h.maxRating)||0,old,now);
- h.highestLeagueRank=Math.max(Number(h.highestLeagueRank)||3,leagueForRating(now).rank);
+ h.highestLeagueRank=Math.min(Number(h.highestLeagueRank)||3,leagueForRating(h.maxRating).rank);
  const milestones=[];
  GALMA_LEAGUE_RULES.forEach(l=>{
    l.stages.forEach(st=>milestones.push({...st,league:l.name,kind:'stage'}));
@@ -3439,11 +3439,11 @@ function recordLeagueProgress(p,oldRating,newRating){
 function leagueProfileSummary(p){
  ensureLeagueHistory(p);
  const r=playerRating(p),league=leagueForRating(r),h=p.leagueHistory,highest=GALMA_LEAGUE_RULES.find(x=>x.rank===h.highestLeagueRank)||league;
- return league.name+' · '+leagueStageForRating(r)+'<br>Рейтинг: <b>'+r+'</b> · Исторический максимум: <b>'+Math.round(h.maxRating)+'</b>'+(highest.rank<league.rank?'':'<br>Высшая достигнутая лига: <b>'+highest.name+'</b>');
+ return league.name+' · '+leagueStageForRating(r)+'<br>Рейтинг: <b>'+r+'</b> · Исторический максимум: <b>'+Math.round(h.maxRating)+'</b><br>Высшая достигнутая лига: <b>'+highest.name+'</b>';
 }
 function closeLeagueReward(){
  const active=me.activeLeagueAward;
- if(active){me.activeLeagueAward=null;me.pendingLeagueAwards=Array.isArray(me.pendingLeagueAwards)?me.pendingLeagueAwards:[];saveM();}
+ if(active){me.activeLeagueAward=null;me.pendingLeagueAwards=Array.isArray(me.pendingLeagueAwards)?me.pendingLeagueAwards:[];if(me.pendingLeagueAwards[0]?.key===active.key)me.pendingLeagueAwards.shift();saveM();}
  hide('mLeagueReward');
  setTimeout(showNextLeagueReward,120);
 }
