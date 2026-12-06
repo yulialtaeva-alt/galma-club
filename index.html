@@ -4921,13 +4921,11 @@ function endG(w,rsn){
       const oppTotalDelta=Math.round(oppK*(oppActual-1/(1+Math.pow(10,(oppOld-old)/400))));
       const oppFormatDelta=Math.round(oppFormatK*(oppActual-1/(1+Math.pow(10,(oppOldFormat-oldFormat)/400))));
       oppTotal.r=Math.max(0,oppOld+oppTotalDelta);oppFormat.r=Math.max(0,oppOldFormat+oppFormatDelta);
-      recordLeagueProgress(opponent,oppOld,oppTotal.r);
       if(w===0){oppTotal.d++;oppFormat.d++;}
       else if(w===myCol){oppTotal.l++;oppFormat.l++;}
       else{oppTotal.w++;oppFormat.w++;}
       opponentRatingLine=`<br><br>${escChat(opponent.nick)} — общий Elo: <b>${oppOld} ➔ ${oppTotal.r}</b> (${oppTotalDelta>=0?'+':''}${oppTotalDelta})<br>${escChat(opponent.nick)} — Elo ${({m3x3:'3×3',m3x4:'3×4',tri:'Треугольник'}[curT.m]||curT.m)}: <b>${oppOldFormat} ➔ ${oppFormat.r}</b> (${oppFormatDelta>=0?'+':''}${oppFormatDelta})`;
     }
-    recordLeagueProgress(me,old,totalStats.r);
     saveM();updateHdr();const df=totalStats.r-old,fd=formatStats.r-oldFormat;
     const formatLabel={m3x3:'3×3',m3x4:'3×4',tri:'Треугольник'}[curT.m]||curT.m;
     ratingLine=`<br><br>${escChat(me.nick)} — общий Elo: <b>${old} ➔ ${totalStats.r}</b> (${df>=0?'+':''}${df})<br>${escChat(me.nick)} — Elo ${formatLabel}: <b>${oldFormat} ➔ ${formatStats.r}</b> (${fd>=0?'+':''}${fd})${opponentRatingLine}`;
@@ -4968,6 +4966,7 @@ function endG(w,rsn){
   tMsgs.push({s:'Система',t:`Партия завершена: ${w===0?'ничья':winner?`победил ${winner.nick}`:'определён победитель'}. ${rsn}`});drawTChat();saveActiveTableState();
   updRole();
   show('mRes');
+  try{recordLeagueProgress(me,old,totalStats.r);}catch(leagueProgressError){console.error('League history update failed',leagueProgressError);}
   startPostGameClock();
 }
 
