@@ -2812,6 +2812,37 @@ body, #mainWrap {
 .legend-form-actions button{flex:1}
 @media(max-width:560px){.legends-grid{grid-template-columns:1fr}.legend-card{grid-template-columns:68px minmax(0,1fr)}.legend-portrait{width:68px;height:78px}.legends-body{padding:10px}.legends-toolbar{align-items:flex-start;flex-direction:column}}
 </style>
+<style id="galma-observatory-card-frame-and-seat-stars">
+/* Observatory hall cards: reuse the exact Create Table gold frame asset. */
+#tabHall .tables-grid .t-card.lab-hall-card{
+  border:0!important;
+  border-radius:10px!important;
+  isolation:isolate!important;
+}
+#tabHall .tables-grid .t-card.lab-hall-card::after{
+  content:""!important;
+  position:absolute!important;
+  inset:0!important;
+  z-index:8!important;
+  pointer-events:none!important;
+  background-image:url('./btn_frame_gold.webp?v=3')!important;
+  background-position:center!important;
+  background-size:100% 100%!important;
+  background-repeat:no-repeat!important;
+}
+/* A few dim stars in the transparent player strip; text and controls stay clear. */
+#vLab .lab-seatline{
+  background-color:transparent!important;
+  background-image:
+    radial-gradient(circle at 7% 24%,rgba(255,222,170,.46) 0 1px,transparent 1.8px),
+    radial-gradient(circle at 19% 78%,rgba(255,231,190,.34) 0 .8px,transparent 1.6px),
+    radial-gradient(circle at 38% 17%,rgba(255,218,160,.38) 0 .9px,transparent 1.7px),
+    radial-gradient(circle at 56% 83%,rgba(255,230,188,.32) 0 .8px,transparent 1.5px),
+    radial-gradient(circle at 73% 28%,rgba(255,220,170,.4) 0 1px,transparent 1.8px),
+    radial-gradient(circle at 91% 70%,rgba(255,230,190,.34) 0 .8px,transparent 1.6px)!important;
+  background-repeat:no-repeat!important;
+}
+</style>
 </head>
 <body>
 <!-- СТАРТОВАЯ ЗАСТАВКА -->
@@ -3529,7 +3560,7 @@ function getPlayerPresence(id){
 }
 function findP(id){return id==='me'?me:bots.find(x=>x.id===id)}
 function playerRating(p){return Math.round(Number(p?.rat?.total?.r)||0)}
-function displayRating(p){return p&&p.id!=='me'&&p.hide?'скрыт':playerRating(p)}
+function displayRating(p){return p&&p.id!=='me'&&p.hide?'':playerRating(p)}
 function publicRatingStyle(p,mode='total'){return p&&p.id!=='me'&&p.hide?{c:'ring-yellow',l:'Рейтинг скрыт'}:getRatingStyle(playerRating(p),mode)}
 function ensureRatingStats(p){
   if(!p.rat||typeof p.rat!=='object'||Array.isArray(p.rat))p.rat={};
@@ -5572,7 +5603,12 @@ initEmojiPickers();
 }
 </style>
 <style id="galma-lab-preview-style">.lab-mode-icon{width:38px;height:38px;min-width:38px;padding:5px;display:flex;align-items:center;justify-content:center}.lab-mode-icon img{width:25px;height:25px;object-fit:contain}.lab-mode-icon.is-active{border-color:rgba(243,198,119,.9);background:rgba(212,175,55,.2);box-shadow:inset 0 0 0 1px rgba(243,198,119,.22),0 0 8px rgba(212,175,55,.16)}.lab-card-lock{width:22px;height:22px;object-fit:contain;margin-left:auto}.lab-hall-card .table-topline{display:flex;align-items:center;gap:8px}</style>
-<style id="galma-lab-hall-card-style">.lab-hall-card{cursor:pointer}.lab-hall-card .table-rating{font-size:9px;color:#c9ad7a}.lab-card-meta{font-size:10px;color:#d7bd91;text-align:center;padding:3px 2px 0;letter-spacing:.02em}</style>
+<style id="galma-lab-hall-card-style">#tabHall .tables-grid .t-card.lab-hall-card{cursor:pointer!important;background-color:#100b16!important;background-image:linear-gradient(180deg,rgba(10,7,13,.18),rgba(5,4,9,.38)),url('./observatory_bg.webp')!important;background-position:center center!important;background-size:cover!important;background-repeat:no-repeat!important}.lab-hall-card .table-rating{font-size:9px;color:#c9ad7a}.lab-hall-card .lab-viewer-eye{position:absolute!important;left:6px!important;right:auto!important;top:auto!important;bottom:6px!important;z-index:5!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;padding:2px 6px!important;border:1px solid rgba(229,189,119,.48)!important;border-radius:8px!important;background:rgba(8,7,13,.88)!important;color:#f5d69c!important;font-size:10px!important;line-height:1.2!important}.lab-card-meta{font-size:10px;color:#d7bd91;text-align:center;padding:3px 2px 0;letter-spacing:.02em}</style>
+<style id="galma-observatory-card-background-fix">
+/* Keep the Observatory sky as the card surface; disable the shared leather texture layer only here. */
+#tabHall .tables-grid .t-card.lab-hall-card{background-color:#090d19!important;background-image:linear-gradient(180deg,rgba(7,9,20,.12),rgba(5,6,15,.28)),url("./observatory_bg.webp")!important;background-position:center center!important;background-size:cover!important;background-repeat:no-repeat!important;}
+#tabHall .tables-grid .t-card.lab-hall-card::before{background-image:none!important;background-color:transparent!important;opacity:0!important;}
+</style>
 <style id="galma-observatory-preview-style">#mLabPreview .modal-win{background:linear-gradient(180deg,rgba(6,10,22,.62),rgba(5,8,16,.84)),url('galma_night_sky.webp') center top / auto 100% no-repeat !important;border:1px solid rgba(229,189,119,.6) !important}#mLabPreview #labPreviewContent .box{background:rgba(5,8,16,.48);border-color:rgba(229,189,119,.28);backdrop-filter:blur(2px)}#mLabPreview #labPreviewContent .obs-player-row{display:flex;align-items:center;gap:9px;margin:7px 0}#mLabPreview #labPreviewContent .obs-player-avatar{flex:0 0 34px;width:34px;height:34px}#mLabPreview #labPreviewContent .obs-viewer{display:inline-flex;align-items:center;gap:5px;margin:3px 8px 3px 0}#mLabPreview #labPreviewContent .obs-viewer .ava-xs{width:25px;height:25px}</style>
 <script id="galma-lab-engine">
 (function(){
@@ -5644,7 +5680,7 @@ initEmojiPickers();
    $('labChatTitle')&&($('labChatTitle').textContent='Обсуждение стола');renderChat();
  }
  function labHallPlayer(p,nick,tableId){if(!p)return '<div class="table-player"><button type="button" class="ava-empty" aria-label="Открыть лабораторный стол" onclick="event.stopPropagation();openLabCard(\''+esc(tableId||'')+'\')">+</button></div>';const rating=publicRatingStyle(p,'total');return '<div class="table-player"><div class="ava-xs '+rating.c+'" onclick="event.stopPropagation();openCard(\''+esc(p.id)+'\')" style="cursor:pointer">'+avaH(p)+'</div><div class="table-nick" onclick="event.stopPropagation();openCard(\''+esc(p.id)+'\')" style="cursor:pointer">'+esc(p.nick)+'</div><div class="table-rating">'+displayRating(p)+'</div></div>'}
- function cardMarkup(){return tables.filter(t=>!t.invisible).map(t=>{const bot=t.readyBot?findP(t.readyBot):null;const p1=bot||findP(t.ownerId)||bots.find(p=>p.nick===t.owner)||(t.owner===me.nick?me:null);const p2=t.seat2?(t.seat2===me.nick?me:(t.seat2Id&&t.seat2Id===me.id?me:findP(t.seat2Id)||bots.find(p=>p.nick===t.seat2)||null)):null;const marker=t.locked?'<img src="nav_lock.webp" alt="Закрыто" style="width:20px;height:20px;object-fit:contain;vertical-align:middle;margin-left:5px">':'';const viewers=Array.isArray(t.viewers)?t.viewers.length:0;const contacts=[p1,p2,...(t.viewers||[]).map(v=>v&&(v.id?findP(v.id):findP(v.nick)))];const hasContact=contacts.some(p=>p&&Array.isArray(me.contacts)&&me.contacts.includes(p.id));return '<div class="t-card lab-hall-card'+(hasContact?' has-contact-spectator':'')+'" onclick="openLabCard(\''+esc(t.id)+'\')">'+(hasContact?'<div class="table-contact-row"><img src="contact_icon.webp.webp" alt="Контакт за столом"></div>':'')+'<div class="table-topline"><div class="table-title">Обсерватория · '+modeName(t.mode)+'</div>'+marker+(viewers?'<div class="eye" aria-label="Зрители">👁 '+viewers+'</div>':'')+'</div><div class="table-players">'+labHallPlayer(p1,t.owner,t.id)+'<span class="table-duel-mark">✦</span>'+labHallPlayer(p2,t.seat2,t.id)+'</div></div>'}).join('')}
+ function cardMarkup(){return tables.filter(t=>!t.invisible).map((t,idx)=>{const bot=t.readyBot?findP(t.readyBot):null;const p1=bot||findP(t.ownerId)||bots.find(p=>p.nick===t.owner)||(t.owner===me.nick?me:null);const p2=t.seat2?(t.seat2===me.nick?me:(t.seat2Id&&t.seat2Id===me.id?me:findP(t.seat2Id)||bots.find(p=>p.nick===t.seat2)||null)):null;const marker=t.locked?'<img src="nav_lock.webp" alt="Закрыто" style="width:20px;height:20px;object-fit:contain;vertical-align:middle;margin-left:5px">':'';const viewers=Array.isArray(t.viewers)?t.viewers.length:0;const contacts=[p1,p2,...(t.viewers||[]).map(v=>v&&(v.id?findP(v.id):findP(v.nick)))];const hasContact=contacts.some(p=>p&&Array.isArray(me.contacts)&&me.contacts.includes(p.id));return '<div class="t-card lab-hall-card skin-'+(idx%2)+' rot-'+(idx%4)+' frame-leather-'+(idx%2)+(hasContact?' has-contact-spectator':'')+'" onclick="openLabCard(\''+esc(t.id)+'\')">'+(hasContact?'<div class="table-contact-row"><img src="contact_icon.webp.webp" alt="Контакт за столом"></div>':'')+'<div class="table-topline"><div class="table-title">Обсерватория · '+modeName(t.mode)+'</div>'+marker+'</div><div class="table-players">'+labHallPlayer(p1,t.owner,t.id)+'<span class="table-duel-mark">✦</span>'+labHallPlayer(p2,t.seat2,t.id)+'</div>'+(viewers?'<div class="eye lab-viewer-eye" aria-label="Зрители">👁 '+viewers+'</div>':'')+'</div>'}).join('')}
  window.labLeaveForPeekSwitch=function(nextId){const host=$('vLab');if(!host||host.classList.contains('hidden')||!state||String(state.id)===String(nextId))return;if(role==='spectator'){state.viewers=(state.viewers||[]).filter(v=>v&&(v.id!==me.id&&v.nick!==me.nick));saveCurrent();if(idleTimer)clearTimeout(idleTimer);hide('vLab');show('vClub');drawHall()}else window.labLeave()};
  window.labPeekOpenRegular=function(id){window.labLeaveForPeekSwitch('regular:'+id);hide('mPeek');openPrev(Number(id));};
  window.enterLabAsPlayer=function(id){let t=tables.find(x=>String(x.id)===String(id));if(!t||t.invisible)return;if((t.owner===me.nick&&t.ownerPresent!==false)||t.seat2===me.nick||(t.seat2Id&&t.seat2Id===me.id)){hide('mPeek');openLabTable(t.id);return}if(t.locked||t.joinClosed||t.seat2)return pop('Место недоступно','За этим лабораторным столом нет свободного места или подсадка закрыта.',true);window.labLeaveForPeekSwitch(t.id);t=tables.find(x=>String(x.id)===String(id));if(!t||t.invisible||t.seat2||t.locked||t.joinClosed)return pop('Место уже занято','Не удалось занять место: состояние стола изменилось.',true);t.seat2=me.nick;t.seat2Id=me.id;t.messages=Array.isArray(t.messages)?t.messages:[];t.messages.push({name:'Система',text:me.nick+' занял место за столом.'});save();hide('mPeek');hide('mLabPreview');openLabTable(t.id)};
@@ -5808,6 +5844,9 @@ const labActivityHost=$('vLab');if(labActivityHost){labActivityHost.addEventList
  tables=read();if(tables.length){tables=tables.map(t=>{const bot=t.readyBot?findP(t.readyBot):null;const clean={...t,id:t.id||uid(),messages:Array.isArray(t.messages)?t.messages.filter(m=>m&&m.name!=='Система'&&(!bot||m.name!==bot.nick)&&!String(m.text||'').includes('участник-тестировщик')):[],board:Array.isArray(t.board)?t.board:homeBoard(t.mode||'m3x3'),hints:[],joinClosed:Boolean(t.joinClosed),lastActivityAt:Number(t.lastActivityAt||t.lastMoveAt||Date.now())};if(bot)clean.owner=bot.nick;delete clean.botName;return clean}).filter(t=>Date.now()-t.lastActivityAt<INACTIVE);save()}const demoLabTables=[{id:'lab_ready_elena',readyBot:'elena',mode:'m3x3'},{id:'lab_ready_wolf',readyBot:'wolf',mode:'tri'}];demoLabTables.forEach((demo,index)=>{let t=tables.find(x=>x.readyBot===demo.readyBot);if(!t){const bot=findP(demo.readyBot);t={id:demo.id,active:true,readyBot:demo.readyBot,mode:demo.mode,board:homeBoard(demo.mode),createdAt:Date.now(),lastMoveAt:Date.now(),owner:bot?bot.nick:(index===0?'Елена_К':'МорскойВолк'),seat2:null,hints:[],messages:[]};tables.unshift(t)}t.active=true;});const firstLab=tables[0],demoViewer=bots[2];if(firstLab&&demoViewer){tables.forEach(t=>{t.viewers=Array.isArray(t.viewers)?t.viewers.filter(v=>!v||v.id!==demoViewer.id):[]});firstLab.viewers=Array.isArray(firstLab.viewers)?firstLab.viewers:[];if(!firstLab.viewers.some(v=>v&&v.id===demoViewer.id))firstLab.viewers.push({id:demoViewer.id,nick:demoViewer.nick})}save();let activeSession=null;try{activeSession=JSON.parse(sessionStorage.getItem('galma_active_session')||'null')}catch(e){}if(!activeSession||activeSession.screen!=='lab'||!activeSession.tableId){let staleChanged=false;tables.forEach(t=>{if((t.ownerId&&t.ownerId===me.id)||(t.owner===me.nick&&t.ownerPresent!==false)){if(t.ownerPresent!==false){t.ownerPresent=false;staleChanged=true}}if((t.seat2Id&&t.seat2Id===me.id)||t.seat2===me.nick){t.seat2=null;t.seat2Id=null;staleChanged=true}});if(staleChanged)save();try{sessionStorage.setItem('galma_active_session',JSON.stringify({screen:'hall',tableId:null}))}catch(e){}}if(activeSession&&activeSession.screen==='lab'&&activeSession.tableId){const resume=tables.find(t=>String(t.id)===String(activeSession.tableId));if(resume&&Date.now()-Number(resume.lastActivityAt||resume.lastMoveAt||resume.createdAt||0)<INACTIVE&&(((resume.ownerId&&resume.ownerId===me.id)||(resume.owner===me.nick&&resume.ownerPresent!==false))||resume.seat2===me.nick||(resume.seat2Id&&resume.seat2Id===me.id))){openLabTable(resume.id)}else{try{sessionStorage.setItem('galma_active_session',JSON.stringify({screen:'hall',tableId:null}))}catch(e){}}}
 })();
 </script>
+
+
+
 
 </body>
 </html>
