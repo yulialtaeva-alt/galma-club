@@ -2877,6 +2877,18 @@ body, #mainWrap {
 </style>
 <link rel="preload" as="image" href="observatory_card_frame.webp?v=7">
 <link rel="preload" as="image" href="observatory_bg.webp">
+
+<style id="galma-missclick-sticker">
+/* Один короткий дружеский промах: поверх доски, без перехвата игровых нажатий. */
+#boardWrap{position:relative}
+.missclick-toggle{flex:0 0 38px;width:38px;height:36px;padding:3px;font-size:19px;line-height:1;background:rgba(48,36,27,.96);color:#ffe0a0;border:1px solid rgba(212,175,55,.5);border-radius:7px}
+.missclick-toggle:disabled{opacity:.38;filter:grayscale(1)}
+.missclick-sticker{position:absolute;left:50%;top:43%;z-index:40;transform:translate(-50%,-50%) rotate(-7deg);display:flex;align-items:center;gap:7px;padding:9px 16px;border:2px solid rgba(246,205,133,.95);border-radius:13px;background:linear-gradient(145deg,rgba(64,35,24,.97),rgba(22,13,12,.96));box-shadow:0 5px 22px rgba(0,0,0,.62),0 0 0 3px rgba(212,175,55,.16);color:#ffe4b2;font-weight:900;letter-spacing:.07em;text-shadow:0 2px 4px #000;pointer-events:none;white-space:nowrap;animation:missclick-life 2.8s ease-out forwards}
+.missclick-sticker .missclick-word{font-size:clamp(22px,5vw,32px);line-height:1}
+.missclick-sticker .missclick-cursor{font-size:29px;line-height:1;transform:rotate(-18deg);filter:drop-shadow(1px 2px 1px #000)}
+.missclick-sticker .missclick-sub{display:block;margin-top:3px;font-size:10px;letter-spacing:.12em;text-align:center;color:#e8c994}
+@keyframes missclick-life{0%{opacity:0;transform:translate(-50%,-42%) rotate(-12deg) scale(.72)}12%{opacity:1;transform:translate(-50%,-50%) rotate(-7deg) scale(1.04)}22%,66%{opacity:1;transform:translate(-50%,-50%) rotate(-7deg) scale(1)}100%{opacity:0;transform:translate(-50%,-58%) rotate(-4deg) scale(.94)}}
+</style>
 </head>
 <body>
 <!-- СТАРТОВАЯ ЗАСТАВКА -->
@@ -3071,7 +3083,7 @@ body, #mainWrap {
     <div id="gameChatBox" class="box" style="padding:8px">
       <div class="log" id="tLog"></div>
       <label id="spWrap" class="hidden" style="display:block;margin-bottom:5px;font-size:11px;color:#f3c677"><input type="checkbox" id="spChk" style="width:auto;margin-right:5px">Только зрителям</label>
-      <div class="emoji-composer"><div class="emoji-input-row"><input id="tInp" placeholder="Написать за стол..." style="margin:0"><button type="button" class="emoji-toggle" onclick="toggleEmoji('tEmoji')" aria-label="Смайлики">😊</button><button onclick="sendT()">Отпр</button></div><div id="tEmoji" class="emoji-picker hidden"></div></div>
+      <div class="emoji-composer"><div class="emoji-input-row"><input id="tInp" placeholder="Написать за стол..." style="margin:0"><button type="button" class="emoji-toggle" onclick="toggleEmoji('tEmoji')" aria-label="Смайлики">😊</button><button type="button" id="btnMissclickSticker" class="missclick-toggle" onclick="useMissclickSticker()" aria-label="Ой, промах!" title="Один забавный промах за партию">🖱️</button><button onclick="sendT()">Отпр</button></div><div id="tEmoji" class="emoji-picker hidden"></div></div>
       <div id="specListBox" class="spec-list hidden"></div>
     </div>
   </div>
@@ -4290,7 +4302,7 @@ function startMatch(){
   const st=ensureTableState(curT);st.waitDeadline=0;st.postGameDeadline=0;waitOpponentDeadline=0;
   if(matchP1Id&&matchP2Id&&!matchPairMatchesCurrent())resetMatchState(curT);
   if(!matchP1Id&&curT.p1)matchP1Id=curT.p1;if(!matchP2Id&&curT.p2)matchP2Id=curT.p2;
-  brd=boardForTable(curT);turn=1;m1=0;m2=0;sel=null;hints=[];drawCooldown=null;moveHistory=[];st.drawCooldown=null;st.moveHistory=[];tms={t1:curT.tSec,r1:curT.rSec,t2:curT.tSec,r2:curT.rSec};gameLive=true;
+  brd=boardForTable(curT);turn=1;m1=0;m2=0;sel=null;hints=[];drawCooldown=null;moveHistory=[];st.drawCooldown=null;st.moveHistory=[];st.missclickUsed={};tms={t1:curT.tSec,r1:curT.rSec,t2:curT.tSec,r2:curT.rSec};gameLive=true;
   tMsgs.push({s:'Система',t:'Партия началась! (Демонстрационный режим: ходы выполняются в этом окне.)'});
   updRole();drawTChat();drawBoard();resumeGameClock();saveActiveTableState();
 }
@@ -4408,7 +4420,7 @@ function moves(r0,c0){
 }
 
 function drawBoard(){
-  updBars();
+  updBars();syncMissclickButton();
   const ranks=vSide===1?new Array('8','7','6','5','4','3','2','1'):new Array('1','2','3','4','5','6','7','8');
   const files=vSide===1?new Array('a','b','c','d','e','f','g','h'):new Array('h','g','f','e','d','c','b','a');
   const rankText=Array.from($('ranksCol').children).map(x=>x.textContent).join('');
@@ -4592,6 +4604,31 @@ function recordMove(side,from,to){
   moveHistory.push({side,from:`${from.r},${from.c}`,to:`${to.r},${to.c}`});
   // История ходов нужна для анти-зеркала и сохраняется в состоянии стола.
 }
+
+function syncMissclickButton(){
+  const b=$('btnMissclickSticker');if(!b)return;
+  const st=curT?ensureTableState(curT):null,key=String(me&&me.id||'me');
+  const used=Boolean(st&&st.missclickUsed&&st.missclickUsed[key]);
+  b.disabled=role!=='player'||!gameLive||used;
+  b.title=used?'Стикер уже использован в этой партии':'Один забавный промах за партию';
+  b.setAttribute('aria-label',used?'Стикер уже использован':'Ой, промах!');
+}
+function useMissclickSticker(){
+  if(role!=='player'||!gameLive||!curT)return;
+  const st=ensureTableState(curT),key=String(me&&me.id||'me');
+  if(!st.missclickUsed||typeof st.missclickUsed!=='object')st.missclickUsed={};
+  if(st.missclickUsed[key]){syncMissclickButton();return;}
+  st.missclickUsed[key]=true;
+  const wrap=$('boardWrap');
+  if(wrap){
+    const old=wrap.querySelector('.missclick-sticker');if(old)old.remove();
+    const sticker=document.createElement('div');sticker.className='missclick-sticker';sticker.setAttribute('aria-hidden','true');
+    sticker.innerHTML='<span class="missclick-cursor">🖱️</span><span><span class="missclick-word">ОЙ!</span><span class="missclick-sub">МИМО</span></span>';
+    wrap.appendChild(sticker);window.setTimeout(()=>{if(sticker.isConnected)sticker.remove();},2900);
+  }
+  syncMissclickButton();saveActiveTableState();
+}
+
 function tap(r,c){
   if(role!=='player'||!gameLive||moveBusy)return;
   const val=brd[r][c];
