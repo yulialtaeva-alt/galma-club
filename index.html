@@ -2872,10 +2872,10 @@ body, #mainWrap {
   border:0!important;border-radius:inherit!important;
   opacity:1!important;visibility:visible!important;
   z-index:20!important;pointer-events:none!important;
-  transform:none!important;filter:none!important;
+  transform:scale(1.008)!important;transform-origin:center center!important;filter:none!important;
 }
 </style>
-<link rel="preload" as="image" href="observatory_card_frame.webp?v=6">
+<link rel="preload" as="image" href="observatory_card_frame.webp?v=7">
 <link rel="preload" as="image" href="observatory_bg.webp">
 </head>
 <body>
@@ -3498,7 +3498,7 @@ setInterval(tickAllTableClocks,1000);
 
 let isGuest=false,authMode='reg',page=1,cur=me,sub='total',topMode='total',dAva=null,dTheme=null,curT=null,role='player',myCol=1,vSide=1,brd=new Array(),turn=1,sel=null,hints=new Array(),m1=0,m2=0,tms={t1:10,r1:120,t2:10,r2:120},iv=null,tMsgs=new Array(),fs=false,gameLive=false,pmPeerId='morty',matchScore={p1:0,p2:0,draws:0,games:0,version:2},matchP1Id=null,matchP2Id=null,matchRecorded=false,matchInvitePending=false,matchInviteDirection='outgoing',postGameInterval=null,postGameDeadline=0,postGameActionLabel='Ещё',matchReplyInterval=null,matchReplyDeadline=0,matchReplyGeneration=0,waitOpponentInterval=null,waitOpponentDeadline=0,activeTableId=null,moveBusy=false,moveToken=0,moveAnim=null,moveGhost=null,moveHiddenPiece=null,drawOfferPending=false,drawCooldown=null,moveHistory=[];
 let hallFreeOnly=false,hallLeagueFilter='all',hallTypeFilter='all';
-const $=id=>document.getElementById(id),show=id=>{const el=$(id);if(!el)return;el.classList.remove('hidden');if(id==='vClub')document.body.classList.add('in-hall');else if(id==='vAuth'||id==='vGame')document.body.classList.remove('in-hall');},hide=id=>{const el=$(id);if(!el)return;el.classList.add('hidden');if(id==='vClub')document.body.classList.remove('in-hall');};
+const $=id=>document.getElementById(id),show=id=>{const el=$(id);if(!el)return;if(id==='vClub')document.body.classList.add('in-hall');else if(id==='vAuth'||id==='vGame')document.body.classList.remove('in-hall');el.classList.remove('hidden');},hide=id=>{const el=$(id);if(!el)return;el.classList.add('hidden');if(id==='vClub')document.body.classList.remove('in-hall');};
 function emptyBoard(){return Array.from({length:8},()=>Array.from({length:8},()=>0))}
 function boardForTable(t){
   const board=emptyBoard(),{p1S,p2S}=homes(t.m);
