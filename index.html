@@ -4712,7 +4712,7 @@ function transitionToOpponentWait(leavingId,waitOptions={}){
   const pausedRemaining=Math.max(0,Number(stBefore.waitPausedRemaining)||0);
   stopPostGameClock();stopMatchReplyClock();matchInvitePending=false;hide('mMatchReply');hide('mRes');
   if(leavingId){if(curT.p1===leavingId)curT.p1=null;if(curT.p2===leavingId)curT.p2=null;curT.sp=curT.sp||[];if(!curT.sp.includes(leavingId))curT.sp.push(leavingId);if(curT.owner===leavingId)curT.owner=curT.p1||curT.p2||null;}
-  resetMatchState(curT);gameLive=false;clearInterval(iv);iv=null;
+  resetMatchState(curT);gameLive=false;clearInterval(iv);iv=null;syncMissclickButton();
   const st=ensureTableState(curT);st.gameLive=false;st.board=emptyBoard();st.turn=1;st.m1=0;st.m2=0;st.sel=null;st.hints=[];st.tms={t1:curT.tSec,r1:curT.rSec,t2:curT.tSec,r2:curT.rSec};
   if(curT.p1&&curT.p2)st.waitDeadline=0;
   else if(curT.p1||curT.p2){
