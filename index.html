@@ -4008,7 +4008,13 @@ function openClubRecords(){
 function openPersonalRecords(id){
   const p=findP(id)||(id==='me'?me:null);
   $('clubRecordsTitle').innerText='Личные рекорды';
-  $('clubRecordsIntro').innerText=(p&&p.nick?p.nick+' · ':'')+'Личные достижения игрока появятся здесь после того, как мы отдельно согласуем состав и правила учёта рекордов.';
+  if(!p){$('clubRecordsIntro').innerText='Данные игрока недоступны.';}
+  else if(p.id!=='me'&&p.hide){$('clubRecordsIntro').innerText='Игрок скрыл свою статистику.';}
+  else{
+    ensureLeagueHistory(p);
+    const r=playerRating(p),h=p.leagueHistory,highest=GALMA_LEAGUE_RULES.find(x=>x.rank===h.highestLeagueRank)||leagueForRating(h.maxRating);
+    $('clubRecordsIntro').innerHTML='<div style="font-size:11px;color:#c6a77b;letter-spacing:1px;margin-bottom:12px">'+escChat(p.nick||'Игрок')+'</div><div style="padding:10px 8px;border:1px solid rgba(212,175,55,.2);border-radius:9px;margin-bottom:8px"><div style="font-size:10px;color:#bda98d">ТЕКУЩЕЕ ПОЛОЖЕНИЕ</div><b style="font-size:15px;color:#f3c677">'+leagueForRating(r).name+'</b><div>'+leagueStageForRating(r)+' · рейтинг '+r+'</div></div><div style="padding:10px 8px;border:1px solid rgba(212,175,55,.2);border-radius:9px"><div style="font-size:10px;color:#bda98d">ИСТОРИЧЕСКИЕ ДОСТИЖЕНИЯ</div><div>Высшая достигнутая лига: <b style="color:#f3c677">'+highest.name+'</b></div><div>Личный максимум рейтинга: <b style="color:#f3c677">'+Math.round(h.maxRating)+'</b></div></div>';
+  }
   show('mClubRecords');
 }
 function closeCard(){hide('mCard');drawHall()}
