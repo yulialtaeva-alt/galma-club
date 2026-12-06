@@ -4567,7 +4567,12 @@ let audioCtx=null,moveAudioBuffer=null,moveAudioLoadPromise=null,moveAttackOffse
 function initMoveAudio(){
   if(!AudioContextClass)return Promise.resolve(null);
   if(!audioCtx){try{audioCtx=new AudioContextClass();}catch(e){return Promise.resolve(null);}}
-  if(!moveAudioLoadPromise){moveAudioLoadPromise=fetch('move.mp3?v=3').then(r=>{if(!r.ok)throw new Error('move.mp3?v=3');return r.arrayBuffer();}).then(data=>audioCtx.decodeAudioData(data)).then(buf=>{moveAudioBuffer=buf;moveAttackOffset=0;return buf;}).catch(()=>null);}
+  if(!moveAudioLoadPromise){
+    moveAudioLoadPromise=fetch('move.mp3?v=4').then(r=>{if(!r.ok)throw new Error('move.mp3?v=4');return r.arrayBuffer();})
+      .then(data=>audioCtx.decodeAudioData(data))
+      .then(buf=>{moveAudioBuffer=buf;moveAttackOffset=0;return buf;})
+      .catch(()=>{moveAudioLoadPromise=null;return null;});
+  }
   return moveAudioLoadPromise;
 }
 function updateSoundButton(){const b=document.getElementById('btnSound');if(b){b.innerHTML='<img src="horn.webp" alt="" style="width:18px;height:18px;object-fit:contain;display:block">';b.classList.toggle('sound-off',!soundEnabled);b.setAttribute('aria-label',soundEnabled?'Выключить звук':'Включить звук');}}
@@ -4576,7 +4581,12 @@ function unlockMoveAudio(){initMoveAudio();if(!audioCtx)return;const warm=()=>{i
 window.addEventListener('pointerdown',unlockMoveAudio,{once:true});
 window.addEventListener('touchstart',unlockMoveAudio,{once:true,passive:true});
 function playMoveSound(delaySec = 0){
-  if(!soundEnabled||!audioCtx||!moveAudioBuffer)return;
+  if(!soundEnabled)return;
+  if(!audioCtx||!moveAudioBuffer){
+    initMoveAudio();
+    if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume().catch(()=>{});
+    return;
+  }
   if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{});
   try{
     const src=audioCtx.createBufferSource();src.buffer=moveAudioBuffer;
@@ -5044,7 +5054,8 @@ function quitT(){
   if(!curT)return;const leaving=curT;clearRegularTableSession();
   stopPostGameClock();stopMatchReplyClock();matchInvitePending=false;hide('mMatchReply');hide('mRes');hide('mDraw');hide('mDrawSent');hide('mExitAsk');
   if(fs)toggleFS();moveToken++;cancelMoveAnimation();moveBusy=false;drawOfferPending=false;
-  if(role==='player')saveActiveTableState();
+  // Не сохраняем активную сессию перед выходом: это повторно создаёт запись,
+  // которую clearRegularTableSession() удалил в начале функции.
   stopOpponentWait();clearInterval(iv);iv=null;gameLive=false;
   if(role==='spectator'){leaving.sp=(leaving.sp||[]).filter(x=>x!=='me');if(leaving.owner==='me')leaving.owner=leaving.p1||leaving.p2||null;}
   else{
@@ -5055,7 +5066,7 @@ function quitT(){
   }
   if(!leaving.p1&&!leaving.p2&&!(leaving.sp||[]).length)tbls=tbls.filter(t=>t.id!==leaving.id);
   else if(leaving.p1||leaving.p2){const st=ensureTableState(leaving);if(st.gameLive)st.waitDeadline=0;else if(!(Number(st.waitDeadline)>0))st.waitDeadline=Date.now()+300000;}
-  activeTableId=null;waitOpponentDeadline=0;fs=false;document.body.classList.remove('fs-mode');$('btnExitFS').classList.add('hidden');hide('gameTableSettings');if($('btnGameTableSettings'))$('btnGameTableSettings').setAttribute('aria-expanded','false');hide('vGame');$('mainWrap').classList.add('hall-wide');show('vClub');curT=null;role='spectator';normalizeTableIntegrity();drawHall();
+  activeTableId=null;waitOpponentDeadline=0;fs=false;document.body.classList.remove('fs-mode');$('btnExitFS').classList.add('hidden');hide('gameTableSettings');if($('btnGameTableSettings'))$('btnGameTableSettings').setAttribute('aria-expanded','false');hide('vGame');$('mainWrap').classList.add('hall-wide');show('vClub');curT=null;role='spectator';normalizeTableIntegrity();clearRegularTableSession();drawHall();
 }
 
 
