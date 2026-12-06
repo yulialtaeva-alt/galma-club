@@ -2888,7 +2888,7 @@ body, #mainWrap {
 .missclick-sticker{position:absolute;left:50%;top:43%;z-index:40;width:clamp(88px,24vw,124px);height:clamp(88px,24vw,124px);transform:translate(-50%,-50%) rotate(-7deg);pointer-events:none;animation:missclick-life 2.2s ease-out forwards;filter:drop-shadow(0 5px 8px rgba(0,0,0,.58))}.missclick-sticker img{display:block;width:100%;height:100%;object-fit:contain}
 @keyframes missclick-life{0%{opacity:0;transform:translate(-50%,-42%) rotate(-12deg) scale(.72)}12%{opacity:1;transform:translate(-50%,-50%) rotate(-7deg) scale(1.04)}22%,66%{opacity:1;transform:translate(-50%,-50%) rotate(-7deg) scale(1)}100%{opacity:0;transform:translate(-50%,-58%) rotate(-4deg) scale(.94)}}
 </style>
-<script src="https://cdn.jsdelivr.net/npm/@twemoji/api@latest/dist/twemoji.min.js" crossorigin="anonymous"></script>
+
 </head>
 <body>
 <!-- СТАРТОВАЯ ЗАСТАВКА -->
@@ -6161,11 +6161,27 @@ const labActivityHost=$('vLab');if(labActivityHost){labActivityHost.addEventList
 })();
 
 
-/* Twemoji: обновление эмодзи в чатах, тикере и наборах эмодзи. */
+/* OpenEmoji by Profullstack, Inc. — CC BY 4.0. Original glossy 3D artwork, served as WebP. */
 (function () {
-  if (typeof twemoji === 'undefined' || !document.body) return;
+  if (!document.body || !window.fetch || !window.MutationObserver) return;
+  const OPENEMOJI_BASE = 'https://cdn.jsdelivr.net/gh/profullstack/openemoji@bb1c51f3345726072f95bb287b5a2520f969f2ea/';
+  const CATALOG_URL = OPENEMOJI_BASE + 'openemoji.json';
   const selector = '#lLog, #tLog, #pmRead, #labChatLog, #tickTxt, .emoji-picker, #presetGrid';
-  const parseOptions = { folder: 'svg', ext: '.svg' };
+  let emojiTrie = null;
+
+  function buildTrie(entries) {
+    const root = Object.create(null);
+    entries.forEach(function (entry) {
+      if (!entry || !entry.char || !entry.webp) return;
+      let node = root;
+      Array.from(entry.char).forEach(function (character) {
+        if (!node[character]) node[character] = Object.create(null);
+        node = node[character];
+      });
+      node.emoji = entry;
+    });
+    return root;
+  }
 
   function targetFor(node) {
     const el = node && (node.nodeType === 1 ? node : node.parentElement);
@@ -6173,11 +6189,55 @@ const labActivityHost=$('vLab');if(labActivityHost){labActivityHost.addEventList
     return el.matches(selector) ? el : el.closest(selector);
   }
 
-  function parseTarget(target) {
-    if (target && target.isConnected) twemoji.parse(target, parseOptions);
+  function parseTextNode(textNode) {
+    if (!emojiTrie || !textNode || !textNode.parentNode) return;
+    const parent = textNode.parentElement;
+    if (!parent || parent.closest('script,style,textarea,input,[contenteditable="true"]')) return;
+    const chars = Array.from(textNode.nodeValue || '');
+    if (!chars.length) return;
+    const fragment = document.createDocumentFragment();
+    let plain = '';
+    let changed = false;
+    for (let i = 0; i < chars.length;) {
+      let node = emojiTrie, match = null, matchEnd = i;
+      for (let j = i; j < chars.length; j++) {
+        node = node[chars[j]];
+        if (!node) break;
+        if (node.emoji) { match = node.emoji; matchEnd = j + 1; }
+      }
+      if (match) {
+        if (plain) { fragment.appendChild(document.createTextNode(plain)); plain = ''; }
+        const img = document.createElement('img');
+        img.className = 'emoji';
+        img.alt = match.char;
+        img.title = match.name || '';
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        img.src = OPENEMOJI_BASE + match.webp.replace('{size}', '64');
+        fragment.appendChild(img);
+        i = matchEnd;
+        changed = true;
+      } else {
+        plain += chars[i];
+        i++;
+      }
+    }
+    if (!changed) return;
+    if (plain) fragment.appendChild(document.createTextNode(plain));
+    textNode.parentNode.replaceChild(fragment, textNode);
   }
 
-  document.querySelectorAll(selector).forEach(parseTarget);
+  function parseTarget(target) {
+    if (!emojiTrie || !target || !target.isConnected) return;
+    const walker = document.createTreeWalker(target, NodeFilter.SHOW_TEXT);
+    const textNodes = [];
+    while (walker.nextNode()) textNodes.push(walker.currentNode);
+    textNodes.forEach(parseTextNode);
+  }
+
+  function parseAll() {
+    document.querySelectorAll(selector).forEach(parseTarget);
+  }
 
   const observer = new MutationObserver(function (mutations) {
     const targets = new Set();
@@ -6188,16 +6248,23 @@ const labActivityHost=$('vLab');if(labActivityHost){labActivityHost.addEventList
         const addedTarget = targetFor(node);
         if (addedTarget) targets.add(addedTarget);
         if (node.nodeType === 1) {
-          node.querySelectorAll(selector).forEach(function (nestedTarget) {
-            targets.add(nestedTarget);
-          });
+          node.querySelectorAll(selector).forEach(function (nestedTarget) { targets.add(nestedTarget); });
         }
       });
     });
     targets.forEach(parseTarget);
   });
-
   observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+
+  window.fetch(CATALOG_URL).then(function (response) {
+    if (!response.ok) throw new Error('OpenEmoji catalogue unavailable');
+    return response.json();
+  }).then(function (catalogue) {
+    emojiTrie = buildTrie(catalogue.emoji || []);
+    parseAll();
+  }).catch(function (error) {
+    console.warn('OpenEmoji could not be loaded; native emoji remain visible.', error);
+  });
 })();
 </script>
 
