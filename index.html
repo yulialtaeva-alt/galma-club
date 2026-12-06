@@ -3410,8 +3410,8 @@ function ensureLeagueHistory(p){
  h.highestLeagueRank=Math.min(Number(h.highestLeagueRank)||3,leagueForRating(h.maxRating).rank);
  if(!h.awards||typeof h.awards!=='object')h.awards={};
  if(!h.version){
-   GALMA_LEAGUE_RULES.forEach(l=>l.stages.forEach(st=>{if(current>=st.rating)h.awards[st.key]=true;}));
-   GALMA_LEAGUE_RULES.slice(0,2).forEach(l=>{if(current>=l.promotion.rating)h.awards[l.promotion.key]=true;});
+   GALMA_LEAGUE_RULES.forEach(l=>l.stages.forEach(st=>{if(h.maxRating>=st.rating)h.awards[st.key]=true;}));
+   GALMA_LEAGUE_RULES.slice(0,2).forEach(l=>{if(h.maxRating>=l.promotion.rating)h.awards[l.promotion.key]=true;});
    h.version=1;
  }
  if(!Array.isArray(p.pendingLeagueAwards))p.pendingLeagueAwards=[];
