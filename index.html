@@ -117,6 +117,8 @@ button.sec{background:rgba(48,36,27,.92);color:#f5e6d3;border:1px solid rgba(212
 .th-thumb{width:64px;height:64px;border-radius:8px;overflow:hidden;flex-shrink:0;border:1px solid #d4af37;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
 body.fs-mode .app-wrap{max-width:560px}
 body.fs-mode #gameTopBar,body.fs-mode #gameChatBox{display:none!important}
+
+img.emoji { height: 1.2em; width: 1.2em; margin: 0 .05em 0 .1em; vertical-align: -0.2em; display: inline-block; }
 </style>
 
 <!-- CSS SECTION 02: Эмодзи-композер -->
@@ -2886,6 +2888,7 @@ body, #mainWrap {
 .missclick-sticker{position:absolute;left:50%;top:43%;z-index:40;width:clamp(88px,24vw,124px);height:clamp(88px,24vw,124px);transform:translate(-50%,-50%) rotate(-7deg);pointer-events:none;animation:missclick-life 2.2s ease-out forwards;filter:drop-shadow(0 5px 8px rgba(0,0,0,.58))}.missclick-sticker img{display:block;width:100%;height:100%;object-fit:contain}
 @keyframes missclick-life{0%{opacity:0;transform:translate(-50%,-42%) rotate(-12deg) scale(.72)}12%{opacity:1;transform:translate(-50%,-50%) rotate(-7deg) scale(1.04)}22%,66%{opacity:1;transform:translate(-50%,-50%) rotate(-7deg) scale(1)}100%{opacity:0;transform:translate(-50%,-58%) rotate(-4deg) scale(.94)}}
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@twemoji/api@latest/dist/twemoji.min.js" crossorigin="anonymous" defer></script>
 </head>
 <body>
 <!-- СТАРТОВАЯ ЗАСТАВКА -->
@@ -6154,6 +6157,46 @@ const labActivityHost=$('vLab');if(labActivityHost){labActivityHost.addEventList
       try{localStorage.setItem(KEY,JSON.stringify(list));}catch(e){}
     }
   });
+})();
+
+
+/* Twemoji: обновление эмодзи в чатах, тикере и наборах эмодзи. */
+(function () {
+  if (typeof twemoji === 'undefined' || !document.body) return;
+  const selector = '#lLog, #tLog, #pmRead, #labChatLog, #tickTxt, .emoji-picker, #presetGrid';
+  const parseOptions = { folder: 'svg', ext: '.svg' };
+
+  function targetFor(node) {
+    const el = node && (node.nodeType === 1 ? node : node.parentElement);
+    if (!el) return null;
+    return el.matches(selector) ? el : el.closest(selector);
+  }
+
+  function parseTarget(target) {
+    if (target && target.isConnected) twemoji.parse(target, parseOptions);
+  }
+
+  document.querySelectorAll(selector).forEach(parseTarget);
+
+  const observer = new MutationObserver(function (mutations) {
+    const targets = new Set();
+    mutations.forEach(function (mutation) {
+      const target = targetFor(mutation.target);
+      if (target) targets.add(target);
+      mutation.addedNodes.forEach(function (node) {
+        const addedTarget = targetFor(node);
+        if (addedTarget) targets.add(addedTarget);
+        if (node.nodeType === 1) {
+          node.querySelectorAll(selector).forEach(function (nestedTarget) {
+            targets.add(nestedTarget);
+          });
+        }
+      });
+    });
+    targets.forEach(parseTarget);
+  });
+
+  observer.observe(document.body, { childList: true, subtree: true, characterData: true });
 })();
 </script>
 
