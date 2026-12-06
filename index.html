@@ -3520,7 +3520,7 @@ function syncRegistryLastSeen(profile){
   }catch(e){}
 }
 function markProfileActive(profile){if(!profile||typeof profile!=='object')return;profile.lastSeen=Date.now();syncRegistryLastSeen(profile);}
-ensureLeagueHistory(me);bots.forEach(ensureLeagueHistory);
+ensureRatingStats(me);bots.forEach(ensureRatingStats);ensureLeagueHistory(me);bots.forEach(ensureLeagueHistory);
 if(me.nick){profileReturnNotice=resetProfileForInactivity(me);ensureLeagueHistory(me);syncRegistryLastSeen(me);try{localStorage.setItem('g_full3',JSON.stringify(me));}catch(e){}}
 
 
