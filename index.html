@@ -4954,10 +4954,9 @@ function answerMatchInvite(accepted){
   const incoming=matchInviteDirection==='incoming';const opponentId=curT.p1==='me'?curT.p2:curT.p1;const opponent=opponentId?findP(opponentId):null;
   if(accepted){stopPostGameClock();stopOpponentWait();if(curT.swap){const oldP1=curT.p1;curT.p1=curT.p2;curT.p2=oldP1;myCol=curT.p1==='me'?1:2;curT.cCol=myCol;}role='player';vSide=myCol;m1=0;m2=0;turn=1;sel=null;hints=[];tms={t1:curT.tSec,r1:curT.rSec,t2:curT.tSec,r2:curT.rSec};brd=Array.from({length:8},()=>Array.from({length:8},()=>0));matchRecorded=false;startMatch();hide('mRes');}
   else if(matchInviteDirection==='seatChallenge'){
-    // The seated human sent the challenge; if the bot declines, the bot leaves the seat.
-    const declinedBotId=opponentId;
-    transitionToOpponentWait(declinedBotId,{newWaitMs:300000});
-    tMsgs.push({s:'Система',t:(opponent?opponent.nick:'Бот')+' отклонил ваш вызов и переходит в зрители. Вы остаётесь за столом и ждёте другого соперника — 5 минут.'});
+    // Challenger declines: host resumes the paused wait, with a 60-second courtesy extension.
+    role='spectator';transitionToOpponentWait('me',{usePausedRemaining:true,bonusMs:60000});
+    tMsgs.push({s:'Система',t:'Вы отказались от вызова. Вы возвращаетесь в зрители; хозяин продолжает ожидание с оставшимся временем и дополнительной минутой.'});
   }else if(incoming){
     role='spectator';transitionToOpponentWait('me');tMsgs.push({s:'Система',t:'Вы отказались от вызова и переходите в зрители.'});
   }else{
