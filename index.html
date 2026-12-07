@@ -3547,7 +3547,18 @@ function syncRegistryLastSeen(profile){
   }catch(e){}
 }
 function markProfileActive(profile){if(!profile||typeof profile!=='object')return;profile.lastSeen=Date.now();syncRegistryLastSeen(profile);}
-ensureRatingStats(me);bots.forEach(ensureRatingStats);ensureLeagueHistory(me);bots.forEach(ensureLeagueHistory);
+ensureRatingStats(me);bots.forEach(ensureRatingStats);
+// Demo bots use a spread of Elo values for league calibration; new human players keep the 50-point start.
+(function spreadBotRatingsForLeagueTesting(){
+  ['total','m3x3','m3x4','tri'].forEach(mode=>{
+    const values=bots.map(p=>Number(p.rat?.[mode]?.r)||50);
+    const min=Math.min(...values),max=Math.max(...values);
+    bots.forEach(p=>{
+      const raw=Number(p.rat?.[mode]?.r)||50;
+      p.rat[mode].r=max===min?50:Math.round(50+(raw-min)*1450/(max-min));
+    });
+  });
+})();ensureLeagueHistory(me);bots.forEach(ensureLeagueHistory);
 if(me.nick){profileReturnNotice=resetProfileForInactivity(me);ensureLeagueHistory(me);syncRegistryLastSeen(me);try{localStorage.setItem('g_full3',JSON.stringify(me));}catch(e){}}
 
 
