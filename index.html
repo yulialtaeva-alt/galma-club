@@ -2896,34 +2896,7 @@ body, #mainWrap {
 @keyframes missclick-life{0%{opacity:0;transform:translate(-50%,-42%) rotate(-12deg) scale(.72)}12%{opacity:1;transform:translate(-50%,-50%) rotate(-7deg) scale(1.04)}22%,66%{opacity:1;transform:translate(-50%,-50%) rotate(-7deg) scale(1)}100%{opacity:0;transform:translate(-50%,-58%) rotate(-4deg) scale(.94)}}
 </style>
 
-<style id="galma-table-preview-polish">
-/* Table preview: quiet luxury treatment, scoped to this popup only. */
-#mPrev .modal-win{max-width:460px;padding:18px 17px 17px;background:linear-gradient(145deg,rgba(39,24,14,.985),rgba(18,11,7,.99) 68%);border:1.5px solid rgba(211,157,70,.88);border-radius:23px;box-shadow:0 18px 55px rgba(0,0,0,.72),inset 0 1px 0 rgba(255,225,166,.13),0 0 0 1px rgba(113,70,29,.34)}
-#mPrev .modal-head{margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid rgba(204,153,77,.3)}
-#mPrev #prTitle{font-family:Georgia,'Times New Roman',serif;font-size:21px;font-weight:700;letter-spacing:.15px;color:#f0c477}
-#mPrev .close-x{width:42px;height:42px;border-radius:15px;background:linear-gradient(145deg,rgba(113,78,36,.42),rgba(53,35,19,.72));border:1px solid rgba(216,174,102,.48);font-size:20px}
-#mPrev #prBody{display:flex;flex-direction:column;gap:12px;margin:0 0 15px!important;font-size:16px;line-height:1.35}
-#mPrev .preview-players{display:flex;flex-direction:column;gap:10px}
-#mPrev .preview-player-row{display:flex;align-items:center;gap:13px;min-height:58px;padding:5px 10px;border:1px solid rgba(190,139,69,.2);border-radius:14px;background:linear-gradient(100deg,rgba(107,70,35,.19),rgba(31,20,12,.16))}
-#mPrev .preview-seat{width:11px;height:11px;flex:0 0 11px;border-radius:50%;box-shadow:0 0 0 3px rgba(207,168,105,.1),0 1px 4px #000}
-#mPrev .preview-seat.white{background:#f7e8c9;border:1px solid #d7bd8e}
-#mPrev .preview-seat.black{background:#17110d;border:1px solid #a98b60}
-#mPrev .preview-player-avatar{display:flex;align-items:center;justify-content:center;flex:0 0 50px;width:50px;height:50px;padding:2px;border:1px solid rgba(218,177,101,.65);border-radius:50%;background:linear-gradient(145deg,#79552c,#24170d);box-shadow:0 2px 8px rgba(0,0,0,.5),inset 0 0 0 2px rgba(255,224,167,.08)}
-#mPrev .preview-player-avatar .ava-sm{width:42px;height:42px}
-#mPrev .preview-player-meta{min-width:0;display:flex;align-items:baseline;flex-wrap:wrap;gap:5px 10px;font-size:17px;color:#f2dfc1}
-#mPrev .preview-player-meta b{font-size:17px;overflow-wrap:anywhere}
-#mPrev .preview-player-rating{font-size:16px;color:#e8bd77;font-variant-numeric:tabular-nums}
-#mPrev .preview-player-rating small{font-size:11px;color:#ad9270}
-#mPrev .preview-empty-seat{color:#c3a987;font-size:15px}
-#mPrev .preview-spectators{display:flex;align-items:center;flex-wrap:wrap;gap:5px 8px;padding:2px 3px 0;color:#e5d0b0;font-size:16px}
-#mPrev .preview-spectators strong{font-weight:600;color:#f0c477}
-#mPrev .preview-eye{color:#d9b36e;font-size:19px;line-height:1}
-#mPrev #prBody+.sec{border-radius:15px;background:linear-gradient(180deg,rgba(91,57,29,.58),rgba(39,25,16,.94));border:1px solid rgba(193,143,67,.7);color:#f0d7ad;font-size:16px;font-weight:650;min-height:58px;box-shadow:inset 0 1px 0 rgba(255,225,166,.1)}
-#mPrev #btnSit,#mPrev .sec[onclick*="joinTable"]{border-radius:15px;min-height:58px;font-size:16px;font-weight:650}
-#mPrev #btnSit{background:linear-gradient(180deg,#9c6c32,#68431f);border:1px solid #c99b56;color:#fff0d2;box-shadow:inset 0 1px 0 rgba(255,230,177,.22)}
-#mPrev .sec[onclick*="joinTable"]{background:linear-gradient(180deg,rgba(78,53,31,.62),rgba(32,21,14,.95));border:1px solid rgba(188,139,69,.72);color:#ead5b4}
-@media(max-width:390px){#mPrev .modal-win{padding:15px 13px;border-radius:20px}#mPrev .preview-player-row{gap:10px;padding:5px 7px}#mPrev .preview-player-meta,#mPrev .preview-player-meta b{font-size:16px}}
-</style>
+
 </head>
 <body>
 <!-- СТАРТОВАЯ ЗАСТАВКА -->
@@ -4021,8 +3994,8 @@ function openPrev(id){
   myCol=!curT.p1?1:!curT.p2?2:curT.cCol;
   const spNames=(curT.sp||[]).map(sid=>{const spP=sid==='me'?me:findP(sid);return spP?`<span style="display:inline-flex;align-items:center;gap:4px;margin:2px 5px"><span class="ava-xs" onclick="event.stopPropagation();openCard('${spP.id}')" style="cursor:pointer">${avaH(spP)}</span><span onclick="event.stopPropagation();openCard('${spP.id}')" style="cursor:pointer">${escChat(spP.nick)}</span></span>`:escChat(sid)});
   $('prTitle').innerText='Стол '+curT.n;
-  const previewPlayer=(p,seat)=>p?`<div class="preview-player-row"><span class="preview-seat ${seat}" aria-label="${seat==='white'?'Белые':'Чёрные'}"></span><button type="button" class="preview-player-avatar" aria-label="Открыть карточку игрока ${escChat(p.nick)}" onclick="event.stopPropagation();openCard('${p.id}')"><span class="ava-sm ${publicRatingStyle(p,'total').c}">${avaH(p)}</span></button><span class="preview-player-meta"><b>${escChat(p.nick)}</b><span class="preview-player-rating">${displayRating(p)} <small>очков</small></span></span></div>`:`<div class="preview-player-row preview-empty-seat"><span class="preview-seat ${seat}"></span><span>${seat==='white'?'Белое место свободно':'Чёрное место свободно'}</span></div>`;
-  $('prBody').innerHTML=`<div class="preview-players">${previewPlayer(p1,'white')}${previewPlayer(p2,'black')}</div><div class="preview-spectators"><span class="preview-eye">◉</span><span>Зрители <b>(${spNames.length})</b></span><strong>${spNames.length?spNames.join(', '):'пока никого'}</strong></div>`;
+  const previewPlayer=(p,seat)=>p?`<span style="display:inline-flex;align-items:center;gap:10px;margin-right:16px;vertical-align:middle;min-height:40px"><span aria-label="${seat==='white'?'Белый':'Чёрный'} цвет" style="display:inline-block;width:11px;height:11px;flex:0 0 11px;border-radius:50%;background:${seat==='white'?'#fff':'#171717'};border:1px solid ${seat==='white'?'#bda878':'#8b806f'};box-shadow:0 0 3px rgba(0,0,0,.45)"></span><button type="button" aria-label="Открыть карточку игрока ${escChat(p.nick)}" style="display:inline-flex;align-items:center;justify-content:center;padding:0;border:0;background:none;cursor:pointer;border-radius:50%" onclick="event.stopPropagation();openCard('${p.id}')"><span class="ava-xs ${publicRatingStyle(p,'total').c}" style="display:inline-flex;vertical-align:middle;width:36px;height:36px">${avaH(p)}</span></button><b style="font-size:15px">${escChat(p.nick)}</b> <span style="font-size:14px">${displayRating(p)}</span></span>`:`${seat==='white'?'⚪':'⚫'} Свободно`;
+  $('prBody').innerHTML=`${previewPlayer(p1,'white')}<br>${previewPlayer(p2,'black')}<br>👁 Зрители (${spNames.length}): <b>${spNames.length?spNames.join(', '):'никого'}</b>`;
   $('convBody').innerHTML=`<b>Вид:</b> ${curT.n}<br><b>Время:</b> ${curT.tSec}с на ход + ${curT.rSec/60}м раунд<br><b>Покидание дома:</b> до ${curT.homeLim||40} хода<br><b>Смена цвета:</b> ${curT.swap?'Да':'Нет'}<br><b>Мин. рейтинг:</b> ${curT.min}`;
   const btn=$('btnSit');if(full){btn.classList.add('hidden')}else{btn.classList.remove('hidden');btn.disabled=false;btn.title=playerRating(me)<curT.min?'Для этого стола нужен более высокий рейтинг':''}
   show('mPrev');
