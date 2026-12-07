@@ -2885,6 +2885,13 @@ body, #mainWrap {
 #boardWrap{position:relative}
 .missclick-toggle{flex:0 0 38px;width:38px;height:36px;padding:3px;display:flex;align-items:center;justify-content:center;background:rgba(48,36,27,.96);border:1px solid rgba(212,175,55,.5);border-radius:7px}.missclick-toggle img{display:block;width:30px;height:30px;object-fit:contain}
 .missclick-toggle:disabled{opacity:.38;filter:grayscale(1)}
+.sticker-palette-toggle{font-family:Georgia,serif;font-size:25px;line-height:1;color:#e8c27a}
+.emoji-composer{position:relative}
+.sticker-palette{position:absolute;right:42px;bottom:43px;z-index:90;width:min(276px,calc(100vw - 54px));padding:8px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;background:rgba(20,13,9,.98);border:1px solid rgba(212,175,55,.55);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.55)}
+.sticker-palette.hidden{display:none!important}
+.sticker-choice{min-width:0;aspect-ratio:1;padding:2px;background:rgba(48,36,27,.72);border:1px solid rgba(212,175,55,.25);border-radius:7px}
+.sticker-choice img{display:block;width:100%;height:100%;object-fit:contain}
+.sticker-choice:active{background:rgba(212,175,55,.2)}
 .missclick-sticker{position:absolute;left:50%;top:43%;z-index:40;width:clamp(88px,24vw,124px);height:clamp(88px,24vw,124px);transform:translate(-50%,-50%) rotate(-7deg);pointer-events:none;animation:missclick-life 2.2s ease-out forwards;filter:drop-shadow(0 5px 8px rgba(0,0,0,.58))}.missclick-sticker img{display:block;width:100%;height:100%;object-fit:contain}
 @keyframes missclick-life{0%{opacity:0;transform:translate(-50%,-42%) rotate(-12deg) scale(.72)}12%{opacity:1;transform:translate(-50%,-50%) rotate(-7deg) scale(1.04)}22%,66%{opacity:1;transform:translate(-50%,-50%) rotate(-7deg) scale(1)}100%{opacity:0;transform:translate(-50%,-58%) rotate(-4deg) scale(.94)}}
 </style>
@@ -3083,7 +3090,7 @@ body, #mainWrap {
     <div id="gameChatBox" class="box" style="padding:8px">
       <div class="log" id="tLog"></div>
       <label id="spWrap" class="hidden" style="display:block;margin-bottom:5px;font-size:11px;color:#f3c677"><input type="checkbox" id="spChk" style="width:auto;margin-right:5px">Только зрителям</label>
-      <div class="emoji-composer"><div class="emoji-input-row"><input id="tInp" placeholder="Написать за стол..." style="margin:0"><button type="button" class="emoji-toggle" onclick="toggleEmoji('tEmoji')" aria-label="Смайлики">😊</button><button type="button" id="btnMissclickSticker" class="missclick-toggle" onclick="useMissclickSticker()" aria-label="Ой, промах!" title="Один забавный промах за партию"><img src="missclick_oi.webp" alt=""></button><button onclick="sendT()">Отпр</button></div><div id="tEmoji" class="emoji-picker hidden"></div></div>
+      <div class="emoji-composer"><div class="emoji-input-row"><input id="tInp" placeholder="Написать за стол..." style="margin:0"><button type="button" class="emoji-toggle" onclick="toggleEmoji('tEmoji')" aria-label="Смайлики">😊</button><button type="button" id="btnMissclickSticker" class="missclick-toggle hidden" onclick="useMissclickSticker()" aria-label="Ой, промах!" title="Один промах за ход"><img src="missclick_oi.webp" alt=""></button><button type="button" id="btnStickerPalette" class="missclick-toggle sticker-palette-toggle hidden" onclick="toggleStickerPalette()" aria-label="Выбрать стикер" title="Выбрать стикер">✧</button><button onclick="sendT()">Отпр</button></div><div id="tEmoji" class="emoji-picker hidden"></div><div id="stickerPalette" class="sticker-palette hidden"></div></div>
       <div id="specListBox" class="spec-list hidden"></div>
     </div>
   </div>
@@ -4377,7 +4384,7 @@ function startMatch(){
   const st=ensureTableState(curT);st.waitDeadline=0;st.postGameDeadline=0;waitOpponentDeadline=0;
   if(matchP1Id&&matchP2Id&&!matchPairMatchesCurrent())resetMatchState(curT);
   if(!matchP1Id&&curT.p1)matchP1Id=curT.p1;if(!matchP2Id&&curT.p2)matchP2Id=curT.p2;
-  brd=boardForTable(curT);turn=1;m1=0;m2=0;sel=null;hints=[];drawCooldown=null;moveHistory=[];st.drawCooldown=null;st.moveHistory=[];st.missclickUsed={};tms={t1:curT.tSec,r1:curT.rSec,t2:curT.tSec,r2:curT.rSec};gameLive=true;
+  brd=boardForTable(curT);turn=1;m1=0;m2=0;sel=null;hints=[];drawCooldown=null;moveHistory=[];st.drawCooldown=null;st.moveHistory=[];st.reactionUsed={};tms={t1:curT.tSec,r1:curT.rSec,t2:curT.tSec,r2:curT.rSec};gameLive=true;
   tMsgs.push({s:'Система',t:'Партия началась! (Демонстрационный режим: ходы выполняются в этом окне.)'});
   updRole();drawTChat();drawBoard();resumeGameClock();saveActiveTableState();
 }
@@ -4438,6 +4445,7 @@ function toggleFS(){
   updRole();updBars();
 }
 function updRole(){
+  syncMissclickButton();
   if($('btnPeek'))$('btnPeek').classList.toggle('hidden',Boolean(gameLive));
   document.body.classList.toggle('waiting-opponent',Boolean(curT&&!gameLive&&!(curT.p1&&curT.p2)));
   $('spWrap').classList.toggle('hidden',role==='player');
@@ -4495,7 +4503,7 @@ function moves(r0,c0){
 }
 
 function drawBoard(){
-  updBars();syncMissclickButton();
+  updBars();buildStickerPalette();syncMissclickButton();
   const ranks=vSide===1?new Array('8','7','6','5','4','3','2','1'):new Array('1','2','3','4','5','6','7','8');
   const files=vSide===1?new Array('a','b','c','d','e','f','g','h'):new Array('h','g','f','e','d','c','b','a');
   const rankText=Array.from($('ranksCol').children).map(x=>x.textContent).join('');
@@ -4690,28 +4698,63 @@ function recordMove(side,from,to){
   // История ходов нужна для анти-зеркала и сохраняется в состоянии стола.
 }
 
-function syncMissclickButton(){
-  const b=$('btnMissclickSticker');if(!b)return;
-  const st=curT?ensureTableState(curT):null,key=String(me&&me.id||'me');
-  const used=Boolean(st&&st.missclickUsed&&st.missclickUsed[key]);
-  b.disabled=role!=='player'||!gameLive||used;
-  b.title=used?'Стикер уже использован в этой партии':'Один забавный промах за партию';
-  b.setAttribute('aria-label',used?'Стикер уже использован':'Ой, промах!');
+/* Реакции отделены от чата. Сейчас транспорт локальный; при подключении сервера
+   заменяется только publish/subscribe, интерфейс и правила остаются прежними. */
+const GALMA_STICKERS=[
+  ['besit','sticker_besit.webp','Бесит!!!'],['privet','sticker_privet.webp','Привет!'],
+  ['otdyh','sticker_otdyh.webp','Отдых!'],['oi','sticker_oi.webp','Ой!!!'],
+  ['zachet','sticker_zachet.webp','Зачёт!'],['king','sticker_king.webp','Король'],
+  ['penguin','sticker_penguin.webp','За победу'],['strong','sticker_strong.webp','Сила'],
+  ['raccoon','sticker_raccoon.webp','Испуг'],['rabbit','sticker_rabbit.webp','Крутой'],
+  ['kiss','sticker_kiss.webp','Поцелуй'],['cry','sticker_cry.webp','Плачу']
+];
+const GalmaReactionTransport={
+  listeners:new Set(),
+  publish(payload){this.listeners.forEach(fn=>{try{fn(payload)}catch(e){}})},
+  subscribe(fn){this.listeners.add(fn);return()=>this.listeners.delete(fn)}
+};
+let reactionPaletteOpen=false;
+function reactionTurnKey(){
+  const side=Number(myCol)===2?2:1;
+  return String(side===1?m1:m2);
 }
-function useMissclickSticker(){
+function syncMissclickButton(){
+  const st=curT?ensureTableState(curT):null,key=String(me&&me.id||'me');
+  const used=Boolean(st&&st.reactionUsed&&st.reactionUsed[key]===reactionTurnKey());
+  const allowed=role==='player'&&gameLive&&Boolean(curT);
+  const b=$('btnMissclickSticker'),p=$('btnStickerPalette');
+  [b,p].forEach(x=>{if(x){x.classList.toggle('hidden',!allowed);x.disabled=!allowed||used;}});
+  if(b){b.title=used?'Реакция уже использована до вашего следующего хода':'Один промах за ход';b.setAttribute('aria-label','Ой, промах!');}
+  if(p){p.title=used?'Реакция уже использована до вашего следующего хода':'Выбрать стикер';p.setAttribute('aria-label','Выбрать стикер');}
+  const panel=$('stickerPalette');if(panel)panel.classList.toggle('hidden',!allowed||!reactionPaletteOpen||used);
+}
+function showBoardReaction(payload){
+  const wrap=$('boardWrap');if(!wrap||!payload||!payload.src)return;
+  const old=wrap.querySelector('.missclick-sticker');if(old)old.remove();
+  const sticker=document.createElement('div');sticker.className='missclick-sticker';sticker.setAttribute('aria-hidden','true');
+  const img=document.createElement('img');img.src=payload.src;img.alt='';sticker.appendChild(img);wrap.appendChild(sticker);
+  window.setTimeout(()=>{if(sticker.isConnected)sticker.remove();},2300);
+}
+GalmaReactionTransport.subscribe(showBoardReaction);
+function sendBoardReaction(src){
   if(role!=='player'||!gameLive||!curT)return;
-  const st=ensureTableState(curT),key=String(me&&me.id||'me');
-  if(!st.missclickUsed||typeof st.missclickUsed!=='object')st.missclickUsed={};
-  if(st.missclickUsed[key]){syncMissclickButton();return;}
-  st.missclickUsed[key]=true;
-  const wrap=$('boardWrap');
-  if(wrap){
-    const old=wrap.querySelector('.missclick-sticker');if(old)old.remove();
-    const sticker=document.createElement('div');sticker.className='missclick-sticker';sticker.setAttribute('aria-hidden','true');
-    sticker.innerHTML='<img src="missclick_oi.webp" alt="">';
-    wrap.appendChild(sticker);window.setTimeout(()=>{if(sticker.isConnected)sticker.remove();},2300);
-  }
-  syncMissclickButton();saveActiveTableState();
+  const st=ensureTableState(curT),key=String(me&&me.id||'me'),turnKey=reactionTurnKey();
+  if(!st.reactionUsed||typeof st.reactionUsed!=='object')st.reactionUsed={};
+  if(st.reactionUsed[key]===turnKey){syncMissclickButton();return;}
+  st.reactionUsed[key]=turnKey;
+  GalmaReactionTransport.publish({src,from:key,at:Date.now()});
+  reactionPaletteOpen=false;syncMissclickButton();saveActiveTableState();
+}
+function useMissclickSticker(){sendBoardReaction('missclick_oi.webp');}
+function toggleStickerPalette(){
+  if(role!=='player'||!gameLive)return;
+  reactionPaletteOpen=!reactionPaletteOpen;syncMissclickButton();
+}
+function chooseBoardSticker(src){sendBoardReaction(src);}
+function buildStickerPalette(){
+  const panel=$('stickerPalette');if(!panel||panel.dataset.ready)return;
+  panel.innerHTML=GALMA_STICKERS.map(([id,src,label])=>'<button type="button" class="sticker-choice" onclick="chooseBoardSticker(\''+src+'\')" aria-label="'+label+'" title="'+label+'"><img src="'+src+'" alt=""></button>').join('');
+  panel.dataset.ready='1';
 }
 
 function tap(r,c){
