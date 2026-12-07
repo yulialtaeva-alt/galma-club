@@ -80,7 +80,7 @@ button.sec{background:rgba(48,36,27,.92);color:#f5e6d3;border:1px solid rgba(212
 .avas{display:flex;justify-content:center;gap:4px;margin:4px 0}
 .ava-empty{width:26px;height:26px;border-radius:50%;border:1px dashed #8c6239;display:flex;align-items:center;justify-content:center;color:#8c6239;font-size:12px}
 .top-grid{display:grid;grid-template-columns:34px 38px 1fr 48px 60px;align-items:center;gap:6px;background:linear-gradient(90deg,rgba(45,30,18,.8),rgba(20,13,8,.9));border:1px solid rgba(212,175,55,.28);border-radius:10px;padding:6px 8px;margin-bottom:6px;font-size:12px}
-.tabs-row{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin-bottom:8px}
+.tabs-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;margin-bottom:8px}
 .tab-btn{padding:7px 2px;font-size:11px;background:rgba(0,0,0,.5);color:#d1bfa7;border:1px solid rgba(212,175,55,.25)}
 .tab-btn.active{background:linear-gradient(180deg,#e5b869,#b88636);color:#1f1409}
 .sub-tabs{display:flex;gap:4px;margin-bottom:8px}
@@ -2904,6 +2904,16 @@ body, #mainWrap {
 /* Private conversation must sit above the player card when opened from a profile/contact row. */
 #mPM{z-index:1360!important}
 </style>
+<style id="galma-private-chat-float">
+.pm-floating{position:fixed!important;inset:auto 10px calc(12px + env(safe-area-inset-bottom)) auto!important;width:min(360px,calc(100vw - 20px))!important;height:min(470px,72dvh)!important;max-width:none!important;padding:0!important;background:transparent!important;border:0!important;display:flex!important;align-items:stretch!important;justify-content:stretch!important;pointer-events:none!important;z-index:1360!important}
+.pm-floating.hidden{display:none!important}
+.pm-floating .pm-window{width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;min-height:0!important;padding:11px!important;pointer-events:auto!important;box-shadow:0 12px 38px rgba(0,0,0,.8);border-color:rgba(243,198,119,.72)}
+.pm-envelope{position:fixed!important;right:14px!important;bottom:calc(14px + env(safe-area-inset-bottom))!important;width:48px!important;height:48px!important;border-radius:50%!important;z-index:1365!important;font-size:22px!important;box-shadow:0 4px 18px #000;border:1px solid #f3c677}
+.pm-profile-row{width:100%;display:flex;justify-content:space-between;align-items:center;text-align:left;gap:10px;margin:0 0 7px;padding:10px}
+.pm-profile-row span:first-child{min-width:0;display:flex;flex-direction:column;gap:3px}
+.pm-profile-row small{font-size:10px;color:#cdbb9f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
+@media(max-width:600px){.pm-floating{right:7px!important;bottom:calc(8px + env(safe-area-inset-bottom))!important;width:min(340px,calc(100vw - 14px))!important;height:min(430px,64dvh)!important}}
+</style>
 </head>
 <body>
 <!-- СТАРТОВАЯ ЗАСТАВКА -->
@@ -3291,7 +3301,7 @@ body, #mainWrap {
 <div id="mLeagueReward" class="modal-bg hidden" style="z-index:1450"><div class="modal-win" style="height:auto;max-width:360px;text-align:center;padding:22px 18px;border:1px solid rgba(222,184,105,.75);background:radial-gradient(ellipse at 50% 0%,rgba(128,82,36,.34),transparent 65%),linear-gradient(145deg,#24150f,#100b08);box-shadow:0 0 0 3px rgba(212,175,55,.08),0 16px 50px rgba(0,0,0,.75)"><div id="leagueRewardIcon" style="font-size:42px;line-height:1.2;margin:2px 0 10px">✨</div><div style="color:#f3c677;font-size:10px;letter-spacing:2px;margin-bottom:6px">GALMA CLUB PRIVÉ</div><h3 id="leagueRewardTitle" style="margin:0 0 9px;color:#f7dfb1">Поздравляем!</h3><div id="leagueRewardText" style="font-size:13px;line-height:1.65;color:#e8d6bc;margin-bottom:18px"></div><button type="button" style="width:100%" onclick="closeLeagueReward()">Продолжить</button></div></div>
 <div id="mCard" class="modal-bg hidden" style="z-index:1020"><div class="modal-win" style="height:86vh">
 <div class="modal-head"><h3 id="cHeader" style="margin:0">Профиль</h3><button class="close-x" onclick="closeCard()">✕</button></div>
-<div class="tabs-row"><button class="tab-btn active" id="tb1" onclick="setTab(1)">Анкета</button><button class="tab-btn" id="tb2" onclick="setTab(2)">Рейтинг</button><button class="tab-btn" id="tb3" onclick="setTab(3)">Чемп.</button><button class="tab-btn" id="tb4" onclick="setTab(4)">Турниры</button><button class="tab-btn" id="tb5" onclick="setTab(5)">Контакты</button><button class="tab-btn hidden" id="tb6" onclick="setTab(6)">Записи</button></div>
+<div class="tabs-row"><button class="tab-btn active" id="tb1" onclick="setTab(1)">Анкета</button><button class="tab-btn" id="tb2" onclick="setTab(2)">Рейтинг</button><button class="tab-btn" id="tb3" onclick="setTab(3)">Чемп.</button><button class="tab-btn" id="tb4" onclick="setTab(4)">Турниры</button><button class="tab-btn" id="tb5" onclick="setTab(5)">Контакты</button><button class="tab-btn hidden" id="tb6" onclick="setTab(6)">Записи</button><button class="tab-btn hidden" id="tb7" onclick="setTab(7)">Личные чаты</button></div>
 <div class="modal-scroll">
 <div id="pane1"><div style="display:flex;flex-direction:column;align-items:center;margin-bottom:8px"><div id="cAvaBox" class="ava-big ring-yellow">👑</div><div id="cLeague" style="font-size:11px;color:#d1bfa7;margin-top:4px"></div><div id="cNickBig" style="font-size:19px;font-weight:700;color:#f3c677"></div></div>
 <div id="giftsBox" style="margin-top:12px"></div>
@@ -3303,6 +3313,7 @@ body, #mainWrap {
 <div id="pane4" class="hidden"><div class="sub-tabs" id="sub4"></div><div id="tourBox" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center"></div></div>
 <div id="pane5" class="hidden"><div id="contactsBox"></div></div><div id="pane6" class="hidden"><div id="myRecordsProfile" style="margin-top:12px"><div style="padding:10px;border:1px solid rgba(212,175,55,.25);border-radius:9px;background:rgba(12,9,7,.42)"><b style="font-size:12px;color:#f3c677">📓 Мои записи</b><div id="myRecordsCount" style="font-size:10px;color:#bda98d;margin-top:4px">Записей: 0 / 50</div><input id="myRecordsSearch" placeholder="Поиск по названию или нику..." oninput="renderMyRecords()" style="width:100%;margin-top:7px"><select id="myRecordsMode" onchange="renderMyRecords()" style="width:100%;margin-top:6px"><option value="all">Все</option><option value="m3x3">3×3</option><option value="m3x4">3×4</option><option value="tri">Треугольник</option></select><div id="myRecordsList" style="margin-top:7px"></div></div></div></div>
 
+<div id="pane7" class="hidden"><div id="personalChatsList"></div></div>
 </div></div></div>
 <div id="mLobbyChat" class="chat-overlay hidden" style="z-index:1140"><div class="modal-head"><h3 style="margin:0">Общий чат зала</h3><button class="close-x" onclick="hide('mLobbyChat')">✕</button></div><div id="lLog" class="modal-scroll" style="background:rgba(0,0,0,.55);padding:8px;border-radius:8px;margin-bottom:8px;font-size:12px"></div><div class="emoji-composer"><div class="emoji-input-row"><input id="lInp" placeholder="Написать в зал..." style="margin:0"><button type="button" class="emoji-toggle" onclick="toggleEmoji('lEmoji')" aria-label="Смайлики">😊</button><button onclick="sendL()">Отпр</button></div><div id="lEmoji" class="emoji-picker hidden"></div></div></div>
 <div id="mPeek" class="modal-bg hidden"><div class="modal-win" style="height:80vh"><div class="modal-head"><h3 style="margin:0">👁 Кто в зале</h3><button class="close-x" onclick="hide('mPeek')">✕</button></div><div id="peekBox" class="modal-scroll"></div></div></div>
@@ -3321,7 +3332,8 @@ body, #mainWrap {
   <div style="display:flex;gap:8px"><button id="matchAcceptBtn" style="flex:1" onclick="answerMatchInvite(true)">Бот принимает</button><button id="matchDeclineBtn" class="sec" style="flex:1" onclick="answerMatchInvite(false)">Бот отказывает</button></div>
 </div></div>
 <div id="mRes" class="modal-bg hidden" style="z-index:1080"><div class="modal-win" style="height:auto;text-align:center"><div class="modal-head"><h3 id="resT" style="margin:0">Итог партии</h3><button class="close-x" onclick="closeRes()">✕</button></div><div id="resB" style="font-size:13px;line-height:1.6;margin:10px 0"></div></div></div>
-<div id="mPM" class="modal-bg hidden" style="z-index:1130"><div class="modal-win" style="height:75vh"><div class="modal-head"><h3 id="pmH" style="margin:0">Переписка</h3><button class="close-x" onclick="hide('mPM')">✕</button></div><div style="font-size:10px;color:#d1bfa7;margin-bottom:5px">Сообщения хранятся 48 часов (2 дня)</div><div id="pmRead" class="modal-scroll" style="background:rgba(0,0,0,.55);padding:8px;border-radius:8px;margin-bottom:8px;font-size:12px"></div><div id="pmSend" class="emoji-composer"><div class="emoji-input-row"><input id="pmIn" placeholder="Написать сообщение..." style="margin:0"><button type="button" class="emoji-toggle" onclick="toggleEmoji('pmEmoji')" aria-label="Смайлики">😊</button><button onclick="sendPM()">Отпр</button></div><div id="pmEmoji" class="emoji-picker hidden"></div></div></div></div>
+<div id="mPM" class="modal-bg hidden pm-floating" style="z-index:1360"><div class="modal-win pm-window"><div class="modal-head"><h3 id="pmH" style="margin:0">Переписка</h3><button class="close-x" onclick="minimizePM()" aria-label="Свернуть чат">—</button></div><div id="pmRead" class="modal-scroll" style="background:rgba(0,0,0,.55);padding:8px;border-radius:8px;margin-bottom:8px;font-size:12px"></div><div id="pmSend" class="emoji-composer"><div class="emoji-input-row"><input id="pmIn" placeholder="Написать сообщение..." style="margin:0"><button type="button" class="emoji-toggle" onclick="toggleEmoji('pmEmoji')" aria-label="Смайлики">😊</button><button onclick="sendPM()">Отпр</button></div><div id="pmEmoji" class="emoji-picker hidden"></div></div></div></div>
+<button id="pmEnvelope" class="pm-envelope hidden" type="button" onclick="restorePendingPM()" aria-label="Новое личное сообщение">✉</button>
 <div id="mRules" class="modal-bg hidden"><div class="modal-win" style="height:70vh"><div class="modal-head"><h3 style="margin:0">📜 Правила клуба</h3><button class="close-x" onclick="hide('mRules')">✕</button></div><div class="modal-scroll" style="font-size:13px;color:#d1bfa7">Текст правил клуба Гальма будет добавлен сюда.</div></div></div>
 <div id="mHelp" class="modal-bg hidden"><div class="modal-win" style="height:auto"><div class="modal-head"><h3 style="margin:0">🛟 Поддержка клуба</h3><button class="close-x" onclick="hide('mHelp')">✕</button></div><textarea id="helpT" rows="3" placeholder="Ваш вопрос или идея..."></textarea><button style="width:100%" onclick="if($('helpT').value.trim()){$('helpT').value='';hide('mHelp');pop('Отправлено','Письмо разработчику отправлено!',false)}">Отправить</button></div></div>
 <div id="mOff" class="modal-bg hidden" style="z-index:2200"><div class="modal-win" style="height:auto;text-align:center"><h3>⚠️ Связь потеряна</h3><p style="font-size:13px">Восстанавливаем подключение к партии...</p><button style="width:100%" onclick="hide('mOff')">Переподключиться</button></div></div>
@@ -4014,7 +4026,7 @@ function drawTop(){
 }
 function addContact(id){if(me.contacts.includes(id))return pop('Контакты','Игрок уже в контактах.',false);if(me.contacts.length>=10)return pop('Лимит контактов','У вас уже 10 игроков в контактах. Удалите одного из списка контактов, чтобы добавить нового.',true);me.contacts.push(id);saveM();p1();drawHall();pop('Готово','Игрок добавлен в контакты.',false)}
 function removeContact(id){me.contacts=me.contacts.filter(x=>x!==id);saveM();p5();drawHall();pop('Контакты','Игрок удалён из контактов.',false)}
-function openCard(id){cur=findP(id)||me;dAva=null;dTheme=null;$('cHeader').innerText=cur.id==='me'?'Мой профиль':'Карточка игрока';$('tb5').classList.toggle('hidden',cur.id!=='me');$('tb6').classList.toggle('hidden',!(cur.id==='me'&&!isGuest));show('mCard');setTab(1)}
+function openCard(id){cur=findP(id)||me;dAva=null;dTheme=null;$('cHeader').innerText=cur.id==='me'?'Мой профиль':'Карточка игрока';$('tb5').classList.toggle('hidden',cur.id!=='me');$('tb6').classList.toggle('hidden',!(cur.id==='me'&&!isGuest));$('tb7').classList.toggle('hidden',!(cur.id==='me'&&!isGuest));show('mCard');setTab(1)}
 function openProfilePM(pid,nick){const targetId=String(pid||cur?.id||'');const targetNick=nick||cur?.nick||'Игрок';if(!targetId||targetId==='me')return pop('Личный чат','Нельзя открыть переписку с самим собой.',false);hide('mCard');openPM(targetId,targetNick);}
 function openClubRecords(){
   $('clubRecordsTitle').innerText='Рекорды клуба';
@@ -4034,7 +4046,7 @@ function openPersonalRecords(id){
   show('mClubRecords');
 }
 function closeCard(){hide('mCard');drawHall()}
-function setTab(n){sub='total';new Array(1,2,3,4,5,6).forEach(i=>{$('tb'+i).classList.toggle('active',i===n);$('pane'+i).classList.toggle('hidden',i!==n)});if(n===1)p1();if(n===2)p2();if(n===3)p3();if(n===4)p4();if(n===5)p5();if(n===6&&cur.id==='me'&&!isGuest)renderMyRecords()}
+function setTab(n){sub='total';new Array(1,2,3,4,5,6,7).forEach(i=>{if($('tb'+i))$('tb'+i).classList.toggle('active',i===n);if($('pane'+i))$('pane'+i).classList.toggle('hidden',i!==n)});if(n===1)p1();if(n===2)p2();if(n===3)p3();if(n===4)p4();if(n===5)p5();if(n===6&&cur.id==='me'&&!isGuest)renderMyRecords();if(n===7&&cur.id==='me'&&!isGuest)renderPersonalChats()}
 const CLUB_GIFTS_KEY='galma_club_gifts_draft_v2';
 let publishedClubGifts=[];
 function normalizeGiftPlayer(nick){return String(nick||'').trim().toLocaleLowerCase('ru-RU');}
@@ -4184,10 +4196,11 @@ function sendSavedGameLink(recordId,friendId){
 function openPM(pid,nick){
   if(!pid)return pop('Не удалось открыть переписку','Не определён контакт для личного чата.',true);
   pmPeerId=String(pid);if(!me.pm||typeof me.pm!=='object'||Array.isArray(me.pm))me.pm={};const peer=findP(pmPeerId);nick=peer?.nick||nick||'Игрок';$('pmH').innerText='Чат: '+nick;
-  const now=Date.now(),list=(Reflect.get(me.pm,pmPeerId)||new Array()).filter(m=>m&&Number.isFinite(Number(m.ts))&&now-Number(m.ts)<DAY2);
+  const list=(Reflect.get(me.pm,pmPeerId)||new Array()).filter(m=>m&&Number.isFinite(Number(m.ts)));
   Reflect.set(me.pm,pmPeerId,list);saveM();
   $('pmRead').innerHTML=list.length?list.map(m=>{const raw=String(m.t||'');if(raw.startsWith('GALMA_RECORD:')){let rec=null;try{rec=JSON.parse(raw.slice(13))}catch(e){}return rec?'<div style="margin-bottom:8px;padding:9px;border:1px solid rgba(212,175,55,.3);border-radius:8px;background:rgba(12,9,7,.42)"><b style="color:#f3c677">🔭 '+escChat(m.s)+' отправил запись</b><div style="font-size:11px;color:#e6d5bd;margin:4px 0">'+escChat(rec.title||'Партия')+'</div><button class="sec" style="width:100%" onclick="openSharedGameRecord(\''+String(rec.id).replace(/[^a-zA-Z0-9_-]/g,'')+'\')">Открыть в Обсерватории ↗</button></div>':''}return '<div style="margin-bottom:6px"><b style="color:#f3c677">'+escChat(m.s)+':</b> '+escChat(raw)+' <span style="font-size:10px;color:#8c7a6b">'+new Date(m.ts).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+'</span></div>'}).join(''):'<div style="color:#d1bfa7">Сообщений за последние 2 дня нет</div>'; $('pmRead').scrollTop=$('pmRead').scrollHeight;
   const modal=$('mPM');if(modal)modal.style.zIndex='1360';
+  if($('pmEnvelope'))$('pmEnvelope').classList.add('hidden');
   show('mPM');
 }
 function openSharedGameRecord(id){
@@ -4206,6 +4219,10 @@ function sendPM(){
   openPM(pmPeerId,$('pmH').innerText.replace('Чат: ',''));
 }
 function saveM(){if(!isGuest)localStorage.setItem('g_full3',JSON.stringify(me));updateHdr()}
+function minimizePM(){hide('mPM');if($('pmEnvelope'))$('pmEnvelope').classList.remove('hidden');}
+function restorePendingPM(){const p=window._galmaPendingPM;if(p){openPM(p.id,p.nick);window._galmaPendingPM=null;}else if(pmPeerId)openPM(pmPeerId,$('pmH').innerText.replace('Чат: ',''));}
+function renderPersonalChats(){const host=$('personalChatsList');if(!host)return;const chats=me&&me.pm&&typeof me.pm==='object'?Object.keys(me.pm):[];const rows=chats.map(id=>{const arr=Array.isArray(me.pm[id])?me.pm[id]:[];const last=arr[arr.length-1];const p=findP(id);return {id,nick:p?p.nick:(last&&last.s!==me.nick?last.s:'Игрок'),last,arr};}).filter(x=>x.arr.length).sort((a,b)=>(Number(b.last.ts)||0)-(Number(a.last.ts)||0));host.innerHTML=rows.length?rows.map(x=>'<button type="button" class="sec pm-profile-row" data-peer="'+String(x.id).replace(/[^a-zA-Z0-9_-]/g,'')+'"><span><b>'+escChat(x.nick)+'</b><small>'+escChat(String(x.last.t||'').slice(0,90))+'</small></span><span>›</span></button>').join(''):'<div class="box" style="font-size:12px;color:#cdbb9f">Личные переписки появятся здесь после первого сообщения игроку.</div>';host.querySelectorAll('[data-peer]').forEach(b=>b.addEventListener('click',()=>{const id=b.getAttribute('data-peer');const p=findP(id);openPM(id,p?p.nick:'Игрок');}));}
+window.notifyPrivateMessage=function(peerId,nick){if(!peerId)return;window._galmaPendingPM={id:String(peerId),nick:nick||findP(peerId)?.nick||'Игрок'};const env=$('pmEnvelope');if(env)env.classList.remove('hidden');};
 
 function openPeekHall(){
   if(!curT||gameLive)return;
