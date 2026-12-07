@@ -6374,7 +6374,7 @@ function archiveSeason(previous,w){
  const id=String(w.playerId||'');stats.streak=stats.lastId===id?Number(stats.streak||0)+1:1;stats.lastId=id;
  const season={season:Number(previous.number||1),playerId:id,nick:w.nick||'Игрок',movesCount:Number(w.movesCount||0),date:new Date().toISOString(),streak:stats.streak};
  history.push(season);put(key,history.slice(-100));if(window.showGambitSeasonWinnerCelebration)window.showGambitSeasonWinnerCelebration(season.nick,season.playerId,season.movesCount,season.season,season.streak);
- if(stats.streak>=5){stats.records=Array.isArray(stats.records)?stats.records:[];if(!stats.records.some(x=>String(x.playerId)===id))stats.records.push({...season,clubRecord:'Пять этапов подряд'});put('galma_gambit_club_records_v1',stats.records.slice(-100))}
+ if(stats.streak>=5){stats.records=Array.isArray(stats.records)?stats.records:[];if(!stats.records.some(x=>String(x.playerId)===id))stats.records.push({...season,clubRecord:'Пять сезонов подряд'});put('galma_gambit_club_records_v1',stats.records.slice(-100))}
  put(statsKey,stats);
 }
 function getStage(){
@@ -6770,10 +6770,7 @@ body.galma-hq-open{overflow:hidden!important}
  function updateRecord(){
    const host=$('gambitRecordStrip');if(!host)return;
    let w=null;try{w=JSON.parse(localStorage.getItem('galma_gambit_winner_v1')||'null')}catch(e){}
-   if(!w){host.innerHTML='<span style="color:#cdbb9f">Рекордсмен этапа ещё не определён</span>';return}
-   const player=(window.findP&&window.findP(w.playerId))||null;
-   const avatar=player&&window.avaH?window.avaH(player):'<span style="font-size:20px">♟</span>';
-   host.innerHTML='<div class="ava-xs" role="button" tabindex="0" onclick="openCard(\''+String(w.playerId||'').replace(/'/g,'')+'\')">'+avatar+'</div><div><b style="color:#f3c677">Рекордсмен · '+String(w.nick||'Игрок').replace(/[&<>"]/g,'')+'</b><div style="color:#d6c4a8">Лучший результат: <b>'+Number(w.movesCount||0)+' ходов</b></div></div>';
+   host.innerHTML=w?'<div style="font-size:11px;letter-spacing:.12em;color:#c9a96d">ЛУЧШИЙ РЕЗУЛЬТАТ СЕЗОНА</div><b style="font-size:24px;color:#f3c677">'+Number(w.movesCount||0)+' ходов</b>':'<span style="color:#cdbb9f">Лучший результат сезона ещё не установлен</span>';
  }
  const oldStart=window.startGoldGambit;
  window.startGoldGambit=function(){if(oldStart)oldStart.apply(this,arguments);setTimeout(updateRecord,0)};
