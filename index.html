@@ -2935,7 +2935,7 @@ body, #mainWrap {
   <button class="nav-btn" id="navTop" onclick="toggleMenu(false);drawTop();show('mTop')">🏆 Зал славы</button>
   <button class="nav-btn" id="navTour" onclick="goTab('tour')">⚔️ Турниры</button>
   <button class="nav-btn" id="navChamp" onclick="goTab('champ')">👑 Чемпионаты</button>
-  <button class="nav-btn galma-admin-door-entry" onclick="toggleMenu(false);openAdminDoor()">🚪 Комната злых админов</button>
+  <button class="nav-btn galma-admin-door-entry" onclick="toggleMenu(false);openAdminDoor()">🚪 Кабинет подозрительных решений Ари и Морти</button>
   <button class="nav-btn" onclick="toggleMenu(false);openClubLegends()">✦ Легенды клуба</button>
   <button class="nav-btn" onclick="toggleMenu(false);openClubRecords()">🏅 Рекорды клуба</button>
   <button class="nav-btn" onclick="toggleMenu(false);show('mRules')">📜 Правила клуба</button>
@@ -3745,7 +3745,7 @@ function getPlayerPresence(id){
 function findP(id){return id==='me'?me:bots.find(x=>x.id===id)}
 function playerRating(p){return Math.round(Number(p?.rat?.total?.r)||0)}
 function displayRating(p){return p&&p.id!=='me'&&p.hide?'':playerRating(p)}
-function publicRatingStyle(p,mode='total'){return overallLeagueStyle(p)}
+function publicRatingStyle(p,mode='total'){if(GALMA_LEAGUE_MODES.includes(mode)){const league=leagueForRating(p?.rat?.[mode]?.r);return {c:league.color,l:league.name};}return overallLeagueStyle(p)}
 function ensureRatingStats(p){
   if(!p.rat||typeof p.rat!=='object'||Array.isArray(p.rat))p.rat={};
   if(!p.rat.total)p.rat.total={r:50,w:0,l:0,d:0};
@@ -4268,7 +4268,7 @@ window.notifyPrivateMessage=function(peerId,nick){if(!peerId)return;window._galm
 function openPeekHall(){
   if(!curT||gameLive)return;
   const regular=tbls.map(t=>{
-    const p1=t.p1?(t.p1==='me'?me:findP(t.p1)):null,p2=t.p2?(t.p2==='me'?me:findP(t.p2)):null,free=!p1||!p2,g1=p1?publicRatingStyle(p1,t.m).c:'',g2=p2?publicRatingStyle(p2,t.m).c:'';
+    const p1=t.p1?(t.p1==='me'?me:findP(t.p1)):null,p2=t.p2?(t.p2==='me'?me:findP(t.p2)):null,free=!p1||!p2,g1=p1?publicRatingStyle(p1,'total').c:'',g2=p2?publicRatingStyle(p2,'total').c:'';
     const r1=p1?'<div style="display:flex;align-items:center;gap:5px"><div class="ava-xs '+g1+'" onclick="openCard(\''+p1.id+'\')" style="cursor:pointer">'+avaH(p1)+'</div><span onclick="openCard(\''+p1.id+'\')" style="cursor:pointer">'+escChat(p1.nick)+' ('+displayRating(p1)+')</span></div>':'⚪ Свободно';
     const r2=p2?'<div style="display:flex;align-items:center;gap:5px"><div class="ava-xs '+g2+'" onclick="openCard(\''+p2.id+'\')" style="cursor:pointer">'+avaH(p2)+'</div><span onclick="openCard(\''+p2.id+'\')" style="cursor:pointer">'+escChat(p2.nick)+' ('+displayRating(p2)+')</span></div>':'🟢 Свободно';
     const spectators=(t.sp||[]).map(id=>id==='me'?me:findP(id)).filter(Boolean),spectatorLine=spectators.length?'<div>'+spectators.map(p=>'<span style="display:inline-flex;align-items:center;gap:4px;margin:2px 7px 2px 0"><span class="ava-xs" onclick="openCard(\''+p.id+'\')" style="cursor:pointer">'+avaH(p)+'</span><span onclick="openCard(\''+p.id+'\')" style="cursor:pointer">'+escChat(p.nick)+'</span>'+(me.contacts.includes(p.id)?'<img src="contact_icon.webp.webp" alt="Друг" style="width:24px;height:24px;object-fit:contain;vertical-align:middle;margin-left:5px">':'')+'</span>').join('')+'</div>':'';
@@ -4459,8 +4459,8 @@ function updBars(){
   const p1=curT.p1?findP(curT.p1):{nick:'Ожидание...',avaT:'e',avaV:'?',rat:{total:{r:0},m3x3:{r:0},m3x4:{r:0},tri:{r:0}}};
   const p2=curT.p2?findP(curT.p2):{nick:'Ожидание...',avaT:'e',avaV:'?',rat:{total:{r:0},m3x3:{r:0},m3x4:{r:0},tri:{r:0}}};
   const botP=vSide===1?p1:p2,topP=vSide===1?p2:p1;
-  const bG=botP.id?publicRatingStyle(botP,'total').c:'ring-yellow';
-  const tG=topP.id?publicRatingStyle(topP,'total').c:'ring-yellow';
+  const bG=botP.id?publicRatingStyle(botP,curT.m).c:'ring-yellow';
+  const tG=topP.id?publicRatingStyle(topP,curT.m).c:'ring-yellow';
   const bT=vSide===1?tms.t1:tms.t2,bR=vSide===1?tms.r1:tms.r2,tT=vSide===1?tms.t2:tms.t1,tR=vSide===1?tms.r2:tms.r1;
   $('botNick').innerText=botP.nick;$('botAva').className='ava-xs '+bG;$('botAva').innerHTML=avaH(botP);$('botAva').onclick=()=>botP.id&&openCard(botP.id);$('botAva').style.cursor=botP.id?'pointer':'default';$('botRoleCol').innerText=vSide===1?'⚪ Белые':'🟢 Черные';
   $('topNick').innerText=topP.nick;$('topAva').className='ava-xs '+tG;$('topAva').innerHTML=avaH(topP);$('topAva').onclick=()=>topP.id&&openCard(topP.id);$('topAva').style.cursor=topP.id?'pointer':'default';$('topRoleCol').innerText=vSide===1?'🟢 Черные':'⚪ Белые';
@@ -6243,7 +6243,7 @@ const labActivityHost=$('vLab');if(labActivityHost){labActivityHost.addEventList
 @media(max-width:420px){.galma-admin-panel-grid{grid-template-columns:1fr}.galma-gambit-board{gap:2px;padding:4px}}
 </style>
 <div id="mAdminDoor" class="modal-bg hidden" style="z-index:1900"><div class="modal-win" style="height:auto;max-width:360px"><div class="modal-head"><h3 style="margin:0">🚪 Комната злых админов</h3><button class="close-x" onclick="hide('mAdminDoor')">✕</button></div><div class="modal-scroll"><p style="font-size:12px;color:#d8c4a5">Дверь открывается только Ари и Морти.</p><label class="fld-lbl" for="adminDoorPassword">Пароль администратора</label><input id="adminDoorPassword" type="password" placeholder="Введите пароль"><div id="adminDoorError" style="font-size:11px;color:#e69b9b;min-height:18px"></div><button type="button" style="width:100%" onclick="unlockAdminDoor()">Открыть дверь</button></div></div></div>
-<div id="mAdminPanel" class="modal-bg hidden" style="z-index:1901"><div class="modal-win" style="max-height:94vh"><div class="modal-head"><h3 style="margin:0">✦ Пульт злых админов</h3><button class="close-x" onclick="closeAdminDoor()">✕</button></div><div class="modal-scroll">
+<div id="mAdminPanel" class="modal-bg hidden" style="z-index:1901"><div class="modal-win" style="max-height:94vh"><div class="modal-head"><h3 style="margin:0">✦ Секретный пульт подозрительных решений</h3><button class="close-x" onclick="closeAdminDoor()">✕</button></div><div class="modal-scroll">
 <div class="galma-admin-panel-grid"><button onclick="openGazetteEditor()">📰 Galma Gazette</button><button onclick="show('mExpressSchedule')">🚂 Расписание Galma Express</button><button onclick="openClubLegends()">✦ Легенды клуба</button><button onclick="openGambitAdmin()">✦ Золотой гамбит</button></div>
 <div class="galma-admin-section"><h4>Текущий этап</h4><div id="gambitAdminCurrent" class="galma-admin-muted"></div><label>Формат этапа</label><select id="gambitAdminMode"><option value="m3x3">3×3</option><option value="m3x4">3×4</option><option value="tri">Треугольник</option></select><label>Срок этапа</label><input id="gambitAdminDeadline" placeholder="до 21 декабря 2026, 20:00"><div style="display:flex;gap:7px;margin-top:8px"><button class="sec" onclick="saveGambitStageSettings()">Сохранить</button><button onclick="startNextGambitStage()">Новый этап ↻</button></div></div>
 <div class="galma-admin-section"><h4>Единственный победитель этапа</h4><div id="gambitAdminWinner" class="galma-admin-muted">Победитель пока не определён.</div><div style="display:flex;gap:7px;margin-top:8px"><button class="sec" onclick="showGambitWinnerMoves()">Ходы в Обсерватории</button><button onclick="awardGambitWinner()">Наградить знаком ✦</button></div><button class="sec" style="width:100%;margin-top:7px" onclick="createGambitGazetteDraft()">Создать черновик Gazette</button></div><div id="gambitAdminMoves" class="galma-admin-section hidden"></div>
