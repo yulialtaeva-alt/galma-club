@@ -127,8 +127,8 @@ img.emoji { height: 1.2em; width: 1.2em; margin: 0 .05em 0 .1em; vertical-align:
 .emoji-input-row{display:flex;gap:6px;align-items:center}
 .emoji-input-row input{flex:1;min-width:0}
 .emoji-toggle{flex:0 0 38px;width:38px;height:36px;padding:3px;font-size:19px;background:rgba(48,36,27,.96);color:#ffe0a0;border:1px solid rgba(212,175,55,.5)}
-.emoji-picker{display:flex;flex-wrap:wrap;gap:3px;padding:5px;background:rgba(0,0,0,.72);border:1px solid rgba(212,175,55,.3);border-radius:9px}
-.emoji-picker button{width:27px;height:26px;min-width:27px;padding:1px;font-size:16px;line-height:1;background:rgba(66,45,28,.95);color:#fff;border:1px solid rgba(212,175,55,.22)}
+.emoji-picker{display:flex;flex-wrap:wrap;gap:4px;padding:6px;background:rgba(0,0,0,.72);border:1px solid rgba(212,175,55,.3);border-radius:9px}
+.emoji-picker button{width:34px;height:32px;min-width:34px;padding:2px;font-size:19px;line-height:1;background:rgba(66,45,28,.95);color:#fff;border:1px solid rgba(212,175,55,.22)}
 .emoji-picker button:active{transform:scale(.9)}
 </style>
 
@@ -4140,7 +4140,7 @@ function openBoardsModal(){
 function p1(){
   const isMe=cur.id==='me',g=publicRatingStyle(cur,'total'),av=dAva||{avaT:cur.avaT,avaV:cur.avaV},thObj=boardThemes.find(x=>x.k===(dTheme||me.bTheme))||boardThemes.at(0);
   renderPlayerGifts();
-  $('cAvaBox').className='ava-big '+g.c;$('cAvaBox').innerHTML=avaH(av);$('cLeague').innerHTML=cur.id!=='me'&&cur.hide?'Статистика скрыта':'<span style="color:#bda98d;font-size:10px;letter-spacing:.5px">ОБЩИЙ РЕЙТИНГ</span><br><b style="font-size:14px;color:#f3c677">'+playerRating(cur)+'</b>';$('cNickBig').innerText=cur.nick;
+  $('cAvaBox').className='ava-big '+g.c;$('cAvaBox').innerHTML=avaH(av);$('cLeague').innerHTML=cur.id!=='me'&&cur.hide?'Статистика скрыта':'<span style="color:#bda98d;font-size:10px;letter-spacing:.5px">ОБЩИЙ РЕЙТИНГ</span><br><b style="font-size:14px;color:#f3c677">'+playerRating(cur)+'</b><br><span style="display:inline-block;margin-top:3px;font-size:11px;color:#d9bd83">'+overallLeagueStyle(cur).l+'</span>';$('cNickBig').innerText=cur.nick;
   $('cAvaEdit').classList.toggle('hidden',!isMe||isGuest);$('myRecordsProfile').classList.toggle('hidden',!(cur.id==='me'&&!isGuest));if(cur.id==='me'&&!isGuest)renderMyRecords();$('cView').classList.toggle('hidden',isMe&&!isGuest);$('cEdit').classList.toggle('hidden',!isMe||isGuest);$('cOtherBtns').classList.toggle('hidden',isMe);
   if(isMe&&isGuest){$('cView').innerHTML='<div style="text-align:center;line-height:1.7">Вы находитесь в клубе под маской гостя.<br>Ваш никнейм: <b>'+escChat(me.nick)+'</b><br>Гостевая история не сохраняется.<br><button class="sec" style="width:100%;margin-top:10px" onclick="logoutAccount()">Снять маску и выйти</button></div>';return;}
   if(!isMe){$('cView').innerHTML=`<div>👤 Имя: <b>${escChat(cur.name)}</b></div>${cur.city?`<div>🏙️ Город: <b>${escChat(cur.city)}</b></div>`:''}${cur.sex?`<div>⚧ Пол: <b>${escChat(cur.sex)}</b></div>`:''}${cur.year?`<div>🎂 Год: <b>${escChat(cur.year)}</b></div>`:''}<div>📅 Регистрация: <b>${escChat(cur.reg)}</b></div>`}
