@@ -2943,6 +2943,29 @@ body, #mainWrap {
 .pm-profile-row small{font-size:10px;color:#cdbb9f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
 @media(max-width:600px){.pm-floating{right:7px!important;bottom:calc(8px + env(safe-area-inset-bottom))!important;width:min(340px,calc(100vw - 14px))!important;height:min(430px,64dvh)!important}}
 </style>
+<style id="galma-gazette-live-calibration-fix">
+/* Gazette: keep every calibration control connected to the live banner and editor preview. */
+#galmaGazetteBanner .gazette-content-inner:not(.photo-removed),
+.gazette-modal-paper .gazette-content-inner:not(.photo-removed),
+.gazette-editor-preview .gazette-content-inner:not(.photo-removed){
+  grid-template-columns:var(--photo-width,36%) minmax(0,1fr)!important;
+}
+#galmaGazetteBanner .gazette-content-inner:not(.photo-removed) .gazette-photo-frame,
+.gazette-modal-paper .gazette-content-inner:not(.photo-removed) .gazette-photo-frame,
+.gazette-editor-preview .gazette-content-inner:not(.photo-removed) .gazette-photo-frame{
+  height:var(--photo-height,84%)!important;
+  transform:perspective(260px) translate3d(var(--photo-x,0%),var(--photo-y,0%),0) rotateY(var(--photo-rotate-y,-27deg)) rotateX(var(--photo-rotate-x,31deg)) skewY(var(--photo-skew-y,-2deg))!important;
+  transform-origin:center center!important;
+}
+#galmaGazetteBanner .gazette-content-inner .gazette-copy,
+.gazette-modal-paper .gazette-content-inner .gazette-copy,
+.gazette-editor-preview .gazette-content-inner .gazette-copy{
+  width:var(--text-width,100%)!important;
+  text-align:var(--text-align,left)!important;
+  transform:perspective(260px) translate3d(var(--text-x,-2%),var(--text-y,2%),0) rotateY(var(--text-rotate-y,-15deg)) rotateX(var(--text-rotate-x,13deg)) skewY(var(--text-skew-y,-3deg)) scale(var(--copy-font-scale,1.2))!important;
+  transform-origin:center center!important;
+}
+</style>
 </head>
 <body>
 <!-- СТАРТОВАЯ ЗАСТАВКА -->
