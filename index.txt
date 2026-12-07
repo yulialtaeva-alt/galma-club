@@ -1526,7 +1526,9 @@ body, #mainWrap {
 /* Gazette calibration geometry is shared by editor preview and published banner. */
 .gazette-content-inner{grid-template-columns:var(--photo-width,36%) minmax(0,1fr)!important;}
 #galmaGazetteBanner .gazette-photo-frame,.gazette-editor-preview .gazette-photo-frame{width:100%!important;height:var(--photo-height,84%)!important;transform:perspective(260px) translate3d(var(--photo-x,0%),var(--photo-y,0%),0) rotateY(var(--photo-rotate-y,-27deg)) rotateX(var(--photo-rotate-x,31deg))!important;transform-origin:center center!important;}
-.gazette-copy{width:var(--text-width,100%)!important;max-width:100%!important;text-align:var(--text-align,left)!important;transform:perspective(260px) translate3d(var(--text-x,-2%),var(--text-y,2%),0) rotateY(var(--text-rotate-y,-15deg)) rotateX(var(--text-rotate-x,13deg)) scale(var(--copy-font-scale,1.2))!important;transform-origin:center center!important;}
+.gazette-copy{left:0!important;top:0!important;width:var(--text-width,100%)!important;max-width:100%!important;text-align:var(--text-align,left)!important;transform:perspective(260px) translate3d(var(--text-x,-2%),var(--text-y,2%),0) rotateY(var(--text-rotate-y,-15deg)) rotateX(var(--text-rotate-x,13deg)) scale(var(--copy-font-scale,1.2))!important;transform-origin:center center!important;}
+#galmaGazetteBanner .gazette-content-inner:not(.photo-removed){display:grid!important;grid-template-columns:36% minmax(0,1fr)!important;}
+#galmaGazetteBanner .gazette-content-inner:not(.photo-removed) .gazette-photo-frame{display:flex!important;}
 .gazette-content-inner.photo-removed{grid-template-columns:minmax(0,1fr)!important;}
 .gazette-content-inner.photo-removed .gazette-copy{width:100%!important;}
 .gazette-align-control>div{grid-template-columns:repeat(3,minmax(0,1fr))!important;}
@@ -3265,6 +3267,7 @@ body, #mainWrap {
                 <div class="gazette-tune-control"><span>Перспектива фото вверх / вниз</span><div><button type="button" data-param="photoRotateX" data-step="-2">↑</button><output id="gzValPhotoRotateX">31°</output><button type="button" data-param="photoRotateX" data-step="2">↓</button></div></div>
                 <div class="gazette-tune-control"><span>Трапеция / наклон граней</span><div><button type="button" data-param="photoSkewY" data-step="-1">−</button><output id="gzValPhotoSkewY">-2°</output><button type="button" data-param="photoSkewY" data-step="1">+</button></div></div>
                 <button type="button" id="gzTogglePhoto" class="gazette-editor-wide-button">Убрать фотографию</button>
+                <button type="button" id="gzResetCalibration" class="gazette-editor-wide-button" style="margin-top:8px">Сбросить калибровку к эталону</button>
               </div>
               
               
@@ -5420,7 +5423,7 @@ initEmojiPickers();
     };
   }
   function load(){
-    try{const saved=JSON.parse(localStorage.getItem(STORE)||'null');return clean(saved&&typeof saved==='object'?Object.assign({},defaults,saved):defaults);}
+    try{const saved=JSON.parse(localStorage.getItem(STORE)||'null');const data=saved&&typeof saved==='object'?Object.assign({},defaults,saved):Object.assign({},defaults);if(!data.photo||data.photo==='undefined')data.photo=ORIGINAL_PHOTO;return clean(data);}
     catch(e){return clean(defaults);}
   }
   function findGazettePlayer(nick){
@@ -5617,6 +5620,7 @@ initEmojiPickers();
     }));
     document.querySelectorAll('#mGazetteEdit [data-align]').forEach(btn=>btn.addEventListener('click',()=>{if(!draft)return;draft.textAlign=btn.dataset.align;updatePreview();}));
     const toggle=document.getElementById('gzTogglePhoto');if(toggle)toggle.addEventListener('click',()=>{if(draft){draft.photoRemoved=!draft.photoRemoved;updatePreview();}});
+    const resetCalibration=document.getElementById('gzResetCalibration');if(resetCalibration)resetCalibration.addEventListener('click',()=>{if(!draft)return;Object.assign(draft,{textX:-2,textY:2,textWidth:100,textAlign:'left',fontScale:1.2,textRotateY:-15,textRotateX:13,textSkewY:-3,photoX:0,photoY:0,photoWidth:36,photoHeight:84,photoScale:1.2,photoRotateY:-27,photoRotateX:31,photoSkewY:-2,photoRemoved:false,photo:ORIGINAL_PHOTO});const file=document.getElementById('gzPhotoFile');if(file)file.value='';updatePreview();const status=document.getElementById('gzPublishStatus');if(status)status.textContent='Калибровка сброшена к эталону. Баннер обновлён.';});
     const restore=document.getElementById('gzRestorePhoto');if(restore)restore.addEventListener('click',()=>{
       if(!draft)return;draft.photo=ORIGINAL_PHOTO;draft.photoRemoved=false;draft.photoScale=1.2;draft.photoX=0;draft.photoY=0;draft.photoWidth=36;draft.photoHeight=84;draft.photoRotateY=-27;draft.photoRotateX=31;draft.photoSkewY=-2;const file=document.getElementById('gzPhotoFile');if(file)file.value='';updatePreview();
     });
