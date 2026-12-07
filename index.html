@@ -2897,6 +2897,13 @@ body, #mainWrap {
 </style>
 
 
+<style id="galma-chat-profile-precision-fixes">
+/* A little more room for table conversation without changing the board or spectator layout. */
+#gameChatBox #tLog{height:112px;min-height:88px;max-height:180px;line-height:1.45;overflow-wrap:anywhere}
+@media(min-width:768px){#gameChatBox #tLog{height:132px;min-height:100px}}
+/* Private conversation must sit above the player card when opened from a profile/contact row. */
+#mPM{z-index:1360!important}
+</style>
 </head>
 <body>
 <!-- СТАРТОВАЯ ЗАСТАВКА -->
@@ -3290,7 +3297,7 @@ body, #mainWrap {
 <div id="giftsBox" style="margin-top:12px"></div>
 <div id="cAvaEdit" class="box hidden" style="padding:8px"><div style="font-size:11px;color:#d1bfa7">Выберите аватарку (1 раз в 7 дней) или загрузите фото:</div><div class="preset-grid" id="presetGrid"></div><input type="file" accept="image/*" style="font-size:12px;padding:4px" onchange="upAva(event)"></div>
 <div id="cView" style="font-size:13px;line-height:1.8"></div><div id="cEdit" class="hidden"></div>
-<div id="cOtherBtns" class="hidden" style="display:flex;gap:8px;margin-top:10px"><button style="flex:1" onclick="openPM(cur.id,cur.nick)">✉️ Написать</button><button class="sec" style="flex:1" onclick="addContact(cur.id)">➕ В контакты</button></div></div>
+<div id="cOtherBtns" class="hidden" style="display:flex;gap:8px;margin-top:10px"><button style="flex:1" onclick="openProfilePM()">✉️ Написать</button><button class="sec" style="flex:1" onclick="addContact(cur.id)">➕ В контакты</button></div></div>
 <div id="pane2" class="hidden"><div class="sub-tabs" id="sub2"></div><div id="ratBox" class="box" style="text-align:center;font-size:13px"></div><div style="margin-top:10px"><button type="button" class="sec" style="width:100%;text-align:left" onclick="openPersonalRecords(cur.id)">🏅 Личные рекорды</button></div><div id="hideWrap" class="hidden"><button class="sec" style="width:100%" onclick="togHide()">Скрыть / Показать статистику</button></div></div>
 <div id="pane3" class="hidden"><div class="sub-tabs" id="sub3"></div><div id="champBox"></div></div>
 <div id="pane4" class="hidden"><div class="sub-tabs" id="sub4"></div><div id="tourBox" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center"></div></div>
@@ -3577,10 +3584,10 @@ function tickAllTableClocks(){
         }else st.matchScore=normalizeMatchScore(st.matchScore);
         st.postGameDeadline=now+40000;
         st.tMsgs=Array.isArray(st.tMsgs)?st.tMsgs:[];st.tMsgs.push({s:'Система',t:side===1?'У Белых вышло время. Победили Черные.':'У Черных вышло время. Победили Белые.'});st.tMsgs=st.tMsgs.slice(-200);
-        if(curT&&curT.id===t.id){gameLive=false;tms={...st.tms};drawBoard();drawTChat();show('mRes');$('resT').innerText=role==='spectator'?'Партия завершена':winner===myCol?'Победа':'Поражение';$('resB').innerHTML=`${st.tMsgs.at(-1)?.t||'Партия завершена по времени.'}<div style='margin-top:10px'>Демо-результат: рейтинг не изменяется.</div>`;startPostGameClock();}
+        if(curT&&curT.id===t.id){gameLive=false;tms={...st.tms};updBars();drawBoard();drawTChat();show('mRes');$('resT').innerText=role==='spectator'?'Партия завершена':winner===myCol?'Победа':'Поражение';$('resB').innerHTML=`${st.tMsgs.at(-1)?.t||'Партия завершена по времени.'}<div style='margin-top:10px'>Демо-результат: рейтинг не изменяется.</div>`;startPostGameClock();}
       }
     }else if(curT&&curT.id===t.id){
-      tms={...st.tms};if(role==='player'){updBars();saveActiveTableState();}else drawBoard();
+      tms={...st.tms};updBars();if(role==='player')saveActiveTableState();else drawBoard();
     }
   }
 }
@@ -4008,6 +4015,7 @@ function drawTop(){
 function addContact(id){if(me.contacts.includes(id))return pop('Контакты','Игрок уже в контактах.',false);if(me.contacts.length>=10)return pop('Лимит контактов','У вас уже 10 игроков в контактах. Удалите одного из списка контактов, чтобы добавить нового.',true);me.contacts.push(id);saveM();p1();drawHall();pop('Готово','Игрок добавлен в контакты.',false)}
 function removeContact(id){me.contacts=me.contacts.filter(x=>x!==id);saveM();p5();drawHall();pop('Контакты','Игрок удалён из контактов.',false)}
 function openCard(id){cur=findP(id)||me;dAva=null;dTheme=null;$('cHeader').innerText=cur.id==='me'?'Мой профиль':'Карточка игрока';$('tb5').classList.toggle('hidden',cur.id!=='me');$('tb6').classList.toggle('hidden',!(cur.id==='me'&&!isGuest));show('mCard');setTab(1)}
+function openProfilePM(pid,nick){const targetId=String(pid||cur?.id||'');const targetNick=nick||cur?.nick||'Игрок';if(!targetId||targetId==='me')return pop('Личный чат','Нельзя открыть переписку с самим собой.',false);hide('mCard');openPM(targetId,targetNick);}
 function openClubRecords(){
   $('clubRecordsTitle').innerText='Рекорды клуба';
   $('clubRecordsIntro').innerText='Раздел подготовлен. Состав рекордов и правила их учёта мы определим отдельно.';
@@ -4134,7 +4142,7 @@ function p2(){
 function togHide(){me.hide=!me.hide;saveM();p2()}
 function p3(){subs('sub3',3);const l=Reflect.get(cur.ch,sub)||new Array();$('champBox').innerHTML=cur.id!=='me'&&cur.hide?'<div style="text-align:center;color:#d1bfa7">Игрок скрыл статистику.</div>':l.length?l.map(x=>`<div class="box"><b>${escChat(x.t)}</b> — ${escChat(x.p)} место</div>`).join(''):'<div style="text-align:center;color:#d1bfa7">Нет результатов</div>'}
 function p4(){subs('sub4',4);const t=Reflect.get(cur.tr,sub)||{a:0,b:0,c:0};$('tourBox').innerHTML=cur.id!=='me'&&cur.hide?'<div style="text-align:center;color:#d1bfa7">Игрок скрыл статистику.</div>':`<div class="box">🥇<br>Первые места<br><b>${escChat(t.a)}</b></div><div class="box">🥈<br>Вторые места<br><b>${escChat(t.b)}</b></div><div class="box">🥉<br>Третьи места<br><b>${escChat(t.c)}</b></div>`}
-function p5(){$('contactsBox').innerHTML=`<div style="font-size:12px;color:#d1bfa7;margin-bottom:8px">${me.contacts.length} из 10 контактов. Чтобы добавить нового игрока, сначала удалите кого-нибудь из списка.</div>`+me.contacts.map(cid=>{const p=findP(cid);if(!p)return '';const presence=getPlayerPresence(cid),status=presence==='playing'?'⚔️ В партии':presence==='online'?'🟢 В сети':'⚪ Не в сети';return `<div class="box contact-row"><div style="display:flex;align-items:center;gap:8px;min-width:0"><div class="ava-xs ${getRatingStyle(p.rat.total.r,'total').c}" onclick="openCard('${p.id}')" style="cursor:pointer">${avaH(p)}</div><div style="min-width:0"><b style="overflow-wrap:anywhere">${escChat(p.nick)} <span class="contact-mark">★</span></b><div style="font-size:10px;color:#c9ad7a;margin-top:2px">${status}</div></div></div><div class="contact-actions"><button class="sec" onclick="openCard('${p.id}')">🪪</button><button class="sec" type="button" aria-label="Открыть личную переписку" onclick="event.preventDefault();event.stopPropagation();openPM('${p.id}','${escChat(p.nick)}')">✉️</button><button class="sec remove-contact" onclick="removeContact('${p.id}')">Удалить</button></div></div>`}).join('')||'<div style="text-align:center;color:#d1bfa7">Пока нет контактов</div>'}
+function p5(){$('contactsBox').innerHTML=`<div style="font-size:12px;color:#d1bfa7;margin-bottom:8px">${me.contacts.length} из 10 контактов. Чтобы добавить нового игрока, сначала удалите кого-нибудь из списка.</div>`+me.contacts.map(cid=>{const p=findP(cid);if(!p)return '';const presence=getPlayerPresence(cid),status=presence==='playing'?'⚔️ В партии':presence==='online'?'🟢 В сети':'⚪ Не в сети';return `<div class="box contact-row"><div style="display:flex;align-items:center;gap:8px;min-width:0"><div class="ava-xs ${getRatingStyle(p.rat.total.r,'total').c}" onclick="openCard('${p.id}')" style="cursor:pointer">${avaH(p)}</div><div style="min-width:0"><b style="overflow-wrap:anywhere">${escChat(p.nick)} <span class="contact-mark">★</span></b><div style="font-size:10px;color:#c9ad7a;margin-top:2px">${status}</div></div></div><div class="contact-actions"><button class="sec" onclick="openCard('${p.id}')">🪪</button><button class="sec" type="button" aria-label="Открыть личную переписку" onclick="event.preventDefault();event.stopPropagation();openProfilePM('${p.id}','${escChat(p.nick)}')">✉️</button><button class="sec remove-contact" onclick="removeContact('${p.id}')">Удалить</button></div></div>`}).join('')||'<div style="text-align:center;color:#d1bfa7">Пока нет контактов</div>'}
 
 function renderMyRecords(){
  const host=$('myRecordsList');if(!host)return;let list=[];try{list=JSON.parse(localStorage.getItem('galma_my_game_records')||'[]')}catch(e){}if(!Array.isArray(list))list=[];
@@ -4176,10 +4184,10 @@ function sendSavedGameLink(recordId,friendId){
 function openPM(pid,nick){
   if(!pid)return pop('Не удалось открыть переписку','Не определён контакт для личного чата.',true);
   pmPeerId=String(pid);if(!me.pm||typeof me.pm!=='object'||Array.isArray(me.pm))me.pm={};const peer=findP(pmPeerId);nick=peer?.nick||nick||'Игрок';$('pmH').innerText='Чат: '+nick;
-  const now=Date.now(),list=(Reflect.get(me.pm,pid)||new Array()).filter(m=>now-m.ts<DAY2);
-  Reflect.set(me.pm,pid,list);saveM();
+  const now=Date.now(),list=(Reflect.get(me.pm,pmPeerId)||new Array()).filter(m=>m&&Number.isFinite(Number(m.ts))&&now-Number(m.ts)<DAY2);
+  Reflect.set(me.pm,pmPeerId,list);saveM();
   $('pmRead').innerHTML=list.length?list.map(m=>{const raw=String(m.t||'');if(raw.startsWith('GALMA_RECORD:')){let rec=null;try{rec=JSON.parse(raw.slice(13))}catch(e){}return rec?'<div style="margin-bottom:8px;padding:9px;border:1px solid rgba(212,175,55,.3);border-radius:8px;background:rgba(12,9,7,.42)"><b style="color:#f3c677">🔭 '+escChat(m.s)+' отправил запись</b><div style="font-size:11px;color:#e6d5bd;margin:4px 0">'+escChat(rec.title||'Партия')+'</div><button class="sec" style="width:100%" onclick="openSharedGameRecord(\''+String(rec.id).replace(/[^a-zA-Z0-9_-]/g,'')+'\')">Открыть в Обсерватории ↗</button></div>':''}return '<div style="margin-bottom:6px"><b style="color:#f3c677">'+escChat(m.s)+':</b> '+escChat(raw)+' <span style="font-size:10px;color:#8c7a6b">'+new Date(m.ts).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+'</span></div>'}).join(''):'<div style="color:#d1bfa7">Сообщений за последние 2 дня нет</div>'; $('pmRead').scrollTop=$('pmRead').scrollHeight;
-  const modal=$('mPM');if(modal)modal.style.zIndex='1135';
+  const modal=$('mPM');if(modal)modal.style.zIndex='1360';
   show('mPM');
 }
 function openSharedGameRecord(id){
@@ -4670,7 +4678,8 @@ function animateMovePath(path,index=0,token=moveToken){
     if(!val||brd[to.r][to.c]!==0){moveBusy=false;sel=null;hints=[];drawBoard();return;}
     recordMove(val,from,to);brd[from.r][from.c]=0;brd[to.r][to.c]=val;
     if(turn===1){m1++;tms.t1=curT.tSec;turn=2;}else{m2++;tms.t2=curT.tSec;turn=1;}
-    sel=null;hints=[];moveBusy=false;checkEnd();drawBoard();saveActiveTableState();
+     const clockState=ensureTableState(curT);clockState.clockUpdatedAt=Date.now();
+     sel=null;hints=[];moveBusy=false;checkEnd();drawBoard();saveActiveTableState();
   };
   if(typeof ghost.animate!=='function'){
     setTimeout(commit,totalMs);return;
