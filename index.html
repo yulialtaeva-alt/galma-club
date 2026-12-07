@@ -3020,7 +3020,7 @@ body, #mainWrap {
           <button type="button" onclick="goTab('tour')">
             <img src="nav_tour.webp" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span class="hub-fb" style="display:none">🏆</span><span>Турниры</span>
           </button>
-          <button type="button" onclick="show('mLeagues')">
+          <button type="button" onclick="renderLeagueRules();show('mLeagues')">
             <img src="nav_leagues.webp" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span class="hub-fb" style="display:none">👑</span><span>Лиги</span>
           </button>
           <button type="button" onclick="drawTop();show('mTop')">
@@ -3744,7 +3744,7 @@ function getPlayerPresence(id){
 function findP(id){return id==='me'?me:bots.find(x=>x.id===id)}
 function playerRating(p){return Math.round(Number(p?.rat?.total?.r)||0)}
 function displayRating(p){return p&&p.id!=='me'&&p.hide?'':playerRating(p)}
-function publicRatingStyle(p,mode='total'){return p&&p.id!=='me'&&p.hide?{c:'ring-yellow',l:'Рейтинг скрыт'}:overallLeagueStyle(p)}
+function publicRatingStyle(p,mode='total'){return overallLeagueStyle(p)}
 function ensureRatingStats(p){
   if(!p.rat||typeof p.rat!=='object'||Array.isArray(p.rat))p.rat={};
   if(!p.rat.total)p.rat.total={r:50,w:0,l:0,d:0};
