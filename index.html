@@ -3339,7 +3339,7 @@ body, #mainWrap {
 <div id="mOff" class="modal-bg hidden" style="z-index:2200"><div class="modal-win" style="height:auto;text-align:center"><h3>⚠️ Связь потеряна</h3><p style="font-size:13px">Восстанавливаем подключение к партии...</p><button style="width:100%" onclick="hide('mOff')">Переподключиться</button></div></div>
 <div id="mGuestRules" class="modal-bg hidden" style="z-index:2400"><div class="modal-win" style="height:auto;text-align:center;max-width:390px"><div class="guest-mask-frame"><img class="guest-mask-art" src="guest-mask.png" alt="Чёрная маска гостя с золотой отделкой"></div><div class="guest-kicker">ЧАСТНЫЙ КЛУБ · ГОСТЕВОЙ ДОСТУП</div><h3 style="margin:0 0 10px;color:#f3c677">Правила гостя</h3><p style="font-size:13px;line-height:1.65;color:#e8dccb;margin:0 0 14px">Сегодня вы можете наслаждаться игрой, не раскрывая своего имени.<br><br>Но помните: за закрытыми дверями клуба ничего не сохраняется. После выхода из Гальмы ваша гостевая история исчезнет вместе с маской.<br><br>Хотите оставить свой след в клубе? Зарегистрируйтесь и станьте его полноправным участником.</p><button style="width:100%" onclick="enterGuest()">Принять маску</button><button class="sec guest-register-btn" style="width:100%;margin-top:7px" onclick="hide('mGuestRules');setAuthMode('reg')">Зарегистрироваться</button></div></div>
 <div id="mAl" class="modal-bg hidden" style="z-index:2500"><div class="modal-win" style="height:auto;text-align:center"><h3 id="alT">Внимание</h3><p id="alM" style="font-size:13px"></p><button style="width:100%" onclick="hide('mAl')">Понятно</button></div></div>
-<div id="mLeagues" class="modal-bg hidden"><div class="modal-win" style="height:auto;max-height:86vh"><div class="modal-head"><h3 style="margin:0">👑 Лиги клуба</h3><button class="close-x" onclick="hide('mLeagues')">✕</button></div><div class="modal-scroll" style="font-size:13px;line-height:1.65;color:#e3d1b6"><p>В каждой лиге три ступени: бронза, серебро и золото. Рейтинг определяет текущую лигу и ступень игрока.</p><div style="border:1px solid rgba(212,175,55,.24);border-radius:10px;padding:10px;margin:8px 0;background:rgba(15,10,7,.45)"><b style="color:#d9a66b">Третья лига</b><div>🥉 Бронза — 200</div><div>🥈 Серебро — 300</div><div>🥇 Золото — 400</div><div style="color:#f3c677;font-weight:700;margin-top:4px">450 → Вторая лига</div></div><div style="border:1px solid rgba(212,175,55,.24);border-radius:10px;padding:10px;margin:8px 0;background:rgba(15,10,7,.45)"><b style="color:#c8d1d9">Вторая лига</b><div>🥉 Бронза — 500</div><div>🥈 Серебро — 600</div><div>🥇 Золото — 700</div><div style="color:#f3c677;font-weight:700;margin-top:4px">750 → Первая лига</div></div><div style="border:1px solid rgba(212,175,55,.24);border-radius:10px;padding:10px;margin:8px 0;background:rgba(15,10,7,.45)"><b style="color:#f3c677">Первая лига</b><div>🥉 Бронза — 800</div><div>🥈 Серебро — 900</div><div>🥇 Золото — 1000</div><div style="color:#f3c677;font-weight:700;margin-top:4px">Суперлига — через кандидатов и матчи. Правила будут объявлены отдельно.</div></div><p style="font-size:11px;color:#bda98d">Личный исторический максимум и высшая достигнутая лига сохраняются, даже если текущий рейтинг снизится.</p></div></div></div>
+<div id="mLeagues" class="modal-bg hidden"><div class="modal-win" style="height:auto;max-height:86vh"><div class="modal-head"><h3 style="margin:0">👑 Лиги клуба</h3><button class="close-x" onclick="hide('mLeagues')">✕</button></div><div class="modal-scroll" style="font-size:13px;line-height:1.65;color:#e3d1b6"><div style="display:flex;gap:6px;margin:2px 0 10px"><button type="button" class="sub-btn active" data-league-mode="m3x3" aria-pressed="true" onclick="setLeagueRulesMode('m3x3')">3×3</button><button type="button" class="sub-btn" data-league-mode="m3x4" aria-pressed="false" onclick="setLeagueRulesMode('m3x4')">3×4</button><button type="button" class="sub-btn" data-league-mode="tri" aria-pressed="false" onclick="setLeagueRulesMode('tri')">Треугольник</button></div><div id="leagueRulesContent"></div></div></div></div>
 <div id="mChallenges" class="modal-bg hidden"><div class="modal-win" style="height:auto"><div class="modal-head"><h3 style="margin:0">⚔️ Вызовы</h3><button class="close-x" onclick="hide('mChallenges')">✕</button></div><div class="modal-scroll" style="font-size:13px;line-height:1.6;color:#e3d1b6">Здесь будут отображаться персональные вызовы и приглашения на партию.</div></div></div>
 <div id="mExpressSchedule" class="modal-bg hidden">
   <div class="modal-win gx-calendar-window">
@@ -3426,48 +3426,66 @@ const GALMA_LEAGUE_RULES=[
 ];
 function leagueForRating(value){const r=Math.max(0,Number(value)||0);return r>=750?GALMA_LEAGUE_RULES[2]:r>=450?GALMA_LEAGUE_RULES[1]:GALMA_LEAGUE_RULES[0];}
 function leagueStageForRating(value){const r=Math.max(0,Number(value)||0),league=leagueForRating(r),stage=league.stages.slice().reverse().find(x=>r>=x.rating);return stage?stage.name:'Путь к бронзе';}
-function ensureLeagueHistory(p){
- if(!p||typeof p!=='object')return;
- const current=playerRating(p);
- if(!p.leagueHistory||typeof p.leagueHistory!=='object')p.leagueHistory={};
- const h=p.leagueHistory;
+const GALMA_LEAGUE_MODES=['m3x3','m3x4','tri'];
+const GALMA_LEAGUE_MODE_NAMES={m3x3:'3×3',m3x4:'3×4',tri:'Треугольник'};
+function ensureLeagueHistory(p,mode){
+ if(!p||typeof p!=='object'||!GALMA_LEAGUE_MODES.includes(mode))return null;
+ const current=Math.max(0,Number(p.rat?.[mode]?.r)||0);
+ if(!p.leagueHistoryByMode||typeof p.leagueHistoryByMode!=='object')p.leagueHistoryByMode={};
+ const h=p.leagueHistoryByMode[mode]||(p.leagueHistoryByMode[mode]={});
  if(!Number.isFinite(Number(h.maxRating)))h.maxRating=current;
  h.maxRating=Math.max(current,Number(h.maxRating)||0);
  if(!Number.isFinite(Number(h.highestLeagueRank)))h.highestLeagueRank=leagueForRating(current).rank;
  h.highestLeagueRank=Math.min(Number(h.highestLeagueRank)||3,leagueForRating(h.maxRating).rank);
  if(!h.awards||typeof h.awards!=='object')h.awards={};
  if(!h.version){
-   GALMA_LEAGUE_RULES.forEach(l=>l.stages.forEach(st=>{if(h.maxRating>=st.rating)h.awards[st.key]=true;}));
-   GALMA_LEAGUE_RULES.slice(0,2).forEach(l=>{if(h.maxRating>=l.promotion.rating)h.awards[l.promotion.key]=true;});
-   h.version=1;
+  GALMA_LEAGUE_RULES.forEach(l=>l.stages.forEach(st=>{if(h.maxRating>=st.rating)h.awards[st.key]=true;}));
+  GALMA_LEAGUE_RULES.slice(0,2).forEach(l=>{if(h.maxRating>=l.promotion.rating)h.awards[l.promotion.key]=true;});
+  h.version=1;
  }
  if(!Array.isArray(p.pendingLeagueAwards))p.pendingLeagueAwards=[];
+ return h;
 }
-function recordLeagueProgress(p,oldRating,newRating){
- if(!p)return;
- ensureLeagueHistory(p);
- const h=p.leagueHistory,old=Math.max(0,Number(oldRating)||0),now=Math.max(0,Number(newRating)||0);
+function overallLeagueRank(p){
+ if(!p)return 3;
+ return Math.min(...GALMA_LEAGUE_MODES.map(mode=>{const h=ensureLeagueHistory(p,mode);return h?Number(h.highestLeagueRank)||3:3;}));
+}
+function overallLeagueStyle(p){
+ const rank=overallLeagueRank(p);
+ return rank===1?{c:'ring-blue',l:'🔵 Первая лига'}:rank===2?{c:'ring-cyan',l:'🩵 Вторая лига'}:{c:'ring-yellow',l:'🟡 Третья лига'};
+}
+function recordLeagueProgress(p,oldRating,newRating,mode){
+ if(!p||!GALMA_LEAGUE_MODES.includes(mode))return;
+ const h=ensureLeagueHistory(p,mode),old=Math.max(0,Number(oldRating)||0),now=Math.max(0,Number(newRating)||0);
  h.maxRating=Math.max(Number(h.maxRating)||0,old,now);
  h.highestLeagueRank=Math.min(Number(h.highestLeagueRank)||3,leagueForRating(h.maxRating).rank);
  const milestones=[];
  GALMA_LEAGUE_RULES.forEach(l=>{
-   l.stages.forEach(st=>milestones.push({...st,league:l.name,kind:'stage'}));
-   if(l.promotion)milestones.push({key:l.promotion.key,rating:l.promotion.rating,name:l.promotion.name,icon:'✦',league:l.name,kind:'promotion'});
+  l.stages.forEach(st=>milestones.push({...st,league:l.name,kind:'stage'}));
+  if(l.promotion)milestones.push({key:l.promotion.key,rating:l.promotion.rating,name:l.promotion.name,icon:'✦',league:l.name,kind:'promotion'});
  });
  milestones.sort((a,b)=>a.rating-b.rating);
- milestones.forEach(m=>{
-   if(now>=m.rating&&!h.awards[m.key]){
-     h.awards[m.key]=true;
-     if(p.id==='me')p.pendingLeagueAwards.push({key:m.key,rating:m.rating,league:m.league,name:m.name,icon:m.icon,kind:m.kind});
-   }
- });
+ milestones.forEach(m=>{if(now>=m.rating&&!h.awards[m.key]){h.awards[m.key]=true;if(p.id==='me')p.pendingLeagueAwards.push({key:mode+'_'+m.key,mode,rating:m.rating,league:m.league,name:m.name,icon:m.icon,kind:m.kind});}});
  if(p.id==='me')saveM();
 }
 function leagueProfileSummary(p){
- ensureLeagueHistory(p);
- const r=playerRating(p),league=leagueForRating(r),h=p.leagueHistory,highest=GALMA_LEAGUE_RULES.find(x=>x.rank===h.highestLeagueRank)||league;
- return league.name+' · '+leagueStageForRating(r)+'<br>Рейтинг: <b>'+r+'</b> · Исторический максимум: <b>'+Math.round(h.maxRating)+'</b><br>Высшая достигнутая лига: <b>'+highest.name+'</b>';
+ return GALMA_LEAGUE_MODES.map(mode=>{
+  const h=ensureLeagueHistory(p,mode),r=Math.round(Number(p.rat?.[mode]?.r)||0),league=leagueForRating(r),highest=GALMA_LEAGUE_RULES.find(x=>x.rank===h.highestLeagueRank)||league;
+  return '<div style="margin-top:4px"><b>'+GALMA_LEAGUE_MODE_NAMES[mode]+':</b> '+league.name+' · '+leagueStageForRating(r)+' · <b>'+r+'</b><br><span style="font-size:10px;color:#bda98d">Максимум '+Math.round(h.maxRating)+' · достигнута '+highest.name+'</span></div>';
+ }).join('');
 }
+let leagueRulesMode='m3x3';
+function renderLeagueRules(){
+ const host=$('leagueRulesContent');if(!host)return;
+ const mode=GALMA_LEAGUE_MODES.includes(leagueRulesMode)?leagueRulesMode:'m3x3';
+ host.innerHTML='<p>Пороговые значения рейтинга действуют отдельно для каждого формата. Прогресс и исторические достижения в других форматах не влияют на эту вкладку.</p>'+
+ '<div style="border:1px solid rgba(212,175,55,.24);border-radius:10px;padding:10px;margin:8px 0;background:rgba(15,10,7,.45)"><b style="color:#d9a66b">Третья лига</b><div>🥉 Бронза — 200</div><div>🥈 Серебро — 300</div><div>🥇 Золото — 400</div><div style="color:#f3c677;font-weight:700;margin-top:4px">450 → Вторая лига</div></div>'+
+ '<div style="border:1px solid rgba(212,175,55,.24);border-radius:10px;padding:10px;margin:8px 0;background:rgba(15,10,7,.45)"><b style="color:#c8d1d9">Вторая лига</b><div>🥉 Бронза — 500</div><div>🥈 Серебро — 600</div><div>🥇 Золото — 700</div><div style="color:#f3c677;font-weight:700;margin-top:4px">750 → Первая лига</div></div>'+
+ '<div style="border:1px solid rgba(212,175,55,.24);border-radius:10px;padding:10px;margin:8px 0;background:rgba(15,10,7,.45)"><b style="color:#f3c677">Первая лига</b><div>🥉 Бронза — 800</div><div>🥈 Серебро — 900</div><div>🥇 Золото — 1000</div><div style="color:#f3c677;font-weight:700;margin-top:4px">Суперлига — через кандидатов и матчи. Правила будут объявлены отдельно.</div></div>'+
+ '<p style="font-size:11px;color:#bda98d">Исторический максимум сохраняется отдельно для '+GALMA_LEAGUE_MODE_NAMES[mode]+', даже если текущий рейтинг снизится.</p>';
+ document.querySelectorAll('[data-league-mode]').forEach(b=>{const active=b.dataset.leagueMode===mode;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});
+}
+function setLeagueRulesMode(mode){if(!GALMA_LEAGUE_MODES.includes(mode))return;leagueRulesMode=mode;renderLeagueRules();}
 function closeLeagueReward(){
  const active=me.activeLeagueAward;
  if(active){me.activeLeagueAward=null;me.pendingLeagueAwards=Array.isArray(me.pendingLeagueAwards)?me.pendingLeagueAwards:[];if(me.pendingLeagueAwards[0]?.key===active.key)me.pendingLeagueAwards.shift();saveM();}
@@ -3481,10 +3499,10 @@ function showNextLeagueReward(){
    if(!me.pendingLeagueAwards.length)return;
    me.activeLeagueAward=me.pendingLeagueAwards[0];
  }
- const a=me.activeLeagueAward;
+ const a=me.activeLeagueAward,modeName=GALMA_LEAGUE_MODE_NAMES[a.mode]||'формат';
  $('leagueRewardIcon').innerText=a.kind==='promotion'?'🎉':a.icon;
  $('leagueRewardTitle').innerText=a.kind==='promotion'?'Новая лига!':'Новая ступень!';
- $('leagueRewardText').innerHTML=a.kind==='promotion'?'Вы достигли рейтинга <b>'+a.rating+'</b> и перешли в <b>'+a.name+'</b>. Поздравляем!':'Вы достигли ступени <b>'+a.name+'</b> в лиге <b>'+a.league+'</b> — рейтинг <b>'+a.rating+'</b>. Так держать!';
+ $('leagueRewardText').innerHTML=a.kind==='promotion'?'В формате <b>'+modeName+'</b> вы достигли рейтинга <b>'+a.rating+'</b> и перешли в <b>'+a.name+'</b>. Поздравляем!':'В формате <b>'+modeName+'</b> вы достигли ступени <b>'+a.name+'</b> в лиге <b>'+a.league+'</b> — рейтинг <b>'+a.rating+'</b>. Так держать!';
  $('mLeagueReward').classList.remove('hidden');
 }
 function lobbyDayKey(date=new Date()){return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');}
@@ -3558,7 +3576,7 @@ ensureRatingStats(me);bots.forEach(ensureRatingStats);
       p.rat[mode].r=max===min?50:Math.round(50+(raw-min)*1450/(max-min));
     });
   });
-})();ensureLeagueHistory(me);bots.forEach(ensureLeagueHistory);
+})();GALMA_LEAGUE_MODES.forEach(mode=>{ensureLeagueHistory(me,mode);bots.forEach(p=>ensureLeagueHistory(p,mode));});
 if(me.nick){profileReturnNotice=resetProfileForInactivity(me);ensureLeagueHistory(me);syncRegistryLastSeen(me);try{localStorage.setItem('g_full3',JSON.stringify(me));}catch(e){}}
 
 
@@ -3721,7 +3739,7 @@ function getPlayerPresence(id){
 function findP(id){return id==='me'?me:bots.find(x=>x.id===id)}
 function playerRating(p){return Math.round(Number(p?.rat?.total?.r)||0)}
 function displayRating(p){return p&&p.id!=='me'&&p.hide?'':playerRating(p)}
-function publicRatingStyle(p,mode='total'){return p&&p.id!=='me'&&p.hide?{c:'ring-yellow',l:'Рейтинг скрыт'}:getRatingStyle(playerRating(p),mode)}
+function publicRatingStyle(p,mode='total'){return p&&p.id!=='me'&&p.hide?{c:'ring-yellow',l:'Рейтинг скрыт'}:overallLeagueStyle(p)}
 function ensureRatingStats(p){
   if(!p.rat||typeof p.rat!=='object'||Array.isArray(p.rat))p.rat={};
   if(!p.rat.total)p.rat.total={r:50,w:0,l:0,d:0};
@@ -3818,7 +3836,7 @@ function goTab(t){
   if(t==='champ'){show('tabChamp');$('navChamp').classList.add('active')}
 }
 function updateHdr(){
-  const g=getRatingStyle(me.rat.total.r,'total');$('hdrAva').className='ava-sm '+g.c;$('hdrAva').innerHTML=avaH(me);$('hdrAva').onclick=()=>openCard('me');$('hdrAva').style.cursor='pointer';$('hdrNick').innerText=me.nick;$('hdrRating').innerText='⭐ '+me.rat.total.r;
+  const g=publicRatingStyle(me,'total');$('hdrAva').className='ava-sm '+g.c;$('hdrAva').innerHTML=avaH(me);$('hdrAva').onclick=()=>openCard('me');$('hdrAva').style.cursor='pointer';$('hdrNick').innerText=me.nick;$('hdrRating').innerText='⭐ '+me.rat.total.r;
   $('mailBadge').classList.toggle('hidden',!me.unread);
 }
 function handleCornerClick(){
@@ -4033,7 +4051,7 @@ function openPrev(id){
 function drawTop(){
   $('topSubTabs').innerHTML='';
   const all=(isGuest?bots:new Array(me,...bots)).filter(p=>!p.hide).sort((a,b)=>playerRating(b)-playerRating(a)).slice(0,20);
-  $('top20Grid').innerHTML=all.map((p,i)=>{const rV=playerRating(p),g=getRatingStyle(rV,'total').c;return `<div class="top-grid"><b>${i===0?'👑 1':i===1?'🥈 2':i===2?'🥉 3':i+1}</b><div class="ava-sm ${g}" onclick="openCard('${p.id}')" style="cursor:pointer">${avaH(p)}</div><b style="color:#f3c677;overflow:hidden;text-overflow:ellipsis">${escChat(p.nick)}${me.contacts.includes(p.id)?'<span class="contact-mark" title="В контактах">♟</span>':''}</b><b>${rV}</b><div><button class="sec" style="padding:4px 6px" onclick="openCard('${p.id}')">🪪</button>${p.id!=='me'?` <button class="sec" style="padding:4px 6px" onclick="addContact('${p.id}')">➕</button>`:''}</div></div>`}).join('');
+  $('top20Grid').innerHTML=all.map((p,i)=>{const rV=playerRating(p),g=publicRatingStyle(p,'total').c;return `<div class="top-grid"><b>${i===0?'👑 1':i===1?'🥈 2':i===2?'🥉 3':i+1}</b><div class="ava-sm ${g}" onclick="openCard('${p.id}')" style="cursor:pointer">${avaH(p)}</div><b style="color:#f3c677;overflow:hidden;text-overflow:ellipsis">${escChat(p.nick)}${me.contacts.includes(p.id)?'<span class="contact-mark" title="В контактах">♟</span>':''}</b><b>${rV}</b><div><button class="sec" style="padding:4px 6px" onclick="openCard('${p.id}')">🪪</button>${p.id!=='me'?` <button class="sec" style="padding:4px 6px" onclick="addContact('${p.id}')">➕</button>`:''}</div></div>`}).join('');
 }
 function addContact(id){if(me.contacts.includes(id))return pop('Контакты','Игрок уже в контактах.',false);if(me.contacts.length>=10)return pop('Лимит контактов','У вас уже 10 игроков в контактах. Удалите одного из списка контактов, чтобы добавить нового.',true);me.contacts.push(id);saveM();p1();drawHall();pop('Готово','Игрок добавлен в контакты.',false)}
 function removeContact(id){me.contacts=me.contacts.filter(x=>x!==id);saveM();p5();drawHall();pop('Контакты','Игрок удалён из контактов.',false)}
@@ -4157,8 +4175,8 @@ function saveP(){
 function subs(id,n){$(id).innerHTML=new Array({k:'total',t:'Общий'},{k:'m3x3',t:'3×3'},{k:'m3x4',t:'3×4'},{k:'tri',t:'Треуг'}).map(m=>`<button class="sub-btn ${sub===m.k?'active':''}" onclick="setSub('${m.k}',${n})">${m.t}</button>`).join('')}
 function p2(){
   subs('sub2',2);const d=Reflect.get(cur.rat,sub)||{r:50,w:0,l:0,d:0};const formatTitle={total:'Все форматы',m3x3:'3×3',m3x4:'3×4',tri:'«Треугольник»'}[sub]||'Все форматы';const formatRating=Number(d.r),rating=sub==='total'?playerRating(cur):Math.round(Number.isFinite(formatRating)?formatRating:50);
-  const league=getRatingStyle(rating,sub),privateStats=cur.id!=='me'&&Boolean(cur.hide);
-  $('ratBox').innerHTML=privateStats?'<div style="padding:8px;color:#d1bfa7">Игрок скрыл статистику.</div>':`<div style="font-weight:700;margin-bottom:8px">${sub==='total'?'Общий рейтинг':'Рейтинг формата'}: <b style="color:#f3c677">${rating}</b></div><div style="font-size:11px;color:#d1bfa7;margin-bottom:8px">${formatTitle} · ${league.l}</div><div style="display:flex;justify-content:center;flex-wrap:wrap;gap:6px 12px"><span>Победы: <b style="color:#2ecc71">${d.w||0}</b></span><span>Поражения: <b style="color:#e74c3c">${d.l||0}</b></span><span>Ничьи: <b>${d.d||0}</b></span></div>`;
+  const league=sub==='total'?null:leagueForRating(rating),history=sub==='total'?null:ensureLeagueHistory(cur,sub),highest=history?(GALMA_LEAGUE_RULES.find(x=>x.rank===history.highestLeagueRank)||league):null,privateStats=cur.id!=='me'&&Boolean(cur.hide);
+  $('ratBox').innerHTML=privateStats?'<div style="padding:8px;color:#d1bfa7">Игрок скрыл статистику.</div>':`<div style="font-weight:700;margin-bottom:8px">${sub==='total'?'Общий рейтинг':'Рейтинг формата'}: <b style="color:#f3c677">${rating}</b></div><div style="font-size:11px;color:#d1bfa7;margin-bottom:8px">${sub==='total'?'Сводный показатель мастерства · без лиги':formatTitle+' · '+league.name+' · '+leagueStageForRating(rating)+'<br>Исторический максимум: '+Math.round(history.maxRating)+' · высшая достигнутая: '+highest.name}</div><div style="display:flex;justify-content:center;flex-wrap:wrap;gap:6px 12px"><span>Победы: <b style="color:#2ecc71">${d.w||0}</b></span><span>Поражения: <b style="color:#e74c3c">${d.l||0}</b></span><span>Ничьи: <b>${d.d||0}</b></span></div>`;
   $('hideWrap').classList.toggle('hidden',cur.id!=='me');if(cur.id==='me')$('hideWrap').innerHTML=`<button class="sec" style="width:100%" onclick="togHide()">${me.hide?'Показать статистику':'Скрыть статистику'}</button>`;
 }
 
@@ -5080,7 +5098,7 @@ function endG(w,rsn){
   tMsgs.push({s:'Система',t:`Партия завершена: ${w===0?'ничья':winner?`победил ${winner.nick}`:'определён победитель'}. ${rsn}`});drawTChat();saveActiveTableState();
   updRole();
   show('mRes');
-  try{recordLeagueProgress(me,old,totalStats.r);}catch(leagueProgressError){console.error('League history update failed',leagueProgressError);}
+  try{recordLeagueProgress(me,oldFormat,formatStats.r,curT.m);}catch(leagueProgressError){console.error('League history update failed',leagueProgressError);}
   startPostGameClock();
 }
 
