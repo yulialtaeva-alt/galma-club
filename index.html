@@ -5550,15 +5550,41 @@ initEmojiPickers();
     const el=document.getElementById(id);if(!el)return;
     el.value=draft[key];
   }
+  function applyGazetteCalibration(root,d){
+    if(!root)return;
+    const inner=root.querySelector('.gazette-content-inner');
+    const plane=root.querySelector('.gazette-content-plane');
+    const photo=root.querySelector('.gazette-photo-frame');
+    const copy=root.querySelector('.gazette-copy');
+    if(inner){
+      inner.style.setProperty('display',d.photoRemoved?'block':'grid','important');
+      inner.style.setProperty('grid-template-columns',d.photoRemoved?'minmax(0,1fr)':d.photoWidth+'% minmax(0,1fr)','important');
+      inner.style.setProperty('align-items','stretch','important');
+    }
+    if(photo){
+      photo.style.setProperty('display','flex','important');
+      photo.style.setProperty('height',d.photoHeight+'%','important');
+      photo.style.setProperty('width','100%','important');
+      photo.style.setProperty('transform','perspective(260px) translate3d('+d.photoX+'%,'+d.photoY+'%,0) rotateY('+d.photoRotateY+'deg) rotateX('+d.photoRotateX+'deg) skewY('+d.photoSkewY+'deg)','important');
+      const img=photo.querySelector('img');
+      if(img)img.style.setProperty('transform','scale('+d.photoScale+')','important');
+    }
+    if(copy){
+      copy.style.setProperty('width',d.textWidth+'%','important');
+      copy.style.setProperty('text-align',d.textAlign,'important');
+      copy.style.setProperty('transform','perspective(260px) translate3d('+d.textX+'%,'+d.textY+'%,0) rotateY('+d.textRotateY+'deg) rotateX('+d.textRotateX+'deg) skewY('+d.textSkewY+'deg) scale('+d.fontScale+')','important');
+    }
+    if(plane)plane.style.setProperty('--photo-width',d.photoWidth+'%');
+  }
   function updatePreview(){
     if(!draft)return;
     draft=clean(draft);
     const preview=document.getElementById('gazetteEditorPreview');
-    if(preview)preview.innerHTML=markup(draft,true);
+    if(preview){preview.innerHTML=markup(draft,true);applyGazetteCalibration(preview,draft);}
     const articlePreview=document.getElementById('gazetteArticlePreview');
     if(articlePreview)articlePreview.innerHTML=articleMarkup(draft);
     try{localStorage.setItem(STORE,JSON.stringify(draft));}catch(e){}
-    const liveBanner=document.getElementById('gazetteBannerContent');if(liveBanner)liveBanner.innerHTML=markup(draft,false);
+    const liveBanner=document.getElementById('gazetteBannerContent');if(liveBanner){liveBanner.innerHTML=markup(draft,false);applyGazetteCalibration(liveBanner,draft);}
     const vals={gzValTextX:`${draft.textX}%`,gzValTextY:`${draft.textY}%`,gzValTextWidth:`${draft.textWidth}%`,gzValTextRotateY:`${draft.textRotateY}°`,gzValTextRotateX:`${draft.textRotateX}°`,gzValTextSkewY:`${draft.textSkewY}°`,gzValFontScale:`${draft.fontScale.toFixed(1)}×`,gzValPhotoX:`${draft.photoX}%`,gzValPhotoY:`${draft.photoY}%`,gzValPhotoWidth:`${draft.photoWidth}%`,gzValPhotoHeight:`${draft.photoHeight}%`,gzValPhotoScale:`${draft.photoScale.toFixed(2)}×`,gzValPhotoRotateY:`${draft.photoRotateY}°`,gzValPhotoRotateX:`${draft.photoRotateX}°`,gzValPhotoSkewY:`${draft.photoSkewY}°`};
     Object.entries(vals).forEach(([id,v])=>{const el=document.getElementById(id);if(el)el.textContent=v;});
     const toggle=document.getElementById('gzTogglePhoto');
