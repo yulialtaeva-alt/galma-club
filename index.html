@@ -3412,7 +3412,7 @@ let tbls=defTables();
   for(let i=0;i<25;i++){
     const m=modes[i%3],a=demoProfiles[i];
     const b=(i%4===0)?demoProfiles[25+Math.floor(i/4)]:null;
-    const t={id:1001+i,owner:a.id,n:`№${i+1} • ${m==='m3x3'?'3×3':m==='m3x4'?'3×4':'Треуг.'}`,m,tSec:[5,10,15,20][i%4],rSec:[60,120,180,300][i%4],homeLim:i%2?40:30,swap:i%2===0,min:0,cCol:i%2+1,p1:a.id,p2:b?b.id:null,sp:[],state:null};
+    const t={id:1001+i,demo:true,owner:a.id,n:`№${i+1} • ${m==='m3x3'?'3×3':m==='m3x4'?'3×4':'Треуг.'}`,m,tSec:[5,10,15,20][i%4],rSec:[60,120,180,300][i%4],homeLim:i%2?40:30,swap:i%2===0,min:0,cCol:i%2+1,p1:a.id,p2:b?b.id:null,sp:[],state:null};
     if(watcherTables.has(i))t.sp=[demoProfiles[32+[...watcherTables].indexOf(i)].id];
     const st=ensureTableState(t);st.gameLive=Boolean(b);st.board=b?boardForTable(t):emptyBoard();st.tms={t1:t.tSec,r1:t.rSec,t2:t.tSec,r2:t.rSec};st.turn=1;st.clockUpdatedAt=Date.now();
     tables.push(t);
@@ -4857,6 +4857,20 @@ function stopPostGameClock(){if(postGameInterval){clearInterval(postGameInterval
 function stopMatchReplyClock(){matchReplyGeneration++;if(matchReplyInterval){clearInterval(matchReplyInterval);matchReplyInterval=null;}matchReplyDeadline=0;}
 function expirePostGameTableById(tableId){
   const expired=tbls.find(t=>t.id===tableId);if(!expired||expired.gameLive||!(expired.p1&&expired.p2))return;
+  if(expired.demo){
+    const st=ensureTableState(expired),now=Date.now();
+    st.postGameDeadline=0;st.gameLive=true;st.board=boardForTable(expired);st.turn=1;st.m1=0;st.m2=0;st.sel=null;st.hints=[];
+    st.tms={t1:expired.tSec,r1:expired.rSec,t2:expired.tSec,r2:expired.rSec};st.clockUpdatedAt=now;
+    st.matchP1Id=expired.p1;st.matchP2Id=expired.p2;st.matchRecorded=false;
+    st.drawCooldown=null;st.moveHistory=[];st.tMsgs=Array.isArray(st.tMsgs)?st.tMsgs:[];
+    st.tMsgs.push({s:'Система',t:'Началась новая демонстрационная партия. Игроки на местах; ходы не выполняются.'});st.tMsgs=st.tMsgs.slice(-200);
+    if(curT&&curT.id===expired.id){
+      gameLive=true;brd=st.board.map(row=>row.slice());turn=1;m1=0;m2=0;sel=null;hints=[];tms={...st.tms};
+      matchP1Id=expired.p1;matchP2Id=expired.p2;matchRecorded=false;matchScore=normalizeMatchScore(st.matchScore);
+      drawCooldown=null;moveHistory=[];hide('mRes');updBars();drawBoard();drawTChat();
+    }
+    drawHall();return;
+  }
   expired.p1=null;expired.p2=null;expired.sp=Array.isArray(expired.sp)?expired.sp:[];
   // Expiry can be triggered for a legacy/malformed table with no state object.
   // Normalize before writing the deadline so cleanup cannot throw and strand the table.
@@ -5185,6 +5199,8 @@ initEmojiPickers();
   if(!saved||!saved.table||!saved.table.id||(labSession&&labSession.screen==='lab'&&labSession.tableId))return;
   const snap=saved.table,id=snap.id;
   let table=tbls.find(t=>String(t.id)===String(id));
+  // Never let a previous personal session replace a freshly seeded autonomous demo table.
+  if(table&&table.demo){try{sessionStorage.removeItem('galma_active_regular_table_v1');}catch(e){}return;}
   if(!table){table=snap;tbls.push(table)}else Object.assign(table,snap);
   tbls.forEach(t=>{if(String(t.id)===String(id))return;t.sp=(t.sp||[]).filter(x=>x!=='me');if(t.p1==='me')t.p1=null;if(t.p2==='me')t.p2=null;});
   role=saved.role==='player'?'player':'spectator';
