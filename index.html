@@ -2904,6 +2904,23 @@ body, #mainWrap {
 /* Private conversation must sit above the player card when opened from a profile/contact row. */
 #mPM{z-index:1360!important}
 </style>
+<style id="galma-records-and-hq-polish">
+.galma-records-intro{text-align:center;padding:12px 8px 14px;font:20px Georgia,serif;color:#f3c677}
+.galma-records-intro small{display:block;margin-top:5px;font:9px system-ui,sans-serif;letter-spacing:1.2px;color:#bda98d}
+.galma-record-card{margin:0 0 10px;padding:12px;border:1px solid rgba(211,166,91,.34);border-radius:12px;background:linear-gradient(145deg,rgba(49,27,20,.94),rgba(12,8,7,.94));box-shadow:inset 0 1px rgba(255,220,160,.08),0 5px 14px #0005}
+.galma-record-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:8px;border-bottom:1px solid rgba(211,166,91,.2);font:16px Georgia,serif;color:#f2d39b}
+.galma-record-head span{font:11px system-ui,sans-serif;color:#d6b778}
+.galma-record-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:10px 0}
+.galma-record-stats>div{padding:7px 4px;text-align:center;border-radius:8px;background:rgba(0,0,0,.25)}
+.galma-record-stats small,.galma-record-awards>small{display:block;font-size:9px;color:#bda98d}
+.galma-record-stats b{display:block;margin-top:4px;font-size:14px;color:#f3c677}
+.galma-record-awards{padding-top:8px;border-top:1px solid rgba(211,166,91,.16)}
+.galma-record-awards>div{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px;font-size:11px;color:#e9d3ad}
+.galma-record-awards span{padding:5px 8px;border:1px solid rgba(211,166,91,.27);border-radius:20px;background:rgba(110,75,34,.17)}
+#mAdminPanel .galma-admin-section{padding:12px;border:1px solid rgba(211,166,91,.22);border-radius:11px;background:linear-gradient(145deg,rgba(42,24,18,.68),rgba(10,7,6,.75));margin:10px 0}
+#mAdminPanel .galma-admin-panel-grid button{border:1px solid rgba(242,207,143,.45);border-radius:10px;background:linear-gradient(145deg,#684526,#281711);color:#f5dfb5;box-shadow:inset 0 1px rgba(255,230,190,.18),0 3px 8px #0007;font:14px Georgia,serif;min-height:48px}
+#mAdminPanel .modal-head,#mAdminGambit .modal-head{border-bottom:1px solid rgba(211,166,91,.3)}
+</style>
 <style id="galma-private-chat-float">
 .pm-floating{position:fixed!important;inset:auto 10px calc(12px + env(safe-area-inset-bottom)) auto!important;width:min(360px,calc(100vw - 20px))!important;height:min(470px,72dvh)!important;max-width:none!important;padding:0!important;background:transparent!important;border:0!important;display:flex!important;align-items:stretch!important;justify-content:stretch!important;pointer-events:none!important;z-index:1360!important}
 .pm-floating.hidden{display:none!important}
@@ -3309,7 +3326,7 @@ body, #mainWrap {
 <div id="cAvaEdit" class="box hidden" style="padding:8px"><div style="font-size:11px;color:#d1bfa7">Выберите аватарку (1 раз в 7 дней) или загрузите фото:</div><div class="preset-grid" id="presetGrid"></div><input type="file" accept="image/*" style="font-size:12px;padding:4px" onchange="upAva(event)"></div>
 <div id="cView" style="font-size:13px;line-height:1.8"></div><div id="cEdit" class="hidden"></div>
 <div id="cOtherBtns" class="hidden" style="display:flex;gap:8px;margin-top:10px"><button style="flex:1" onclick="openProfilePM()">✉️ Написать</button><button class="sec" style="flex:1" onclick="addContact(cur.id)">➕ В контакты</button></div></div>
-<div id="pane2" class="hidden"><div class="sub-tabs" id="sub2"></div><div id="ratBox" class="box" style="text-align:center;font-size:13px"></div><div style="margin-top:10px"><button type="button" class="sec" style="width:100%;text-align:left" onclick="openPersonalRecords(cur.id)">🏅 Личные рекорды</button></div><div id="hideWrap" class="hidden"><button class="sec" style="width:100%" onclick="togHide()">Скрыть / Показать статистику</button></div></div>
+<div id="pane2" class="hidden"><div class="sub-tabs" id="sub2"></div><div id="ratBox" class="box" style="text-align:center;font-size:13px"></div><div id="hideWrap" class="hidden"><button class="sec" style="width:100%" onclick="togHide()">Скрыть / Показать статистику</button></div></div>
 <div id="pane3" class="hidden"><div class="sub-tabs" id="sub3"></div><div id="champBox"></div></div>
 <div id="pane4" class="hidden"><div class="sub-tabs" id="sub4"></div><div id="tourBox" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center"></div></div>
 <div id="pane5" class="hidden"><div id="contactsBox"></div></div><div id="pane6" class="hidden"><div id="myRecordsProfile" style="margin-top:12px"><div style="padding:10px;border:1px solid rgba(212,175,55,.25);border-radius:9px;background:rgba(12,9,7,.42)"><b style="font-size:12px;color:#f3c677">📓 Мои записи</b><div id="myRecordsCount" style="font-size:10px;color:#bda98d;margin-top:4px">Записей: 0 / 50</div><input id="myRecordsSearch" placeholder="Поиск по названию или нику..." oninput="renderMyRecords()" style="width:100%;margin-top:7px"><select id="myRecordsMode" onchange="renderMyRecords()" style="width:100%;margin-top:6px"><option value="all">Все</option><option value="m3x3">3×3</option><option value="m3x4">3×4</option><option value="tri">Треугольник</option></select><div id="myRecordsList" style="margin-top:7px"></div></div></div></div>
@@ -4079,7 +4096,7 @@ function openPersonalRecords(id){
   }
   show('mClubRecords');
 }
-function p8(){const host=$('profileRecordsContent');if(!host)return;if(cur.id!=='me'&&cur.hide){host.innerHTML='<div class="box" style="text-align:center;color:#d1bfa7">Игрок скрыл свою статистику.</div>';return;}GALMA_LEAGUE_MODES.forEach(mode=>ensureLeagueHistory(cur,mode));host.innerHTML='<div class="box" style="padding:12px;background:linear-gradient(145deg,rgba(49,26,18,.88),rgba(12,8,7,.9));border:1px solid rgba(212,175,55,.32)"><div style="font:18px Georgia,serif;color:#f3c677;text-align:center;margin-bottom:4px">Летопись достижений</div><div style="font-size:10px;color:#bda98d;text-align:center;margin-bottom:12px">РЕЙТИНГИ И ЛИЧНЫЕ РЕКОРДЫ ПО ФОРМАТАМ</div>'+leagueProfileSummary(cur)+'</div>';}
+function p8(){const host=$('profileRecordsContent');if(!host)return;if(cur.id!=='me'&&cur.hide){host.innerHTML='<div class="box" style="text-align:center;color:#d1bfa7">Игрок скрыл свою статистику.</div>';return;}GALMA_LEAGUE_MODES.forEach(mode=>ensureLeagueHistory(cur,mode));const cards=GALMA_LEAGUE_MODES.map(mode=>{const h=ensureLeagueHistory(cur,mode),rating=Math.round(Number(cur.rat?.[mode]?.r)||0),league=leagueForRating(rating),best=GALMA_LEAGUE_RULES.find(x=>x.rank===h.highestLeagueRank)||league,earned=[];GALMA_LEAGUE_RULES.forEach(l=>{l.stages.forEach(st=>{if(h.awards?.[st.key])earned.push(st.icon+' '+st.name)});if(l.promotion&&h.awards?.[l.promotion.key])earned.push('✦ '+l.promotion.name)});return '<section class="galma-record-card"><div class="galma-record-head"><b>'+escChat(GALMA_LEAGUE_MODE_NAMES[mode])+'</b><span>'+league.name+'</span></div><div class="galma-record-stats"><div><small>Текущий рейтинг</small><b>'+rating+'</b></div><div><small>Личный максимум</small><b>'+Math.round(h.maxRating)+'</b></div><div><small>Высшая лига</small><b>'+best.name+'</b></div></div><div class="galma-record-awards"><small>ДОСТИЖЕНИЯ</small><div>'+(earned.length?earned.map(x=>'<span>'+x+'</span>').join(''):'Пока нет отмеченных достижений')+'</div></div></section>'}).join('');host.innerHTML='<div class="galma-records-intro"><div>Летопись достижений</div><small>ЛИЧНЫЕ РЕКОРДЫ И НАГРАДЫ ПО ФОРМАТАМ</small></div>'+cards;}
 function closeCard(){hide('mCard');drawHall()}
 function setTab(n){sub='total';new Array(1,2,3,4,5,6,7,8).forEach(i=>{if($('tb'+i))$('tb'+i).classList.toggle('active',i===n);if($('pane'+i))$('pane'+i).classList.toggle('hidden',i!==n)});if(n===1)p1();if(n===2)p2();if(n===3)p3();if(n===4)p4();if(n===5)p5();if(n===6&&cur.id==='me'&&!isGuest)renderMyRecords();if(n===7&&cur.id==='me'&&!isGuest)renderPersonalChats();if(n===8)p8()}
 const CLUB_GIFTS_KEY='galma_club_gifts_draft_v2';
