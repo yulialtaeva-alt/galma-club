@@ -6395,7 +6395,16 @@ window.gambitCell=(r,c)=>{
 };function safeWorkshop(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function renderGambitWorkshop(){const host=$('gambitWorkshopList'),count=$('gambitWorkshopCount');if(!host)return;const raw=read(GW,[]),list=Array.isArray(raw)?raw:[];if(count)count.textContent=list.length?'· '+list.length:'';host.innerHTML=list.length?list.slice().reverse().map(x=>'<div class="gambit-workshop-row"><div><b>'+safeWorkshop(x.movesCount)+' зачётных ходов</b><small>'+safeWorkshop(N[x.mode]||x.mode)+' · '+safeWorkshop(x.dateStr||'')+' · бонусы −'+safeWorkshop(x.bonusTotal||0)+'</small></div><button type="button" class="sec" onclick="showGambitWorkshopRecord(\''+safeWorkshop(x.id)+'\')">Открыть запись</button></div>').join(''):'<div class="gambit-workshop-empty">Твои новые рекорды и записи будут храниться здесь. Раздел личный, в общий архив не попадает.</div>'}
 window.toggleGambitWorkshop=function(){const el=$('gambitWorkshopList');if(!el)return;el.classList.toggle('hidden');if(!el.classList.contains('hidden'))renderGambitWorkshop()};
-window.showGambitWorkshopRecord=function(id){const host=$('gambitWorkshopDetail');if(!host)return;const raw=read(GW,[]),item=(Array.isArray(raw)?raw:[]).find(x=>String(x.id)===String(id));if(!item)return;host.innerHTML='<div class="gambit-workshop-detail"><b>Запись рекорда · '+safeWorkshop(item.movesCount)+' зачётных ходов</b><div class="gambit-workshop-moves">'+(item.moves||[]).map((m,i)=>(i+1)+'. '+safeWorkshop(m.from)+' → '+safeWorkshop(m.to)+(m.bonus?' · бонус −'+safeWorkshop(m.bonus):'')).join('<br>')+'</div></div>'};
+let workshopReplay=null;
+function drawWorkshopReplay(){
+ const host=$('gambitWorkshopDetail');if(!host||!workshopReplay)return;
+ const x=workshopReplay,board=x.board,bonus=x.item.initialBonus||{},moves=x.item.moves||[];
+ let cells='';for(let r=0;r<8;r++)for(let c=0;c<8;c++){const v=board[r][c],k=r+','+c;cells+='<div class="gambit-replay-cell '+((r+c)%2?'dark':'light')+'">'+(v===1?'●':v===-1?'◆':bonus[k]?'−'+bonus[k]:'')+'</div>'}
+ host.innerHTML='<div class="gambit-workshop-detail"><b>Запись рекорда · '+safeWorkshop(x.item.movesCount)+' зачётных ходов</b><div class="gambit-replay-board">'+cells+'</div><div class="gambit-replay-controls"><button type="button" class="sec" onclick="resetGambitWorkshopReplay()">↺ Сначала</button><button type="button" class="sec" onclick="stepGambitWorkshopReplay()">Следующий ход →</button><span>Ход '+x.index+' / '+moves.length+'</span></div><div class="gambit-workshop-moves">'+moves.map((m,i)=>(i+1)+'. '+safeWorkshop(m.from)+' → '+safeWorkshop(m.to)+(m.bonus?' · бонус −'+safeWorkshop(m.bonus):'')).join('<br>')+'</div></div>';
+}
+window.showGambitWorkshopRecord=function(id){const raw=read(GW,[]),item=(Array.isArray(raw)?raw:[]).find(x=>String(x.id)===String(id));if(!item||!Array.isArray(item.baseBoard))return;workshopReplay={item,index:0,board:item.baseBoard.map(row=>row.slice())};drawWorkshopReplay()};
+window.resetGambitWorkshopReplay=function(){if(!workshopReplay)return;workshopReplay.index=0;workshopReplay.board=workshopReplay.item.baseBoard.map(row=>row.slice());drawWorkshopReplay()};
+window.stepGambitWorkshopReplay=function(){if(!workshopReplay)return;const moves=workshopReplay.item.moves||[],m=moves[workshopReplay.index];if(!m)return;const [fr,fc]=m.from.split(',').map(Number),[tr,tc]=m.to.split(',').map(Number);workshopReplay.board[fr][fc]=0;workshopReplay.board[tr][tc]=1;workshopReplay.index++;drawWorkshopReplay()};
 function finish(){const old=winner(),st=getStage(),score=Math.max(0,game.moves-(game.bonusTotal||0)),isRecord=!game.warm&&(!old||score<old.movesCount);$('gambitStatus').textContent='Все изумрудные шашки в противоположном доме!';$('gambitFinish').classList.remove('hidden');const salute=isRecord?'<div class="gambit-salute" aria-hidden="true">✦　✧　✦　✧　✦</div><div class="gambit-congrats">Новый рекорд! Поздравляем!</div>':'';$('gambitFinish').innerHTML='<div class="galma-admin-section gambit-result-card">'+salute+'<h4>✦ Испытание завершено</h4><b>'+score+' зачётных ходов</b><div class="galma-admin-muted">Фактически сделано: '+game.moves+' · бонусы: −'+(game.bonusTotal||0)+'<br>'+(game.warm?'Разминка не участвует в зачёте.':(isRecord?'Ты возглавила таблицу этапа!':'Лучший результат этапа не изменён.'))+'</div></div>';if(isRecord){const ts=Date.now(),record={id:'gambit_'+ts.toString(36),ts,dateStr:new Date(ts).toLocaleString('ru-RU'),nick:me.nick||'Игрок',playerId:me.id||'me',mode:game.mode,movesCount:score,rawMovesCount:game.moves,bonusTotal:game.bonusTotal||0,moves:game.history.map(m=>({...m,route:m.route.slice()})),baseBoard:game.baseBoard.map(row=>row.slice()),initialBonus:{...game.initialBonus},finalBoard:game.b.map(row=>row.slice()),stageSeed:st.seed};put(WK,record);const raw=read(GW,[]),list=Array.isArray(raw)?raw.slice():[];list.push(record);put(GW,list.slice(-50));refresh();if(window.updateGambitLeader)window.updateGambitLeader();renderGambitWorkshop()}}
 window.showGambitRules=()=>show('mGambitRules');
 window.syncCreateGameType=()=>{const v=$('crGameType')?.value,g=$('crGambitIntro');if(g)g.classList.toggle('hidden',v!=='gambit');document.querySelectorAll('#mCreate .modal-win > label,#mCreate .modal-win > select:not(#crGameType),#mCreate .modal-win > input,#mCreate .modal-win > button[onclick="createTable()"]').forEach(x=>x.classList.toggle('hidden',v==='gambit'))};
@@ -6785,7 +6794,7 @@ body.galma-hq-open{overflow:hidden!important}
  function card(p,label,sub,click,ring){return '<div class="t-card gold-gambit-hall-card" '+(click?'role="button" tabindex="0" onclick="'+click+'"':'')+'><div class="table-title"><span class="gold-gambit-type-icon" aria-hidden="true">✦</span>'+safe(label)+'</div><div class="ava-big '+ring+'">'+(p&&typeof avaH==='function'?avaH(p):'♟')+'</div><div class="table-nick">'+safe(p&&p.nick||'Игрок')+'</div><div class="gold-gambit-card-rating">'+(p&&typeof displayRating==='function'?displayRating(p):'')+'</div></div>'}
  window.galmaGoldGambitHallMarkup=function(){
    const out=[],active=read(ACTIVE);
-   if(active&&!active.hidden&&active.playerId==='me'&&me&&!me.hide)out.push(card(me,'Золотой гамбит','Ваше испытание · '+(active.mode||'этап'),'startGoldGambit()',(typeof publicRatingStyle==='function'?publicRatingStyle(me,'total').c:'ring-yellow')));
+   if(active&&!active.hidden&&active.playerId==='me'&&me&&!me.hide)out.push(card(me,'Золотой гамбит','','startGoldGambit()',(typeof publicRatingStyle==='function'?publicRatingStyle(me,'total').c:'ring-yellow')));
    const demo={id:'amethyst_gambit_demo',nick:'Аметист',avaT:'e',avaV:'🔮',hide:false,rat:{total:{r:390,w:0,l:0,d:0}}};
    out.push(card(demo,'Золотой гамбит','','','ring-purple'));
    if(Array.isArray(tbls))tbls.filter(t=>t.goldGambit&&t.p1).forEach(t=>{const p=playerFor(t.p1);if(p&&!p.hide)out.push(card(p,'Золотой гамбит','','',(typeof publicRatingStyle==='function'?publicRatingStyle(p,'total').c:'ring-yellow')))});
@@ -6831,6 +6840,15 @@ body.galma-hq-open{overflow:hidden!important}
 .profile-league-gem{font-size:9px;line-height:1}
 .profile-league-gem.ring-yellow{color:#d6ad52}.profile-league-gem.ring-cyan{color:#65cbd3}.profile-league-gem.ring-blue{color:#76a9ef}
 #cNickBig{font-size:22px!important;margin-top:4px}
+</style>
+
+<style id="galma-gambit-replay-style">
+.gambit-replay-board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));width:min(100%,360px);aspect-ratio:1;margin:10px auto;border:2px solid #b98a4d;box-shadow:0 0 0 3px rgba(0,0,0,.55)}
+.gambit-replay-cell{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;font-size:clamp(8px,2.4vw,15px);font-weight:800;color:#f2d28b;text-shadow:0 1px 3px #000}
+.gambit-replay-cell.dark{background:#29190f}.gambit-replay-cell.light{background:#c8a77f}
+.gambit-replay-cell:has(> *){overflow:hidden}
+.gambit-replay-controls{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;font-size:10px;color:#d8c4a5}
+.gambit-replay-controls button{font-size:10px;padding:6px 9px}
 </style>
 </body>
 </html>
