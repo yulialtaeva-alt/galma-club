@@ -7040,8 +7040,7 @@ body.galma-hq-open{overflow:hidden!important}
   if($('gambitSeasonAward').checked&&w&&typeof window.awardGambitWinner==='function')window.awardGambitWinner();
   st.closedAt=Date.now();if(window.galmaGambitSetStage)window.galmaGambitSetStage(st);else write(STAGE,st);
   write(CONTROL,{status:'closed',closedAt:Date.now(),deadlineLabel:st.deadline||'',season:Number(st.number||1),closingMessage:message});
-  if(w&&typeof window.showGambitTitleCelebration==='function')window.showGambitTitleCelebration(w.nick,w.playerId,true);
-  else if(typeof window.showGambitTitleCelebration==='function')window.showGambitTitleCelebration('Золотой гамбит',null,false);
+  if(!w&&typeof window.showGambitTitleCelebration==='function')window.showGambitTitleCelebration('Золотой гамбит',null,false);
   const root=$('galmaGambitCelebration');if(root){const title=root.querySelector('.gambit-celebrate-title'),copy=root.querySelector('.gambit-celebrate-copy'),name=$('gambitCelebrateName');if(title)title.textContent='ИТОГИ СЕЗОНА №'+Number(st.number||1);if(name)name.textContent=w?w.nick:'СЕЗОН ЗАВЕРШЁН';if(copy)copy.textContent=message+' До скорых встреч!';}
   const hist=read(HISTORY,[]);if(Array.isArray(hist)&&hist.length){hist[hist.length-1].closingMessage=message;write(HISTORY,hist)}
   if(window.galmaGambitSyncSeason)window.galmaGambitSyncSeason();if(typeof drawHall==='function')drawHall();refresh();pop('Сезон завершён','Итоги Золотого гамбита сохранены.',false);
