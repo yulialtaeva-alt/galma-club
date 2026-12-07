@@ -6366,7 +6366,7 @@ function read(k,d){try{return JSON.parse(localStorage.getItem(k)||'null')??d}cat
 function put(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
 function admin(){return door||(!isGuest&&me&&isReservedAdminNick(me.nick))}
 const GAMBIT_EPOCH=Date.UTC(2026,11,7,0,0,0),GAMBIT_OPEN_MS=14*86400000,GAMBIT_CYCLE_MS=28*86400000;
-function cycleInfo(now){const elapsed=Math.max(0,now-GAMBIT_EPOCH),index=Math.floor(elapsed/GAMBIT_CYCLE_MS),offset=elapsed%GAMBIT_CYCLE_MS,start=GAMBIT_EPOCH+index*GAMBIT_CYCLE_MS,open=offset<GAMBIT_OPEN_MS;return {index,open,offset,start,openEnd:start+GAMBIT_OPEN_MS,nextStart:start+GAMBIT_CYCLE_MS,remaining:open?GAMBIT_OPEN_MS-offset:GAMBIT_CYCLE_MS-offset}}
+function cycleInfo(now){const elapsed=Math.max(0,now-GAMBIT_EPOCH),index=Math.floor(elapsed/GAMBIT_CYCLE_MS),offset=elapsed%GAMBIT_CYCLE_MS,start=GAMBIT_EPOCH+index*GAMBIT_CYCLE_MS,autoOpen=offset<GAMBIT_OPEN_MS,control=read('galma_gambit_season_control_v1',null),manual=control&&(control.status==='open'||control.status==='closed'),open=manual?control.status==='open':autoOpen,manualEnd=Number(control&&control.deadlineMs||0),openEnd=manualEnd||start+GAMBIT_OPEN_MS;return {index,open,offset,start,openEnd,nextStart:start+GAMBIT_CYCLE_MS,remaining:open?Math.max(0,openEnd-now):GAMBIT_CYCLE_MS-offset}}
 function archiveSeason(previous,w){
  const statsKey='galma_gambit_champions_v1',stats=read(statsKey,{lastId:null,streak:0,records:[]});
  if(!w||w.stageSeed!==previous.seed){stats.lastId=null;stats.streak=0;put(statsKey,stats);return}
@@ -6379,13 +6379,18 @@ function archiveSeason(previous,w){
 }
 function getStage(){
  const info=cycleInfo(Date.now());if(!stage)stage=read(SK,null);
- if(stage&&stage.cycleIndex!==undefined&&stage.cycleIndex!==info.index){archiveSeason(stage,read(WK,null));stage=null;put(WK,null);put(AK,null)}
+ const manualControl=read('galma_gambit_season_control_v1',null);if(!(manualControl&&(manualControl.status==='open'||manualControl.status==='closed'))&&stage&&stage.cycleIndex!==undefined&&stage.cycleIndex!==info.index){archiveSeason(stage,read(WK,null));stage=null;put(WK,null);put(AK,null)}
  if(!stage||!ORDER.includes(stage.mode)){stage={number:info.index+1,mode:'m3x4',seed:Date.now(),deadline:new Date(info.openEnd).toLocaleDateString('ru-RU'),startedAt:Date.now(),cycleIndex:info.index};put(SK,stage)}
- else{stage.cycleIndex=info.index;stage.deadline=info.open?new Date(info.openEnd).toLocaleDateString('ru-RU'):'Межсезонье';put(SK,stage)}
+ else{stage.cycleIndex=info.index;const ctl=read('galma_gambit_season_control_v1',null);stage.deadline=ctl&&ctl.deadlineLabel?ctl.deadlineLabel:(info.open?new Date(info.openEnd).toLocaleDateString('ru-RU'):'Межсезонье');put(SK,stage)}
  return stage;
 }
+window.galmaGambitSetStage=function(next){stage=next;put(SK,stage);return stage};
+window.galmaGambitGetStage=()=>getStage();
+window.galmaGambitArchiveSeason=archiveSeason;
 window.galmaGambitCycleInfo=()=>cycleInfo(Date.now());
 function winner(){const w=read(WK,null);return w&&w.stageSeed===getStage().seed?w:null}
+window.galmaGambitGetWinner=()=>winner();
+window.galmaGambitClearWinner=()=>{try{localStorage.removeItem(WK);localStorage.removeItem(AK)}catch(e){}};
 function xy(k){return k.split(',').map(Number)}function key(r,c){return r+','+c}function inside(r,c){return r>=0&&r<8&&c>=0&&c<8}
 function rng(seed){let x=Number(seed)>>>0;return()=>{x=(Math.imul(x,1664525)+1013904223)>>>0;return x/4294967296}}
 function shortest(b,start,targets){const q=[start],dist=new Map([[key(start.r,start.c),0]]);for(let i=0;i<q.length;i++){const p=q[i],k=key(p.r,p.c);if(targets.has(k))return dist.get(k);D.forEach(d=>{const r=p.r+d[0],c=p.c+d[1],jr=p.r+d[0]*2,jc=p.c+d[1]*2;if(inside(r,c)&&b[r][c]===0&&!dist.has(key(r,c))){dist.set(key(r,c),dist.get(k)+1);q.push({r,c})}if(inside(r,c)&&inside(jr,jc)&&b[r][c]!==0&&b[jr][jc]===0&&!dist.has(key(jr,jc))){dist.set(key(jr,jc),dist.get(k)+1);q.push({r:jr,c:jc})}})}return Infinity}
@@ -6895,7 +6900,7 @@ body.galma-hq-open{overflow:hidden!important}
 <script id="galma-gambit-season-runtime">
 (function(){
  const $=id=>document.getElementById(id),DAY=86400000,EPOCH=Date.UTC(2026,11,7),OPEN=14*DAY,CYCLE=28*DAY;
- function phase(){const n=Date.now(),i=Math.floor(Math.max(0,n-EPOCH)/CYCLE),o=(n-EPOCH)-i*CYCLE,start=EPOCH+i*CYCLE,open=o<OPEN;return{open,index:i,start,openEnd:start+OPEN,nextStart:start+CYCLE,remaining:open?OPEN-o:CYCLE-o}}
+ function phase(){const n=Date.now(),i=Math.floor(Math.max(0,n-EPOCH)/CYCLE),o=(n-EPOCH)-i*CYCLE,start=EPOCH+i*CYCLE,autoOpen=o<OPEN,control=(function(){try{return JSON.parse(localStorage.getItem('galma_gambit_season_control_v1')||'null')}catch(e){return null}})(),manual=control&&(control.status==='open'||control.status==='closed'),open=manual?control.status==='open':autoOpen,manualEnd=Number(control&&control.deadlineMs||0),openEnd=manualEnd||start+OPEN;return{open,index:i,start,openEnd,nextStart:start+CYCLE,remaining:open?Math.max(0,openEnd-n):CYCLE-o}}
  function showCelebration(nick,id,reveal=false){const root=$('galmaGambitCelebration');if(!root)return;const p=reveal&&typeof findP==='function'?(id==='me'?me:findP(id)):null,box=$('gambitCelebrateAvatar');if(box)box.innerHTML=reveal&&p&&typeof avaH==='function'?avaH(p):'<span style="font-size:48px;line-height:80px">♛</span>';const name=$('gambitCelebrateName');if(name)name.textContent=reveal?(nick||p&&p.nick||'Победитель'):'ЛИЧНОСТЬ СКРЫТА ДО ФИНАЛА';if(!reveal){const title=root.querySelector('.gambit-celebrate-title'),copy=root.querySelector('.gambit-celebrate-copy');if(title)title.textContent='НОВЫЙ РЕКОРД ЗОЛОТОГО ГАМБИТА';if(copy)copy.textContent='Рекорд побит. Имя рекордсмена откроется в конце сезона.'}root.classList.remove('show');void root.offsetWidth;root.classList.add('show');root.querySelectorAll('.gambit-confetti').forEach(x=>x.remove());for(let i=0;i<32;i++){const x=document.createElement('i');x.className='gambit-confetti';x.style.left=(Math.random()*100)+'%';x.style.animationDelay=(Math.random()*1.7)+'s';x.style.transform='rotate('+(Math.random()*180)+'deg)';root.appendChild(x)}clearTimeout(window.galmaGambitCelebrationTimer);window.galmaGambitCelebrationTimer=setTimeout(()=>root.classList.remove('show'),8500)}
  window.showGambitTitleCelebration=showCelebration;
  function sync(){const p=phase(),select=$('crGameType'),opt=select&&select.querySelector('option[value="gambit"]');if(opt){opt.hidden=!p.open;opt.disabled=!p.open}if(select&&!p.open&&select.value==='gambit'){select.value='match';if(typeof syncCreateGameType==='function')syncCreateGameType()}const intro=$('crGambitIntro');if(intro&&!p.open)intro.classList.add('hidden');let flash=$('gambitSeasonFlash');if(!flash){const gaz=$('galmaGazetteBanner');if(gaz){flash=document.createElement('div');flash.id='gambitSeasonFlash';flash.className='gambit-season-flash';gaz.insertAdjacentElement('afterend',flash)}}if(flash){const d=new Date(p.open?p.openEnd:p.nextStart).toLocaleDateString('ru-RU');let holder='';const today=new Date().toLocaleDateString('ru-RU');flash.innerHTML=p.open?'<strong>✦ Золотой гамбит открыт</strong><small>Клубное испытание · до '+d+' · хроника '+today+holder+'</small>':'<strong>✧ Межсезонье Золотого гамбита</strong><small>Следующее открытие — '+d+' · рекорды и история сохраняются'+holder+'</small>'}}
@@ -6905,7 +6910,7 @@ body.galma-hq-open{overflow:hidden!important}
  const oldCreate=window.createTable;window.createTable=function(){if($('crGameType')?.value==='gambit'&&!phase().open){sync();if(typeof pop==='function')pop('Гамбит закрыт','Испытание вернётся '+new Date(phase().nextStart).toLocaleDateString('ru-RU')+'.',true);return}return oldCreate&&oldCreate.apply(this,arguments)};
  const oldMarkup=window.galmaGoldGambitHallMarkup;window.galmaGoldGambitHallMarkup=function(){return phase().open&&oldMarkup?oldMarkup():''};
  const oldDraw=window.drawHall;window.drawHall=function(){if(oldDraw)oldDraw.apply(this,arguments);sync()};
- window.addEventListener('storage',e=>{if(e.key==='galma_gambit_winner_v1'){try{const w=JSON.parse(e.newValue||'null');if(w&&window.showGambitRecordBreakSticker)window.showGambitRecordBreakSticker(w.nick,w.playerId,w.movesCount)}catch(_){}}});
+ /* Record-break celebration is deliberately local to the player who completed the record. Do not broadcast the identity or sticker through storage events. */
  sync();
 })();
 </script><style id="galma-gambit-record-sticker-style">
@@ -6961,5 +6966,102 @@ body.galma-hq-open{overflow:hidden!important}
 .gold-gambit-card-rating{font-size:13px!important;font-weight:850;color:#f2d7a5!important}
 @media(max-width:520px){#vGame:not(.fs-layout){padding:5px!important}.gold-gambit-hall-card .ava-big{width:66px!important;height:66px!important}}
 </style>
+
+<style id="galma-gambit-admin-finish-style">
+.gambit-admin-finish{margin:12px 0;padding:12px;border:1px solid rgba(211,174,105,.42);border-radius:12px;background:linear-gradient(145deg,rgba(39,25,15,.9),rgba(9,7,6,.94));color:#f0dfc5}
+.gambit-admin-finish h4{margin:0 0 9px;color:#f3c677;font:16px Georgia,serif}
+.gambit-admin-finish label{display:block;margin:8px 0 4px;color:#d9c5a5;font-size:11px}
+.gambit-admin-finish input,.gambit-admin-finish textarea{width:100%;box-sizing:border-box;background:rgba(0,0,0,.38);border:1px solid rgba(211,174,105,.32);border-radius:8px;color:#f4e4c9;padding:9px;font:12px system-ui}
+.gambit-admin-finish textarea{min-height:76px;resize:vertical}
+.gambit-admin-finish .gambit-admin-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:9px}
+.gambit-admin-finish button{min-height:39px;font-size:11px}
+.gambit-admin-finish .gambit-admin-preview{margin-top:10px;padding:10px;border:1px dashed rgba(230,190,118,.5);border-radius:9px;background:rgba(0,0,0,.28);font-size:12px;line-height:1.55}
+.gambit-admin-finish .gambit-admin-record{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid rgba(211,174,105,.17);font-size:11px}
+.gambit-admin-finish .gambit-admin-record button{white-space:nowrap;padding:6px 9px}
+@media(max-width:420px){.gambit-admin-finish .gambit-admin-actions{grid-template-columns:1fr}}
+</style>
+<script id="galma-gambit-admin-finish-runtime">
+(function(){
+ 'use strict';
+ const $=id=>document.getElementById(id),KEY='galma_gambit_workshop_v1',CONTROL='galma_gambit_season_control_v1',STAGE='galma_gambit_stage_v1',HISTORY='galma_gambit_season_history_v1';
+ const read=(k,d)=>{try{const x=JSON.parse(localStorage.getItem(k)||'null');return x==null?d:x}catch(e){return d}};
+ const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+ const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const isAdmin=()=>Boolean(window.galmaAdminDoorUnlocked||(!isGuest&&me&&typeof isReservedAdminNick==='function'&&isReservedAdminNick(me.nick)));
+ const dateLabel=ms=>new Date(ms).toLocaleString('ru-RU',{day:'2-digit',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'});
+ function ensurePanel(){
+  const host=$('mAdminGambitContent');if(!host||$('gambitAdminFinishPanel'))return;
+  const box=document.createElement('section');box.id='gambitAdminFinishPanel';box.className='gambit-admin-finish';
+  box.innerHTML='<h4>✦ Гамбитная мастерская · управление сезоном</h4><div id="gambitAdminSeasonStatus" style="font-size:11px;color:#d9c5a5">Загрузка сезона…</div><label for="gambitSeasonDeadline">Срок сезона (если нужен)</label><input id="gambitSeasonDeadline" type="datetime-local"><label for="gambitSeasonMessage">Обращение к участникам на церемонии</label><textarea id="gambitSeasonMessage" maxlength="700">Спасибо всем участникам за этот сезон. За каждую партию, за азарт и за борьбу до последнего хода. До скорых встреч!</textarea><label style="display:flex;align-items:center;gap:7px"><input id="gambitSeasonAward" type="checkbox" style="width:auto"> Добавить победителю знак «Триумфатор Золотого гамбита»</label><div class="gambit-admin-actions"><button type="button" class="sec" id="gambitAdminOpenSeason">✦ Открыть сезон</button><button type="button" class="sec" id="gambitAdminPreviewSeason">Предпросмотр финала</button><button type="button" id="gambitAdminCloseSeason">Закрыть сезон</button><button type="button" class="sec" id="gambitAdminGazetteFinal">Подготовить финальную новость</button></div><div id="gambitAdminSeasonPreview" class="gambit-admin-preview" style="display:none"></div><div style="margin-top:15px;padding-top:10px;border-top:1px solid rgba(211,174,105,.25)"><h4>✧ Записи рекордных партий</h4><div style="font-size:10px;color:#bda98d;margin-bottom:6px">Записи автоматически сохраняются в закрытую мастерскую и не попадают в общий семидневный архив.</div><div id="gambitAdminRecordList"></div></div>';
+  host.appendChild(box);
+  $('gambitAdminOpenSeason').addEventListener('click',openSeason);
+  $('gambitAdminPreviewSeason').addEventListener('click',previewSeason);
+  $('gambitAdminCloseSeason').addEventListener('click',closeSeason);
+  $('gambitAdminGazetteFinal').addEventListener('click',prepareFinalGazette);
+ }
+ function stage(){return window.galmaGambitGetStage?window.galmaGambitGetStage():read(STAGE,{number:1,mode:'m3x4',seed:Date.now()})}
+ function winner(){return window.galmaGambitGetWinner?window.galmaGambitGetWinner():read('galma_gambit_winner_v1',null)}
+ function refresh(){
+  ensurePanel();if(!$('gambitAdminFinishPanel'))return;
+  const st=stage(),ctl=read(CONTROL,null),w=winner(),status=ctl&&ctl.status||'automatic';
+  $('gambitAdminSeasonStatus').textContent='Сезон №'+(st.number||1)+' · '+(st.mode==='m3x3'?'3×3':st.mode==='m3x4'?'3×4':'Треугольник')+' · '+(status==='open'?'ОТКРЫТ':status==='closed'?'ЗАКРЫТ':'по календарному циклу')+(st.deadline?' · '+st.deadline:'')+(w?' · рекорд: '+w.movesCount+' ходов':'');
+  if(st.deadline&&$('gambitAdminDeadline'))$('gambitAdminDeadline').value=st.deadline;
+  const dl=$('gambitSeasonDeadline');if(dl&&ctl&&ctl.deadlineMs&&!dl.value){const d=new Date(ctl.deadlineMs);dl.value=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)}
+  const list=read(KEY,[]),host=$('gambitAdminRecordList');
+  host.innerHTML=Array.isArray(list)&&list.length?list.slice().reverse().map(x=>'<div class="gambit-admin-record"><span><b>'+esc(x.movesCount)+' ходов</b><br><small>'+esc(x.mode==='m3x3'?'3×3':x.mode==='m3x4'?'3×4':'Треугольник')+' · '+esc(x.dateStr||'')+'</small></span><button type="button" class="sec" data-gambit-publish="'+esc(x.id)+'">Выложить запись</button></div>').join(''):'<div class="gambit-workshop-empty">Пока нет рекордных записей.</div>';
+  host.querySelectorAll('[data-gambit-publish]').forEach(b=>b.addEventListener('click',()=>publishRecord(b.getAttribute('data-gambit-publish'))));
+ }
+ function openSeason(){
+  if(!isAdmin())return;
+  const ctl=read(CONTROL,null),old=stage(),closed=Boolean(old.closedAt||ctl&&ctl.status==='closed');
+  if(ctl&&ctl.status==='open')return pop('Сезон уже открыт','Текущий сезон продолжается.',false);
+  let next=old;
+  if(closed){const cycle=window.galmaGambitCycleInfo?window.galmaGambitCycleInfo():{index:0};next={number:Number(old.number||1)+1,mode:$('gambitAdminMode')&&$('gambitAdminMode').value||old.mode||'m3x4',seed:Date.now(),deadline:'',startedAt:Date.now(),cycleIndex:cycle.index};if(window.galmaGambitClearWinner)window.galmaGambitClearWinner()}
+  const deadlineInput=$('gambitSeasonDeadline'),deadlineMs=deadlineInput&&deadlineInput.value?new Date(deadlineInput.value).getTime():Date.now()+14*86400000;
+  next.mode=$('gambitAdminMode')&&$('gambitAdminMode').value||next.mode;next.deadline=dateLabel(deadlineMs);next.closedAt=null;
+  if(window.galmaGambitSetStage)window.galmaGambitSetStage(next);else write(STAGE,next);
+  write(CONTROL,{status:'open',deadlineMs,deadlineLabel:next.deadline,openedAt:Date.now(),season:Number(next.number||1)});
+  if(window.galmaGambitSyncSeason)window.galmaGambitSyncSeason();if(typeof drawHall==='function')drawHall();refresh();pop('Золотой гамбит открыт','Начался сезон №'+next.number+'.',false);
+ }
+ function previewSeason(){
+  if(!isAdmin())return;
+  const w=winner(),st=stage(),msg=($('gambitSeasonMessage').value||'').trim()||'Спасибо за этот сезон. До скорых встреч!';
+  const host=$('gambitAdminSeasonPreview');host.style.display='block';
+  host.innerHTML='<div style="text-align:center;color:#e6c27e;letter-spacing:.13em;font-size:10px">ПРЕДПРОСМОТР ЦЕРЕМОНИИ</div><div style="text-align:center;font:20px Georgia,serif;color:#f7d99e;margin:7px 0">Золотой гамбит · сезон №'+esc(st.number||1)+'</div><div style="text-align:center;font-size:15px;color:#ffe0a2;font-weight:800">'+(w?esc(w.nick):'Победитель не определён')+'</div><div style="text-align:center;color:#d8bd8d">'+(w?esc(w.movesCount)+' зачётных ходов':'Сезон завершится без рекордсмена')+'</div><p style="white-space:pre-wrap;text-align:center;margin:12px 0;color:#ead8b9">'+esc(msg)+'</p><div style="text-align:center;color:#f5cf83;font-weight:900;letter-spacing:.12em">ДО СКОРЫХ ВСТРЕЧ</div><div style="text-align:center;font-size:10px;color:#bda98d;margin-top:8px">'+($('gambitSeasonAward').checked&&w?'Будет добавлен знак победителя.':'Награда не выбрана.')+'</div>';
+ }
+ function closeSeason(){
+  if(!isAdmin())return;
+  const ctl=read(CONTROL,null),st=stage(),w=winner();
+  if(ctl&&ctl.status==='closed')return pop('Сезон уже закрыт','Повторное закрытие не требуется.',false);
+  if(!$('gambitAdminSeasonPreview').innerHTML.trim())previewSeason();
+  if(!confirm('Закрыть сезон №'+st.number+'? После подтверждения будет зафиксирован итог и показана церемония.'))return;
+  const message=($('gambitSeasonMessage').value||'').trim()||'Спасибо всем участникам. До скорых встреч!';
+  if(window.galmaGambitArchiveSeason)window.galmaGambitArchiveSeason(st,w);
+  if($('gambitSeasonAward').checked&&w&&typeof window.awardGambitWinner==='function')window.awardGambitWinner();
+  st.closedAt=Date.now();if(window.galmaGambitSetStage)window.galmaGambitSetStage(st);else write(STAGE,st);
+  write(CONTROL,{status:'closed',closedAt:Date.now(),deadlineLabel:st.deadline||'',season:Number(st.number||1),closingMessage:message});
+  if(w&&typeof window.showGambitTitleCelebration==='function')window.showGambitTitleCelebration(w.nick,w.playerId,true);
+  else if(typeof window.showGambitTitleCelebration==='function')window.showGambitTitleCelebration('Золотой гамбит',null,false);
+  const root=$('galmaGambitCelebration');if(root){const title=root.querySelector('.gambit-celebrate-title'),copy=root.querySelector('.gambit-celebrate-copy'),name=$('gambitCelebrateName');if(title)title.textContent='ИТОГИ СЕЗОНА №'+Number(st.number||1);if(name)name.textContent=w?w.nick:'СЕЗОН ЗАВЕРШЁН';if(copy)copy.textContent=message+' До скорых встреч!';}
+  const hist=read(HISTORY,[]);if(Array.isArray(hist)&&hist.length){hist[hist.length-1].closingMessage=message;write(HISTORY,hist)}
+  if(window.galmaGambitSyncSeason)window.galmaGambitSyncSeason();if(typeof drawHall==='function')drawHall();refresh();pop('Сезон завершён','Итоги Золотого гамбита сохранены.',false);
+ }
+ function publishRecord(id){
+  if(!isAdmin())return;
+  const list=read(KEY,[]),x=Array.isArray(list)?list.find(v=>String(v.id)===String(id)):null;if(!x)return;
+  if(typeof openGazetteEditor==='function')openGazetteEditor();
+  const values={gzHeadline:'Новый рекорд Золотого гамбита',gzSubtitle:'Результат этапа — '+Number(x.movesCount||0)+' зачётных ходов',gzRubric:'ЗОЛОТОЙ ГАМБИТ · GALMA GAZETTE',gzArticleText:'В испытании «Золотой гамбит» установлен новый рекорд.\\n\\nФормат: '+(x.mode==='m3x3'?'3×3':x.mode==='m3x4'?'3×4':'Треугольник')+'.\\nРезультат: '+Number(x.movesCount||0)+' зачётных ходов.\\n\\nЛичность рекордсмена остаётся тайной до завершения сезона.\\n\\nПоздравляем с новым достижением!'};Object.keys(values).forEach(id=>{const el=$(id);if(el){el.value=values[id];el.dispatchEvent(new Event('input',{bubbles:true}))}});
+  pop('Запись подготовлена','Анонимная публикация открыта в редакторе Gazette. Проверь текст и нажми «Опубликовать».',false);
+ }
+ function prepareFinalGazette(){
+  if(!isAdmin())return;const w=winner(),st=stage();if(typeof openGazetteEditor==='function')openGazetteEditor();
+  const values={gzHeadline:'Триумфатор Золотого гамбита · сезон №'+Number(st.number||1),gzSubtitle:w?(w.nick+' · '+Number(w.movesCount||0)+' зачётных ходов'):'Итоги сезона Золотого гамбита',gzRubric:'ЗОЛОТОЙ ГАМБИТ · ИТОГИ СЕЗОНА',gzArticleText:w?('Сезон №'+st.number+' Золотого гамбита завершён.\\n\\nПобедитель: '+w.nick+'.\\nЛучший результат: '+w.movesCount+' зачётных ходов.\\n\\nПоздравляем триумфатора и благодарим всех участников! До скорых встреч.'):'Сезон №'+st.number+' Золотого гамбита завершён. В этот раз рекордсмен не определился. Спасибо всем участникам. До скорых встреч!'};Object.keys(values).forEach(id=>{const el=$(id);if(el){el.value=values[id];el.dispatchEvent(new Event('input',{bubbles:true}))}});
+ }
+ const oldOpen=window.openGambitAdmin;window.openGambitAdmin=function(){if(oldOpen)oldOpen.apply(this,arguments);refresh()};
+ const oldRefresh=window.saveGambitStageSettings;window.saveGambitStageSettings=function(){if(oldRefresh)oldRefresh.apply(this,arguments);refresh()};
+ document.addEventListener('DOMContentLoaded',ensurePanel);ensurePanel();
+})();
+</script>
+
 </body>
 </html>
