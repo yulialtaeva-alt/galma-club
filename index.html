@@ -2897,31 +2897,7 @@ body, #mainWrap {
 </style>
 
 
-<style id="galma-table-chat-layout">
-#gameChatBox.table-chat-layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(132px,.85fr);gap:10px;align-items:stretch;padding:9px;margin-top:7px;background:linear-gradient(145deg,rgba(26,17,11,.96),rgba(15,10,7,.96));border:1px solid rgba(196,148,76,.32);border-radius:13px}
-.table-chat-main{min-width:0;display:flex;flex-direction:column}
-.table-chat-heading{font-size:10px;letter-spacing:1.25px;color:#c9a66e;font-weight:700;margin:1px 0 6px}
-#gameChatBox #tLog{height:156px;min-height:112px;max-height:210px;flex:1;margin:0;font-size:13px;line-height:1.5;padding:9px;background:rgba(0,0,0,.48);border:1px solid rgba(195,150,83,.2);border-radius:9px;overflow-y:auto;overflow-wrap:anywhere}
-.table-chat-side{min-width:0;display:flex;flex-direction:column;gap:8px}
-.table-spectator-rail{min-height:52px;max-height:105px;overflow:auto;padding:7px 8px;border:1px solid rgba(195,150,83,.23);border-radius:9px;background:rgba(7,5,4,.3)}
-.table-spectator-title{font-size:10px;letter-spacing:.8px;color:#c9a66e;margin-bottom:5px}
-.table-spectator-empty{font-size:11px;color:#a9957c}
-.table-spectator-person{display:flex;align-items:center;gap:6px;min-width:0;padding:3px 0;font-size:11px;color:#e8d7c3}
-.table-spectator-person .ava-xs{width:25px;height:25px;flex:0 0 25px}
-.table-spectator-person span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.table-spectator-only{display:flex!important;align-items:center;gap:5px;margin:0!important;font-size:10px!important;color:#e3bd7c!important}
-.table-chat-side .emoji-composer{gap:6px}
-.table-chat-input{display:flex;gap:5px;align-items:center}
-.table-chat-input input{width:100%;min-width:0;flex:1;font-size:12px;padding:8px 7px}
-.table-chat-input button{width:34px;min-width:34px;height:34px;padding:0;border-radius:9px;color:#f4d39c;background:linear-gradient(180deg,#69451f,#342315);border:1px solid rgba(211,164,91,.65)}
-.table-chat-tools{display:flex;align-items:center;justify-content:flex-start;gap:5px;flex-wrap:wrap}
-.table-chat-tools .emoji-toggle,.table-chat-tools .missclick-toggle{width:34px;height:34px;flex:0 0 34px;padding:3px}
-.table-chat-side .emoji-picker{max-height:112px;overflow:auto;gap:3px;padding:5px}
-.table-chat-side .emoji-picker button{width:29px;height:29px;font-size:17px}
-.table-chat-side .sticker-palette{position:static;width:100%;grid-template-columns:repeat(3,minmax(0,1fr));box-shadow:none;padding:5px;gap:4px}
-.table-chat-side .sticker-choice{min-height:0}
-@media(max-width:390px){#gameChatBox.table-chat-layout{grid-template-columns:minmax(0,1.45fr) minmax(122px,.9fr);gap:7px;padding:7px}.table-chat-heading{font-size:9px}.table-chat-side{gap:6px}#gameChatBox #tLog{height:145px;font-size:12px}.table-chat-input input{font-size:11px}.table-chat-tools{gap:4px}}
-</style></head>
+</head>
 <body>
 <!-- СТАРТОВАЯ ЗАСТАВКА -->
 <div id="splashScreen" onclick="this.style.display='none'" style="position:fixed;inset:0;z-index:2000;background:#0e0906;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:calc(18px + env(safe-area-inset-bottom)) 18px 48px;overflow:hidden"><img src="splash.webp" alt="Гальма" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;pointer-events:none"><div style="position:absolute;left:0;right:0;bottom:0;height:24%;background:linear-gradient(transparent,rgba(8,4,2,.88));pointer-events:none"></div>
@@ -3112,20 +3088,11 @@ body, #mainWrap {
     </div>
 
     <!-- ЧАТ СТОЛА + ВЕРТИКАЛЬНЫЙ СПИСОК ЗРИТЕЛЕЙ ПОД НИМ -->
-    <div id="gameChatBox" class="box table-chat-layout">
-      <section class="table-chat-main" aria-label="Переписка за столом">
-        <div class="table-chat-heading">ПЕРЕПИСКА ЗА СТОЛОМ</div>
-        <div class="log" id="tLog"></div>
-      </section>
-      <aside class="table-chat-side" aria-label="Управление чатом и зрители">
-        <div id="tableSpectatorRail" class="table-spectator-rail"></div>
-        <label id="spWrap" class="hidden table-spectator-only"><input type="checkbox" id="spChk" style="width:auto;margin:0">Только зрителям</label>
-        <div class="emoji-composer">
-          <div class="table-chat-input"><input id="tInp" placeholder="Сообщение..." style="margin:0"><button onclick="sendT()" aria-label="Отправить сообщение">➤</button></div>
-          <div class="table-chat-tools"><button type="button" class="emoji-toggle" onclick="toggleEmoji('tEmoji')" aria-label="Смайлики">😊</button><button type="button" id="btnMissclickSticker" class="missclick-toggle hidden" onclick="useMissclickSticker()" aria-label="Ой, промах!" title="Один промах за ход"><img src="missclick_oi.webp" alt=""></button><button type="button" id="btnStickerPalette" class="missclick-toggle sticker-palette-toggle hidden" onclick="toggleStickerPalette()" aria-label="Выбрать стикер" title="Выбрать стикер">✧</button></div>
-          <div id="tEmoji" class="emoji-picker hidden"></div><div id="stickerPalette" class="sticker-palette hidden"></div>
-        </div>
-      </aside>
+    <div id="gameChatBox" class="box" style="padding:8px">
+      <div class="log" id="tLog"></div>
+      <label id="spWrap" class="hidden" style="display:block;margin-bottom:5px;font-size:11px;color:#f3c677"><input type="checkbox" id="spChk" style="width:auto;margin-right:5px">Только зрителям</label>
+      <div class="emoji-composer"><div class="emoji-input-row"><input id="tInp" placeholder="Написать за стол..." style="margin:0"><button type="button" class="emoji-toggle" onclick="toggleEmoji('tEmoji')" aria-label="Смайлики">😊</button><button type="button" id="btnMissclickSticker" class="missclick-toggle hidden" onclick="useMissclickSticker()" aria-label="Ой, промах!" title="Один промах за ход"><img src="missclick_oi.webp" alt=""></button><button type="button" id="btnStickerPalette" class="missclick-toggle sticker-palette-toggle hidden" onclick="toggleStickerPalette()" aria-label="Выбрать стикер" title="Выбрать стикер">✧</button><button onclick="sendT()">Отпр</button></div><div id="tEmoji" class="emoji-picker hidden"></div><div id="stickerPalette" class="sticker-palette hidden"></div></div>
+      <div id="specListBox" class="spec-list hidden"></div>
     </div>
   </div>
 </div>
@@ -3323,7 +3290,7 @@ body, #mainWrap {
 <div id="giftsBox" style="margin-top:12px"></div>
 <div id="cAvaEdit" class="box hidden" style="padding:8px"><div style="font-size:11px;color:#d1bfa7">Выберите аватарку (1 раз в 7 дней) или загрузите фото:</div><div class="preset-grid" id="presetGrid"></div><input type="file" accept="image/*" style="font-size:12px;padding:4px" onchange="upAva(event)"></div>
 <div id="cView" style="font-size:13px;line-height:1.8"></div><div id="cEdit" class="hidden"></div>
-<div id="cOtherBtns" class="hidden" style="display:flex;gap:8px;margin-top:10px"><button style="flex:1" onclick="openProfilePM()">✉️ Написать</button><button class="sec" style="flex:1" onclick="addContact(cur.id)">➕ В контакты</button></div></div>
+<div id="cOtherBtns" class="hidden" style="display:flex;gap:8px;margin-top:10px"><button style="flex:1" onclick="openPM(cur.id,cur.nick)">✉️ Написать</button><button class="sec" style="flex:1" onclick="addContact(cur.id)">➕ В контакты</button></div></div>
 <div id="pane2" class="hidden"><div class="sub-tabs" id="sub2"></div><div id="ratBox" class="box" style="text-align:center;font-size:13px"></div><div style="margin-top:10px"><button type="button" class="sec" style="width:100%;text-align:left" onclick="openPersonalRecords(cur.id)">🏅 Личные рекорды</button></div><div id="hideWrap" class="hidden"><button class="sec" style="width:100%" onclick="togHide()">Скрыть / Показать статистику</button></div></div>
 <div id="pane3" class="hidden"><div class="sub-tabs" id="sub3"></div><div id="champBox"></div></div>
 <div id="pane4" class="hidden"><div class="sub-tabs" id="sub4"></div><div id="tourBox" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center"></div></div>
@@ -4206,7 +4173,6 @@ function sendSavedGameLink(recordId,friendId){
  const list=Reflect.get(me.pm,friendId)||[];list.push({s:me.nick,t:'GALMA_RECORD:'+JSON.stringify({id:g.id,title:g.resultText||'Моя запись',ts:g.ts,mode:g.mode,moves:g.moves,baseBoard:g.baseBoard,board:g.board,p1Nick:g.p1Nick,p2Nick:g.p2Nick}),ts:Date.now()});Reflect.set(me.pm,friendId,list.slice(-100));saveM();
  const modal=$('mSendSavedGame');if(modal)modal.remove();pop('Отправлено','Карточка записи добавлена в личный чат с '+friend.nick+'.');
 }
-function openProfilePM(){const pid=cur&&cur.id,nick=cur&&cur.nick;if(!pid||pid==='me')return pop('Личный чат','Нельзя открыть переписку с самим собой.',false);hide('mCard');openPM(pid,nick);}
 function openPM(pid,nick){
   if(!pid)return pop('Не удалось открыть переписку','Не определён контакт для личного чата.',true);
   pmPeerId=String(pid);if(!me.pm||typeof me.pm!=='object'||Array.isArray(me.pm))me.pm={};const peer=findP(pmPeerId);nick=peer?.nick||nick||'Игрок';$('pmH').innerText='Чат: '+nick;
@@ -5155,8 +5121,7 @@ function sendT(){const v=$('tInp').value.trim().slice(0,500);if(!v)return;tMsgs.
 
 function chatMentionMarkup(value){return escChat(value).replace(/@([A-Za-zА-Яа-яЁё0-9_-]+)/g,'<span style="color:#ffe08a;font-weight:700;background:rgba(229,189,119,0.16);padding:0 4px;border-radius:4px">@$1</span>')}
 function insertTableMention(inputId,nick){const input=$(inputId);if(!input)return;input.value+=(input.value&&!/\s$/.test(input.value)?' ':'')+'@'+String(nick||'')+', ';input.focus()}
-function drawTChat(){const v=role==='player'?tMsgs.filter(x=>!x.h):tMsgs;$('tLog').innerHTML=v.map(x=>{const p=findP(x.s);const sender=p?'<b onclick="insertTableMention(&quot;tInp&quot;,&quot;'+escChat(p.nick)+'&quot;)" style="color:#f3c677;cursor:pointer">'+escChat(p.nick)+'</b>':'<b>'+escChat(x.s)+'</b>';return '<div>'+sender+(x.h?' [Зрителям]':'')+': '+chatMentionMarkup(x.t)+'</div>'}).join('');$('tLog').scrollTop=$('tLog').scrollHeight;drawTableSpectatorRail()}
-function drawTableSpectatorRail(){const box=$('tableSpectatorRail');if(!box)return;const ids=curT&&Array.isArray(curT.sp)?curT.sp:[],people=ids.map(id=>id==='me'?me:findP(id)).filter(Boolean);box.innerHTML='<div class="table-spectator-title">ЗРИТЕЛЬНЫЙ ЗАЛ · '+people.length+'</div>'+(people.length?people.map(p=>'<div class="table-spectator-person"><span class="ava-xs" onclick="openCard(\''+String(p.id).replace(/[^a-zA-Z0-9_-]/g,'')+'\')">'+avaH(p)+'</span><span onclick="openCard(\''+String(p.id).replace(/[^a-zA-Z0-9_-]/g,'')+'\')">'+escChat(p.nick)+'</span></div>').join(''):'<div class="table-spectator-empty">Пока никого</div>')}
+function drawTChat(){const v=role==='player'?tMsgs.filter(x=>!x.h):tMsgs;$('tLog').innerHTML=v.map(x=>{const p=findP(x.s);const sender=p?'<b onclick="insertTableMention(&quot;tInp&quot;,&quot;'+escChat(p.nick)+'&quot;)" style="color:#f3c677;cursor:pointer">'+escChat(x.s)+'</b>':'<b>'+escChat(x.s)+'</b>';return '<div>'+sender+(x.h?' [Зрителям]':'')+': '+chatMentionMarkup(x.t)+'</div>'}).join('');$('tLog').scrollTop=$('tLog').scrollHeight}
 // Компактная панель эмодзи для всех трёх чатов. Любые эмодзи с клавиатуры телефона тоже поддерживаются.
 const chatEmojiSet=['😀','😂','😉','😊','😍','🥰','😎','🤔','😢','😡','👍','👏','❤️','🔥','🎉','🤝','🖕'];
 function initEmojiPickers(){[['tEmoji','tInp'],['lEmoji','lInp'],['pmEmoji','pmIn'],['labEmoji','labChatInput']].forEach(([panel,input])=>{const el=$(panel);if(el)el.innerHTML=chatEmojiSet.map(e=>`<button type="button" onclick="insertChatEmoji('${input}','${e}')" aria-label="${e}">${e}</button>`).join('')})}
