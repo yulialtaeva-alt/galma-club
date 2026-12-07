@@ -4028,7 +4028,7 @@ function drawHall(){
     return `<div class="chat-row${featured?' chat-row-featured':''}"><div class="ava-xs ${ring} chat-row-ava" onclick="${p?`openCard('${p.id}')`:''}">${avaH(p)}</div><div class="chat-row-text"><b>${escChat(x.s)}:</b> ${largeChatEmoji(x.t)}</div></div>`;
   }).join('');
   $('lLog').scrollTop=$('lLog').scrollHeight;
-  const leagueCompare=(a,b)=>{const A=tableRank(a),B=tableRank(b);return B.avg-A.avg||B.best-A.best||a.id-b.id;};
+  const leagueCompare=(a,b)=>{const A=tableRank(a),B=tableRank(b),la=leagueForRating(A.avg).rank,lb=leagueForRating(B.avg).rank;return la-lb||B.avg-A.avg||B.best-A.best||a.id-b.id;};
   const visibleTables=tbls.filter(t=>{
     const occupied=(t.p1?1:0)+(t.p2?1:0),hasOneFree=occupied===1;
     if(t.goldGambit)return false;
@@ -6044,6 +6044,7 @@ initEmojiPickers();
 }
 </style>
 <style id="galma-lab-preview-style">.lab-mode-icon{width:38px;height:38px;min-width:38px;padding:5px;display:flex;align-items:center;justify-content:center}.lab-mode-icon img{width:25px;height:25px;object-fit:contain}.lab-mode-icon.is-active{border-color:rgba(243,198,119,.9);background:rgba(212,175,55,.2);box-shadow:inset 0 0 0 1px rgba(243,198,119,.22),0 0 8px rgba(212,175,55,.16)}.lab-card-lock{width:22px;height:22px;object-fit:contain;margin-left:auto}.lab-hall-card .table-topline{display:flex;align-items:center;gap:8px}</style>
+<style id="galma-special-table-sort-icons">.gold-gambit-type-icon{display:inline-block;margin-right:5px;font-size:11px;line-height:1;color:#e8bd69;text-shadow:0 0 7px rgba(232,189,105,.45);vertical-align:1px}.lab-hall-type-icon{display:inline-block;margin-right:5px;font-size:12px;line-height:1;vertical-align:-1px;filter:saturate(.78)}</style>
 <style id="galma-lab-hall-card-style">#tabHall .tables-grid .t-card.lab-hall-card{cursor:pointer!important;background-color:#100b16!important;background-image:linear-gradient(180deg,rgba(10,7,13,.18),rgba(5,4,9,.38)),url('./observatory_bg.webp')!important;background-position:center center!important;background-size:cover!important;background-repeat:no-repeat!important}.lab-hall-card .table-rating{font-size:9px;color:#c9ad7a}.lab-hall-card .lab-viewer-eye{position:absolute!important;left:6px!important;right:auto!important;top:auto!important;bottom:6px!important;z-index:5!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;padding:2px 6px!important;border:1px solid rgba(229,189,119,.48)!important;border-radius:8px!important;background:rgba(8,7,13,.88)!important;color:#f5d69c!important;font-size:10px!important;line-height:1.2!important}.lab-card-meta{font-size:10px;color:#d7bd91;text-align:center;padding:3px 2px 0;letter-spacing:.02em}</style>
 <style id="galma-observatory-card-eye-final-position">
 /* Keep the viewer counter anchored to the lower-left corner of each Observatory card. */
@@ -6147,7 +6148,7 @@ initEmojiPickers();
     const viewers=Array.isArray(t.viewers)?t.viewers.length:0;
     const contacts=[p1,p2,...(t.viewers||[]).map(v=>v&&(v.id?findP(v.id):findP(v.nick)))];
     const hasContact=contacts.some(p=>p&&Array.isArray(me.contacts)&&me.contacts.includes(p.id));
-    return '<div class="t-card lab-hall-card skin-'+(idx%2)+' rot-'+(idx%4)+(hasContact?' has-contact-spectator':'')+'" onclick="openLabCard(\''+esc(t.id)+'\')">'+(hasContact?'<div class="table-contact-row"><img src="contact_icon.webp.webp" alt="Контакт за столом"></div>':'')+'<div class="table-topline"><div class="table-title">Обсерватория · '+modeName(t.mode)+'</div>'+marker+'</div><div class="table-players">'+labHallPlayer(p1,t.owner,t.id)+'<span class="table-duel-mark">✦</span>'+labHallPlayer(p2,t.seat2,t.id)+'</div>'+(viewers?'<div class="eye lab-viewer-eye" aria-label="Зрители">👁 '+viewers+'</div>':'')+'<img class="lab-card-frame-overlay" src="observatory_card_frame.webp?v=6" alt="" aria-hidden="true">'+ '</div>';
+    return '<div class="t-card lab-hall-card skin-'+(idx%2)+' rot-'+(idx%4)+(hasContact?' has-contact-spectator':'')+'" onclick="openLabCard(\''+esc(t.id)+'\')">'+(hasContact?'<div class="table-contact-row"><img src="contact_icon.webp.webp" alt="Контакт за столом"></div>':'')+'<div class="table-topline"><div class="table-title"><span class="lab-hall-type-icon" aria-hidden="true">🔭</span>Обсерватория · '+modeName(t.mode)+'</div>'+marker+'</div><div class="table-players">'+labHallPlayer(p1,t.owner,t.id)+'<span class="table-duel-mark">✦</span>'+labHallPlayer(p2,t.seat2,t.id)+'</div>'+(viewers?'<div class="eye lab-viewer-eye" aria-label="Зрители">👁 '+viewers+'</div>':'')+'<img class="lab-card-frame-overlay" src="observatory_card_frame.webp?v=6" alt="" aria-hidden="true">'+ '</div>';
   }).join('');
 }
  window.labLeaveForPeekSwitch=function(nextId){const host=$('vLab');if(!host||host.classList.contains('hidden')||!state||String(state.id)===String(nextId))return;if(role==='spectator'){state.viewers=(state.viewers||[]).filter(v=>v&&(v.id!==me.id&&v.nick!==me.nick));saveCurrent();if(idleTimer)clearTimeout(idleTimer);hide('vLab');show('vClub');drawHall()}else window.labLeave()};
@@ -6763,7 +6764,7 @@ body.galma-hq-open{overflow:hidden!important}
  const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  function read(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
  function playerFor(id){return id==='me'?me:(typeof findP==='function'?findP(id):null)}
- function card(p,label,sub,click,ring){return '<div class="t-card gold-gambit-hall-card" '+(click?'role="button" tabindex="0" onclick="'+click+'"':'')+'><div class="table-title">'+safe(label)+'</div><div class="ava-big '+ring+'">'+(p&&typeof avaH==='function'?avaH(p):'♟')+'</div><div class="table-nick">'+safe(p&&p.nick||'Игрок')+'</div><div class="gold-gambit-card-sub">'+safe(sub)+'</div></div>'}
+ function card(p,label,sub,click,ring){return '<div class="t-card gold-gambit-hall-card" '+(click?'role="button" tabindex="0" onclick="'+click+'"':'')+'><div class="table-title"><span class="gold-gambit-type-icon" aria-hidden="true">✦</span>'+safe(label)+'</div><div class="ava-big '+ring+'">'+(p&&typeof avaH==='function'?avaH(p):'♟')+'</div><div class="table-nick">'+safe(p&&p.nick||'Игрок')+'</div><div class="gold-gambit-card-sub">'+safe(sub)+'</div></div>'}
  window.galmaGoldGambitHallMarkup=function(){
    const out=[],active=read(ACTIVE);
    if(active&&!active.hidden&&active.playerId==='me'&&me&&!me.hide)out.push(card(me,'Золотой гамбит','Ваше испытание · '+(active.mode||'этап'),'startGoldGambit()',(typeof publicRatingStyle==='function'?publicRatingStyle(me,'total').c:'ring-yellow')));
