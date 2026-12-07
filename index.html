@@ -6409,6 +6409,7 @@ window.gambitCell=(r,c)=>{
  if(game.sel&&game.hints.includes(k)&&v===0){
   const from=key(game.sel.r,game.sel.c),route=game.routes[k]||[from,k],collectedBonus=Number(game.bonus&&game.bonus[k]||0);
   game.b[game.sel.r][game.sel.c]=0;game.b[r][c]=1;game.moves++;
+  if(typeof playMoveSound==='function')playMoveSound(0);
   if(collectedBonus){
    game.bonusTotal+=collectedBonus;game.bonusCollected.push({cell:k,value:collectedBonus});delete game.bonus[k];
    try{const ac=new (window.AudioContext||window.webkitAudioContext)(),o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=740;g.gain.setValueAtTime(.0001,ac.currentTime);g.gain.exponentialRampToValueAtTime(.045,ac.currentTime+.012);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+.16);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.17);o.onended=()=>ac.close()}catch(e){}
@@ -6910,7 +6911,24 @@ body.galma-hq-open{overflow:hidden!important}
  const oldCreate=window.createTable;window.createTable=function(){if($('crGameType')?.value==='gambit'&&!phase().open){sync();if(typeof pop==='function')pop('Гамбит закрыт','Испытание вернётся '+new Date(phase().nextStart).toLocaleDateString('ru-RU')+'.',true);return}return oldCreate&&oldCreate.apply(this,arguments)};
  const oldMarkup=window.galmaGoldGambitHallMarkup;window.galmaGoldGambitHallMarkup=function(){return phase().open&&oldMarkup?oldMarkup():''};
  const oldDraw=window.drawHall;window.drawHall=function(){if(oldDraw)oldDraw.apply(this,arguments);sync()};
- /* Record-break celebration is deliberately local to the player who completed the record. Do not broadcast the identity or sticker through storage events. */
+ /* Other open tabs receive only an anonymous record notice. The personal sticker stays on the record-breaker's own tab. */
+ function anonymousRecordNotice(score){
+  let el=document.getElementById('gambitAnonymousRecordNotice');
+  if(!el){
+   el=document.createElement('div');el.id='gambitAnonymousRecordNotice';
+   el.style.cssText='position:fixed;z-index:100000;left:50%;top:calc(16px + env(safe-area-inset-top));transform:translateX(-50%) translateY(-12px);opacity:0;pointer-events:none;width:min(330px,calc(100vw - 28px));box-sizing:border-box;padding:13px 17px;border:1px solid rgba(220,181,105,.72);border-radius:12px;background:linear-gradient(135deg,rgba(37,20,16,.97),rgba(9,7,7,.98));box-shadow:0 10px 34px rgba(0,0,0,.58),0 0 18px rgba(220,181,105,.16);color:#f5e3c2;text-align:center;transition:opacity .25s,transform .3s';
+   el.innerHTML='<div style="font:700 11px Georgia,serif;letter-spacing:.17em;color:#e8c47e">✦ РЕКОРД ПОБИТ ✦</div><div id="gambitAnonymousRecordScore" style="margin-top:5px;font:700 25px Georgia,serif;color:#ffe0a1"></div>';
+   document.body.appendChild(el);
+  }
+  const value=el.querySelector('#gambitAnonymousRecordScore');if(value)value.textContent=Number(score||0)+' зачётных ходов';
+  el.style.opacity='1';el.style.transform='translateX(-50%) translateY(0)';
+  clearTimeout(window.galmaAnonymousRecordNoticeTimer);
+  window.galmaAnonymousRecordNoticeTimer=setTimeout(()=>{el.style.opacity='0';el.style.transform='translateX(-50%) translateY(-12px)'},5200);
+ }
+ window.addEventListener('storage',function(event){
+  if(event.key!=='galma_gambit_winner_v1'||!event.newValue)return;
+  try{const record=JSON.parse(event.newValue);if(record&&Number.isFinite(Number(record.movesCount)))anonymousRecordNotice(record.movesCount)}catch(e){}
+ });
  sync();
 })();
 </script><style id="galma-gambit-record-sticker-style">
