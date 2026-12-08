@@ -1527,10 +1527,15 @@ body, #mainWrap {
 .gazette-content-inner{grid-template-columns:var(--photo-width,36%) minmax(0,1fr)!important;}
 #galmaGazetteBanner .gazette-photo-frame,.gazette-editor-preview .gazette-photo-frame{width:100%!important;height:var(--photo-height,84%)!important;transform:perspective(260px) translate3d(var(--photo-x,0%),var(--photo-y,0%),0) rotateY(var(--photo-rotate-y,-27deg)) rotateX(var(--photo-rotate-x,31deg))!important;transform-origin:center center!important;}
 .gazette-copy{left:0!important;top:0!important;width:var(--text-width,100%)!important;max-width:100%!important;text-align:var(--text-align,left)!important;transform:perspective(260px) translate3d(var(--text-x,-2%),var(--text-y,2%),0) rotateY(var(--text-rotate-y,-15deg)) rotateX(var(--text-rotate-x,13deg)) scale(var(--copy-font-scale,1.2))!important;transform-origin:center center!important;}
-#galmaGazetteBanner .gazette-content-inner:not(.photo-removed){display:grid!important;grid-template-columns:36% minmax(0,1fr)!important;}
-#galmaGazetteBanner .gazette-content-inner:not(.photo-removed) .gazette-photo-frame{display:flex!important;}
-#galmaGazetteBanner .gazette-content-inner:not(.photo-removed) .gazette-photo-frame{grid-column:1!important;grid-row:1!important;}
-#galmaGazetteBanner .gazette-content-inner:not(.photo-removed) .gazette-copy{grid-column:2!important;grid-row:1!important;width:100%!important;min-width:0!important;position:relative!important;left:0!important;top:0!important;}
+#galmaGazetteBanner .gazette-content-inner:not(.photo-removed),
+.gazette-modal-paper .gazette-content-inner:not(.photo-removed),
+.gazette-editor-preview .gazette-content-inner:not(.photo-removed){display:grid!important;grid-template-columns:36% minmax(0,1fr)!important;align-items:stretch!important;}
+#galmaGazetteBanner .gazette-content-inner:not(.photo-removed) .gazette-photo-frame,
+.gazette-modal-paper .gazette-content-inner:not(.photo-removed) .gazette-photo-frame,
+.gazette-editor-preview .gazette-content-inner:not(.photo-removed) .gazette-photo-frame{display:flex!important;grid-column:1!important;grid-row:1!important;min-width:0!important;}
+#galmaGazetteBanner .gazette-content-inner:not(.photo-removed) .gazette-copy,
+.gazette-modal-paper .gazette-content-inner:not(.photo-removed) .gazette-copy,
+.gazette-editor-preview .gazette-content-inner:not(.photo-removed) .gazette-copy{grid-column:2!important;grid-row:1!important;width:100%!important;min-width:0!important;position:relative!important;left:0!important;top:0!important;}
 .gazette-content-inner.photo-removed{grid-template-columns:minmax(0,1fr)!important;}
 .gazette-content-inner.photo-removed .gazette-copy{width:100%!important;}
 .gazette-align-control>div{grid-template-columns:repeat(3,minmax(0,1fr))!important;}
@@ -2854,35 +2859,33 @@ body, #mainWrap {
   background-repeat:no-repeat!important;
 }
 </style>
-<style id="galma-observatory-card-frame-final">
-/* Transparent metallic frame artwork, cropped tightly to the frame's outer edge. */
-#tabHall .tables-grid .t-card.lab-hall-card{
+
+<style id="galma-observatory-and-gambit-card-frames">
+/* Both cards use the same original gold frame asset; backgrounds remain clipped to the card. */
+#tabHall .tables-grid .t-card.lab-hall-card,
+#tabHall .tables-grid .t-card.gold-gambit-hall-card{
   position:relative!important;
   box-sizing:border-box!important;
   border:0!important;
-  border-radius:5% / 3.6%!important;
+  border-radius:10px!important;
   overflow:hidden!important;
   box-shadow:none!important;
+  isolation:isolate!important;
 }
-/* Frame is a real image element, not ::after: the latter is already used by the shared card skin layers. */
-#tabHall .tables-grid .t-card.lab-hall-card::after{
-  content:none!important;display:none!important;
-}
-#tabHall .tables-grid .t-card.lab-hall-card .lab-card-frame-overlay{
+#tabHall .tables-grid .t-card.lab-hall-card::after,
+#tabHall .tables-grid .t-card.gold-gambit-hall-card::after{
+  content:""!important;
   display:block!important;
   position:absolute!important;
-  top:0!important;right:0!important;bottom:0!important;left:0!important;
-  width:100%!important;height:100%!important;
-  min-width:0!important;min-height:0!important;
-  max-width:none!important;max-height:none!important;
-  margin:0!important;padding:0!important;
-  box-sizing:border-box!important;
-  object-fit:fill!important;object-position:center!important;
-  border:0!important;border-radius:inherit!important;
-  opacity:1!important;visibility:visible!important;
-  z-index:20!important;pointer-events:none!important;
-  transform:scale(1.008)!important;transform-origin:center center!important;filter:none!important;
+  inset:0!important;
+  z-index:8!important;
+  pointer-events:none!important;
+  background:url('./btn_frame_gold.webp?v=3') center/100% 100% no-repeat!important;
 }
+#tabHall .tables-grid .t-card.lab-hall-card::before,
+#tabHall .tables-grid .t-card.gold-gambit-hall-card::before{content:none!important;display:none!important}
+#tabHall .tables-grid .t-card.lab-hall-card>*,
+#tabHall .tables-grid .t-card.gold-gambit-hall-card>*{position:relative;z-index:2}
 </style>
 <link rel="preload" as="image" href="observatory_card_frame.webp?v=7">
 <link rel="preload" as="image" href="observatory_bg.webp">
@@ -2938,6 +2941,72 @@ body, #mainWrap {
 .pm-profile-row small{font-size:10px;color:#cdbb9f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
 @media(max-width:600px){.pm-floating{right:7px!important;bottom:calc(8px + env(safe-area-inset-bottom))!important;width:min(340px,calc(100vw - 14px))!important;height:min(430px,64dvh)!important}}
 </style>
+<style id="galma-gazette-live-calibration-fix">
+/* Gazette: keep every calibration control connected to the live banner and editor preview. */
+#galmaGazetteBanner .gazette-content-inner:not(.photo-removed),
+.gazette-modal-paper .gazette-content-inner:not(.photo-removed),
+.gazette-editor-preview .gazette-content-inner:not(.photo-removed){
+  grid-template-columns:var(--photo-width,36%) minmax(0,1fr)!important;
+}
+#galmaGazetteBanner .gazette-content-inner:not(.photo-removed) .gazette-photo-frame,
+.gazette-modal-paper .gazette-content-inner:not(.photo-removed) .gazette-photo-frame,
+.gazette-editor-preview .gazette-content-inner:not(.photo-removed) .gazette-photo-frame{
+  height:var(--photo-height,84%)!important;
+  transform:perspective(260px) translate3d(var(--photo-x,0%),var(--photo-y,0%),0) rotateY(var(--photo-rotate-y,-27deg)) rotateX(var(--photo-rotate-x,31deg)) skewY(var(--photo-skew-y,-2deg))!important;
+  transform-origin:center center!important;
+}
+#galmaGazetteBanner .gazette-content-inner .gazette-copy,
+.gazette-modal-paper .gazette-content-inner .gazette-copy,
+.gazette-editor-preview .gazette-content-inner .gazette-copy{
+  width:var(--text-width,100%)!important;
+  text-align:var(--text-align,left)!important;
+  transform:perspective(260px) translate3d(var(--text-x,-2%),var(--text-y,2%),0) rotateY(var(--text-rotate-y,-15deg)) rotateX(var(--text-rotate-x,13deg)) skewY(var(--text-skew-y,-3deg)) scale(var(--copy-font-scale,1.2))!important;
+  transform-origin:center center!important;
+}
+</style>
+
+<style id="galma-gazette-layout-override">
+#galmaGazetteBanner .gazette-content-plane,
+.gazette-modal-paper .gazette-content-plane,
+.gazette-editor-preview .gazette-content-plane {
+  display: block !important;
+  grid-template-columns: none !important;
+}
+#galmaGazetteBanner .gazette-content-inner,
+.gazette-modal-paper .gazette-content-inner,
+.gazette-editor-preview .gazette-content-inner {
+  display: grid !important;
+  grid-template-columns: var(--photo-width, 36%) minmax(0, 1fr) !important;
+  width: 100% !important;
+  height: 100% !important;
+}
+#galmaGazetteBanner .gazette-copy,
+.gazette-modal-paper .gazette-copy,
+.gazette-editor-preview .gazette-copy {
+  left: 0 !important;
+  top: 0 !important;
+}
+</style>
+
+<link rel="preload" href="./galma-serif.woff2" as="font" type="font/woff2" crossorigin>
+<style id="galma-create-table-first-paint">
+#tabHall .hall-actions{width:100%!important;display:flex!important;justify-content:center!important;margin:0 0 5px!important}
+#tabHall .hall-actions button{
+  position:relative!important;isolation:isolate!important;display:flex!important;
+  align-items:center!important;justify-content:center!important;gap:0!important;
+  width:93%!important;height:42px!important;min-height:42px!important;max-height:42px!important;
+  margin:0 auto!important;padding:0 12px!important;box-sizing:border-box!important;overflow:hidden!important;
+  border:0!important;border-radius:0!important;background:transparent!important;
+  color:#f7dfb5!important;font-family:'GalmaSerif',Georgia,serif!important;
+  font-size:19px!important;font-weight:700!important;letter-spacing:.01em!important;
+  text-shadow:0 1px 2px rgba(0,0,0,.88)!important
+}
+#tabHall .hall-actions button>span{
+  position:relative!important;z-index:2!important;font-family:'GalmaSerif',Georgia,serif!important;
+  font-size:19px!important;font-weight:700!important;line-height:1!important;color:#f7dfb5!important
+}
+#tabHall .hall-actions .hall-create-icon{position:relative!important;z-index:2!important;width:46px!important;height:40px!important;flex:0 0 46px!important;object-fit:contain!important;margin:0 9px 0 0!important}
+</style>
 </head>
 <body>
 <!-- СТАРТОВАЯ ЗАСТАВКА -->
@@ -2981,7 +3050,7 @@ body, #mainWrap {
       <input id="inName" placeholder="Ваше имя">
     </div>
     <label class="fld-lbl">Пароль *</label>
-    <div style="display:flex;align-items:flex-start;gap:6px"><input id="inPass" type="password" placeholder="Введите пароль" style="flex:1;min-width:0"><button id="authPassToggle" type="button" class="sec" onclick="toggleAuthPassword()" aria-label="Показать пароль" title="Показать пароль" style="width:42px;min-width:42px;flex:0 0 42px;margin-bottom:8px;padding:8px 0;font-size:17px;line-height:1">👁</button></div>
+    <div style="display:flex;align-items:flex-start;gap:6px"><input id="inPass" type="password" placeholder="Введите пароль" style="flex:1;min-width:0"><button id="authPassToggle" type="button" class="sec" onclick="toggleAuthPassword()" aria-label="Показать пароль" title="Показать пароль" style="width:42px;min-width:42px;flex:0 0 42px;margin-bottom:8px;padding:8px 0;font-size:17px;line-height:1">👁️</button></div>
     <button id="btnAuthGo" style="width:100%" onclick="doAuth()">Стать своим</button>
     <button class="sec" style="width:100%;margin-top:8px" onclick="showGuestRules()">Войти инкогнито</button>
   </div>
@@ -3076,7 +3145,7 @@ body, #mainWrap {
   <!-- ИГРОВОЙ СТОЛ (ПАРТИЯ) -->
   <div id="vGame" class="hidden">
     <div id="gameTopBar" class="box" style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;gap:4px">
-      <button id="btnPeek" class="sec" style="padding:5px 7px;font-size:11px" onclick="openPeekHall()">👁 Зал</button>
+      <button id="btnPeek" class="sec" style="padding:5px 7px;font-size:11px" onclick="openPeekHall()">👁️ Зал</button>
       <span id="seatHomeAnchor" style="display:none"></span><button id="btnSeatGame" class="hidden" style="padding:5px 7px;font-size:11px" onclick="sitAtCurrentTable()">🪑 Сесть</button>
       <span id="waitOpponentStatus" class="hidden" style="font-size:10px;color:#f3c677;font-weight:700;white-space:nowrap">Ожидаем соперника · 05:00</span>
       <span id="drawHomeAnchor" style="display:none"></span><button id="btnDraw" class="sec" style="padding:5px 7px;font-size:11px" onclick="show('mDrawAsk')">Ничья?</button>
@@ -3303,7 +3372,7 @@ body, #mainWrap {
 <div id="mPrev" class="modal-bg hidden"><div class="modal-win" style="height:auto"><div class="modal-head"><h3 id="prTitle" style="margin:0">Стол</h3><button class="close-x" onclick="hide('mPrev')">✕</button></div>
 <div id="prBody" style="font-size:13px;line-height:1.6;margin-bottom:8px"></div>
 <button class="sec" style="width:100%;margin-bottom:8px" onclick="show('mConv')">📋 Конвенции стола</button>
-<div style="display:flex;gap:8px"><button id="btnSit" style="flex:1" onclick="joinTable('player')">Сесть играть</button><button class="sec" style="flex:1" onclick="joinTable('spectator')">Зритель 👁</button></div></div></div>
+<div style="display:flex;gap:8px"><button id="btnSit" style="flex:1" onclick="joinTable('player')">Сесть играть</button><button class="sec" style="flex:1" onclick="joinTable('spectator')">Зритель 👁️</button></div></div></div>
 
 <div id="mBoards" class="modal-bg hidden" style="z-index:1120"><div class="modal-win" style="height:auto">
   <div class="modal-head"><h3 style="margin:0">🎨 Выбор стиля доски</h3><button class="close-x" onclick="hide('mBoards')">✕</button></div>
@@ -3342,7 +3411,7 @@ body, #mainWrap {
 <div id="pane7" class="hidden"><div id="personalChatsList"></div></div><div id="pane8" class="hidden"><div id="profileRecordsContent"></div></div>
 </div></div></div>
 <div id="mLobbyChat" class="chat-overlay hidden" style="z-index:1140"><div class="modal-head"><h3 style="margin:0">Общий чат зала</h3><button class="close-x" onclick="hide('mLobbyChat')">✕</button></div><div id="lLog" class="modal-scroll" style="background:rgba(0,0,0,.55);padding:8px;border-radius:8px;margin-bottom:8px;font-size:12px"></div><div class="emoji-composer"><div class="emoji-input-row"><input id="lInp" placeholder="Написать в зал..." style="margin:0"><button type="button" class="emoji-toggle" onclick="toggleEmoji('lEmoji')" aria-label="Смайлики">😊</button><button onclick="sendL()">Отпр</button></div><div id="lEmoji" class="emoji-picker hidden"></div></div></div>
-<div id="mPeek" class="modal-bg hidden"><div class="modal-win" style="height:80vh"><div class="modal-head"><h3 style="margin:0">👁 Кто в зале</h3><button class="close-x" onclick="hide('mPeek')">✕</button></div><div id="peekBox" class="modal-scroll"></div></div></div>
+<div id="mPeek" class="modal-bg hidden"><div class="modal-win" style="height:80vh"><div class="modal-head"><h3 style="margin:0">👁️ Кто в зале</h3><button class="close-x" onclick="hide('mPeek')">✕</button></div><div id="peekBox" class="modal-scroll"></div></div></div>
 <div id="mDraw" class="modal-bg hidden" style="z-index:1070"><div class="modal-win" style="height:auto;text-align:center"><h3 style="margin:0 0 8px">Предложение ничьей</h3><p id="drawTxt" style="font-size:13px"></p><div style="display:flex;gap:8px"><button style="flex:1" onclick="ansDraw(true)">Согласиться</button><button class="sec" style="flex:1" onclick="ansDraw(false)">Отказаться</button></div></div></div>
 <div id="mDrawSent" class="modal-bg hidden" style="z-index:1075"><div class="modal-win" style="height:auto;text-align:center"><h3 style="margin:0 0 8px">🤝 Вы предложили ничью</h3><p style="font-size:13px;color:#d1bfa7">В этом тестовом режиме соперник — демонстрационный бот. Выбери, как он ответит:</p><div style="display:flex;gap:8px"><button style="flex:1" onclick="simulateDrawAnswer(true)">Согласиться</button><button class="sec" style="flex:1" onclick="simulateDrawAnswer(false)">Отказаться</button></div></div></div>
 <div id="mExitAsk" class="modal-bg hidden" style="z-index:1115"><div class="modal-win" style="height:auto;text-align:center">
@@ -3819,7 +3888,7 @@ function setAuthMode(m){
 function toggleAuthPassword(){
   const input=$('inPass'),button=$('authPassToggle'),visible=input.type==='password';
   input.type=visible?'text':'password';
-  button.innerText=visible?'🙈':'👁';
+  button.innerText=visible?'🙈':'👁️';
   button.setAttribute('aria-label',visible?'Скрыть пароль':'Показать пароль');
   button.title=visible?'Скрыть пароль':'Показать пароль';
 }
@@ -3977,7 +4046,7 @@ function drawHall(){
     return `<div class="chat-row${featured?' chat-row-featured':''}"><div class="ava-xs ${ring} chat-row-ava" onclick="${p?`openCard('${p.id}')`:''}">${avaH(p)}</div><div class="chat-row-text"><b>${escChat(x.s)}:</b> ${largeChatEmoji(x.t)}</div></div>`;
   }).join('');
   $('lLog').scrollTop=$('lLog').scrollHeight;
-  const leagueCompare=(a,b)=>{const A=tableRank(a),B=tableRank(b);return B.avg-A.avg||B.best-A.best||a.id-b.id;};
+  const leagueCompare=(a,b)=>{const A=tableRank(a),B=tableRank(b),la=leagueForRating(A.avg).rank,lb=leagueForRating(B.avg).rank;return la-lb||B.avg-A.avg||B.best-A.best||a.id-b.id;};
   const visibleTables=tbls.filter(t=>{
     const occupied=(t.p1?1:0)+(t.p2?1:0),hasOneFree=occupied===1;
     if(t.goldGambit)return false;
@@ -4000,7 +4069,7 @@ function drawHall(){
     const cardClasses=`t-card skin-${idx%2} rot-${idx%4}${hasContactAtTable?' has-contact-spectator':''}`;
     const rawTitle=String(t.n??'');
     const cardTitle=/стол/i.test(rawTitle)?rawTitle:`Стол ${rawTitle}`;
-    return `<div class="${cardClasses}" onclick="openPrev(${Number(t.id)})">${hasContactAtTable?'<div class="table-contact-row"><img src="contact_icon.webp.webp" alt="" aria-label="Друг в контактах"></div>':''}<div class="table-topline"><div class="table-title">${escChat(cardTitle)}</div>${t.sp&&t.sp.length?`<div class="eye" aria-label="Зрители">👁 ${t.sp.length}</div>`:''}</div><div class="table-players">${player(p1)}<span class="table-duel-mark" aria-hidden="true">✦</span>${player(p2)}</div></div>`;
+    return `<div class="${cardClasses}" onclick="openPrev(${Number(t.id)})">${hasContactAtTable?'<div class="table-contact-row"><img src="contact_icon.webp.webp" alt="" aria-label="Друг в контактах"></div>':''}<div class="table-topline"><div class="table-title">${escChat(cardTitle)}</div>${t.sp&&t.sp.length?`<div class="eye" aria-label="Зрители">👁️ ${t.sp.length}</div>`:''}</div><div class="table-players">${player(p1)}<span class="table-duel-mark" aria-hidden="true">✦</span>${player(p2)}</div></div>`;
   }).join('')+(window.galmaGoldGambitHallMarkup?window.galmaGoldGambitHallMarkup():'')+(window.galmaLab?window.galmaLab.cardMarkup():'');syncHallContactRows();$('pagerBar').innerHTML='';
 }
 let hallSortAutoCloseTimer=null;
@@ -4075,7 +4144,7 @@ function openPrev(id){
   const spNames=(curT.sp||[]).map(sid=>{const spP=sid==='me'?me:findP(sid);return spP?`<span style="display:inline-flex;align-items:center;gap:4px;margin:2px 5px"><span class="ava-xs" onclick="event.stopPropagation();openCard('${spP.id}')" style="cursor:pointer">${avaH(spP)}</span><span onclick="event.stopPropagation();openCard('${spP.id}')" style="cursor:pointer">${escChat(spP.nick)}</span></span>`:escChat(sid)});
   $('prTitle').innerText='Стол '+curT.n;
   const previewPlayer=(p,seat)=>p?`<span style="display:inline-flex;align-items:center;gap:10px;margin-right:16px;vertical-align:middle;min-height:40px"><span aria-label="${seat==='white'?'Белый':'Чёрный'} цвет" style="display:inline-block;width:11px;height:11px;flex:0 0 11px;border-radius:50%;background:${seat==='white'?'#fff':'#171717'};border:1px solid ${seat==='white'?'#bda878':'#8b806f'};box-shadow:0 0 3px rgba(0,0,0,.45)"></span><button type="button" aria-label="Открыть карточку игрока ${escChat(p.nick)}" style="display:inline-flex;align-items:center;justify-content:center;padding:0;border:0;background:none;cursor:pointer;border-radius:50%" onclick="event.stopPropagation();openCard('${p.id}')"><span class="ava-xs ${publicRatingStyle(p,'total').c}" style="display:inline-flex;vertical-align:middle;width:36px;height:36px">${avaH(p)}</span></button><b style="font-size:15px">${escChat(p.nick)}</b> <span style="font-size:14px">${displayRating(p)}</span></span>`:`${seat==='white'?'⚪':'⚫'} Свободно`;
-  $('prBody').innerHTML=`${previewPlayer(p1,'white')}<br>${previewPlayer(p2,'black')}<br>👁 Зрители (${spNames.length}): <b>${spNames.length?spNames.join(', '):'никого'}</b>`;
+  $('prBody').innerHTML=`${previewPlayer(p1,'white')}<br>${previewPlayer(p2,'black')}<br>👁️ Зрители (${spNames.length}): <b>${spNames.length?spNames.join(', '):'никого'}</b>`;
   $('convBody').innerHTML=`<b>Вид:</b> ${curT.n}<br><b>Время:</b> ${curT.tSec}с на ход + ${curT.rSec/60}м раунд<br><b>Покидание дома:</b> до ${curT.homeLim||40} хода<br><b>Смена цвета:</b> ${curT.swap?'Да':'Нет'}<br><b>Мин. рейтинг:</b> ${curT.min}`;
   const btn=$('btnSit');if(full){btn.classList.add('hidden')}else{btn.classList.remove('hidden');btn.disabled=false;btn.title=playerRating(me)<curT.min?'Для этого стола нужен более высокий рейтинг':''}
   show('mPrev');
@@ -4091,7 +4160,9 @@ function openCard(id){cur=findP(id)||me;dAva=null;dTheme=null;$('cHeader').inner
 function openProfilePM(pid,nick){const targetId=String(pid||cur?.id||'');const targetNick=nick||cur?.nick||'Игрок';if(!targetId||targetId==='me')return pop('Личный чат','Нельзя открыть переписку с самим собой.',false);hide('mCard');openPM(targetId,targetNick);}
 function openClubRecords(){
   $('clubRecordsTitle').innerText='Рекорды клуба';
-  $('clubRecordsIntro').innerText='Раздел подготовлен. Состав рекордов и правила их учёта мы определим отдельно.';
+  let records=[];try{records=JSON.parse(localStorage.getItem('galma_gambit_club_records_v1')||'[]')}catch(e){}
+  const streak=(()=>{try{return JSON.parse(localStorage.getItem('galma_gambit_champions_v1')||'{}').streak||0}catch(e){return 0}})();
+  $('clubRecordsIntro').innerHTML='<div style="padding:8px 4px 12px;color:#d8c5a8">Золотой гамбит · клубные достижения</div><div style="padding:10px;border:1px solid rgba(212,175,55,.25);border-radius:9px;margin-bottom:10px"><small style="color:#bda98d">ДЕЙСТВУЮЩАЯ СЕРИЯ</small><div style="font-size:22px;color:#f3c677;font-weight:800">'+Number(streak)+' / 5</div><small>Пять сезонов подряд — клубный рекорд.</small></div>'+(records.length?records.map(x=>'<div style="display:flex;align-items:center;gap:9px;text-align:left;padding:9px;border-top:1px solid rgba(212,175,55,.18)"><div style="font-size:24px">🏆</div><div><b style="color:#f3c677">'+escChat(x.nick||'Игрок')+'</b><div style="font-size:11px;color:#d8c5a8">'+escChat(x.clubRecord||'Пять сезонов подряд')+' · '+Number(x.streak||5)+' сезонов</div></div></div>').join(''):'<div style="padding:14px;color:#bda98d">Пока никто не выиграл пять сезонов подряд. Первый клубный рекорд ещё впереди.</div>');
   show('mClubRecords');
 }
 function openPersonalRecords(id){
@@ -4105,7 +4176,7 @@ function openPersonalRecords(id){
   }
   show('mClubRecords');
 }
-function p8(){const host=$('profileRecordsContent');if(!host)return;if(cur.id!=='me'&&cur.hide){host.innerHTML='<div class="box" style="text-align:center;color:#d1bfa7">Игрок скрыл свою статистику.</div>';return;}GALMA_LEAGUE_MODES.forEach(mode=>ensureLeagueHistory(cur,mode));const cards=GALMA_LEAGUE_MODES.map(mode=>{const h=ensureLeagueHistory(cur,mode),rating=Math.round(Number(cur.rat?.[mode]?.r)||0),league=leagueForRating(rating),best=GALMA_LEAGUE_RULES.find(x=>x.rank===h.highestLeagueRank)||league,earned=[];GALMA_LEAGUE_RULES.forEach(l=>{l.stages.forEach(st=>{if(h.awards?.[st.key])earned.push(st.icon+' '+st.name)});if(l.promotion&&h.awards?.[l.promotion.key])earned.push('✦ '+l.promotion.name)});return '<section class="galma-record-card"><div class="galma-record-head"><b>'+escChat(GALMA_LEAGUE_MODE_NAMES[mode])+'</b><span>'+league.name+'</span></div><div class="galma-record-stats"><div><small>Текущий рейтинг</small><b>'+rating+'</b></div><div><small>Личный максимум</small><b>'+Math.round(h.maxRating)+'</b></div><div><small>Высшая лига</small><b>'+best.name+'</b></div></div><div class="galma-record-awards"><small>ДОСТИЖЕНИЯ</small><div>'+(earned.length?earned.map(x=>'<span>'+x+'</span>').join(''):'Пока нет отмеченных достижений')+'</div></div></section>'}).join('');host.innerHTML='<div class="galma-records-intro"><div>Летопись достижений</div><small>ЛИЧНЫЕ РЕКОРДЫ И НАГРАДЫ ПО ФОРМАТАМ</small></div>'+cards;}
+function p8(){const host=$('profileRecordsContent');if(!host)return;if(cur.id!=='me'&&cur.hide){host.innerHTML='<div class="box" style="text-align:center;color:#d1bfa7">Игрок скрыл свою статистику.</div>';return;}GALMA_LEAGUE_MODES.forEach(mode=>ensureLeagueHistory(cur,mode));const cards=GALMA_LEAGUE_MODES.map(mode=>{const h=ensureLeagueHistory(cur,mode),rating=Math.round(Number(cur.rat?.[mode]?.r)||0),league=leagueForRating(rating),best=GALMA_LEAGUE_RULES.find(x=>x.rank===h.highestLeagueRank)||league,earned=[];GALMA_LEAGUE_RULES.forEach(l=>{l.stages.forEach(st=>{if(h.awards?.[st.key])earned.push(st.icon+' '+st.name)});if(l.promotion&&h.awards?.[l.promotion.key])earned.push('✦ '+l.promotion.name)});return '<section class="galma-record-card"><div class="galma-record-head"><b>'+escChat(GALMA_LEAGUE_MODE_NAMES[mode])+'</b><span>'+league.name+'</span></div><div class="galma-record-stats"><div><small>Текущий рейтинг</small><b>'+rating+'</b></div><div><small>Личный максимум</small><b>'+Math.round(h.maxRating)+'</b></div><div><small>Высшая лига</small><b>'+best.name+'</b></div></div><div class="galma-record-awards"><small>ДОСТИЖЕНИЯ</small><div>'+(earned.length?earned.map(x=>'<span>'+x+'</span>').join(''):'Пока нет отмеченных достижений')+'</div></div></section>'}).join('');const gambitWins=(()=>{try{return JSON.parse(localStorage.getItem('galma_gambit_workshop_v1')||'[]').filter(x=>(String(x.playerId)===String(cur.id)||(cur.id==='me'&&String(x.playerId)==='me')))}catch(e){return []}})();const gambitSeasonWins=(()=>{try{return JSON.parse(localStorage.getItem('galma_gambit_season_history_v1')||'[]').filter(x=>(String(x.playerId)===String(cur.id)||(cur.id==='me'&&String(x.playerId)==='me')))}catch(e){return []}})();const gambitBlock='<section class="galma-record-card"><div class="galma-record-head"><b>✦ Золотой гамбит</b><span>Личные рекорды</span></div>'+(gambitSeasonWins.length?'<div class="galma-record-awards"><small>ПОБЕДЫ В СЕЗОНАХ</small><div>'+gambitSeasonWins.slice().reverse().map(x=>'<span>🏆 Сезон №'+Number(x.season||1)+' · '+Number(x.movesCount||0)+' ходов</span>').join('')+'</div></div>':'<div class="galma-record-awards"><small>ПОБЕДЫ В СЕЗОНАХ</small><div>Пока нет выигранных сезонов.</div></div>')+(gambitWins.length?'<div class="galma-record-awards"><small>ЛИЧНЫЕ РЕЗУЛЬТАТЫ И ЗАПИСИ</small><div>'+gambitWins.slice().reverse().slice(0,10).map(x=>'<span>'+Number(x.movesCount||0)+' ходов · '+escChat(x.dateStr||'')+'</span>').join('')+'</div></div>':'')+'</section>';host.innerHTML='<div class="galma-records-intro"><div>Летопись достижений</div><small>ЛИЧНЫЕ РЕКОРДЫ И НАГРАДЫ ПО ФОРМАТАМ</small></div>'+cards+gambitBlock;}
 function closeCard(){hide('mCard');drawHall()}
 function setTab(n){sub='total';new Array(1,2,3,4,5,6,7,8).forEach(i=>{if($('tb'+i))$('tb'+i).classList.toggle('active',i===n);if($('pane'+i))$('pane'+i).classList.toggle('hidden',i!==n)});if(n===1)p1();if(n===2)p2();if(n===3)p3();if(n===4)p4();if(n===5)p5();if(n===6&&cur.id==='me'&&!isGuest)renderMyRecords();if(n===7&&cur.id==='me'&&!isGuest)renderPersonalChats();if(n===8)p8()}
 const CLUB_GIFTS_KEY='galma_club_gifts_draft_v2';
@@ -4149,8 +4220,8 @@ function openBoardsModal(){
 function p1(){
   const isMe=cur.id==='me',g=publicRatingStyle(cur,'total'),av=dAva||{avaT:cur.avaT,avaV:cur.avaV},thObj=boardThemes.find(x=>x.k===(dTheme||me.bTheme))||boardThemes.at(0);
   renderPlayerGifts();
-  $('cAvaBox').className='ava-big '+g.c;$('cAvaBox').innerHTML=avaH(av);$('cLeague').innerHTML=cur.id!=='me'&&cur.hide?'Статистика скрыта':'<span style="color:#bda98d;font-size:10px;letter-spacing:.5px">ОБЩИЙ РЕЙТИНГ</span><br><b style="font-size:14px;color:#f3c677">'+playerRating(cur)+'</b><br><span style="display:inline-block;margin-top:3px;font-size:11px;color:#d9bd83">'+overallLeagueStyle(cur).l+'</span>';$('cNickBig').innerText=cur.nick;
-  $('cAvaEdit').classList.toggle('hidden',!isMe||isGuest);$('myRecordsProfile').classList.toggle('hidden',!(cur.id==='me'&&!isGuest));if(cur.id==='me'&&!isGuest)renderMyRecords();$('cView').classList.toggle('hidden',isMe&&!isGuest);$('cEdit').classList.toggle('hidden',!isMe||isGuest);$('cOtherBtns').classList.toggle('hidden',isMe);
+  $('cAvaBox').className='ava-big '+g.c;$('cAvaBox').style.margin='17px auto 7px';$('cAvaBox').innerHTML=avaH(av);$('cLeague').innerHTML=cur.id!=='me'&&cur.hide?'Статистика скрыта':'<div class="profile-rating-label">РЕЙТИНГ</div><b class="profile-rating-value">'+playerRating(cur)+'</b><div class="profile-league-line"><span class="profile-league-gem '+g.c+'">◆</span><span>'+overallLeagueStyle(cur).l+'</span></div>';$('cNickBig').innerText=cur.nick;
+  $('cAvaEdit').classList.toggle('hidden',!isMe||isGuest);$('myRecordsProfile').classList.toggle('hidden',!(cur.id==='me'&&!isGuest));if(cur.id==='me'&&!isGuest)renderMyRecords();$('cView').classList.toggle('hidden',isMe&&!isGuest);$('cEdit').classList.toggle('hidden',!isMe||isGuest);$('cOtherBtns').classList.toggle('hidden',isMe);if(!isMe){const already=Array.isArray(me.contacts)&&me.contacts.some(id=>String(id)===String(cur.id));$('cOtherBtns').innerHTML='<button style="flex:1" onclick="openProfilePM()">✉️ Написать</button>'+(already?'<span style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;color:#e7c47d;font-size:12px"><img src="contact_icon.webp.webp" alt="" style="width:22px;height:22px;object-fit:contain"> В контактах</span>':'<button class="sec" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px" onclick="addContact(cur.id)"><img src="contact_icon.webp.webp" alt="" style="width:22px;height:22px;object-fit:contain"> В контакты</button>');}
   if(isMe&&isGuest){$('cView').innerHTML='<div style="text-align:center;line-height:1.7">Вы находитесь в клубе под маской гостя.<br>Ваш никнейм: <b>'+escChat(me.nick)+'</b><br>Гостевая история не сохраняется.<br><button class="sec" style="width:100%;margin-top:10px" onclick="logoutAccount()">Снять маску и выйти</button></div>';return;}
   if(!isMe){$('cView').innerHTML=`<div>👤 Имя: <b>${escChat(cur.name)}</b></div>${cur.city?`<div>🏙️ Город: <b>${escChat(cur.city)}</b></div>`:''}${cur.sex?`<div>⚧ Пол: <b>${escChat(cur.sex)}</b></div>`:''}${cur.year?`<div>🎂 Год: <b>${escChat(cur.year)}</b></div>`:''}<div>📅 Регистрация: <b>${escChat(cur.reg)}</b></div>`}
   else{
@@ -4295,15 +4366,16 @@ function openPeekHall(){
   if(!curT||gameLive)return;
   const regular=tbls.map(t=>{
     const p1=t.p1?(t.p1==='me'?me:findP(t.p1)):null,p2=t.p2?(t.p2==='me'?me:findP(t.p2)):null,free=!p1||!p2,g1=p1?publicRatingStyle(p1,'total').c:'',g2=p2?publicRatingStyle(p2,'total').c:'';
-    const r1=p1?'<div style="display:flex;align-items:center;gap:5px"><div class="ava-xs '+g1+'" onclick="openCard(\''+p1.id+'\')" style="cursor:pointer">'+avaH(p1)+'</div><span onclick="openCard(\''+p1.id+'\')" style="cursor:pointer">'+escChat(p1.nick)+' ('+displayRating(p1)+')</span></div>':'⚪ Свободно';
-    const r2=p2?'<div style="display:flex;align-items:center;gap:5px"><div class="ava-xs '+g2+'" onclick="openCard(\''+p2.id+'\')" style="cursor:pointer">'+avaH(p2)+'</div><span onclick="openCard(\''+p2.id+'\')" style="cursor:pointer">'+escChat(p2.nick)+' ('+displayRating(p2)+')</span></div>':'🟢 Свободно';
-    const spectators=(t.sp||[]).map(id=>id==='me'?me:findP(id)).filter(Boolean),spectatorLine=spectators.length?'<div>'+spectators.map(p=>'<span style="display:inline-flex;align-items:center;gap:4px;margin:2px 7px 2px 0"><span class="ava-xs" onclick="openCard(\''+p.id+'\')" style="cursor:pointer">'+avaH(p)+'</span><span onclick="openCard(\''+p.id+'\')" style="cursor:pointer">'+escChat(p.nick)+'</span>'+(me.contacts.includes(p.id)?'<img src="contact_icon.webp.webp" alt="Друг" style="width:24px;height:24px;object-fit:contain;vertical-align:middle;margin-left:5px">':'')+'</span>').join('')+'</div>':'';
+    const r1=p1?'<div class="peek-hall-person" style="display:flex;align-items:center;gap:10px;margin:5px 0"><div class="ava-xs peek-hall-avatar '+g1+'" role="button" tabindex="0" onclick="event.preventDefault();event.stopPropagation();openCard(\''+p1.id+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openCard(\''+p1.id+'\')}" style="cursor:pointer">'+avaH(p1)+'</div><span onclick="event.stopPropagation();openCard(\''+p1.id+'\')" style="cursor:pointer">'+escChat(p1.nick)+' ('+displayRating(p1)+')</span></div>':'⚪ Свободно';
+    const r2=p2?'<div class="peek-hall-person" style="display:flex;align-items:center;gap:10px;margin:5px 0"><div class="ava-xs peek-hall-avatar '+g2+'" role="button" tabindex="0" onclick="event.preventDefault();event.stopPropagation();openCard(\''+p2.id+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openCard(\''+p2.id+'\')}" style="cursor:pointer">'+avaH(p2)+'</div><span onclick="event.stopPropagation();openCard(\''+p2.id+'\')" style="cursor:pointer">'+escChat(p2.nick)+' ('+displayRating(p2)+')</span></div>':'🟢 Свободно';
+    const spectators=(t.sp||[]).map(id=>id==='me'?me:findP(id)).filter(Boolean),spectatorLine=spectators.length?'<div>'+spectators.map(p=>'<span class="peek-hall-spectator" style="display:inline-flex;align-items:center;gap:7px;margin:4px 12px 4px 0"><span class="ava-xs peek-hall-avatar '+publicRatingStyle(p,'total').c+'" role="button" tabindex="0" onclick="event.preventDefault();event.stopPropagation();openCard(\''+p.id+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openCard(\''+p.id+'\')}" style="cursor:pointer">'+avaH(p)+'</span><span onclick="event.stopPropagation();openCard(\''+p.id+'\')" style="cursor:pointer">'+escChat(p.nick)+'</span>'+(me.contacts.includes(p.id)?'<img src="contact_icon.webp.webp" alt="Друг" style="width:24px;height:24px;object-fit:contain;vertical-align:middle;margin-left:5px">':'')+'</span>').join('')+'</div>':'';
     const currentRating=playerRating(me),canSit=free&&t.id!==curT.id&&currentRating>=t.min,ratingHint=free&&t.id!==curT.id&&currentRating<t.min?'<div style="font-size:11px;color:#e5bd79;margin-top:6px">Для посадки нужен рейтинг '+t.min+'. Ваш рейтинг: '+currentRating+'.</div>':'',canWatch=t.id!==curT.id;
-    const actions=(canSit?'<button style="flex:1;min-width:125px;margin-top:6px;padding:7px" onclick="switchPeekTable('+t.id+',\'player\')">🪑 Пересесть игроком</button>':'')+(canWatch?'<button class="sec" style="flex:1;min-width:125px;margin-top:6px;padding:7px" onclick="switchPeekTable('+t.id+',\'spectator\')">👁 Перейти зрителем</button>':'')+ratingHint,live=Boolean(ensureTableState(t).gameLive);
-    return '<div class="box" style="padding:8px"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px"><b style="color:#f3c677">'+escChat(t.n)+'</b><span style="font-size:11px;color:'+(live?'#7ed6a5':'#d1bfa7')+'">'+(live?'Идёт партия':'Ожидание')+'</span></div><div style="font-size:12px;line-height:1.8">'+r1+r2+(spectators.length?'<div style="margin-top:5px;border-top:1px solid rgba(212,175,55,.18);padding-top:5px"><b>👁 Зрители ('+spectators.length+'):</b>'+spectatorLine+'</div>':'')+'</div><div style="display:flex;flex-wrap:wrap;gap:5px">'+actions+'</div></div>';
+    const actions=(canSit?'<button style="flex:1;min-width:125px;margin-top:6px;padding:7px" onclick="switchPeekTable('+t.id+',\'player\')">🪑 Пересесть игроком</button>':'')+(canWatch?'<button class="sec" style="flex:1;min-width:125px;margin-top:6px;padding:7px" onclick="switchPeekTable('+t.id+',\'spectator\')">👁️ Перейти зрителем</button>':'')+ratingHint,live=Boolean(ensureTableState(t).gameLive);
+    return '<div class="box" style="padding:8px"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px"><b style="color:#f3c677">'+escChat(t.n)+'</b><span style="font-size:11px;color:'+(live?'#7ed6a5':'#d1bfa7')+'">'+(live?'Идёт партия':'Ожидание')+'</span></div><div style="font-size:12px;line-height:1.8">'+r1+r2+(spectators.length?'<div style="margin-top:5px;border-top:1px solid rgba(212,175,55,.18);padding-top:5px"><b>👁️ Зрители ('+spectators.length+'):</b>'+spectatorLine+'</div>':'')+'</div><div style="display:flex;flex-wrap:wrap;gap:5px">'+actions+'</div></div>';
   }).join('');
   const labs=window.galmaLab&&typeof window.galmaLab.cardMarkup==='function'?window.galmaLab.cardMarkup():'';
-  $('peekBox').innerHTML=regular+labs||'<div class="box">В зале пока нет открытых столов.</div>';show('mPeek');
+  const gambits=window.galmaGoldGambitQuickPeekMarkup&&typeof window.galmaGoldGambitQuickPeekMarkup==='function'?window.galmaGoldGambitQuickPeekMarkup():'';
+  $('peekBox').innerHTML=regular+gambits+labs||'<div class="box">В зале пока нет открытых столов.</div>';show('mPeek');
 }
 
 function ratingGate(table){const current=playerRating(me),required=Number(table.min)||0;if(current>=required)return false;pop('Доступ к столу ограничен',`Для этого стола нужен единый рейтинг ${required}. Ваш текущий рейтинг — ${current}.`,true);return true;}
@@ -4506,7 +4578,7 @@ function updBars(){
   const sl=$('specListBox');
   if(curT.sp.length>0){
     sl.classList.remove('hidden');
-    sl.innerHTML='<div style="font-size:10px;color:#d1bfa7;margin-bottom:3px">👁 Зрители за столом:</div>'+curT.sp.map(sid=>{
+    sl.innerHTML='<div style="font-size:10px;color:#d1bfa7;margin-bottom:3px">👁️ Зрители за столом:</div>'+curT.sp.map(sid=>{
       const spP=findP(sid),lg=spP?publicRatingStyle(spP,'total').c:'ring-yellow';
       return `<div class="spec-item"><div class="ava-xs ${lg}" onclick="${spP?`openCard('${spP.id}')`:''}" style="cursor:${spP?'pointer':'default'}">${avaH(spP)}</div><span onclick="${spP?`openCard('${spP.id}')`:''}" style="cursor:${spP?'pointer':'default'}">${spP?escChat(spP.nick):sid}</span>${spP&&me.contacts.includes(spP.id)?'<img src="contact_icon.webp.webp" alt="Друг" title="Друг" style="width:24px;height:24px;object-fit:contain;vertical-align:middle;margin-left:5px">':''}</div>`;
     }).join('');
@@ -5031,7 +5103,7 @@ function seedGameArchive(){
   writeGameArchive(list);
 }
 function saveCompletedGameArchive(w,winnerId,winner){
-  if(!curT)return;
+  if(!curT||curT.goldGambit||curT.gameType==='gambit'||curT.m==='gambit')return;
   const now=Date.now(),p1Id=curT.p1==='me'?me.id:curT.p1,p2Id=curT.p2==='me'?me.id:curT.p2;
   const p1=curT.p1==='me'?me:findP(curT.p1),p2=curT.p2==='me'?me:findP(curT.p2);
   const resultText=w===0?'Ничья':('Победа '+(winner&&winner.nick||(w===1?p1&&p1.nick:p2&&p2.nick)||('стороны '+w)));
@@ -5491,7 +5563,7 @@ initEmojiPickers();
   }
   function markup(d,readMode){
     const innerClass='gazette-content-inner'+(d.photoRemoved?' photo-removed':'');
-    const photo=d.photoRemoved?'':`<div class="gazette-photo-frame" style="--photo-x:${d.photoX}%;--photo-y:${d.photoY}%;--photo-width:${d.photoWidth}%;--photo-height:${d.photoHeight}%;--photo-rotate-y:${d.photoRotateY}deg;--photo-rotate-x:${d.photoRotateX}deg;--photo-skew-y:${d.photoSkewY}deg;--photo-scale:${d.photoScale}"><img src="${esc(d.photo)}" alt="Фото выпуска" loading="eager" decoding="async" onerror="if(this.dataset.fallback!=='1'){this.dataset.fallback='1';this.src='gazette_photo.webp'}else{this.style.display='none'}></div>`;
+    const photo=d.photoRemoved?'':`<div class="gazette-photo-frame" style="--photo-x:${d.photoX}%;--photo-y:${d.photoY}%;--photo-width:${d.photoWidth}%;--photo-height:${d.photoHeight}%;--photo-rotate-y:${d.photoRotateY}deg;--photo-rotate-x:${d.photoRotateX}deg;--photo-skew-y:${d.photoSkewY}deg;--photo-scale:${d.photoScale}"><img src="${esc(d.photo)}" alt="Фото выпуска" loading="eager" decoding="async" onerror="if(this.dataset.fallback!=='1'){this.dataset.fallback='1';this.src='gazette_photo.webp'}else{this.style.display='none'}"></div>`;
     const copy=`<div class="gazette-copy" style="--text-color:${d.color};--text-x:${d.textX}%;--text-y:${d.textY}%;--text-width:${d.textWidth}%;--text-align:${d.textAlign};--text-rotate-y:${d.textRotateY}deg;--text-rotate-x:${d.textRotateX}deg;--text-skew-y:${d.textSkewY}deg;--copy-font-scale:${d.fontScale};--photo-scale:${d.photoScale}">
       <div class="gazette-rubric">${esc(d.rubric)}</div>
       <div class="gazette-headline">${esc(d.headline)}</div>
@@ -5522,15 +5594,41 @@ initEmojiPickers();
     const el=document.getElementById(id);if(!el)return;
     el.value=draft[key];
   }
+  function applyGazetteCalibration(root,d){
+    if(!root)return;
+    const inner=root.querySelector('.gazette-content-inner');
+    const plane=root.querySelector('.gazette-content-plane');
+    const photo=root.querySelector('.gazette-photo-frame');
+    const copy=root.querySelector('.gazette-copy');
+    if(inner){
+      inner.style.setProperty('display',d.photoRemoved?'block':'grid','important');
+      inner.style.setProperty('grid-template-columns',d.photoRemoved?'minmax(0,1fr)':d.photoWidth+'% minmax(0,1fr)','important');
+      inner.style.setProperty('align-items','stretch','important');
+    }
+    if(photo){
+      photo.style.setProperty('display','flex','important');
+      photo.style.setProperty('height',d.photoHeight+'%','important');
+      photo.style.setProperty('width','100%','important');
+      photo.style.setProperty('transform','perspective(260px) translate3d('+d.photoX+'%,'+d.photoY+'%,0) rotateY('+d.photoRotateY+'deg) rotateX('+d.photoRotateX+'deg) skewY('+d.photoSkewY+'deg)','important');
+      const img=photo.querySelector('img');
+      if(img)img.style.setProperty('transform','scale('+d.photoScale+')','important');
+    }
+    if(copy){
+      copy.style.setProperty('width',d.textWidth+'%','important');
+      copy.style.setProperty('text-align',d.textAlign,'important');
+      copy.style.setProperty('transform','perspective(260px) translate3d('+d.textX+'%,'+d.textY+'%,0) rotateY('+d.textRotateY+'deg) rotateX('+d.textRotateX+'deg) skewY('+d.textSkewY+'deg) scale('+d.fontScale+')','important');
+    }
+    if(plane)plane.style.setProperty('--photo-width',d.photoWidth+'%');
+  }
   function updatePreview(){
     if(!draft)return;
     draft=clean(draft);
     const preview=document.getElementById('gazetteEditorPreview');
-    if(preview)preview.innerHTML=markup(draft,true);
+    if(preview){preview.innerHTML=markup(draft,true);applyGazetteCalibration(preview,draft);}
     const articlePreview=document.getElementById('gazetteArticlePreview');
     if(articlePreview)articlePreview.innerHTML=articleMarkup(draft);
     try{localStorage.setItem(STORE,JSON.stringify(draft));}catch(e){}
-    const liveBanner=document.getElementById('gazetteBannerContent');if(liveBanner)liveBanner.innerHTML=markup(draft,false);
+    const liveBanner=document.getElementById('gazetteBannerContent');if(liveBanner){liveBanner.innerHTML=markup(draft,false);applyGazetteCalibration(liveBanner,draft);}
     const vals={gzValTextX:`${draft.textX}%`,gzValTextY:`${draft.textY}%`,gzValTextWidth:`${draft.textWidth}%`,gzValTextRotateY:`${draft.textRotateY}°`,gzValTextRotateX:`${draft.textRotateX}°`,gzValTextSkewY:`${draft.textSkewY}°`,gzValFontScale:`${draft.fontScale.toFixed(1)}×`,gzValPhotoX:`${draft.photoX}%`,gzValPhotoY:`${draft.photoY}%`,gzValPhotoWidth:`${draft.photoWidth}%`,gzValPhotoHeight:`${draft.photoHeight}%`,gzValPhotoScale:`${draft.photoScale.toFixed(2)}×`,gzValPhotoRotateY:`${draft.photoRotateY}°`,gzValPhotoRotateX:`${draft.photoRotateX}°`,gzValPhotoSkewY:`${draft.photoSkewY}°`};
     Object.entries(vals).forEach(([id,v])=>{const el=document.getElementById(id);if(el)el.textContent=v;});
     const toggle=document.getElementById('gzTogglePhoto');
@@ -5661,7 +5759,7 @@ initEmojiPickers();
       const area=document.getElementById('gzArticleText');if(area)area.setAttribute('list','gazetteNickSuggestions');
     }
     const upload=document.getElementById('gzPhotoFile');if(upload)upload.addEventListener('change',ev=>{
-      const file=ev.target.files&&ev.target.files[0];if(!file||!draft)return;
+      const file=ev.target.files&&ev.target.files[0];if(!file)return;if(!draft)draft=load();
       if(!file.type.startsWith('image/')){const status=document.getElementById('gzPublishStatus');if(status)status.textContent='Выбери файл изображения.';return;}
       const reader=new FileReader();
       reader.onload=()=>{
@@ -5842,7 +5940,7 @@ initEmojiPickers();
 </script>
 <div id="mLabCreate" class="modal-bg hidden" style="z-index:1080"><div class="modal-win" style="height:auto;max-height:88vh;overflow:auto"><div class="modal-head"><h3 style="margin:0;display:flex;align-items:center;gap:7px"><img src="IMG_2315.webp" alt="" style="width:25px;height:25px;object-fit:contain">Обсерватория</h3><button class="close-x" onclick="hide('mLabCreate')">✕</button></div><p style="font-size:13px;color:#e8d8c2">Создайте особый стол для свободной расстановки и разбора позиций.</p><label style="display:block;margin:12px 0 5px">Вид игры</label><select id="labCreateMode" style="width:100%"><option value="m3x3">3×3 · 9 шашек</option><option value="m3x4">3×4 · 12 шашек</option><option value="tri">Треугольник · 10 шашек</option></select><div style="display:flex;gap:8px;margin-top:14px"><button type="button" style="flex:1" onclick="createLabTable()">Создать стол</button><button type="button" class="sec" style="flex:1" onclick="hide('mLabCreate')">Отмена</button></div></div></div>
 <div id="vLab" class="lab-screen hidden"><div id="labStealthVeil" aria-hidden="true"><img alt=""></div><div class="lab-screen-inner">
- <div class="lab-topbar"><div class="lab-top-row lab-top-row-main"><div class="lab-title-block"><div class="lab-title-line"><h3 style="margin:0;display:flex;align-items:center;gap:7px"><img src="IMG_2315.webp" alt="" style="width:25px;height:25px;object-fit:contain">Обсерватория</h3><span id="labModeLabel" class="lab-mode-label">3×3</span></div><div id="labStatus" class="lab-status">Свободная доска</div><span id="labSpectatorLockBadge" class="lab-spectator-lock-badge" hidden>Стол закрыт</span></div><div class="lab-top-actions"><button type="button" class="sec lab-peek-btn" id="labPeekHallBtn" onclick="openLabPeekHall()" title="Посмотреть зал" aria-label="Посмотреть зал">👁 Зал</button><button type="button" class="sec lab-exit-btn" id="labLeaveBtn" onclick="labLeave()">Покинуть</button><button type="button" class="sec lab-exit-btn" id="labBackBtn" onclick="closeLabView()">В зал</button><button type="button" class="sec lab-invite-top-btn" id="labInviteBtn" onclick="labOpenInvite()">📨 Позвать друга</button></div></div><div class="lab-top-row lab-top-row-tools"><div class="lab-actions" id="labActions"><button type="button" class="sec lab-mode-icon" id="labLockBtn" onclick="labToggleLock()" title="Закрыть подсадку" aria-label="Закрыть подсадку"><img src="nav_lock.webp" alt=""></button><button type="button" class="sec lab-mode-icon" id="labSeatClosedBtn" onclick="labToggleSeatClosed()" title="Запретить подсадку" aria-label="Запретить подсадку" aria-pressed="false"><img src="nav_seat_closed.webp" alt=""></button><button type="button" class="sec lab-mode-icon" id="labStealthBtn" onclick="labToggleStealth()" title="Скрыть Обсерваторию" aria-label="Скрыть архивный стол"><img src="nav_invisible.webp" alt=""></button><button type="button" class="sec lab-help-btn" onclick="showLabGuide()" aria-label="Справка">ⓘ</button></div><div class="lab-toolbar" id="labToolbar"><button type="button" class="sec" id="labArchiveBtn" onclick="labOpenArchive()">📂 Партии</button><button type="button" class="sec" id="labSaveRecordBtn" onclick="labSaveRecord()">💾 В записи</button><button type="button" class="sec" id="labInviteToolbarBtn" onclick="labOpenInvite()">📨 Позвать друга</button><button type="button" class="sec" id="labInitialBtn" onclick="labInitial()">Начальная</button></div></div></div>
+ <div class="lab-topbar"><div class="lab-top-row lab-top-row-main"><div class="lab-title-block"><div class="lab-title-line"><h3 style="margin:0;display:flex;align-items:center;gap:7px"><img src="IMG_2315.webp" alt="" style="width:25px;height:25px;object-fit:contain">Обсерватория</h3><span id="labModeLabel" class="lab-mode-label">3×3</span></div><div id="labStatus" class="lab-status">Свободная доска</div><span id="labSpectatorLockBadge" class="lab-spectator-lock-badge" hidden>Стол закрыт</span></div><div class="lab-top-actions"><button type="button" class="sec lab-peek-btn" id="labPeekHallBtn" onclick="openLabPeekHall()" title="Посмотреть зал" aria-label="Посмотреть зал">👁️ Зал</button><button type="button" class="sec lab-exit-btn" id="labLeaveBtn" onclick="labLeave()">Покинуть</button><button type="button" class="sec lab-exit-btn" id="labBackBtn" onclick="closeLabView()">В зал</button><button type="button" class="sec lab-invite-top-btn" id="labInviteBtn" onclick="labOpenInvite()">📨 Позвать друга</button></div></div><div class="lab-top-row lab-top-row-tools"><div class="lab-actions" id="labActions"><button type="button" class="sec lab-mode-icon" id="labLockBtn" onclick="labToggleLock()" title="Закрыть подсадку" aria-label="Закрыть подсадку"><img src="nav_lock.webp" alt=""></button><button type="button" class="sec lab-mode-icon" id="labSeatClosedBtn" onclick="labToggleSeatClosed()" title="Запретить подсадку" aria-label="Запретить подсадку" aria-pressed="false"><img src="nav_seat_closed.webp" alt=""></button><button type="button" class="sec lab-mode-icon" id="labStealthBtn" onclick="labToggleStealth()" title="Скрыть Обсерваторию" aria-label="Скрыть архивный стол"><img src="nav_invisible.webp" alt=""></button><button type="button" class="sec lab-help-btn" onclick="showLabGuide()" aria-label="Справка">ⓘ</button></div><div class="lab-toolbar" id="labToolbar"><button type="button" class="sec" id="labArchiveBtn" onclick="labOpenArchive()">📂 Партии</button><button type="button" class="sec" id="labSaveRecordBtn" onclick="labSaveRecord()">💾 В записи</button><button type="button" class="sec" id="labInviteToolbarBtn" onclick="labOpenInvite()">📨 Позвать друга</button><button type="button" class="sec" id="labInitialBtn" onclick="labInitial()">Начальная</button></div></div></div>
  <div class="lab-seatline"><div id="labSeatOne" class="lab-seat-player">Создатель</div><div id="labPlyCounter" class="lab-ply-counter" aria-live="polite"><span class="lab-ply-side" data-side="1"><i class="lab-ply-dot"></i>Б <b>0</b><i class="lab-ply-warn" aria-label="Повторный ход подряд"></i></span><span class="lab-ply-side" data-side="2"><i class="lab-ply-dot"></i>Ч <b>0</b><i class="lab-ply-warn" aria-label="Повторный ход подряд"></i></span></div><div class="lab-seat-second"><div id="labSeatTwo" class="lab-seat-open"><span class="ava-empty" aria-label="Свободное место">+</span></div></div></div><div class="lab-board-shell"><div id="labBoardWrap" class="board-wrap th-classic"><div id="labBoardBrand" aria-hidden="true">— GALMA CLUB PRIVÉ —</div><div id="labRanks" class="lab-ranks"></div><div id="labFiles" class="lab-files"></div><div id="labBoard" class="grid" aria-label="Свободная доска Обсерватории"></div></div></div>
  <div id="labReplayBar" class="lab-replay-bar" hidden><div class="lab-replay-head"><span id="labReplayPosition">Ход 0 / 0</span><span id="labBranchBadge" hidden>🌿 Свой вариант</span><button type="button" id="labReturnBase" class="sec" onclick="labReturnBase()" hidden>↩ К основной партии</button><button type="button" class="sec" id="labBookmarkSet" onclick="labSetBookmark()">📌 Отсечка</button><button type="button" class="sec" id="labBookmarkGo" onclick="labGoBookmark()">↩ К отсечке · <span id="labBookmarkNumber">0</span></button></div><input type="range" id="labStepSlider" min="0" max="0" value="0" step="1" oninput="labSeek(Number(this.value))"><div class="lab-replay-controls"><button type="button" onclick="labSeek(0)" aria-label="В начало">⏮</button><button type="button" onclick="labStep(-1)" aria-label="Назад">◀</button><button type="button" id="labPlayBtn" onclick="labTogglePlay()" aria-label="Воспроизвести">▶</button><button type="button" onclick="labStep(1)" aria-label="Вперёд">▶</button><button type="button" onclick="labSeekEnd()" aria-label="В конец">⏭</button></div></div><div class="lab-chat"><div class="lab-chat-title" id="labChatTitle">Обсуждение ходов</div><div id="labChatLog" class="lab-chat-log"></div><div class="lab-chat-compose"><input id="labChatInput" maxlength="500" placeholder="Написать за стол..."><button type="button" class="emoji-toggle" onclick="toggleEmoji('labEmoji')" aria-label="Смайлики">😊</button><button type="button" onclick="labSendChat()">Отправить</button></div><div id="labEmoji" class="emoji-picker hidden"></div></div><div id="labViewerList" class="lab-viewers" hidden></div>
 
@@ -5850,9 +5948,9 @@ initEmojiPickers();
 
 
 </div>
-<div id="mLabPreview" class="modal-bg hidden" style="z-index:1090"><div class="modal-win" style="height:auto;max-height:86vh;overflow:auto"><div class="modal-head"><h3 style="margin:0;display:flex;align-items:center;gap:7px"><img src="IMG_2315.webp" alt="" style="width:25px;height:25px;object-fit:contain">Обсерватория</h3><button class="close-x" onclick="hide('mLabPreview')">✕</button></div><div id="labPreviewContent" style="font-size:13px;line-height:1.6;margin-bottom:8px"></div><div style="display:flex;gap:8px;margin-top:14px"><button type="button" id="labPreviewJoin" style="flex:1" onclick="enterLabFromPreview('player')">Присоединиться</button><button type="button" id="labPreviewWatch" class="sec" style="flex:1" onclick="enterLabFromPreview('spectator')">Зритель 👁</button></div></div></div>
+<div id="mLabPreview" class="modal-bg hidden" style="z-index:1090"><div class="modal-win" style="height:auto;max-height:86vh;overflow:auto"><div class="modal-head"><h3 style="margin:0;display:flex;align-items:center;gap:7px"><img src="IMG_2315.webp" alt="" style="width:25px;height:25px;object-fit:contain">Обсерватория</h3><button class="close-x" onclick="hide('mLabPreview')">✕</button></div><div id="labPreviewContent" style="font-size:13px;line-height:1.6;margin-bottom:8px"></div><div style="display:flex;gap:8px;margin-top:14px"><button type="button" id="labPreviewJoin" style="flex:1" onclick="enterLabFromPreview('player')">Присоединиться</button><button type="button" id="labPreviewWatch" class="sec" style="flex:1" onclick="enterLabFromPreview('spectator')">Зритель 👁️</button></div></div></div>
 <div id="mLabInvite" class="modal-bg hidden" style="z-index:1130"><div class="modal-win" style="height:auto;max-height:82vh;overflow:auto"><div class="modal-head"><h3 style="margin:0">📨 Позвать друга</h3><button class="close-x" onclick="hide('mLabInvite')">✕</button></div><div id="labInviteList"></div></div></div>
-<div id="mLabIncomingInvite" class="modal-bg hidden" style="z-index:1145"><div class="modal-win" style="height:auto"><div class="modal-head"><h3 style="margin:0">🔔 Приглашение в Обсерваторию</h3></div><div id="labIncomingText" style="padding:12px 4px;text-align:center;color:#e8d8c2"></div><div id="labInviteCountdown" style="text-align:center;color:#f3c677;font-size:20px;margin:8px 0">30</div><div style="display:flex;gap:8px"><button type="button" style="flex:1" onclick="labRespondInvite(true)">Принять</button><button type="button" class="sec" style="flex:1" onclick="labRespondInvite(false)">Отказаться</button></div></div></div><div id="mLabArchive" class="modal-bg hidden" style="z-index:1120"><div class="modal-win" style="height:auto;max-height:88vh;overflow:auto"><div class="modal-head"><h3 style="margin:0">📂 Архив партий</h3><button class="close-x" onclick="labCloseArchive()">✕</button></div><div class="lab-archive-filters"><div class="lab-archive-tabs"><button type="button" data-filter="all" class="active" onclick="labArchiveFilter('all')">Все</button><button type="button" data-filter="hall" onclick="labArchiveFilter('hall')">Зал</button><button type="button" data-filter="tour" onclick="labArchiveFilter('tour')">Турниры</button><button type="button" data-filter="champ" onclick="labArchiveFilter('champ')">Чемп.</button><button type="button" data-filter="saved" onclick="labArchiveFilter('saved')">Мои записи</button></div><input id="labArchiveSearch" type="search" placeholder="Поиск по нику..." oninput="labRenderArchive()"><select id="labArchiveDay" onchange="labRenderArchive()"><option value="all">Все даты</option><option value="today">Сегодня</option><option value="yesterday">Вчера</option><option value="date6"></option><option value="date5"></option><option value="date4"></option><option value="date3"></option><option value="date2"></option><option value="date1"></option></select></div><div id="labArchiveList" class="lab-archive-list"></div></div></div><div id="labGuide" class="lab-guide hidden" role="dialog" aria-modal="true" aria-labelledby="labGuideTitle">
+<div id="mLabIncomingInvite" class="modal-bg hidden" style="z-index:1145"><div class="modal-win" style="height:auto"><div class="modal-head"><h3 style="margin:0">🔔 Приглашение в Обсерваторию</h3></div><div id="labIncomingText" style="padding:12px 4px;text-align:center;color:#e8d8c2"></div><div id="labInviteCountdown" style="text-align:center;color:#f3c677;font-size:20px;margin:8px 0">30</div><div style="display:flex;gap:8px"><button type="button" style="flex:1" onclick="labRespondInvite(true)">Принять</button><button type="button" class="sec" style="flex:1" onclick="labRespondInvite(false)">Отказаться</button></div></div></div><div id="mLabArchive" class="modal-bg hidden" style="z-index:1120"><div class="modal-win" style="height:auto;max-height:88vh;overflow:auto"><div class="modal-head"><h3 style="margin:0">📂 Архив партий</h3><button class="close-x" onclick="labCloseArchive()">✕</button></div><div class="lab-archive-filters"><div class="lab-archive-tabs"><button type="button" data-filter="all" class="active" onclick="labArchiveFilter('all')">Все</button><button type="button" data-filter="hall" onclick="labArchiveFilter('hall')">Зал</button><button type="button" data-filter="tour" onclick="labArchiveFilter('tour')">Турниры</button><button type="button" data-filter="champ" onclick="labArchiveFilter('champ')">Чемп.</button><button type="button" data-filter="saved" onclick="labArchiveFilter('saved')">Мои записи</button><button type="button" data-filter="gambit" onclick="labArchiveFilter('gambit')">✦ Золотой гамбит</button></div><input id="labArchiveSearch" type="search" placeholder="Поиск по нику..." oninput="labRenderArchive()"><select id="labArchiveDay" onchange="labRenderArchive()"><option value="all">Все даты</option><option value="today">Сегодня</option><option value="yesterday">Вчера</option><option value="date6"></option><option value="date5"></option><option value="date4"></option><option value="date3"></option><option value="date2"></option><option value="date1"></option></select></div><div id="labArchiveList" class="lab-archive-list"></div></div></div><div id="labGuide" class="lab-guide hidden" role="dialog" aria-modal="true" aria-labelledby="labGuideTitle">
  <div class="lab-guide-card">
   <div class="lab-guide-kicker">ИНТЕРАКТИВНАЯ ЭКСКУРСИЯ ПО ОБСЕРВАТОРИИ</div>
   <div class="lab-guide-progress" id="labGuideProgress">ШАГ 1 ИЗ 8</div>
@@ -5967,11 +6065,12 @@ initEmojiPickers();
 }
 </style>
 <style id="galma-lab-preview-style">.lab-mode-icon{width:38px;height:38px;min-width:38px;padding:5px;display:flex;align-items:center;justify-content:center}.lab-mode-icon img{width:25px;height:25px;object-fit:contain}.lab-mode-icon.is-active{border-color:rgba(243,198,119,.9);background:rgba(212,175,55,.2);box-shadow:inset 0 0 0 1px rgba(243,198,119,.22),0 0 8px rgba(212,175,55,.16)}.lab-card-lock{width:22px;height:22px;object-fit:contain;margin-left:auto}.lab-hall-card .table-topline{display:flex;align-items:center;gap:8px}</style>
+<style id="galma-special-table-sort-icons">.gold-gambit-type-icon{display:inline-block;margin-right:5px;font-size:11px;line-height:1;color:#e8bd69;text-shadow:0 0 7px rgba(232,189,105,.45);vertical-align:1px}.lab-hall-type-icon{display:inline-block;margin-right:5px;font-size:12px;line-height:1;vertical-align:-1px;filter:saturate(.78)}</style>
 <style id="galma-lab-hall-card-style">#tabHall .tables-grid .t-card.lab-hall-card{cursor:pointer!important;background-color:#100b16!important;background-image:linear-gradient(180deg,rgba(10,7,13,.18),rgba(5,4,9,.38)),url('./observatory_bg.webp')!important;background-position:center center!important;background-size:cover!important;background-repeat:no-repeat!important}.lab-hall-card .table-rating{font-size:9px;color:#c9ad7a}.lab-hall-card .lab-viewer-eye{position:absolute!important;left:6px!important;right:auto!important;top:auto!important;bottom:6px!important;z-index:5!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;padding:2px 6px!important;border:1px solid rgba(229,189,119,.48)!important;border-radius:8px!important;background:rgba(8,7,13,.88)!important;color:#f5d69c!important;font-size:10px!important;line-height:1.2!important}.lab-card-meta{font-size:10px;color:#d7bd91;text-align:center;padding:3px 2px 0;letter-spacing:.02em}</style>
 <style id="galma-observatory-card-eye-final-position">
 /* Keep the viewer counter anchored to the lower-left corner of each Observatory card. */
 #tabHall .tables-grid .t-card.lab-hall-card{position:relative!important;}
-#tabHall .tables-grid .t-card.lab-hall-card .lab-viewer-eye{position:absolute!important;left:6px!important;right:auto!important;bottom:6px!important;top:auto!important;z-index:9!important;}
+#tabHall .tables-grid .t-card.lab-hall-card .lab-viewer-eye{position:absolute!important;left:auto!important;right:6px!important;bottom:6px!important;top:auto!important;z-index:9!important;}
 </style>
 <style id="galma-observatory-card-background-fix">
 /* Keep the Observatory sky as the card surface; disable the shared leather texture layer only here. */
@@ -6044,7 +6143,7 @@ initEmojiPickers();
   $('labStatus').textContent=(state.invisible?'◉ Секретный режим':state.locked?'Вход закрыт':'');
   
   const labBot=state.readyBot?findP(state.readyBot):null;const ownerP=labBot||(state.owner===me.nick?me:bots.find(p=>p.nick===state.owner));
-  const seatOne=$('labSeatOne');if(ownerP){const league=publicRatingStyle(ownerP,'total');const ownerIsFriend=Array.isArray(me.contacts)&&me.contacts.includes(ownerP.id);seatOne.innerHTML='<div class="lab-seat-avatar '+league.c+'" onclick="openCard(\''+esc(ownerP.id)+'\')" style="cursor:pointer">'+avaH(ownerP)+'</div><div class="lab-seat-details"><b onclick="openCard(\''+esc(ownerP.id)+'\')" style="cursor:pointer">'+esc(ownerP.nick)+(ownerIsFriend?' <img class="lab-friend-mark" src="contact_icon.webp.webp" alt="Друг">':'')+'</b><span>⭐ '+displayRating(ownerP)+' · '+league.l+'</span></div>';}else{seatOne.textContent=esc(state.owner||'Создатель');}const secondPlayer=state.seat2?(state.seat2Id&&state.seat2Id===me.id?me:(state.seat2===me.nick?me:(findP(state.seat2Id)||findP(state.seat2)||bots.find(p=>p.nick===state.seat2)||null))):null;const secondIsFriend=secondPlayer&&Array.isArray(me.contacts)&&me.contacts.includes(secondPlayer.id);$('labSeatTwo').innerHTML=secondPlayer?'<div class="lab-seat-avatar '+publicRatingStyle(secondPlayer,'total').c+'" onclick="openCard(\''+esc(secondPlayer.id)+'\')" style="cursor:pointer">'+avaH(secondPlayer)+'</div><div class="lab-seat-details"><b onclick="openCard(\''+esc(secondPlayer.id)+'\')" style="cursor:pointer">'+esc(secondPlayer.nick)+(secondIsFriend?' <img class="lab-friend-mark" src="contact_icon.webp.webp" alt="Друг">':'')+'</b><span>⭐ '+displayRating(secondPlayer)+' · '+getRatingStyle(playerRating(secondPlayer),'total').l+'</span></div>':(role==='spectator'&&!state.joinClosed&&!state.locked&&!state.seat2?'<button type="button" class="sec lab-sit-btn" aria-label="Сесть" onclick="labTakeSeatFromInside()">🪑 Сесть</button>':'<span class="ava-empty" aria-label="Свободное место">+</span>');const labViewers=Array.isArray(state.viewers)?state.viewers:[];const viewerList=$('labViewerList');viewerList.innerHTML=labViewers.length?'<div class="lab-viewers-title">👁 Зрительный зал:</div>'+labViewers.map(v=>{const p=v&&(v.id?findP(v.id):findP(v.nick));if(!p)return '<span class="lab-viewer">'+esc(v&&v.nick||'Зритель')+'</span>';const friend=Array.isArray(me.contacts)&&me.contacts.includes(p.id);return '<span class="lab-viewer"><span class="ava-xs '+publicRatingStyle(p,'total').c+'" onclick="openCard(\''+esc(p.id)+'\')" style="cursor:pointer">'+avaH(p)+'</span><span onclick="openCard(\''+esc(p.id)+'\')" style="cursor:pointer">'+esc(p.nick)+'</span>'+(friend?'<img class="friend-mark" src="contact_icon.webp.webp" alt="Друг" style="width:30px;height:30px;min-width:30px;min-height:30px;object-fit:contain;flex:0 0 30px">':'')+'</span>'}).join(''):'';viewerList.hidden=!labViewers.length;const veil=$('labStealthVeil');if(veil&&!state.invisible)veil.classList.remove('is-active');
+  const seatOne=$('labSeatOne');if(ownerP){const league=publicRatingStyle(ownerP,'total');const ownerIsFriend=Array.isArray(me.contacts)&&me.contacts.includes(ownerP.id);seatOne.innerHTML='<div class="lab-seat-avatar '+league.c+'" onclick="openCard(\''+esc(ownerP.id)+'\')" style="cursor:pointer">'+avaH(ownerP)+'</div><div class="lab-seat-details"><b onclick="openCard(\''+esc(ownerP.id)+'\')" style="cursor:pointer">'+esc(ownerP.nick)+(ownerIsFriend?' <img class="lab-friend-mark" src="contact_icon.webp.webp" alt="Друг">':'')+'</b><span>⭐ '+displayRating(ownerP)+' · '+league.l+'</span></div>';}else{seatOne.textContent=esc(state.owner||'Создатель');}const secondPlayer=state.seat2?(state.seat2Id&&state.seat2Id===me.id?me:(state.seat2===me.nick?me:(findP(state.seat2Id)||findP(state.seat2)||bots.find(p=>p.nick===state.seat2)||null))):null;const secondIsFriend=secondPlayer&&Array.isArray(me.contacts)&&me.contacts.includes(secondPlayer.id);$('labSeatTwo').innerHTML=secondPlayer?'<div class="lab-seat-avatar '+publicRatingStyle(secondPlayer,'total').c+'" onclick="openCard(\''+esc(secondPlayer.id)+'\')" style="cursor:pointer">'+avaH(secondPlayer)+'</div><div class="lab-seat-details"><b onclick="openCard(\''+esc(secondPlayer.id)+'\')" style="cursor:pointer">'+esc(secondPlayer.nick)+(secondIsFriend?' <img class="lab-friend-mark" src="contact_icon.webp.webp" alt="Друг">':'')+'</b><span>⭐ '+displayRating(secondPlayer)+' · '+getRatingStyle(playerRating(secondPlayer),'total').l+'</span></div>':(role==='spectator'&&!state.joinClosed&&!state.locked&&!state.seat2?'<button type="button" class="sec lab-sit-btn" aria-label="Сесть" onclick="labTakeSeatFromInside()">🪑 Сесть</button>':'<span class="ava-empty" aria-label="Свободное место">+</span>');const labViewers=Array.isArray(state.viewers)?state.viewers:[];const viewerList=$('labViewerList');viewerList.innerHTML=labViewers.length?'<div class="lab-viewers-title">👁️ Зрительный зал:</div>'+labViewers.map(v=>{const p=v&&(v.id?findP(v.id):findP(v.nick));if(!p)return '<span class="lab-viewer">'+esc(v&&v.nick||'Зритель')+'</span>';const friend=Array.isArray(me.contacts)&&me.contacts.includes(p.id);return '<span class="lab-viewer"><span class="ava-xs '+publicRatingStyle(p,'total').c+'" onclick="openCard(\''+esc(p.id)+'\')" style="cursor:pointer">'+avaH(p)+'</span><span onclick="openCard(\''+esc(p.id)+'\')" style="cursor:pointer">'+esc(p.nick)+'</span>'+(friend?'<img class="friend-mark" src="contact_icon.webp.webp" alt="Друг" style="width:30px;height:30px;min-width:30px;min-height:30px;object-fit:contain;flex:0 0 30px">':'')+'</span>'}).join(''):'';viewerList.hidden=!labViewers.length;const veil=$('labStealthVeil');if(veil&&!state.invisible)veil.classList.remove('is-active');
   const labOwnerSeatOccupied=Boolean(state.readyBot)||(state.ownerPresent!==false&&Boolean(state.ownerId||state.owner));const labSecondSeatOccupied=Boolean(state.seat2||state.seat2Id);const labBothSeatsOccupied=labOwnerSeatOccupied&&labSecondSeatOccupied;$('labLockBtn').hidden=role==='spectator';const seatControl=$('labSeatClosedBtn');const hideSeatControl=role!=='owner'||labBothSeatsOccupied;seatControl.hidden=hideSeatControl;if(hideSeatControl)seatControl.style.setProperty('display','none','important');else seatControl.style.removeProperty('display');$('labStealthBtn').hidden=role==='spectator';const labActions=$('labActions');if(labActions)labActions.hidden=(role==='spectator');const spectatorLockBadge=$('labSpectatorLockBadge');if(spectatorLockBadge)spectatorLockBadge.hidden=!(role==='spectator'&&state.locked);$('labLeaveBtn').hidden=role==='spectator';$('labBackBtn').hidden=role!=='spectator';const toolbar=document.querySelector('#vLab .lab-toolbar');if(toolbar)toolbar.hidden=role==='spectator';$('labInviteBtn').hidden=role!=='spectator';$('labStepSlider').disabled=role==='spectator';['labBookmarkSet','labBookmarkGo','labReturnBase'].forEach(id=>{const el=$(id);if(el&&role==='spectator')el.hidden=true});const replayControls=document.querySelector('#vLab .lab-replay-controls');if(replayControls)replayControls.hidden=role==='spectator';const help=document.querySelector('#vLab .lab-help-btn');if(help)help.hidden=role==='spectator';
    $('labChatTitle')&&($('labChatTitle').textContent='Обсуждение стола');renderChat();
  }
@@ -6070,29 +6169,32 @@ initEmojiPickers();
     const viewers=Array.isArray(t.viewers)?t.viewers.length:0;
     const contacts=[p1,p2,...(t.viewers||[]).map(v=>v&&(v.id?findP(v.id):findP(v.nick)))];
     const hasContact=contacts.some(p=>p&&Array.isArray(me.contacts)&&me.contacts.includes(p.id));
-    return '<div class="t-card lab-hall-card skin-'+(idx%2)+' rot-'+(idx%4)+(hasContact?' has-contact-spectator':'')+'" onclick="openLabCard(\''+esc(t.id)+'\')">'+(hasContact?'<div class="table-contact-row"><img src="contact_icon.webp.webp" alt="Контакт за столом"></div>':'')+'<div class="table-topline"><div class="table-title">Обсерватория · '+modeName(t.mode)+'</div>'+marker+'</div><div class="table-players">'+labHallPlayer(p1,t.owner,t.id)+'<span class="table-duel-mark">✦</span>'+labHallPlayer(p2,t.seat2,t.id)+'</div>'+(viewers?'<div class="eye lab-viewer-eye" aria-label="Зрители">👁 '+viewers+'</div>':'')+'<img class="lab-card-frame-overlay" src="observatory_card_frame.webp?v=6" alt="" aria-hidden="true">'+ '</div>';
+    return '<div class="t-card lab-hall-card skin-'+(idx%2)+' rot-'+(idx%4)+(hasContact?' has-contact-spectator':'')+'" onclick="openLabCard(\''+esc(t.id)+'\')">'+(hasContact?'<div class="table-contact-row"><img src="contact_icon.webp.webp" alt="Контакт за столом"></div>':'')+'<div class="table-topline"><div class="table-title"><img class="lab-hall-type-icon" src="IMG_2315.webp" alt="" aria-hidden="true">Обсерватория · '+modeName(t.mode)+'</div>'+marker+'</div><div class="table-players">'+labHallPlayer(p1,t.owner,t.id)+'<span class="table-duel-mark">✦</span>'+labHallPlayer(p2,t.seat2,t.id)+'</div>'+(viewers?'<button type="button" class="eye lab-viewer-eye" aria-label="Зрители Обсерватории" onclick="event.stopPropagation();openLabPeekHall()"><span aria-hidden="true" style="font-size:16px;line-height:1;display:inline-block">👁️</span> '+viewers+'</button>':'')+'<img class="lab-card-frame-overlay" src="observatory_card_frame.webp?v=7" alt="" aria-hidden="true"></div>';
   }).join('');
 }
  window.labLeaveForPeekSwitch=function(nextId){const host=$('vLab');if(!host||host.classList.contains('hidden')||!state||String(state.id)===String(nextId))return;if(role==='spectator'){state.viewers=(state.viewers||[]).filter(v=>v&&(v.id!==me.id&&v.nick!==me.nick));saveCurrent();if(idleTimer)clearTimeout(idleTimer);hide('vLab');show('vClub');drawHall()}else window.labLeave()};
  window.labPeekOpenRegular=function(id){window.labLeaveForPeekSwitch('regular:'+id);hide('mPeek');openPrev(Number(id));};
  window.enterLabAsPlayer=function(id){let t=tables.find(x=>String(x.id)===String(id));if(!t||t.invisible)return;if((t.owner===me.nick&&t.ownerPresent!==false)||t.seat2===me.nick||(t.seat2Id&&t.seat2Id===me.id)){hide('mPeek');openLabTable(t.id);return}if(t.locked||t.joinClosed||t.seat2)return pop('Место недоступно','За этим лабораторным столом нет свободного места или подсадка закрыта.',true);window.labLeaveForPeekSwitch(t.id);t=tables.find(x=>String(x.id)===String(id));if(!t||t.invisible||t.seat2||t.locked||t.joinClosed)return pop('Место уже занято','Не удалось занять место: состояние стола изменилось.',true);t.seat2=me.nick;t.seat2Id=me.id;t.messages=Array.isArray(t.messages)?t.messages:[];t.messages.push({name:'Система',text:me.nick+' занял место за столом.'});save();hide('mPeek');hide('mLabPreview');openLabTable(t.id)};
+ window.openPeekHallPlayerCard=function(id){const peek=$('mPeek');if(peek)peek.style.setProperty('z-index','999','important');if(String(id)==='amethyst_gambit_demo'&&typeof window.openGambitCardInfo==='function'){window.openGambitCardInfo(id);return}if(typeof openCard==='function')openCard(id)};
  window.openLabPeekHall=function(){
+   const friendAction=p=>'';
    const regular=tbls.map(t=>{
      const p1=t.p1?(t.p1==='me'?me:findP(t.p1)):null,p2=t.p2?(t.p2==='me'?me:findP(t.p2)):null,free=!p1||!p2,g1=p1?publicRatingStyle(p1,t.m).c:'',g2=p2?publicRatingStyle(p2,t.m).c:'';
-     const playerLine=(p,g)=>p?'<div style="display:flex;align-items:center;gap:5px;margin:2px 0"><div class="ava-xs '+g+'" onclick="event.stopPropagation();openCard(\''+p.id+'\')" style="cursor:pointer">'+avaH(p)+'</div><span onclick="event.stopPropagation();openCard(\''+p.id+'\')" style="cursor:pointer">'+escChat(p.nick)+' ('+displayRating(p)+')</span>'+(me.contacts.includes(p.id)?'<img src="contact_icon.webp.webp" alt="Друг" style="width:24px;height:24px;object-fit:contain;vertical-align:middle;margin-left:5px">':'')+'</div>':'<div>Свободно</div>';
-     const spectators=(t.sp||[]).map(id=>id==='me'?me:findP(id)).filter(Boolean),specLine=spectators.length?'<div>'+spectators.map(p=>'<span style="display:inline-flex;align-items:center;gap:4px;margin:2px 7px 2px 0"><span class="ava-xs" onclick="event.stopPropagation();openCard(\''+p.id+'\')" style="cursor:pointer">'+avaH(p)+'</span><span onclick="event.stopPropagation();openCard(\''+p.id+'\')" style="cursor:pointer">'+escChat(p.nick)+'</span>'+(me.contacts.includes(p.id)?'<img src="contact_icon.webp.webp" alt="Друг" style="width:24px;height:24px;object-fit:contain;vertical-align:middle;margin-left:5px">':'')+'</span>').join('')+'</div>':'';
-     const live=Boolean(ensureTableState(t).gameLive),canSit=free&&playerRating(me)>=t.min,actions=(canSit?'<button style="flex:1;min-width:125px;margin-top:6px;padding:7px" onclick="labPeekOpenRegular('+Number(t.id)+')">🪑 Перейти за стол</button>':'')+'<button class="sec" style="flex:1;min-width:125px;margin-top:6px;padding:7px" onclick="labPeekOpenRegular('+Number(t.id)+')">👁 Посмотреть стол</button>';
-     return '<div class="box" style="padding:8px"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px"><b style="color:#f3c677">'+escChat(t.n)+'</b><span style="font-size:11px;color:'+(live?'#7ed6a5':'#d1bfa7')+'">'+(live?'Идёт партия':'Ожидание')+'</span></div><div style="font-size:12px;line-height:1.8">'+playerLine(p1,g1)+playerLine(p2,g2)+(spectators.length?'<div style="margin-top:5px;border-top:1px solid rgba(212,175,55,.18);padding-top:5px"><b>👁 Зрители ('+spectators.length+'):</b>'+specLine+'</div>':'')+'</div><div style="display:flex;flex-wrap:wrap;gap:5px">'+actions+'</div></div>';
+     const playerLine=(p,g)=>p?'<div class="peek-hall-person" style="display:flex;align-items:center;gap:10px;margin:5px 0"><div class="ava-xs peek-hall-avatar '+g+'" role="button" tabindex="0" onclick="event.preventDefault();event.stopPropagation();openPeekHallPlayerCard(\''+p.id+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openPeekHallPlayerCard(\''+p.id+'\')}" style="cursor:pointer">'+avaH(p)+'</div><span onclick="event.stopPropagation();openPeekHallPlayerCard(\''+p.id+'\')" style="cursor:pointer">'+escChat(p.nick)+' ('+displayRating(p)+')</span>'+friendAction(p)+'</div>':'<div>Свободно</div>';
+     const spectators=(t.sp||[]).map(id=>id==='me'?me:findP(id)).filter(Boolean),specLine=spectators.length?'<div>'+spectators.map(p=>'<span class="peek-hall-spectator" style="display:inline-flex;align-items:center;gap:8px;margin:5px 12px 5px 0;min-height:38px"><span class="ava-xs peek-hall-avatar '+publicRatingStyle(p,t.m||'total').c+'" role="button" tabindex="0" onclick="event.preventDefault();event.stopPropagation();openPeekHallPlayerCard(\''+p.id+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openPeekHallPlayerCard(\''+p.id+'\')}" style="cursor:pointer">'+avaH(p)+'</span><span onclick="event.stopPropagation();openPeekHallPlayerCard(\''+p.id+'\')" style="cursor:pointer">'+escChat(p.nick)+'</span>'+(me.contacts.includes(p.id)?'<img src="contact_icon.webp.webp" alt="Друг" style="width:24px;height:24px;object-fit:contain;vertical-align:middle;margin-left:5px">':'')+'</span>').join('')+'</div>':'';
+     const live=Boolean(ensureTableState(t).gameLive),canSit=free&&playerRating(me)>=t.min,actions=(canSit?'<button style="flex:1;min-width:125px;margin-top:6px;padding:7px" onclick="labPeekOpenRegular('+Number(t.id)+')">🪑 Перейти за стол</button>':'')+'<button class="sec" style="flex:1;min-width:125px;margin-top:6px;padding:7px" onclick="labPeekOpenRegular('+Number(t.id)+')">👁️ Посмотреть стол</button>';
+     return '<div class="box" style="padding:8px"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px"><b style="color:#f3c677">'+escChat(t.n)+'</b><span style="font-size:11px;color:'+(live?'#7ed6a5':'#d1bfa7')+'">'+(live?'Идёт партия':'Ожидание')+'</span></div><div style="font-size:12px;line-height:1.8">'+playerLine(p1,g1)+playerLine(p2,g2)+(spectators.length?'<div style="margin-top:5px;border-top:1px solid rgba(212,175,55,.18);padding-top:5px"><b>👁️ Зрители ('+spectators.length+'):</b>'+specLine+'</div>':'')+'</div><div style="display:flex;flex-wrap:wrap;gap:5px">'+actions+'</div></div>';
    }).join('');
    const labs=tables.filter(t=>!t.invisible).map(t=>{
      const bot=t.readyBot?findP(t.readyBot):null,p1=bot||findP(t.ownerId)||bots.find(p=>p.nick===t.owner)||(t.owner===me.nick?me:null),p2=t.seat2?(t.seat2===me.nick?me:(t.seat2Id&&t.seat2Id===me.id?me:findP(t.seat2Id)||bots.find(p=>p.nick===t.seat2)||null)):null;
      const viewers=Array.isArray(t.viewers)?t.viewers:[],already=(t.owner===me.nick&&t.ownerPresent!==false)||t.seat2===me.nick||(t.seat2Id&&t.seat2Id===me.id),canJoin=!t.locked&&!t.joinClosed&&!t.seat2&&!already,canWatch=!t.locked&&!already;
-     const labPlayer=(p,isSecond)=>p?'<div style="display:flex;align-items:center;gap:5px;margin:2px 0"><div class="ava-xs '+publicRatingStyle(p,'total').c+'" onclick="event.stopPropagation();openCard(\''+p.id+'\')" style="cursor:pointer">'+avaH(p)+'</div><span onclick="event.stopPropagation();openCard(\''+p.id+'\')" style="cursor:pointer">'+escChat(p.nick)+' ('+displayRating(p)+')</span></div>':'<div>'+(isSecond&&t.joinClosed?'Подсадка закрыта':isSecond&&t.locked?'Стол закрыт':'Место свободно')+'</div>';
-     const viewerLine=viewers.length?'<div>'+viewers.map(v=>{const p=v&&(v.id?findP(v.id):null);return p?'<span style="display:inline-flex;align-items:center;gap:4px;margin:2px 7px 2px 0"><span class="ava-xs '+publicRatingStyle(p,'total').c+'" onclick="event.stopPropagation();openCard(\''+p.id+'\')" style="cursor:pointer">'+avaH(p)+'</span><span onclick="event.stopPropagation();openCard(\''+p.id+'\')" style="cursor:pointer">'+escChat(p.nick)+'</span></span>':escChat(v&&v.nick||'Зритель')}).join('')+'</div>':'';
-     const actions=(canJoin?'<button style="flex:1;min-width:125px;margin-top:6px;padding:7px" onclick="enterLabAsPlayer(\''+esc(t.id)+'\')">🪑 Присоединиться игроком</button>':'')+(canWatch?'<button class="sec" style="flex:1;min-width:125px;margin-top:6px;padding:7px" onclick="enterLabAsSpectator(\''+esc(t.id)+'\')">👁 Перейти зрителем</button>':'');
-     const hasLabContact=[p1,p2,...viewers.map(v=>v&&(v.id?findP(v.id):findP(v.nick)))].some(p=>p&&Array.isArray(me.contacts)&&me.contacts.includes(p.id));return '<div class="box" style="padding:8px">'+(hasLabContact?'<div class="table-contact-row"><img src="contact_icon.webp.webp" alt="Контакт за столом"></div>':'')+'<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px"><b style="color:#f3c677">Архивный · '+modeName(t.mode)+'</b>'+(t.locked?'<img src="nav_lock.webp" alt="Закрыто" style="width:26px;height:26px;object-fit:contain;vertical-align:middle;margin-left:5px">':'')+(t.joinClosed?'<img src="nav_seat_closed.webp" alt="Посадка запрещена" title="Посадка запрещена" style="width:26px;height:26px;object-fit:contain;vertical-align:middle;margin-left:5px">':'')+'<span style="font-size:11px;color:#d1bfa7">Эксперимент</span></div><div style="font-size:12px;line-height:1.8">'+labPlayer(p1,false)+labPlayer(p2,true)+(viewers.length?'<div style="margin-top:5px;border-top:1px solid rgba(212,175,55,.18);padding-top:5px"><b>👁 Зрители ('+viewers.length+'):</b>'+viewerLine+'</div>':'')+'</div><div style="display:flex;flex-wrap:wrap;gap:5px">'+actions+'</div></div>';
+     const labPlayer=(p,isSecond)=>p?'<div style="display:flex;align-items:center;gap:5px;margin:2px 0"><div class="ava-xs '+publicRatingStyle(p,'total').c+'" onclick="event.stopPropagation();openPeekHallPlayerCard(\''+p.id+'\')" style="cursor:pointer">'+avaH(p)+'</div><span onclick="event.stopPropagation();openPeekHallPlayerCard(\''+p.id+'\')" style="cursor:pointer">'+escChat(p.nick)+' ('+displayRating(p)+')</span>'+friendAction(p)+'</div>':'<div>'+(isSecond&&t.joinClosed?'Подсадка закрыта':isSecond&&t.locked?'Стол закрыт':'Место свободно')+'</div>';
+     const viewerLine=viewers.length?'<div>'+viewers.map(v=>{const p=v&&(v.id?findP(v.id):null);return p?'<span class="peek-hall-spectator" style="display:inline-flex;align-items:center;gap:7px;margin:4px 12px 4px 0"><span class="ava-xs peek-hall-avatar '+publicRatingStyle(p,'total').c+'" role="button" tabindex="0" onclick="event.preventDefault();event.stopPropagation();openPeekHallPlayerCard(\''+p.id+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openPeekHallPlayerCard(\''+p.id+'\')}" style="cursor:pointer">'+avaH(p)+'</span><span onclick="event.stopPropagation();openPeekHallPlayerCard(\''+p.id+'\')" style="cursor:pointer">'+escChat(p.nick)+'</span></span>':escChat(v&&v.nick||'Зритель')}).join('')+'</div>':'';
+     const actions=(canJoin?'<button style="flex:1;min-width:125px;margin-top:6px;padding:7px" onclick="enterLabAsPlayer(\''+esc(t.id)+'\')">🪑 Присоединиться игроком</button>':'')+(canWatch?'<button class="sec" style="flex:1;min-width:125px;margin-top:6px;padding:7px" onclick="enterLabAsSpectator(\''+esc(t.id)+'\')">👁️ Перейти зрителем</button>':'');
+     const hasLabContact=[p1,p2,...viewers.map(v=>v&&(v.id?findP(v.id):findP(v.nick)))].some(p=>p&&Array.isArray(me.contacts)&&me.contacts.includes(p.id));return '<div class="box" style="padding:8px">'+(hasLabContact?'<div class="table-contact-row"><img src="contact_icon.webp.webp" alt="Контакт за столом"></div>':'')+'<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px"><b style="color:#f3c677">Обсерватория · '+modeName(t.mode)+'</b>'+(t.locked?'<img src="nav_lock.webp" alt="Закрыто" style="width:26px;height:26px;object-fit:contain;vertical-align:middle;margin-left:5px">':'')+(t.joinClosed?'<img src="nav_seat_closed.webp" alt="Посадка запрещена" title="Посадка запрещена" style="width:26px;height:26px;object-fit:contain;vertical-align:middle;margin-left:5px">':'')+'<span style="font-size:11px;color:#d1bfa7">Эксперимент</span></div><div style="font-size:12px;line-height:1.8">'+labPlayer(p1,false)+labPlayer(p2,true)+(viewers.length?'<div style="margin-top:5px;border-top:1px solid rgba(212,175,55,.18);padding-top:5px"><b>👁️ Зрители ('+viewers.length+'):</b>'+viewerLine+'</div>':'')+'</div><div style="display:flex;flex-wrap:wrap;gap:5px">'+actions+'</div></div>';
    }).join('');
-   $('peekBox').innerHTML=regular+labs||'<div class="box">В зале пока нет открытых столов.</div>';show('mPeek');
+   const gambits=window.galmaGoldGambitQuickPeekMarkup&&typeof window.galmaGoldGambitQuickPeekMarkup==='function'?window.galmaGoldGambitQuickPeekMarkup():'';
+   $('peekBox').innerHTML=regular+gambits+labs||'<div class="box">В зале пока нет открытых столов.</div>';show('mPeek');
  };
  window.enterLabAsSpectator=function(id){let t=tables.find(x=>String(x.id)===String(id));if(!t||t.invisible||t.locked)return;if((t.owner===me.nick&&t.ownerPresent!==false)||t.seat2===me.nick||(t.seat2Id&&t.seat2Id===me.id)){hide('mPeek');openLabTable(t.id);return}window.labLeaveForPeekSwitch(t.id);t=tables.find(x=>String(x.id)===String(id));if(!t||t.invisible)return;state=t;role='spectator';t.viewers=Array.isArray(t.viewers)?t.viewers:[];if(!t.viewers.some(v=>v&&(v.id===me.id||v.nick===me.nick)))t.viewers.push({id:me.id,nick:me.nick});saveCurrent();hide('mPeek');openLabTable(t.id)};
  window.galmaLab={get active(){return tables.length>0},cardMarkup};
@@ -6107,7 +6209,7 @@ initEmojiPickers();
       :'<div class="obs-player-row"><span class="ava-empty obs-player-avatar" style="display:grid;place-items:center">＋</span><span>'+esc(isSecond&&t.joinClosed?'Подсадка закрыта':isSecond&&t.locked?'Стол закрыт':nick||'Место свободно')+'</span><span style="margin-left:auto;color:#d8c29e;font-size:11px">'+seat+'</span></div>';
     const viewers=Array.isArray(t.viewers)?t.viewers:[];
     const viewerRows=viewers.length?viewers.map(v=>{const p=v&&(v.id?findP(v.id):findP(v.nick));const isFriend=p&&me.contacts.includes(p.id);return p?'<span class="obs-viewer"><span class="ava-xs '+publicRatingStyle(p,'total').c+'" onclick="openCard(\''+esc(p.id)+'\')" style="cursor:pointer">'+avaH(p)+'</span><span onclick="openCard(\''+esc(p.id)+'\')" style="cursor:pointer">'+esc(p.nick)+'</span>'+(isFriend?'<img src="contact_icon.webp.webp" alt="Друг" style="width:16px;height:16px;object-fit:contain;vertical-align:middle;margin-left:4px">':'')+'</span>':'<span class="obs-viewer">'+esc(v&&v.nick||'Зритель')+'</span>'}).join(''):'';
-    $('labPreviewContent').innerHTML='<div class="box" style="padding:12px;line-height:1.55"><div style="font-size:11px;letter-spacing:.08em;color:#c9ad7a;text-transform:uppercase">Участники Обсерватории</div>'+playerRow(owner,t.owner||'Создатель','Создатель',false)+playerRow(second,'Место для участника','Участник',true)+'<div style="border-top:1px solid rgba(212,175,55,.2);margin-top:10px;padding-top:9px"><b>👁 Зрители ('+viewers.length+')</b><div style="margin-top:5px">'+(viewerRows||'')+'</div><div style="margin-top:10px;font-size:12px;color:#d8c29e">Вариант: '+modeName(t.mode)+'<br>Режим: свободная расстановка и разбор позиций</div></div></div>';
+    $('labPreviewContent').innerHTML='<div class="box" style="padding:12px;line-height:1.55"><div style="font-size:11px;letter-spacing:.08em;color:#c9ad7a;text-transform:uppercase">Участники Обсерватории</div>'+playerRow(owner,t.owner||'Создатель','Создатель',false)+playerRow(second,'Место для участника','Участник',true)+'<div style="border-top:1px solid rgba(212,175,55,.2);margin-top:10px;padding-top:9px"><b>👁️ Зрители ('+viewers.length+')</b><div style="margin-top:5px">'+(viewerRows||'')+'</div><div style="margin-top:10px;font-size:12px;color:#d8c29e">Вариант: '+modeName(t.mode)+'<br>Режим: свободная расстановка и разбор позиций</div></div></div>';
     if(t.locked){$('labPreviewContent').insertAdjacentHTML('afterbegin','<div style="display:flex;align-items:center;gap:7px;color:#e8d1a4;font-weight:700;margin-bottom:8px"><img src="nav_lock.webp" alt="Закрыто" style="width:20px;height:20px;object-fit:contain">Стол закрыт</div>')};if(t.joinClosed){$('labPreviewContent').insertAdjacentHTML('afterbegin','<div style="display:flex;align-items:center;gap:7px;color:#e8d1a4;font-weight:700;margin-bottom:8px"><img src="nav_seat_closed.webp" alt="Посадка запрещена" style="width:20px;height:20px;object-fit:contain">Посадка запрещена · просмотр открыт</div>')}const alreadySeated=t.seat2===me.nick||(t.seat2Id&&t.seat2Id===me.id);
     const alreadyOwner=(t.owner===me.nick&&t.ownerPresent!==false);
     const canJoin=!alreadyOwner&&!alreadySeated&&!t.seat2&&!t.locked&&!t.joinClosed,canWatch=!alreadyOwner&&!alreadySeated&&!t.locked;
@@ -6214,8 +6316,8 @@ const labActivityHost=$('vLab');if(labActivityHost){labActivityHost.addEventList
  window.labOpenArchive=function(){labRenderArchive();show('mLabArchive')};
  window.labRenderArchive=function(){
   const host=$('labArchiveList');if(!host)return;let games=[];try{games=JSON.parse(localStorage.getItem('galma_games_archive_7d')||'[]')}catch(e){}let saved=[];try{saved=JSON.parse(localStorage.getItem('galma_my_game_records')||'[]')}catch(e){}
-  const now=new Date(),today=now.toDateString(),yesterday=new Date(now.getFullYear(),now.getMonth(),now.getDate()-1).toDateString(),q=String($('labArchiveSearch').value||'').trim().toLowerCase(),day=$('labArchiveDay').value;const daySelect=$('labArchiveDay');Array.from(daySelect.options).forEach(o=>{if(o.value.startsWith('date')){const n=Number(o.value.slice(4)),d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-n);o.textContent=d.toLocaleDateString('ru-RU',{day:'numeric',month:'short'})}});
-  games=cleanGameArchive(games);let list=archiveFilter==='saved'?saved:games;
+  let gambit=[];try{gambit=JSON.parse(localStorage.getItem('galma_gambit_public_records_v1')||'[]')}catch(e){}if(!Array.isArray(gambit))gambit=[];const now=new Date(),today=now.toDateString(),yesterday=new Date(now.getFullYear(),now.getMonth(),now.getDate()-1).toDateString(),q=String($('labArchiveSearch').value||'').trim().toLowerCase(),day=$('labArchiveDay').value;const daySelect=$('labArchiveDay');Array.from(daySelect.options).forEach(o=>{if(o.value.startsWith('date')){const n=Number(o.value.slice(4)),d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-n);o.textContent=d.toLocaleDateString('ru-RU',{day:'numeric',month:'short'})}});
+  games=cleanGameArchive(games);let list=archiveFilter==='saved'?saved:archiveFilter==='gambit'?gambit:games;
   if(archiveFilter==='mine')list=list.filter(g=>g.p1Id===me.id||g.p2Id===me.id||g.p1Nick===me.nick||g.p2Nick===me.nick);
   else if(['hall','tour','champ'].includes(archiveFilter))list=list.filter(g=>g.category===archiveFilter);
   else if(archiveFilter==='all')list=list.concat(saved);
@@ -6225,7 +6327,7 @@ const labActivityHost=$('vLab');if(labActivityHost){labActivityHost.addEventList
   host.innerHTML=list.length?list.map(g=>{const id=String(g.id).replace(/[^a-zA-Z0-9_-]/g,'');return '<div style="display:flex;align-items:stretch;gap:6px;margin-bottom:6px"><button type="button" class="lab-archive-item" data-archive-id="'+id+'" style="flex:1;min-width:0;margin:0"><span><b>'+esc(g.p1Nick||'Игрок 1')+' — '+esc(g.p2Nick||'Игрок 2')+'</b><small>'+esc(g.dateStr||new Date(g.ts).toLocaleString('ru-RU'))+' · '+esc(g.category||'Мои записи')+' · '+esc(g.title||g.resultText||'Запись партии')+'</small></span><span>›</span></button>'+(g.category==='hall'?'<button type="button" class="sec" data-save-archive-id="'+id+'" style="white-space:nowrap;font-size:10px;padding:6px">⭐ В мои записи</button>':'')+'</div>'}).join(''):'<div style="padding:16px;text-align:center;color:#c9ad7a">Подходящих партий не найдено</div>';
   host.querySelectorAll('[data-archive-id]').forEach(b=>b.addEventListener('click',()=>labLoadArchivedGame(b.dataset.archiveId)));
   host.querySelectorAll('[data-save-archive-id]').forEach(b=>b.addEventListener('click',()=>labSaveHallRecord(b.dataset.saveArchiveId)));
-  window._labArchiveLookup=[...games,...saved];
+  window._labArchiveLookup=[...games,...saved,...gambit];
  };
  window.labLoadArchivedGame=function(id){const g=(window._labArchiveLookup||[]).find(x=>x.id===id);if(g)labLoadGame(g)};
  window.labSaveHallRecord=function(id){const g=(window._labArchiveLookup||[]).find(x=>String(x.id)===String(id));if(!g||g.category!=='hall')return;let list=[];try{list=JSON.parse(localStorage.getItem('galma_my_game_records')||'[]')}catch(e){}if(list.length>=50)return pop('Архив заполнен','В «Моих записях» можно хранить до 50 партий. Удалите старую запись в профиле, чтобы сохранить новую.',true);if(list.some(x=>x.sourceArchiveId===g.id))return pop('Уже сохранено','Эта партия уже есть в «Моих записях».');const copy={...g,id:'personal_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,6),category:'saved',sourceArchiveId:g.id,title:g.resultText||'Партия из зала'};list.push(copy);try{localStorage.setItem('galma_my_game_records',JSON.stringify(list))}catch(e){return pop('Не удалось сохранить','Недостаточно места в памяти браузера.',true)}pop('Сохранено','Партия добавлена в «Мои записи».');labRenderArchive()};
@@ -6236,7 +6338,7 @@ const labActivityHost=$('vLab');if(labActivityHost){labActivityHost.addEventList
  window.labToggleLock=function(){if(!state||(role!=='owner'&&role!=='player'))return;state.locked=!state.locked;state.messages=Array.isArray(state.messages)?state.messages:[];state.messages.push({name:'Система',text:state.locked?'Участники закрыли вход в Обсерваторию для игроков и зрителей.':'Участники вновь открыли вход в Обсерваторию.'});saveCurrent();save();resetIdle();render();drawHall()};
  window.labToggleSeatClosed=function(){if(!state||role!=='owner'||state.seat2||state.seat2Id)return;state.joinClosed=!Boolean(state.joinClosed);state.messages=Array.isArray(state.messages)?state.messages:[];state.messages.push({name:'Система',text:state.joinClosed?'Участники запретили занимать свободное место. Смотреть стол по-прежнему можно.':'Участники снова разрешили подсадку.'});saveCurrent();save();resetIdle();render();drawHall()};
  window.labToggleStealth=function(){if(!state||(role!=='owner'&&role!=='player'))return;state.invisible=!state.invisible;if(state.invisible){state.viewers=[];state.messages=Array.isArray(state.messages)?state.messages:[];state.messages.push({name:'Система',text:'Участник перевёл Обсерваторию в невидимый режим.'});const veil=$('labStealthVeil');if(veil&&Date.now()-stealthVeilLastRunAt>500){stealthVeilLastRunAt=Date.now();const activate=()=>{veil.classList.add('is-active');if(stealthVeilTimer)clearTimeout(stealthVeilTimer);stealthVeilTimer=setTimeout(()=>veil.classList.remove('is-active'),1450)};const img=veil.querySelector('img');if(img&&!img.getAttribute('src')){img.onload=activate;img.onerror=()=>veil.classList.remove('is-active');img.src='IMG_2317.webp';if(img.complete&&img.naturalWidth)activate();}else if(img){const freshImg=img.cloneNode();freshImg.onload=activate;freshImg.src='IMG_2317.webp';img.replaceWith(freshImg);if(freshImg.complete&&freshImg.naturalWidth)activate();}else activate()}}else{if(stealthVeilTimer)clearTimeout(stealthVeilTimer);const veil=$('labStealthVeil');if(veil)veil.classList.remove('is-active')}saveCurrent();save();resetIdle();render();drawHall()};
- window.labLeave=function(){if(!state||role==='spectator')return;try{sessionStorage.setItem('galma_active_session',JSON.stringify({screen:'hall',tableId:null}))}catch(e){}const id=state.id;if(role==='owner'){state.ownerPresent=false}else if(role==='player'){state.seat2=null;state.seat2Id=null}const keepTable=Boolean(state.readyBot||state.seat2||(state.ownerPresent!==false&&state.ownerPresent!==undefined));if(keepTable){state.active=true;saveCurrent();resetIdle()}else{tables=tables.filter(t=>t.id!==id);state=null;selected=null;if(idleTimer)clearTimeout(idleTimer);save()}selected=null;hide('vLab');show('vClub');drawHall()};
+ window.labLeave=function(){if(!state)return;try{sessionStorage.setItem('galma_active_session',JSON.stringify({screen:'hall',tableId:null}))}catch(e){}if(role==='spectator'){state.viewers=(state.viewers||[]).filter(v=>v&&(v.id!==me.id&&v.nick!==me.nick));saveCurrent();if(idleTimer)clearTimeout(idleTimer);state=null;selected=null;hide('vLab');show('vClub');drawHall();return}const id=state.id;if(role==='owner'){state.ownerPresent=false}else if(role==='player'){state.seat2=null;state.seat2Id=null}const keepTable=Boolean(state.readyBot||state.seat2||(state.ownerPresent!==false&&state.ownerPresent!==undefined));if(keepTable){state.active=true;saveCurrent();resetIdle()}else{tables=tables.filter(t=>t.id!==id);state=null;selected=null;if(idleTimer)clearTimeout(idleTimer);save()}selected=null;hide('vLab');show('vClub');drawHall()};
  
  window.addEventListener('storage',function(e){if(e.key!==KEY||!state||role!=='spectator')return;let latest=[];try{latest=JSON.parse(e.newValue||'[]')}catch(err){return}const updated=latest.find(t=>String(t.id)===String(state.id));if(!updated||!updated.invisible)return;updated.viewers=(updated.viewers||[]).filter(v=>v&&(v.id!==me.id&&v.nick!==me.nick));try{localStorage.setItem(KEY,JSON.stringify(latest))}catch(err){}tables=latest;state=null;selected=null;if(idleTimer)clearTimeout(idleTimer);hide('vLab');show('vClub');drawHall();pop('Стол закрыт','Создатель перевёл Обсерваторию в закрытый режим.',false)});
  tables=read();if(tables.length){tables=tables.map(t=>{const bot=t.readyBot?findP(t.readyBot):null;const clean={...t,id:t.id||uid(),messages:Array.isArray(t.messages)?t.messages.filter(m=>m&&m.name!=='Система'&&(!bot||m.name!==bot.nick)&&!String(m.text||'').includes('участник-тестировщик')):[],board:Array.isArray(t.board)?t.board:homeBoard(t.mode||'m3x3'),hints:[],joinClosed:Boolean(t.joinClosed),lastActivityAt:Number(t.lastActivityAt||t.lastMoveAt||Date.now())};if(bot)clean.owner=bot.nick;delete clean.botName;return clean}).filter(t=>Date.now()-t.lastActivityAt<INACTIVE);save()}const demoLabTables=[{id:'lab_ready_elena',readyBot:'elena',mode:'m3x3'},{id:'lab_ready_wolf',readyBot:'wolf',mode:'tri'}];demoLabTables.forEach((demo,index)=>{let t=tables.find(x=>x.readyBot===demo.readyBot);if(!t){const bot=findP(demo.readyBot);t={id:demo.id,active:true,readyBot:demo.readyBot,mode:demo.mode,board:homeBoard(demo.mode),createdAt:Date.now(),lastMoveAt:Date.now(),owner:bot?bot.nick:(index===0?'Елена_К':'МорскойВолк'),seat2:null,hints:[],messages:[]};tables.unshift(t)}t.active=true;});const firstLab=tables[0],demoViewer=bots[2];if(firstLab&&demoViewer){tables.forEach(t=>{t.viewers=Array.isArray(t.viewers)?t.viewers.filter(v=>!v||v.id!==demoViewer.id):[]});firstLab.viewers=Array.isArray(firstLab.viewers)?firstLab.viewers:[];if(!firstLab.viewers.some(v=>v&&v.id===demoViewer.id))firstLab.viewers.push({id:demoViewer.id,nick:demoViewer.nick})}save();let activeSession=null;try{activeSession=JSON.parse(sessionStorage.getItem('galma_active_session')||'null')}catch(e){}if(!activeSession||activeSession.screen!=='lab'||!activeSession.tableId){let staleChanged=false;tables.forEach(t=>{if((t.ownerId&&t.ownerId===me.id)||(t.owner===me.nick&&t.ownerPresent!==false)){if(t.ownerPresent!==false){t.ownerPresent=false;staleChanged=true}}if((t.seat2Id&&t.seat2Id===me.id)||t.seat2===me.nick){t.seat2=null;t.seat2Id=null;staleChanged=true}});if(staleChanged)save();try{sessionStorage.setItem('galma_active_session',JSON.stringify({screen:'hall',tableId:null}))}catch(e){}}if(activeSession&&activeSession.screen==='lab'&&activeSession.tableId){const resume=tables.find(t=>String(t.id)===String(activeSession.tableId));if(resume&&Date.now()-Number(resume.lastActivityAt||resume.lastMoveAt||resume.createdAt||0)<INACTIVE&&(((resume.ownerId&&resume.ownerId===me.id)||(resume.owner===me.nick&&resume.ownerPresent!==false))||resume.seat2===me.nick||(resume.seat2Id&&resume.seat2Id===me.id))){openLabTable(resume.id)}else{try{sessionStorage.setItem('galma_active_session',JSON.stringify({screen:'hall',tableId:null}))}catch(e){}}}
@@ -6273,35 +6375,125 @@ const labActivityHost=$('vLab');if(labActivityHost){labActivityHost.addEventList
 <div id="mAdminDoor" class="modal-bg hidden" style="z-index:1900"><div class="modal-win" style="height:auto;max-width:360px"><div class="modal-head"><h3 style="margin:0">🚪 Штаб злых гениев</h3><button class="close-x" onclick="hide('mAdminDoor')">✕</button></div><div class="modal-scroll"><p style="margin:0 0 12px;padding:12px;border:1px solid rgba(214,177,105,.28);border-radius:10px;background:rgba(0,0,0,.24);font-size:12px;line-height:1.65;color:#f0d6a8;font-style:italic;text-align:center">— Что будем делать сегодня, Ари?<br>— То же, что и вчера, Морти. Попытаемся захватить мир.</p><p style="font-size:12px;color:#d8c4a5">Дверь открывается только Ари и Морти.</p><label class="fld-lbl" for="adminDoorPassword">Пароль администратора</label><input id="adminDoorPassword" type="password" placeholder="Введите пароль"><div id="adminDoorError" style="font-size:11px;color:#e69b9b;min-height:18px"></div><button type="button" style="width:100%" onclick="unlockAdminDoor()">Открыть дверь</button></div></div></div>
 <div id="mAdminPanel" class="hq-screen hidden"><div class="galma-hq-page"><div class="galma-hq-header"><h3 style="margin:0">✦ Штаб злых гениев</h3><button class="close-x" onclick="closeAdminDoor()">✕</button></div><div class="galma-hq-content"><div class="galma-admin-panel-grid galma-hq-doors"><button type="button" onclick="openGazetteEditor()">🚪 Редакция Galma Gazette</button><button type="button" onclick="show('mExpressSchedule')">🗓 Календарь событий</button><button type="button" onclick="openClubLegends()">✦ Легенды клуба</button><button type="button" onclick="openGambitAdmin()">♟ Мастерская Золотого гамбита</button></div></div></div></div>
 <div id="mAdminGambit" class="modal-bg hidden" style="z-index:1930"><div class="modal-win" style="max-height:90vh"><div class="modal-head"><h3 style="margin:0">✦ Золотой гамбит · штабной пульт</h3><button class="close-x" onclick="closeAdminGambitPanel()">✕</button></div><div id="mAdminGambitContent" class="modal-scroll"><div class="galma-admin-section"><h4>Текущий этап</h4><div id="gambitAdminCurrent" class="galma-admin-muted"></div><label>Формат этапа</label><select id="gambitAdminMode"><option value="m3x3">3×3</option><option value="m3x4">3×4</option><option value="tri">Треугольник</option></select><label>Срок этапа</label><input id="gambitAdminDeadline" placeholder="Например: до 21 декабря 2026, 20:00"><div style="display:flex;gap:7px;margin-top:8px"><button class="sec" onclick="saveGambitStageSettings()">Сохранить</button><button onclick="startNextGambitStage()">Запустить новый этап ↻</button></div></div><div class="galma-admin-section"><h4>Победитель этапа</h4><div id="gambitAdminWinner" class="galma-admin-muted">Победитель пока не определён.</div><button class="sec" style="width:100%;margin-top:7px" onclick="showGambitWinnerMoves()">Просмотреть ходы победителя</button><button class="sec" style="width:100%;margin-top:7px" onclick="createGambitGazetteDraft()">Создать черновик новости Gazette</button><div id="gambitAdminMoves" class="galma-admin-section hidden"></div></div></div></div></div>
-<div id="mGoldGambit" class="modal-bg hidden" style="z-index:1500"><div class="modal-win galma-gambit-modal"><div class="modal-head"><h3 style="margin:0">✦ Золотой гамбит</h3></div><div class="modal-scroll"><div class="galma-gambit-top"><span id="gambitModeLabel"></span><span id="gambitDeadlineLabel"></span><span>Ходы: <b id="gambitMovesLabel">0</b></span></div><div id="gambitRecordStrip" class="gambit-record-strip"></div><div id="gambitReferenceLabel" class="galma-admin-muted"></div><div id="goldBoardWrap" class="board-wrap th-glam"><div id="gambitBoard" class="grid"></div></div><div id="gambitStatus" class="galma-admin-muted">Выберите изумрудную шашку, затем конечную клетку.</div><div class="gambit-controls"><button class="sec" onclick="closeGoldGambit()">👁 Зал</button><button class="sec" onclick="resetGoldGambitAttempt()">↻ Заново</button><button class="sec" onclick="showGambitRules()">ⓘ Правила</button><button class="sec" onclick="exitGoldGambit()">Выход</button></div><div id="gambitFinish" class="hidden"></div></div></div></div>
-<div id="mGambitRules" class="modal-bg hidden" style="z-index:1510"><div class="modal-win" style="height:auto;max-width:380px"><div class="modal-head"><h3 style="margin:0">ⓘ Правила испытания</h3><button class="close-x" onclick="hide('mGambitRules')">✕</button></div><div class="modal-scroll" style="font-size:12px;line-height:1.65;color:#e3d1b6">Перегоните все изумрудные шашки в противоположный дом. Можно шагать на соседнюю пустую клетку и перепрыгивать цепочкой через свои шашки и неподвижные белые преграды. За один ход выбирается шашка и конечная клетка её маршрута. Учитывается самый быстрый завершённый проход в рамках этапа.</div></div></div>
+<div id="mGoldGambit" class="modal-bg hidden" style="z-index:1500"><div class="modal-win galma-gambit-modal"><div class="modal-head"><h3 style="margin:0">✦ Золотой гамбит</h3></div><div class="modal-scroll"><div class="galma-gambit-top"><span id="gambitModeLabel"></span><span id="gambitDeadlineLabel"></span><span>Ходы: <b id="gambitMovesLabel">0</b></span></div><div id="gambitRecordStrip" class="gambit-record-strip"></div><div id="gambitReferenceLabel" class="galma-admin-muted"></div><div id="goldBoardWrap" class="board-wrap th-glam"><div id="gambitBoard" class="grid"></div></div><div id="gambitStatus" class="galma-admin-muted">Выберите изумрудную шашку, затем конечную клетку.</div><div class="gambit-controls"><button type="button" class="sec" onclick="event.stopPropagation();openGambitHallPeek()">Зал</button><button type="button" class="sec" onclick="event.stopPropagation();resetGoldGambitAttempt()">↻ Заново</button><button type="button" class="sec" onclick="event.stopPropagation();showGambitRules()">ⓘ Правила</button><button type="button" class="sec" id="gambitExitBtn">Выход</button></div><div id="gambitFinish" class="hidden"></div></div></div></div>
+<div id="mGambitRules" class="modal-bg hidden lab-guide" style="z-index:3010"><div class="lab-guide-card" style="width:min(100%,440px)"><div class="lab-guide-kicker">ЗОЛОТОЙ ГАМБИТ · ОБУЧЕНИЕ</div><div class="lab-guide-progress" id="gambitRulesProgress">ШАГ 1 ИЗ 5</div><h3 id="gambitRulesTitle">Цель испытания</h3><p id="gambitRulesText" class="lab-guide-steptext">Перегоните все изумрудные шашки в противоположный дом.</p><div class="lab-guide-controls"><button type="button" class="sec" id="gambitRulesPrev" onclick="gambitRulesMove(-1)" hidden>← Назад</button><button type="button" id="gambitRulesNext" onclick="gambitRulesMove(1)">Далее →</button><button type="button" class="sec" onclick="closeGambitRules()">Закрыть</button></div></div></div>
+<div id="mGambitCardInfo" class="modal-bg hidden" style="z-index:3020"><div class="modal-win" style="height:auto;max-height:85vh;max-width:400px"><div class="modal-head"><h3 style="margin:0">✦ Золотой гамбит</h3><button class="close-x" onclick="hide('mGambitCardInfo')">✕</button></div><div id="gambitCardInfoBody" class="modal-scroll"></div></div></div>
 <div id="mGambitWarmup" class="modal-bg hidden" style="z-index:1490"><div class="modal-win" style="height:auto"><div class="modal-head"><h3 style="margin:0">✦ Разминка: Золотой гамбит</h3><button class="close-x" onclick="hide('mGambitWarmup')">✕</button></div><div class="modal-scroll"><p class="galma-admin-muted">Пока соперник не присоединился, можно потренироваться на рекорд в формате этого стола. Разминка не влияет на этап.</p><button style="width:100%" onclick="hide('mGambitWarmup');startGoldGambit(curT?curT.m:'m3x4',true)">Начать разминку</button></div></div></div>
 <script>
 (function(){
 'use strict';
-const SK='galma_gambit_stage_v1',WK='galma_gambit_winner_v1',AK='galma_gambit_attempt_v1',N={m3x3:'3×3',m3x4:'3×4',tri:'Треугольник'},ORDER=['m3x3','m3x4','tri'],D=[[-1,0],[1,0],[0,-1],[0,1]];
+const SK='galma_gambit_stage_v1',WK='galma_gambit_winner_v1',AK='galma_gambit_attempt_v1',GW='galma_gambit_workshop_v1',N={m3x3:'3×3',m3x4:'3×4',tri:'Треугольник'},ORDER=['m3x3','m3x4','tri'],D=[[-1,0],[1,0],[0,-1],[0,1]];
 let stage=null,game=null,door=false;
 const originalReserved=window.isReservedAdminNick;window.isReservedAdminNick=function(n){return door||originalReserved.call(this,n)};
 function read(k,d){try{return JSON.parse(localStorage.getItem(k)||'null')??d}catch(e){return d}}
 function put(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
 function admin(){return door||(!isGuest&&me&&isReservedAdminNick(me.nick))}
-function getStage(){if(!stage){stage=read(SK,null);if(!stage||!ORDER.includes(stage.mode)){stage={number:1,mode:'m3x4',seed:Date.now(),deadline:'',startedAt:Date.now()};put(SK,stage)}}return stage}
+const GAMBIT_EPOCH=Date.UTC(2026,11,7,0,0,0),GAMBIT_OPEN_MS=14*86400000,GAMBIT_CYCLE_MS=28*86400000;
+function cycleInfo(now){const elapsed=Math.max(0,now-GAMBIT_EPOCH),index=Math.floor(elapsed/GAMBIT_CYCLE_MS),offset=elapsed%GAMBIT_CYCLE_MS,start=GAMBIT_EPOCH+index*GAMBIT_CYCLE_MS,autoOpen=offset<GAMBIT_OPEN_MS,control=read('galma_gambit_season_control_v1',null),manual=control&&(control.status==='open'||control.status==='closed'),open=manual?control.status==='open':autoOpen,manualEnd=Number(control&&control.deadlineMs||0),openEnd=manualEnd||start+GAMBIT_OPEN_MS;return {index,open,offset,start,openEnd,nextStart:start+GAMBIT_CYCLE_MS,remaining:open?Math.max(0,openEnd-now):GAMBIT_CYCLE_MS-offset}}
+function archiveSeason(previous,w){
+ const statsKey='galma_gambit_champions_v1',stats=read(statsKey,{lastId:null,streak:0,records:[]});
+ if(!w||w.stageSeed!==previous.seed){stats.lastId=null;stats.streak=0;put(statsKey,stats);return}
+ const key='galma_gambit_season_history_v1',raw=read(key,[]),history=Array.isArray(raw)?raw.slice():[];
+ const id=String(w.playerId||'');stats.streak=stats.lastId===id?Number(stats.streak||0)+1:1;stats.lastId=id;
+ const season={season:Number(previous.number||1),playerId:id,nick:w.nick||'Игрок',movesCount:Number(w.movesCount||0),date:new Date().toISOString(),streak:stats.streak};
+ history.push(season);put(key,history.slice(-100));if(window.showGambitSeasonWinnerCelebration)window.showGambitSeasonWinnerCelebration(season.nick,season.playerId,season.movesCount,season.season,season.streak);
+ if(stats.streak>=5){stats.records=Array.isArray(stats.records)?stats.records:[];if(!stats.records.some(x=>String(x.playerId)===id))stats.records.push({...season,clubRecord:'Пять сезонов подряд'});put('galma_gambit_club_records_v1',stats.records.slice(-100))}
+ put(statsKey,stats);
+}
+function getStage(){
+ const info=cycleInfo(Date.now());if(!stage)stage=read(SK,null);
+ const manualControl=read('galma_gambit_season_control_v1',null);if(!(manualControl&&(manualControl.status==='open'||manualControl.status==='closed'))&&stage&&stage.cycleIndex!==undefined&&stage.cycleIndex!==info.index){archiveSeason(stage,read(WK,null));stage=null;put(WK,null);put(AK,null)}
+ if(!stage||!ORDER.includes(stage.mode)){stage={number:info.index+1,mode:'m3x4',seed:Date.now(),deadline:new Date(info.openEnd).toLocaleDateString('ru-RU'),startedAt:Date.now(),cycleIndex:info.index};put(SK,stage)}
+ else{stage.cycleIndex=info.index;const ctl=read('galma_gambit_season_control_v1',null);stage.deadline=ctl&&ctl.deadlineLabel?ctl.deadlineLabel:(info.open?new Date(info.openEnd).toLocaleDateString('ru-RU'):'Межсезонье');put(SK,stage)}
+ return stage;
+}
+window.galmaGambitSetStage=function(next){stage=next;put(SK,stage);return stage};
+window.galmaGambitGetStage=()=>getStage();
+window.galmaGambitArchiveSeason=archiveSeason;
+window.galmaGambitCycleInfo=()=>cycleInfo(Date.now());
 function winner(){const w=read(WK,null);return w&&w.stageSeed===getStage().seed?w:null}
+window.galmaGambitGetWinner=()=>winner();
+window.galmaGambitClearWinner=()=>{try{localStorage.removeItem(WK);localStorage.removeItem(AK)}catch(e){}};
 function xy(k){return k.split(',').map(Number)}function key(r,c){return r+','+c}function inside(r,c){return r>=0&&r<8&&c>=0&&c<8}
 function rng(seed){let x=Number(seed)>>>0;return()=>{x=(Math.imul(x,1664525)+1013904223)>>>0;return x/4294967296}}
 function shortest(b,start,targets){const q=[start],dist=new Map([[key(start.r,start.c),0]]);for(let i=0;i<q.length;i++){const p=q[i],k=key(p.r,p.c);if(targets.has(k))return dist.get(k);D.forEach(d=>{const r=p.r+d[0],c=p.c+d[1],jr=p.r+d[0]*2,jc=p.c+d[1]*2;if(inside(r,c)&&b[r][c]===0&&!dist.has(key(r,c))){dist.set(key(r,c),dist.get(k)+1);q.push({r,c})}if(inside(r,c)&&inside(jr,jc)&&b[r][c]!==0&&b[jr][jc]===0&&!dist.has(key(jr,jc))){dist.set(key(jr,jc),dist.get(k)+1);q.push({r:jr,c:jc})}})}return Infinity}
 function layout(mode,seed){const h=homes(mode),starts=h.p1S.map(xy),targets=new Set(h.p1T),random=rng(seed);for(let a=0;a<300;a++){const b=Array.from({length:8},()=>Array(8).fill(0)),ban=new Set(h.p1S.concat(h.p1T,h.p2S,h.p2T)),c=[];for(let r=0;r<8;r++)for(let col=0;col<8;col++)if(!ban.has(key(r,col)))c.push([r,col]);for(let i=c.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[c[i],c[j]]=[c[j],c[i]]}const count=5+Math.floor(random()*3);for(let i=0;i<count;i++)b[c[i][0]][c[i][1]]=-1;if(starts.every(p=>Number.isFinite(shortest(b,{r:p[0],c:p[1]},targets)))){starts.forEach(p=>b[p[0]][p[1]]=1);return {b,starts,targets:Array.from(targets),count,reference:starts.reduce((n,p)=>n+shortest(b,p,targets),0)}}}const b=Array.from({length:8},()=>Array(8).fill(0));starts.forEach(p=>b[p[0]][p[1]]=1);return {b,starts,targets:Array.from(targets),count:0,reference:0}}
-function bfsRoutes(b,r,c){const start=key(r,c),q=[start],prev=new Map([[start,null]]);for(let i=0;i<q.length;i++){const cur=q[i],[rr,cc]=xy(cur);D.forEach(d=>{const nr=rr+d[0],nc=cc+d[1],jr=rr+d[0]*2,jc=cc+d[1]*2,next=[];if(inside(nr,nc)&&b[nr][nc]===0)next.push(key(nr,nc));if(inside(nr,nc)&&inside(jr,jc)&&b[nr][nc]!==0&&b[jr][jc]===0)next.push(key(jr,jc));next.forEach(k=>{if(!prev.has(k)){prev.set(k,cur);q.push(k)}})})}const routes={};prev.forEach((parent,k)=>{if(k===start)return;const path=[k];let p=parent;while(p!==null){path.push(p);p=prev.get(p)}routes[k]=path.reverse()});return routes}
+function bfsRoutes(b,r,c){const start=key(r,c),q=[start],prev=new Map([[start,null]]),routes={};D.forEach(d=>{const nr=r+d[0],nc=c+d[1],k=key(nr,nc);if(inside(nr,nc)&&b[nr][nc]===0)routes[k]=[start,k]});for(let i=0;i<q.length;i++){const cur=q[i],[rr,cc]=xy(cur);D.forEach(d=>{const mr=rr+d[0],mc=cc+d[1],jr=rr+d[0]*2,jc=cc+d[1]*2,k=key(jr,jc);if(inside(mr,mc)&&inside(jr,jc)&&b[mr][mc]!==0&&b[jr][jc]===0&&!prev.has(k)){prev.set(k,cur);q.push(k)}})}prev.forEach((parent,k)=>{if(k===start)return;const path=[k];let p=parent;while(p!==null){path.push(p);p=prev.get(p)}routes[k]=path.reverse()});return routes}
 function destinations(b,r,c){return Object.keys(bfsRoutes(b,r,c))}
-function draw(){if(!game)return;$('gambitModeLabel').textContent=N[game.mode];$('gambitDeadlineLabel').textContent=getStage().deadline||'Срок не задан';$('gambitMovesLabel').textContent=game.moves;$('gambitReferenceLabel').textContent='Эталон клуба · '+game.count+' белых преград · бонусы собраны: −'+(game.bonusTotal||0);const wrap=$('goldBoardWrap'),theme=me&&me.bTheme||'th-glam';if(wrap){wrap.className='board-wrap '+(theme==='th-classic'?'th-classic':theme==='th-sea'?'th-sea':'th-glam');}const textureMap=[2,0,3,1,1,3,0,2,0,2,1,3,3,1,2,0,1,0,2,3,2,3,1,0,3,2,0,1,0,1,3,2,2,1,3,0,1,0,2,3,0,3,2,1,3,2,1,0,1,2,0,3,2,0,3,1,3,0,1,2,0,2,1,3];let html='',targets=new Set(game.targets),hints=new Set(game.hints);for(let r=0;r<8;r++)for(let c=0;c<8;c++){const v=game.b[r][c],k=key(r,c),bonus=game.bonus&&game.bonus[k],cl=['cell',(r+c)%2===1?'dk':'',theme==='th-glam'||theme==='th-classic'?'tex-'+textureMap[r*8+c]:'',targets.has(k)?'target':'',game.sel&&game.sel.r===r&&game.sel.c===c?'sel':'',hints.has(k)?'hint':'',bonus?'has-bonus':''].join(' ');const piece=v===1?'<img class="p-img glam-piece" src="'+(theme==='th-glam'?'piece-pink.png':theme==='th-classic'?'classic-green.png?v=3':'green.webp')+'" alt="" draggable="false">':v===-1?'<img class="p-img" src="'+(theme==='th-glam'?'piece-pearl.png':theme==='th-classic'?'classic-white.png?v=3':'white.webp')+'" alt="" draggable="false">':bonus?'<span class="gambit-bonus">−'+bonus+'</span>':'';html+='<div class="'+cl+'" role="button" tabindex="0" onclick="gambitCell('+r+','+c+')">'+piece+'</div>'}$('gambitBoard').innerHTML=html}
-function begin(mode,warm){const st=getStage(),m=ORDER.includes(mode)?mode:st.mode,seed=warm?Date.now():st.seed,l=layout(m,seed);const bonus={},occupied=new Set(l.starts.map(p=>key(p[0],p[1])).concat(l.targets));let candidates=[];for(let rr=0;rr<8;rr++)for(let cc=0;cc<8;cc++){const kk=key(rr,cc);if(l.b[rr][cc]===0&&!occupied.has(kk))candidates.push(kk)}const br=rng(seed^0x51f15e);for(let z=candidates.length-1;z>0;z--){const j=Math.floor(br()*(z+1));[candidates[z],candidates[j]]=[candidates[j],candidates[z]]}const bonusValues=[5,2,1,2,5,1];candidates.slice(0,6).forEach((kk,i)=>bonus[kk]=bonusValues[i]);game={mode:m,seed,b:l.b,starts:l.starts,targets:l.targets,count:l.count,reference:l.reference,moves:0,bonus,bonusTotal:0,bonusCollected:[],sel:null,hints:[],routes:{},warm:!!warm};if(!warm){const hidden=Boolean($('crGambitHidden')?.checked&&$('mCreate')&&!$('mCreate').classList.contains('hidden'));try{localStorage.setItem('galma_gambit_active_v1',JSON.stringify({playerId:'me',nick:me.nick||'Игрок',hidden,mode:m,startedAt:Date.now(),tableId:curT&&!gameLive&&(curT.p1==='me'||curT.p2==='me')?curT.id:null}))}catch(e){};window.galmaGambitWaitingHost=curT&&!gameLive&&(curT.p1==='me'||curT.p2==='me')?{tableId:curT.id}:null;} $('gambitStatus').textContent=warm?'Разминка — не участвует в зачёте этапа.':'Выберите изумрудную шашку и клетку назначения.';$('gambitFinish').classList.add('hidden');draw();show('mGoldGambit');put(AK,{mode:m,seed,moves:0,history:[],warm:!!warm})}
+function draw(){if(!game)return;$('gambitModeLabel').textContent=N[game.mode];$('gambitDeadlineLabel').textContent=getStage().deadline||'Срок не задан';$('gambitMovesLabel').textContent=game.moves;$('gambitReferenceLabel').textContent='Эталон клуба · '+game.count+' белых преград · бонусы собраны: −'+(game.bonusTotal||0);const wrap=$('goldBoardWrap'),theme=me&&me.bTheme||'th-glam';if(wrap){wrap.className='board-wrap '+(theme==='th-classic'?'th-classic':theme==='th-sea'?'th-sea':'th-glam');}const textureMap=[2,0,3,1,1,3,0,2,0,2,1,3,3,1,2,0,1,0,2,3,2,3,1,0,3,2,0,1,0,1,3,2,2,1,3,0,1,0,2,3,0,3,2,1,3,2,1,0,1,2,0,3,2,0,3,1,3,0,1,2,0,2,1,3];let html='',targets=new Set(game.targets),hints=new Set(game.hints);for(let r=0;r<8;r++)for(let c=0;c<8;c++){const v=game.b[r][c],k=key(r,c),bonus=game.bonus&&game.bonus[k],cl=['cell',(r+c)%2===1?'dk':'',theme==='th-glam'||theme==='th-classic'?'tex-'+textureMap[r*8+c]:'',targets.has(k)?'target':'',game.sel&&game.sel.r===r&&game.sel.c===c?'sel':'',hints.has(k)?'hint':'',bonus?'has-bonus':''].join(' ');const piece=v===1?'<img class="p-img glam-piece" src="'+(theme==='th-glam'?'piece-pink.png':theme==='th-classic'?'classic-green.png?v=3':'green.webp')+'" alt="" draggable="false">':v===-1?'<img class="p-img" src="'+(theme==='th-glam'?'piece-pearl.png':theme==='th-classic'?'classic-white.png?v=3':'white.webp')+'" alt="" draggable="false">':'';const bonusBadge=bonus?'<span class="gambit-bonus">−'+bonus+'</span>':'';html+='<div class="'+cl+'" role="button" tabindex="0" onclick="gambitCell('+r+','+c+')">'+piece+bonusBadge+'</div>'}$('gambitBoard').innerHTML=html}
+function begin(mode,warm){const st=getStage(),phase=cycleInfo(Date.now());if(!warm&&!phase.open){if(typeof pop==='function')pop('Гамбит на перерыве','Следующий Золотой гамбит откроется '+new Date(phase.nextStart).toLocaleDateString('ru-RU')+'.',true);return}const m=ORDER.includes(mode)?mode:st.mode,seed=warm?Date.now():st.seed,l=layout(m,seed);const bonus={},occupied=new Set(l.starts.map(p=>key(p[0],p[1])).concat(l.targets));let candidates=[];for(let rr=0;rr<8;rr++)for(let cc=0;cc<8;cc++){const kk=key(rr,cc);if(l.b[rr][cc]===0&&!occupied.has(kk))candidates.push(kk)}const br=rng(seed^0x51f15e);for(let z=candidates.length-1;z>0;z--){const j=Math.floor(br()*(z+1));[candidates[z],candidates[j]]=[candidates[j],candidates[z]]}const bonusValues=[5,2,1,2,5,1];candidates.slice(0,6).forEach((kk,i)=>bonus[kk]=bonusValues[i]);game={mode:m,seed,b:l.b,baseBoard:l.b.map(row=>row.slice()),starts:l.starts,targets:l.targets,count:l.count,reference:l.reference,moves:0,bonus,initialBonus:{...bonus},bonusTotal:0,bonusCollected:[],history:[],sel:null,hints:[],routes:{},warm:!!warm};if(!warm){const hidden=Boolean($('crGambitHidden')?.checked&&$('mCreate')&&!$('mCreate').classList.contains('hidden'));try{localStorage.setItem('galma_gambit_active_v1',JSON.stringify({playerId:'me',nick:me.nick||'Игрок',hidden,mode:m,startedAt:Date.now(),tableId:curT&&!gameLive&&(curT.p1==='me'||curT.p2==='me')?curT.id:null}))}catch(e){};window.galmaGambitWaitingHost=curT&&!gameLive&&(curT.p1==='me'||curT.p2==='me')?{tableId:curT.id}:null;} $('gambitStatus').textContent=warm?'Разминка — не участвует в зачёте этапа.':'Выберите изумрудную шашку и клетку назначения.';$('gambitFinish').classList.add('hidden');draw();show('mGoldGambit');put(AK,{mode:m,seed,moves:0,history:[],warm:!!warm})}
 window.startGoldGambit=(m,w)=>begin(m||getStage().mode,!!w);
-window.closeGoldGambit=()=>{hide('mGoldGambit');if(game&&!game.warm)try{localStorage.removeItem('galma_gambit_active_v1')}catch(e){}game=null;window.galmaGambitWaitingHost=null;if(typeof drawHall==='function')drawHall();};
-window.exitGoldGambit=()=>window.closeGoldGambit();
+window.closeGoldGambit=()=>{hide('mCreate');hide('mGoldGambit');if(game&&!game.warm)try{localStorage.removeItem('galma_gambit_active_v1')}catch(e){}game=null;window.galmaGambitWaitingHost=null;if(typeof drawHall==='function')drawHall();};
+window.exitGoldGambit=()=>{hide('mCreate');hide('mGoldGambit');hide('mPeek');hide('mCard');hide('mGambitCardInfo');if(game&&!game.warm)try{localStorage.removeItem('galma_gambit_active_v1')}catch(e){}game=null;window.galmaGambitWaitingHost=null;if(typeof drawHall==='function')drawHall();};
 window.resetGoldGambitAttempt=()=>{if(game)begin(game.mode,game.warm)};
-window.gambitCell=(r,c)=>{if(!game)return;const v=game.b[r][c],k=key(r,c);if(v===1){game.sel={r,c};game.routes=bfsRoutes(game.b,r,c);game.hints=Object.keys(game.routes);$('gambitStatus').textContent='Выбрана шашка. Подсвечены доступные клетки.';draw();return}if(game.sel&&game.hints.includes(k)&&v===0){const from=key(game.sel.r,game.sel.c),route=game.routes[k]||[from,k];game.b[game.sel.r][game.sel.c]=0;game.b[r][c]=1;game.moves++;if(game.bonus&&game.bonus[k]){game.bonusTotal+=game.bonus[k];game.bonusCollected.push({cell:k,value:game.bonus[k]});delete game.bonus[k]}game.history.push({from,to:k,route:route.slice(),bonus:game.bonusCollected.at(-1)?.cell===k?game.bonusCollected.at(-1).value:0});try{const ac=new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=game.bonusCollected.at(-1)?.cell===k?740:440;g.gain.setValueAtTime(.0001,ac.currentTime);g.gain.exponentialRampToValueAtTime(.045,ac.currentTime+.012);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+.16);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.17);o.onended=()=>ac.close()}catch(e){}game.sel=null;game.hints=[];game.routes={};put(AK,{mode:game.mode,seed:game.seed,moves:game.moves,history:game.history,warm:game.warm});const ts=new Set(game.targets),pieces=[];game.b.forEach((row,rr)=>row.forEach((x,cc)=>{if(x===1)pieces.push(ts.has(key(rr,cc)))}));if(pieces.length===game.starts.length&&pieces.every(Boolean))finish();else $('gambitStatus').textContent='Ход принят. Продолжайте.';draw()}};
-function finish(){const old=winner(),st=getStage(),score=Math.max(0,game.moves-(game.bonusTotal||0));$('gambitStatus').textContent='Все изумрудные шашки в противоположном доме!';$('gambitFinish').classList.remove('hidden');$('gambitFinish').innerHTML='<div class="galma-admin-section"><h4>✦ Испытание завершено</h4><b>'+score+' зачётных ходов</b><div class="galma-admin-muted">Фактически сделано: '+game.moves+' · бонусы: −'+(game.bonusTotal||0)+'<br>'+(game.warm?'Разминка не участвует в зачёте.':(!old||score<old.movesCount?'Новый рекорд этапа!':'Лучший результат этапа не изменён.'))+'</div></div>';if(!game.warm&&(!old||score<old.movesCount)){put(WK,{nick:me.nick||'Игрок',playerId:me.id||'me',mode:game.mode,movesCount:score,rawMovesCount:game.moves,bonusTotal:game.bonusTotal||0,moves:game.history.slice(),baseBoard:game.starts.map(p=>key(p.r,p.c)),dateStr:new Date().toLocaleString('ru-RU'),stageSeed:st.seed,board:game.b.map(row=>row.slice())});refresh();if(window.updateGambitLeader)window.updateGambitLeader()}}
-window.showGambitRules=()=>show('mGambitRules');
+window.gambitCell=(r,c)=>{
+ if(!game)return;const v=game.b[r][c],k=key(r,c);
+ if(v===1){game.sel={r,c};game.routes=bfsRoutes(game.b,r,c);game.hints=Object.keys(game.routes);$('gambitStatus').textContent='Выбрана шашка. Подсвечены доступные клетки.';draw();return}
+ if(game.sel&&game.hints.includes(k)&&v===0){
+  const from=key(game.sel.r,game.sel.c),route=game.routes[k]||[from,k];
+  const collectedCells=route.slice(1).filter(cell=>game.bonus&&Number(game.bonus[cell]||0)>0);
+  const collectedBonus=collectedCells.reduce((sum,cell)=>sum+Number(game.bonus[cell]||0),0);
+  game.b[game.sel.r][game.sel.c]=0;game.b[r][c]=1;game.moves++;
+  if(typeof unlockMoveAudio==='function')unlockMoveAudio();
+  if(typeof playMoveSound==='function')playMoveSound(0);
+  if(collectedBonus){
+   game.bonusTotal+=collectedBonus;
+   collectedCells.forEach(cell=>{game.bonusCollected.push({cell,value:Number(game.bonus[cell]||0)});delete game.bonus[cell]});
+   try{
+    const Ctx=window.AudioContext||window.webkitAudioContext;
+    if(Ctx&&soundEnabled){
+     const ac=audioCtx||(audioCtx=new Ctx());
+     const playTone=()=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(740,ac.currentTime);o.frequency.exponentialRampToValueAtTime(1040,ac.currentTime+.09);g.gain.setValueAtTime(.0001,ac.currentTime);g.gain.exponentialRampToValueAtTime(.055,ac.currentTime+.012);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+.2);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.21);o.onended=()=>{try{o.disconnect();g.disconnect()}catch(e){}}};
+     if(ac.state==='suspended')ac.resume().then(playTone).catch(()=>{});else playTone();
+    }
+   }catch(e){}
+  }
+  game.history.push({from,to:k,route:route.slice(),bonus:collectedBonus});game.sel=null;game.hints=[];game.routes={};
+  put(AK,{mode:game.mode,seed:game.seed,moves:game.moves,history:game.history,warm:game.warm});
+  const ts=new Set(game.targets),pieces=[];game.b.forEach((row,rr)=>row.forEach((x,cc)=>{if(x===1)pieces.push(ts.has(key(rr,cc)))}));
+  if(pieces.length===game.starts.length&&pieces.every(Boolean))finish();else $('gambitStatus').textContent=collectedBonus?'Бонус собран! Ход принят.':'Ход принят. Продолжайте.';draw();
+ }
+};function safeWorkshop(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function renderGambitWorkshop(){const host=$('gambitWorkshopList'),count=$('gambitWorkshopCount');if(!host)return;const raw=read(GW,[]),list=Array.isArray(raw)?raw:[];if(count)count.textContent=list.length?'· '+list.length:'';host.innerHTML=list.length?list.slice().reverse().map(x=>'<div class="gambit-workshop-row"><div><b>'+safeWorkshop(x.movesCount)+' зачётных ходов</b><small>'+safeWorkshop(N[x.mode]||x.mode)+' · '+safeWorkshop(x.dateStr||'')+' · бонусы −'+safeWorkshop(x.bonusTotal||0)+'</small></div><button type="button" class="sec" onclick="showGambitWorkshopRecord(\''+safeWorkshop(x.id)+'\')">Открыть запись</button></div>').join(''):'<div class="gambit-workshop-empty">Твои новые рекорды и записи будут храниться здесь. Раздел личный, в общий архив не попадает.</div>'}
+window.toggleGambitWorkshop=function(){const el=$('gambitWorkshopList');if(!el)return;el.classList.toggle('hidden');if(!el.classList.contains('hidden'))renderGambitWorkshop()};
+let workshopReplay=null;
+function drawWorkshopReplay(){
+ const host=$('gambitWorkshopDetail');if(!host||!workshopReplay)return;
+ const x=workshopReplay,board=x.board,bonus=x.item.initialBonus||{},moves=x.item.moves||[];
+ let cells='';for(let r=0;r<8;r++)for(let c=0;c<8;c++){const v=board[r][c],k=r+','+c;cells+='<div class="gambit-replay-cell '+((r+c)%2?'dark':'light')+'">'+(v===1?'●':v===-1?'◆':bonus[k]?'−'+bonus[k]:'')+'</div>'}
+ host.innerHTML='<div class="gambit-workshop-detail"><b>Запись рекорда · '+safeWorkshop(x.item.movesCount)+' зачётных ходов</b><div class="gambit-replay-board">'+cells+'</div><div class="gambit-replay-controls"><button type="button" class="sec" onclick="resetGambitWorkshopReplay()">↺ Сначала</button><button type="button" class="sec" onclick="stepGambitWorkshopReplay()">Следующий ход →</button><span>Ход '+x.index+' / '+moves.length+'</span></div><div class="gambit-workshop-moves">'+moves.map((m,i)=>(i+1)+'. '+safeWorkshop(m.from)+' → '+safeWorkshop(m.to)+(m.bonus?' · бонус −'+safeWorkshop(m.bonus):'')).join('<br>')+'</div></div>';
+}
+window.showGambitWorkshopRecord=function(id){const raw=read(GW,[]),item=(Array.isArray(raw)?raw:[]).find(x=>String(x.id)===String(id));if(!item||!Array.isArray(item.baseBoard))return;workshopReplay={item,index:0,board:item.baseBoard.map(row=>row.slice())};drawWorkshopReplay()};
+window.resetGambitWorkshopReplay=function(){if(!workshopReplay)return;workshopReplay.index=0;workshopReplay.board=workshopReplay.item.baseBoard.map(row=>row.slice());drawWorkshopReplay()};
+window.stepGambitWorkshopReplay=function(){if(!workshopReplay)return;const moves=workshopReplay.item.moves||[],m=moves[workshopReplay.index];if(!m)return;const [fr,fc]=m.from.split(',').map(Number),[tr,tc]=m.to.split(',').map(Number);workshopReplay.board[fr][fc]=0;workshopReplay.board[tr][tc]=1;workshopReplay.index++;drawWorkshopReplay()};
+function finish(){const old=winner(),st=getStage(),score=Math.max(0,game.moves-(game.bonusTotal||0)),isRecord=!game.warm&&(!old||score<old.movesCount);$('gambitStatus').textContent='Все изумрудные шашки в противоположном доме!';$('gambitFinish').classList.remove('hidden');const salute=isRecord?'<div class="gambit-salute" aria-hidden="true">✦　✧　✦　✧　✦</div><div class="gambit-congrats">Новый рекорд! Поздравляем!</div>':'';$('gambitFinish').innerHTML='<div class="galma-admin-section gambit-result-card">'+salute+'<h4>✦ Испытание завершено</h4><b>'+score+' зачётных ходов</b><div class="galma-admin-muted">Фактически сделано: '+game.moves+' · бонусы: −'+(game.bonusTotal||0)+'<br>'+(game.warm?'Разминка не участвует в зачёте.':(isRecord?'Ты возглавила таблицу этапа!':'Лучший результат этапа не изменён.'))+'</div></div>';if(isRecord){const ts=Date.now(),record={id:'gambit_'+ts.toString(36),ts,dateStr:new Date(ts).toLocaleString('ru-RU'),nick:me.nick||'Игрок',playerId:me.id||'me',mode:game.mode,movesCount:score,rawMovesCount:game.moves,bonusTotal:game.bonusTotal||0,moves:game.history.map(m=>({...m,route:m.route.slice()})),baseBoard:game.baseBoard.map(row=>row.slice()),initialBonus:{...game.initialBonus},finalBoard:game.b.map(row=>row.slice()),stageSeed:st.seed};put(WK,record);if(window.showGambitRecordBreakSticker)window.showGambitRecordBreakSticker(record.nick,record.playerId,record.movesCount);const raw=read(GW,[]),list=Array.isArray(raw)?raw.slice():[];list.push(record);put(GW,list.slice(-50));refresh();if(window.updateGambitLeader)window.updateGambitLeader();renderGambitWorkshop()}}
+const gambitRuleSteps=[
+ {title:'Цель испытания',text:'Перегоните все изумрудные шашки в противоположный дом. Попытка считается завершённой, когда все шашки окажутся в целевых клетках.'},
+ {title:'Выбор шашки и ход',text:'Нажмите на изумрудную шашку — появятся подсвеченные доступные клетки. Затем выберите клетку, на которую хотите её переместить. За один ход перемещается одна шашка.'},
+ {title:'Прыжки и цепочки',text:'Можно перейти на соседнюю свободную клетку или перепрыгнуть через свою шашку либо неподвижную белую преграду. Можно выстраивать цепочку прыжков; конечная клетка должна быть свободна.'},
+ {title:'Бонусные клетки',text:'На поле встречаются бонусы. Когда шашка приходит на такую клетку, бонус прибавляется к результату, а число зачётных ходов уменьшается. Итог не может быть меньше нуля.'},
+ {title:'Рекорды и мастерская',text:'В зачёт сезона идут завершённые попытки, а разминка не влияет на таблицу этапа. Побеждает лучший результат — наименьшее число зачётных ходов. Новые личные рекордные записи сохраняются в Гамбитной мастерской.'}
+];
+let gambitRulesIndex=0;
+window.showGambitRules=function(){gambitRulesIndex=0;gambitRulesPaint();const modal=$('mGambitRules');if(!modal)return;if(modal.parentElement!==document.body)document.body.appendChild(modal);modal.classList.remove('hidden');modal.style.display='flex';modal.style.zIndex='4000'};
+window.closeGambitRules=function(){const modal=$('mGambitRules');if(!modal)return;modal.classList.add('hidden');modal.style.display='';};
+function gambitRulesPaint(){const step=gambitRuleSteps[gambitRulesIndex];if(!step)return;const progress=$('gambitRulesProgress'),title=$('gambitRulesTitle'),body=$('gambitRulesText'),prev=$('gambitRulesPrev'),next=$('gambitRulesNext');if(!progress||!title||!body||!prev||!next)return;progress.textContent='ШАГ '+(gambitRulesIndex+1)+' ИЗ '+gambitRuleSteps.length;title.textContent=step.title;body.textContent=step.text;prev.hidden=gambitRulesIndex===0;next.textContent=gambitRulesIndex===gambitRuleSteps.length-1?'Завершить':'Далее →'}
+window.gambitRulesMove=function(delta){if(delta<0&&gambitRulesIndex>0){gambitRulesIndex--;gambitRulesPaint();return}if(delta>0&&gambitRulesIndex<gambitRuleSteps.length-1){gambitRulesIndex++;gambitRulesPaint();return}window.closeGambitRules()};
+window.openGambitPlayerProfile=function(id){if(!id||id==='amethyst_gambit_demo')return;hide('mGambitCardInfo');if(typeof openCard==='function')openCard(id)};
+window.openGambitCardInfo=function(id){
+ const peek=$('mPeek');if(peek)peek.style.setProperty('z-index','999','important');const info=$('mGambitCardInfo');if(info)info.style.setProperty('z-index','3400','important');
+ const body=$('gambitCardInfoBody');if(!body)return;
+ const p=playerFor(id)||(id==='amethyst_gambit_demo'?{id,nick:'Аметист',avaT:'e',avaV:'🔮',rat:{total:{r:390,w:0,l:0,d:0}}}:null);
+ const table=Array.isArray(tbls)?tbls.find(t=>t.goldGambit&&(String(t.p1)===String(id)||String(t.p2)===String(id))):null;
+ const real=!!(p&&id!=='amethyst_gambit_demo'&&(id==='me'||(typeof findP==='function'&&findP(id))));
+ const avatar=p&&typeof avaH==='function'?avaH(p):'♟';
+ const ring=real&&typeof publicRatingStyle==='function'?publicRatingStyle(p,'total').c:'';
+ const friend=real&&id!=='me'?(Array.isArray(me.contacts)&&me.contacts.includes(id)?'<div style="margin-top:8px;color:#d7c29e;font-size:12px">✓ Уже в контактах</div>':'<button type="button" class="sec" style="margin-top:8px" onclick="addContact(\''+safe(id)+'\');openGambitCardInfo(\''+safe(id)+'\')">＋ Добавить в друзья</button>'):'';
+ const mode=table?(table.m||table.mode||'текущий этап'):'индивидуальное испытание';
+ const status=table?'Участник проходит испытание':id==='amethyst_gambit_demo'?'Демонстрационный стол: за ним сидит бот Аметист':'Карточка участника / индивидуальное испытание';
+ body.innerHTML='<div style="display:flex;align-items:center;gap:14px;padding:6px 0 14px"><div class="ava-big '+ring+'" '+(real?'role="button" tabindex="0" onclick="openGambitPlayerProfile(\''+safe(id)+'\')" style="cursor:pointer"':'')+'>'+avatar+'</div><div style="min-width:0;flex:1"><b style="font-size:17px;color:#f3c677">'+safe(p&&p.nick||'Участник клуба')+'</b><div style="font-size:11px;color:#d1bfa7;margin-top:4px">'+(p&&typeof displayRating==='function'?displayRating(p):'')+'</div>'+friend+'</div></div><div style="border-top:1px solid rgba(212,175,55,.22);padding-top:11px;font-size:13px;line-height:1.65;color:#e3d1b6"><b style="color:#f3c677">Об этом столе</b><p style="margin:6px 0">Золотой гамбит — индивидуальное испытание на скорость и точность. Участник самостоятельно решает задачу и старается получить лучший результат этапа.</p><p style="margin:6px 0"><b style="color:#e8c98e">Посадка не предусмотрена.</b> Это не обычная партия на двоих: присоединиться к игре за столом нельзя.</p><p style="margin:6px 0;color:#bda98d">'+safe(status)+' · '+safe(mode)+'</p><p style="margin:6px 0">Нажмите на аватар, чтобы открыть профиль участника.</p></div>';
+ show('mGambitCardInfo');
+};
 window.syncCreateGameType=()=>{const v=$('crGameType')?.value,g=$('crGambitIntro');if(g)g.classList.toggle('hidden',v!=='gambit');document.querySelectorAll('#mCreate .modal-win > label,#mCreate .modal-win > select:not(#crGameType),#mCreate .modal-win > input,#mCreate .modal-win > button[onclick="createTable()"]').forEach(x=>x.classList.toggle('hidden',v==='gambit'))};
 const oldOpen=window.openCreate;window.openCreate=function(){if($('crGameType'))$('crGameType').value='match';syncCreateGameType();return oldOpen.apply(this,arguments)};
 const oldCreate=window.createTable;window.createTable=function(){if($('crGameType')?.value==='gambit'){startGoldGambit();hide('mCreate');return}return oldCreate.apply(this,arguments)};
@@ -6313,7 +6505,7 @@ window.openGambitAdmin=()=>{if(!admin())return;refresh();show('mAdminGambit')};
 window.closeAdminGambitPanel=()=>{hide('mAdminGambit')};
 function refresh(){const st=getStage(),w=winner();$('gambitAdminCurrent').textContent='Этап №'+st.number+' · '+N[st.mode]+' · '+(st.deadline||'срок не задан');$('gambitAdminMode').value=st.mode;$('gambitAdminDeadline').value=st.deadline||'';$('gambitAdminWinner').innerHTML=w?'<b>'+w.nick+'</b> · '+N[w.mode]+' · <b>'+w.movesCount+' ходов</b><br>'+w.dateStr:'Победитель пока не определён.'}
 window.saveGambitStageSettings=()=>{if(!admin())return;const st=getStage();st.mode=$('gambitAdminMode').value;st.deadline=$('gambitAdminDeadline').value.trim();put(SK,st);refresh()};
-window.startNextGambitStage=()=>{if(!admin())return;const st=getStage(),i=ORDER.indexOf(st.mode);stage={number:st.number+1,mode:ORDER[(i+1)%3],seed:Date.now(),deadline:$('gambitAdminDeadline').value.trim(),startedAt:Date.now()};put(SK,stage);localStorage.removeItem(WK);refresh();pop('Новый этап открыт','Следующий формат: '+N[stage.mode]+'.',false)};
+window.startNextGambitStage=()=>{if(!admin())return;const st=getStage(),i=ORDER.indexOf(st.mode);archiveSeason(st,winner());stage={number:st.number+1,mode:ORDER[(i+1)%3],seed:Date.now(),deadline:$('gambitAdminDeadline').value.trim(),startedAt:Date.now(),cycleIndex:cycleInfo(Date.now()).index};put(SK,stage);localStorage.removeItem(WK);localStorage.removeItem(AK);refresh();if(typeof drawHall==='function')drawHall();pop('Новый этап открыт','Следующий формат: '+N[stage.mode]+'.',false)};
 window.showGambitWinnerMoves=()=>{if(!admin())return;const w=winner(),el=$('gambitAdminMoves');el.classList.remove('hidden');el.innerHTML=w?'<h4>Запись победителя · '+w.nick+'</h4><div class="galma-gambit-move-list">'+w.moves.map((m,i)=>(i+1)+'. '+m.from+' → '+m.to).join('<br>')+'</div><div class="galma-admin-muted">Запись доступна в локальном прототипе; автоматически в «Мои записи» не добавляется.</div>':'<h4>Ходы</h4><div class="galma-admin-muted">Победителя пока нет.</div>'};
 window.awardGambitWinner=()=>{if(!admin())return;const w=winner();if(!w)return pop('Нет победителя','Сначала завершите этап.',true);const items=read('galma_club_gifts_draft_v2',[]),pk=String(w.nick).toLowerCase();if(items.some(x=>x.gambitStage===w.stageSeed))return pop('Знак уже вручён','За этот этап знак уже добавлен.',false);items.push({id:'gift-gambit-'+w.stageSeed,playerKey:pk,playerNick:w.nick,title:'Триумфатор Золотого гамбита',reason:'Победа в этапе · '+N[w.mode]+' · '+w.movesCount+' ходов',from:'Клуб Гальма',kind:'Знак',date:new Date().toLocaleDateString('ru-RU'),ts:Date.now(),issuedBy:me.nick||'Администрация',gambitStage:w.stageSeed});put('galma_club_gifts_draft_v2',items);pop('Знак добавлен','Он записан в локальный черновик подарков. Для публикации всем игрокам нужен экспорт реестра.',false)};
 window.createGambitGazetteDraft=()=>{if(!admin())return;const w=winner();if(!w)return pop('Нет победителя','Сначала завершите этап.',true);window.openGazetteEditor();const set=(id,v)=>{const el=$(id);if(el){el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}))}};set('gzHeadline','Триумфатор Золотого гамбита');set('gzSubtitle',w.nick+' завершил испытание за '+w.movesCount+' ходов');set('gzArticleText','В этапе Золотого гамбита формата '+N[w.mode]+' победителем стал '+w.nick+'. Результат — '+w.movesCount+' ходов. Поздравляем триумфатора!')};
@@ -6644,10 +6836,7 @@ body.galma-hq-open{overflow:hidden!important}
  function updateRecord(){
    const host=$('gambitRecordStrip');if(!host)return;
    let w=null;try{w=JSON.parse(localStorage.getItem('galma_gambit_winner_v1')||'null')}catch(e){}
-   if(!w){host.innerHTML='<span style="color:#cdbb9f">Рекордсмен этапа ещё не определён</span>';return}
-   const player=(window.findP&&window.findP(w.playerId))||null;
-   const avatar=player&&window.avaH?window.avaH(player):'<span style="font-size:20px">♟</span>';
-   host.innerHTML='<div class="ava-xs" role="button" tabindex="0" onclick="openCard(\''+String(w.playerId||'').replace(/'/g,'')+'\')">'+avatar+'</div><div><b style="color:#f3c677">Рекордсмен · '+String(w.nick||'Игрок').replace(/[&<>"]/g,'')+'</b><div style="color:#d6c4a8">Лучший результат: <b>'+Number(w.movesCount||0)+' ходов</b></div></div>';
+   host.innerHTML=w?'<div style="font-size:11px;letter-spacing:.12em;color:#c9a96d">ЛУЧШИЙ РЕЗУЛЬТАТ СЕЗОНА</div><b style="font-size:24px;color:#f3c677">'+Number(w.movesCount||0)+' ходов</b>':'<span style="color:#cdbb9f">Лучший результат сезона ещё не установлен</span>';
  }
  const oldStart=window.startGoldGambit;
  window.startGoldGambit=function(){if(oldStart)oldStart.apply(this,arguments);setTimeout(updateRecord,0)};
@@ -6663,8 +6852,9 @@ body.galma-hq-open{overflow:hidden!important}
 </script>
 
 <style id="galma-gambit-requested-layout-v2">
-#goldBoardWrap.board-wrap{width:min(100%,520px)!important;height:auto!important;min-width:0!important;max-width:520px!important;aspect-ratio:1!important;flex:none!important;margin:10px auto!important;padding:12px!important;box-sizing:border-box!important}
+#goldBoardWrap.board-wrap{background-image:linear-gradient(rgba(8,6,5,.22),rgba(8,6,5,.22)),url('gambit_marble_bg.webp')!important;background-size:cover!important;background-position:center!important;width:min(100%,520px)!important;height:auto!important;min-width:0!important;max-width:520px!important;aspect-ratio:1!important;flex:none!important;margin:10px auto!important;padding:12px!important;box-sizing:border-box!important}
 #goldBoardWrap>#gambitBoard.grid{display:grid!important;grid-template-columns:repeat(8,minmax(0,1fr))!important;grid-template-rows:repeat(8,minmax(0,1fr))!important;width:100%!important;height:100%!important;gap:0!important;box-sizing:border-box!important}
+#goldBoardWrap.th-glam>#gambitBoard.grid,#goldBoardWrap.th-classic>#gambitBoard.grid{width:auto!important;height:auto!important}
 #goldBoardWrap .cell{width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;border:0!important;border-radius:0!important;padding:0!important;box-shadow:none!important}
 .galma-gambit-modal .modal-scroll{display:flex;flex-direction:column;align-items:stretch}
 .gambit-record-strip{display:flex;align-items:center;justify-content:center;gap:14px;padding:12px;margin:8px auto 10px;width:min(100%,520px);box-sizing:border-box;border:1px solid rgba(212,175,55,.32);border-radius:12px;background:rgba(0,0,0,.28);text-align:left}
@@ -6685,20 +6875,72 @@ body.galma-hq-open{overflow:hidden!important}
  const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  function read(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
  function playerFor(id){return id==='me'?me:(typeof findP==='function'?findP(id):null)}
- function card(p,label,sub,click,ring){return '<div class="t-card gold-gambit-hall-card" '+(click?'role="button" tabindex="0" onclick="'+click+'"':'')+'><div class="table-title">'+safe(label)+'</div><div class="ava-big '+ring+'">'+(p&&typeof avaH==='function'?avaH(p):'♟')+'</div><div class="table-nick">'+safe(p&&p.nick||'Игрок')+'</div><div class="gold-gambit-card-sub">'+safe(sub)+'</div></div>'}
+ function card(p,label,sub,click,ring){const id=safe(p&&p.id||''),cardAction=click?'onclick="'+click+'"':'onclick="event.preventDefault();event.stopPropagation();openGambitCardInfo(\''+id+'\');return false"';return '<div class="t-card gold-gambit-hall-card" data-gambit-player-id="'+id+'" role="button" tabindex="0" '+cardAction+'><div class="table-title">Золотой гамбит</div><div class="ava-big '+ring+'" onclick="event.preventDefault();event.stopPropagation();openGambitCardInfo(\''+id+'\')" style="cursor:pointer">'+(p&&typeof avaH==='function'?avaH(p):'♟')+'</div><div class="table-nick">'+safe(p&&p.nick||'Игрок')+'</div><div class="gold-gambit-card-rating">'+(p&&typeof displayRating==='function'?displayRating(p):'')+'</div><img class="lab-card-frame-overlay" src="observatory_card_frame.webp?v=7" alt="" aria-hidden="true"></div>'}
+ function gambitPlayers(){
+  const found=[],seen=new Set();
+  const addPlayer=p=>{if(p&&p.id&&!seen.has(String(p.id))){seen.add(String(p.id));found.push(p)}};
+  const active=read(ACTIVE);
+  if(active&&!active.hidden&&active.playerId)addPlayer(playerFor(active.playerId));
+  if(Array.isArray(tbls))tbls.filter(t=>t.goldGambit).forEach(t=>{
+    [t.p1,t.p2].forEach(id=>addPlayer(id?(id==='me'?me:playerFor(id)):null));
+    (Array.isArray(t.sp)?t.sp:[]).forEach(id=>addPlayer(id?(id==='me'?me:playerFor(id)):null));
+  });
+  return found;
+}
+ window.gambitEyeClick=function(ev){
+   if(ev){ev.preventDefault();ev.stopPropagation();if(typeof ev.stopImmediatePropagation==='function')ev.stopImmediatePropagation();}
+   if(typeof window.openGambitPeek==='function')window.openGambitPeek();
+   return false;
+ };
+ window.openGambitPeek=function(){
+   window.addContactFromPeek=function(id){if(!id||id==='me')return;addContact(id);window.openGambitPeek();};
+   const host=$('peekBox');if(!host)return;
+   hide('mCreate');
+   const players=gambitPlayers();
+   const friendAction=p=>!p||p.id==='me'?'':(me.contacts.includes(p.id)?'<img src="contact_icon.webp.webp" alt="Друг" title="В контактах" style="width:20px;height:20px;object-fit:contain">':'<button type="button" class="sec" style="padding:3px 7px;font-size:11px" onclick="event.stopPropagation();addContactFromPeek(\''+safe(p.id)+'\')">＋ Друг</button>');
+   host.innerHTML='<div class="box" style="padding:10px"><b style="color:#f3c677">✦ Кто играет в Золотой гамбит ('+players.length+')</b>'+
+     (players.length?players.map(p=>'<div style="display:flex;align-items:center;gap:8px;margin-top:9px"><div class="ava-xs '+(typeof publicRatingStyle==='function'?publicRatingStyle(p,'total').c:'')+'" onclick="openCard(\''+safe(p.id)+'\')" style="cursor:pointer">'+(typeof avaH==='function'?avaH(p):'')+'</div><span onclick="openCard(\''+safe(p.id)+'\')" style="cursor:pointer">'+safe(p.nick)+'</span>'+friendAction(p)+'<span style="margin-left:auto;color:#d8c4a5">'+(typeof displayRating==='function'?displayRating(p):'')+'</span></div>').join(''):'<div style="margin-top:8px;color:#cdbb9f">Сейчас никто не играет.</div>')+'</div>';
+   show('mPeek');
+ };
+ window.openGambitHallPeek=function(){
+   if(typeof window.openLabPeekHall!=='function')return;
+   window.openLabPeekHall();
+   const peek=$('mPeek');
+   if(peek){peek.style.zIndex='1510';const observer=new MutationObserver(()=>{if(peek.classList.contains('hidden')){peek.style.zIndex='';observer.disconnect()}});observer.observe(peek,{attributes:true,attributeFilter:['class']});}
+ };
  window.galmaGoldGambitHallMarkup=function(){
    const out=[],active=read(ACTIVE);
-   if(active&&!active.hidden&&active.playerId==='me'&&me&&!me.hide)out.push(card(me,'Золотой гамбит','Ваше испытание · '+(active.mode||'этап'),'startGoldGambit()',(typeof publicRatingStyle==='function'?publicRatingStyle(me,'total').c:'ring-yellow')));
-   const demo={id:'amethyst_gambit_demo',nick:'Аметист',avaT:'e',avaV:'🔮',hide:false,rat:{total:{r:390,w:0,l:0,d:0}}};
-   out.push(card(demo,'Золотой гамбит','Аметист · демонстрационная игра','startGoldGambit()','ring-purple'));
-   if(Array.isArray(tbls))tbls.filter(t=>t.goldGambit&&t.p1).forEach(t=>{const p=playerFor(t.p1);if(p&&!p.hide)out.push(card(p,'Золотой гамбит','Одиночный стол · испытание','startGoldGambit()',(typeof publicRatingStyle==='function'?publicRatingStyle(p,'total').c:'ring-yellow')))});
+   if(active&&!active.hidden&&active.playerId==='me'&&me&&!me.hide)out.push(card(me,'Золотой гамбит','','startGoldGambit()',(typeof publicRatingStyle==='function'?publicRatingStyle(me,'total').c:'ring-yellow')));
+   const champion=null;{const demo={id:'amethyst_gambit_demo',nick:'Аметист',avaT:'e',avaV:'🔮',hide:false,rat:{total:{r:390,w:0,l:0,d:0}}};out.push(card(demo,'Золотой гамбит','','','ring-purple'))}
+   if(Array.isArray(tbls))tbls.filter(t=>t.goldGambit&&t.p1).forEach(t=>{const p=playerFor(t.p1);if(p&&!p.hide)out.push(card(p,'Золотой гамбит','','',(typeof publicRatingStyle==='function'?publicRatingStyle(p,'total').c:'ring-yellow')))});
    return out.join('');
+ };
+ window.galmaGoldGambitQuickPeekMarkup=function(){
+   const source=window.galmaGoldGambitHallMarkup?window.galmaGoldGambitHallMarkup():'';
+   if(!source)return '';
+   const holder=document.createElement('div');holder.innerHTML=source;
+   holder.querySelectorAll('.gold-gambit-hall-card').forEach(card=>{
+     const title=card.querySelector('.table-title'),avatar=card.querySelector('.ava-big'),nick=card.querySelector('.table-nick'),rating=card.querySelector('.gold-gambit-card-rating');
+     const avatarNode=avatar?avatar.cloneNode(true):null;
+     if(avatarNode){avatarNode.classList.remove('ava-big');avatarNode.classList.add('ava-xs');avatarNode.removeAttribute('style');avatarNode.style.cssText='width:34px;height:34px;min-width:34px;min-height:34px;font-size:16px;flex:0 0 34px;cursor:pointer';}
+     card.className='box gambit-quick-card gold-gambit-hall-card';
+     card.removeAttribute('style');
+     card.innerHTML='';
+     const row=document.createElement('div');row.className='gambit-quick-row';
+     const titleNode=document.createElement('b');titleNode.className='gambit-quick-title';titleNode.textContent=title?title.textContent:'Золотой гамбит';
+     const player=document.createElement('div');player.className='gambit-quick-player';
+     if(avatarNode)player.appendChild(avatarNode);
+     const name=document.createElement('span');name.className='gambit-quick-name';name.textContent=nick?nick.textContent:'Участник';player.appendChild(name);
+     const score=document.createElement('span');score.className='gambit-quick-rating';score.textContent=rating?rating.textContent:'';
+     row.appendChild(titleNode);row.appendChild(player);row.appendChild(score);card.appendChild(row);
+   });
+   return holder.innerHTML;
  };
  window.updateGambitLeader=function(){
    const host=$('gambitRecordStrip');if(!host)return;const w=read(WIN);
    if(!w){host.innerHTML='<span style="color:#cdbb9f">Рекордсмен этапа ещё не определён</span>';return}
    const p=playerFor(w.playerId),ring=p&&typeof publicRatingStyle==='function'?publicRatingStyle(p,'total').c:'ring-yellow';
-   host.innerHTML='<div class="ava-big '+ring+'">'+(p&&typeof avaH==='function'?avaH(p):'♟')+'</div><div class="gambit-leader-copy"><div style="font-size:10px;letter-spacing:.12em;color:#c9a96d">ЛИДЕР ЭТАПА</div><b style="font-size:18px;color:#f3c677">'+safe(w.nick||'Игрок')+'</b><div style="font-size:13px;color:#e4d4bc">Лучший счёт: <b>'+Number(w.movesCount||0)+' ходов</b></div></div>';
+   host.innerHTML='<div class="gambit-leader-copy"><div style="font-size:10px;letter-spacing:.12em;color:#c9a96d">ЛУЧШИЙ РЕЗУЛЬТАТ СЕЗОНА</div><b style="font-size:24px;color:#f3c677">'+Number(w.movesCount||0)+' ходов</b></div>';
  };
  const oldStart=window.startGoldGambit;window.startGoldGambit=function(){if(oldStart)oldStart.apply(this,arguments);window.updateGambitLeader()};
  const oldClose=window.closeGoldGambit;window.closeGoldGambit=function(){if(oldClose)oldClose.apply(this,arguments);if(typeof drawHall==='function')drawHall()};
@@ -6707,5 +6949,378 @@ body.galma-hq-open{overflow:hidden!important}
  window.updateGambitLeader();
 })();
 </script>
+
+<style id="galma-gambit-finish-workshop-style">
+#mGoldGambit{background:#0b0807 url('gambit_marble_bg.webp?v=2') center/cover no-repeat!important}
+#mGoldGambit>.modal-win{background:linear-gradient(180deg,rgba(13,10,8,.82),rgba(9,7,6,.92))!important;backdrop-filter:blur(2px)}
+.gold-gambit-hall-card{position:relative!important;overflow:hidden!important;box-sizing:border-box!important;border:1px solid rgba(229,189,119,.72)!important;border-radius:13px!important;background:linear-gradient(180deg,rgba(5,3,2,.10),rgba(5,3,2,.22)),url('gambit_marble_bg.webp') center/cover no-repeat!important;box-shadow:0 8px 18px rgba(0,0,0,.62),inset 0 0 0 1px rgba(255,232,180,.14),inset 0 1px 6px rgba(255,224,165,.16)!important;isolation:isolate!important}
+#tabHall .tables-grid .gold-gambit-hall-card::before{content:none!important;display:none!important}
+#tabHall .tables-grid .gold-gambit-hall-card::after{content:none!important;display:none!important}
+.gold-gambit-hall-card>*{position:relative!important;z-index:2!important}
+.gold-gambit-hall-card .table-title{font-size:12px;color:#f4d18d}
+.gold-gambit-hall-card .ava-big{margin:5px auto 0!important}
+.gold-gambit-card-rating{font-size:13px;font-weight:800;color:#f2d7a5;letter-spacing:.04em}
+.gambit-workshop-panel{margin:14px 0 8px;padding:10px;border:1px solid rgba(211,174,105,.34);border-radius:12px;background:rgba(8,6,5,.72)}
+.gambit-workshop-toggle{width:100%;padding:10px;background:linear-gradient(145deg,rgba(49,32,16,.85),rgba(15,10,7,.9));border:1px solid rgba(211,174,105,.5);border-radius:9px;color:#f0d39a;font-weight:700;text-align:left}
+.gambit-workshop-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;border-top:1px solid rgba(211,174,105,.16);font-size:12px;color:#f0dfc5}
+.gambit-workshop-row small{display:block;margin-top:3px;color:#bca98b;font-size:10px}
+.gambit-workshop-row button{padding:6px 10px;font-size:10px;white-space:nowrap}
+.gambit-workshop-empty{padding:9px 0;font-size:11px;color:#bca98b}
+.gambit-workshop-detail{margin-top:8px;padding:10px;border:1px solid rgba(211,174,105,.24);border-radius:9px;color:#ead8b9;font-size:12px}
+.gambit-workshop-moves{max-height:220px;overflow:auto;margin-top:7px;font-size:11px;line-height:1.75;color:#d7c5a7}
+.gambit-salute{text-align:center;font-size:24px;letter-spacing:4px;color:#f7d48a;text-shadow:0 0 12px #d99c36;animation:gambitSpark .85s ease-in-out infinite alternate}
+.gambit-congrats{text-align:center;color:#f5cf83;font-weight:900;letter-spacing:.04em;margin:4px 0 9px;text-shadow:0 0 14px rgba(233,174,77,.7)}
+.gambit-result-card{position:relative;overflow:hidden;border-color:rgba(235,191,108,.58)!important;background:linear-gradient(135deg,rgba(39,26,12,.94),rgba(10,8,6,.96))!important}
+@keyframes gambitSpark{from{transform:scale(.8);opacity:.45}to{transform:scale(1.08);opacity:1}}
+#pane1>div:first-child #cAvaBox{margin-top:10px!important;margin-bottom:5px!important}
+.profile-rating-label{font-size:9px;letter-spacing:.14em;color:#bda98d}
+.profile-rating-value{display:block;font-size:16px;line-height:1.25;color:#f3c677;margin-top:1px}
+.profile-league-line{display:flex;align-items:center;justify-content:center;gap:5px;margin-top:4px;font-size:10px;color:#d9bd83}
+.profile-league-gem{font-size:9px;line-height:1}
+.profile-league-gem.ring-yellow{color:#d6ad52}.profile-league-gem.ring-cyan{color:#65cbd3}.profile-league-gem.ring-blue{color:#76a9ef}
+#cNickBig{font-size:22px!important;margin-top:4px}
+</style>
+
+<style id="galma-gambit-replay-style">
+.gambit-replay-board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));width:min(100%,360px);aspect-ratio:1;margin:10px auto;border:2px solid #b98a4d;box-shadow:0 0 0 3px rgba(0,0,0,.55)}
+.gambit-replay-cell{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;font-size:clamp(8px,2.4vw,15px);font-weight:800;color:#f2d28b;text-shadow:0 1px 3px #000}
+.gambit-replay-cell.dark{background:#29190f}.gambit-replay-cell.light{background:#c8a77f}
+.gambit-replay-cell:has(> *){overflow:hidden}
+.gambit-replay-controls{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;font-size:10px;color:#d8c4a5}
+.gambit-replay-controls button{font-size:10px;padding:6px 9px}
+</style>
+<style id="galma-gambit-season-event-style">
+.gambit-season-flash{margin:7px 0 10px;padding:11px 13px;border:1px solid rgba(238,194,111,.76);border-radius:11px;background:radial-gradient(ellipse at 50% 0,rgba(210,153,58,.28),transparent 72%),linear-gradient(115deg,rgba(27,16,8,.97),rgba(8,7,6,.96));box-shadow:0 0 18px rgba(194,137,48,.17),inset 0 0 0 1px rgba(255,224,165,.09);color:#f7dba9;text-align:center}
+.gambit-season-flash strong{display:block;font-size:14px;letter-spacing:.08em;color:#ffdc91;text-transform:uppercase}
+.gambit-season-flash small{display:block;margin-top:4px;font-size:10px;color:#d6c09a}
+#galmaGambitCelebration{position:fixed;inset:0;z-index:50000;display:none;align-items:center;justify-content:center;pointer-events:none;overflow:hidden;background:radial-gradient(ellipse at center,rgba(20,12,5,.66),rgba(5,4,3,.18) 58%,transparent 80%)}
+#galmaGambitCelebration.show{display:flex;animation:gambitOverlayIn .45s ease-out both}
+.gambit-celebrate-card{position:relative;z-index:3;width:min(86vw,360px);padding:24px 18px 22px;text-align:center;border:1px solid rgba(255,218,143,.82);border-radius:18px;background:linear-gradient(145deg,rgba(39,25,11,.97),rgba(9,7,6,.98));box-shadow:0 0 0 3px rgba(187,132,50,.19),0 0 45px rgba(245,183,73,.4),inset 0 0 22px rgba(226,174,91,.12);animation:gambitCardRise .8s cubic-bezier(.2,.8,.2,1) both}
+.gambit-celebrate-avatar{width:86px;height:86px;margin:0 auto 12px;border-radius:50%;border:3px solid #f0c36e;box-shadow:0 0 0 5px rgba(241,192,102,.17),0 0 26px rgba(255,206,105,.65);overflow:hidden}
+.gambit-celebrate-avatar img{width:100%;height:100%;object-fit:cover}
+.gambit-celebrate-title{font-size:10px;letter-spacing:.22em;color:#d9b66e;text-transform:uppercase}
+.gambit-celebrate-name{margin:6px 0;font-size:25px;font-weight:900;color:#ffe1a2;text-shadow:0 0 16px rgba(255,193,78,.5)}
+.gambit-celebrate-copy{font-size:13px;color:#e7d4b3}
+.gambit-firework{position:absolute;left:50%;top:50%;width:8px;height:8px;border-radius:50%;background:#ffe6a4;box-shadow:0 0 18px 6px #eab85c;animation:gambitBurst 1.8s ease-out infinite}
+.gambit-firework.f2{animation-delay:.45s;transform:translate(-120px,-120px)}
+.gambit-firework.f3{animation-delay:.9s;transform:translate(130px,-90px)}
+.gambit-firework.f4{animation-delay:1.25s;transform:translate(-40px,150px)}
+.gambit-confetti{position:absolute;top:-15px;width:5px;height:12px;background:#eac06e;animation:gambitConfetti 3.4s linear infinite;opacity:.9}
+.gambit-confetti:nth-child(2n){background:#fff0c8;height:8px;width:4px;animation-duration:2.8s}
+@keyframes gambitOverlayIn{from{opacity:0}to{opacity:1}}
+@keyframes gambitCardRise{from{opacity:0;transform:translateY(30px) scale(.82)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes gambitBurst{0%{opacity:0;box-shadow:0 0 0 0 rgba(255,218,133,.9)}18%{opacity:1}100%{opacity:0;box-shadow:0 0 0 110px rgba(255,205,107,0)}}
+@keyframes gambitConfetti{to{transform:translate3d(0,110vh,0) rotate(720deg)}}
+@media(prefers-reduced-motion:reduce){#galmaGambitCelebration.show,.gambit-celebrate-card,.gambit-firework,.gambit-confetti{animation:none!important}}
+</style>
+<div id="galmaGambitCelebration" aria-live="polite"><i class="gambit-firework"></i><i class="gambit-firework f2"></i><i class="gambit-firework f3"></i><i class="gambit-firework f4"></i><div class="gambit-celebrate-card"><div id="gambitCelebrateAvatar" class="gambit-celebrate-avatar"></div><div class="gambit-celebrate-title">Новый Золотой мэтр Galma</div><div id="gambitCelebrateName" class="gambit-celebrate-name"></div><div class="gambit-celebrate-copy">Золотая корона меняет владельца. Поздравляем!</div></div></div>
+<script id="galma-gambit-season-runtime">
+(function(){
+ const $=id=>document.getElementById(id),DAY=86400000,EPOCH=Date.UTC(2026,11,7),OPEN=14*DAY,CYCLE=28*DAY;
+ function phase(){const n=Date.now(),i=Math.floor(Math.max(0,n-EPOCH)/CYCLE),o=(n-EPOCH)-i*CYCLE,start=EPOCH+i*CYCLE,control=(function(){try{return JSON.parse(localStorage.getItem('galma_gambit_season_control_v1')||'null')}catch(e){return null}})(),open=Boolean(control&&control.status==='open'),manualEnd=Number(control&&control.deadlineMs||0),openEnd=manualEnd||start+OPEN;return{open,index:i,start,openEnd,nextStart:start+CYCLE,remaining:open?Math.max(0,openEnd-n):CYCLE-o}}
+ function showCelebration(nick,id,reveal=false){const root=$('galmaGambitCelebration');if(!root)return;const p=reveal&&typeof findP==='function'?(id==='me'?me:findP(id)):null,box=$('gambitCelebrateAvatar');if(box)box.innerHTML=reveal&&p&&typeof avaH==='function'?avaH(p):'<span style="font-size:48px;line-height:80px">♛</span>';const name=$('gambitCelebrateName');if(name)name.textContent=reveal?(nick||p&&p.nick||'Победитель'):'ЛИЧНОСТЬ СКРЫТА ДО ФИНАЛА';if(!reveal){const title=root.querySelector('.gambit-celebrate-title'),copy=root.querySelector('.gambit-celebrate-copy');if(title)title.textContent='НОВЫЙ РЕКОРД ЗОЛОТОГО ГАМБИТА';if(copy)copy.textContent='Рекорд побит. Имя рекордсмена откроется в конце сезона.'}root.classList.remove('show');void root.offsetWidth;root.classList.add('show');root.querySelectorAll('.gambit-confetti').forEach(x=>x.remove());for(let i=0;i<32;i++){const x=document.createElement('i');x.className='gambit-confetti';x.style.left=(Math.random()*100)+'%';x.style.animationDelay=(Math.random()*1.7)+'s';x.style.transform='rotate('+(Math.random()*180)+'deg)';root.appendChild(x)}clearTimeout(window.galmaGambitCelebrationTimer);window.galmaGambitCelebrationTimer=setTimeout(()=>root.classList.remove('show'),8500)}
+ window.showGambitTitleCelebration=showCelebration;
+ function sync(){const p=phase(),select=$('crGameType'),opt=select&&select.querySelector('option[value="gambit"]');if(opt){opt.hidden=!p.open;opt.disabled=!p.open}if(select&&!p.open&&select.value==='gambit'){select.value='match';if(typeof syncCreateGameType==='function')syncCreateGameType()}const intro=$('crGambitIntro');if(intro&&!p.open)intro.classList.add('hidden');const control=(function(){try{return JSON.parse(localStorage.getItem('galma_gambit_season_control_v1')||'null')}catch(e){return null}})();let flash=$('gambitSeasonFlash');if(!control||control.status!=='open'){if(flash)flash.remove();return}if(!flash){const gaz=$('galmaGazetteBanner');if(gaz){flash=document.createElement('div');flash.id='gambitSeasonFlash';flash.className='gambit-season-flash';gaz.insertAdjacentElement('afterend',flash)}}if(flash){const d=new Date(p.openEnd).toLocaleDateString('ru-RU');const today=new Date().toLocaleDateString('ru-RU');flash.innerHTML='<strong>✦ Золотой гамбит открыт</strong><small>Клубное испытание · до '+d+' · хроника '+today+'</small>'}}
+ window.galmaGambitSyncSeason=sync;
+ const oldOpen=window.openCreate;window.openCreate=function(){sync();if(!phase().open&&$('crGameType'))$('crGameType').value='match';return oldOpen&&oldOpen.apply(this,arguments)};
+ const oldSync=window.syncCreateGameType;window.syncCreateGameType=function(){if(!phase().open&&$('crGameType')?.value==='gambit')$('crGameType').value='match';return oldSync&&oldSync.apply(this,arguments)};
+ const oldCreate=window.createTable;window.createTable=function(){const selectedMode=$('crGameType')?.value;if(selectedMode==='observatory'){const mode=$('crMode')?.value;if(mode&&$('labCreateMode'))$('labCreateMode').value=mode;hide('mCreate');if(typeof window.createLabTable==='function')return window.createLabTable();if(typeof window.openLabCreate==='function')window.openLabCreate();return}if(selectedMode==='gambit'&&!phase().open){sync();if(typeof pop==='function')pop('Гамбит закрыт','Испытание вернётся '+new Date(phase().nextStart).toLocaleDateString('ru-RU')+'.',true);return}return oldCreate&&oldCreate.apply(this,arguments)};
+ const oldMarkup=window.galmaGoldGambitHallMarkup;window.galmaGoldGambitHallMarkup=function(){if(!oldMarkup)return '';const markup=oldMarkup();if(phase().open)return markup;const holder=document.createElement('div');holder.innerHTML=markup;const demo=holder.querySelector('.gold-gambit-hall-card[data-gambit-player-id="amethyst_gambit_demo"]');return demo?demo.outerHTML:''};
+ const oldDraw=window.drawHall;window.drawHall=function(){if(oldDraw)oldDraw.apply(this,arguments);sync()};
+ /* Other open tabs receive only an anonymous record notice. The personal sticker stays on the record-breaker's own tab. */
+ function anonymousRecordNotice(score){
+  let el=document.getElementById('gambitAnonymousRecordNotice');
+  if(!el){
+   el=document.createElement('div');el.id='gambitAnonymousRecordNotice';
+   el.style.cssText='position:fixed;z-index:100000;left:50%;top:calc(16px + env(safe-area-inset-top));transform:translateX(-50%) translateY(-12px);opacity:0;pointer-events:none;width:min(330px,calc(100vw - 28px));box-sizing:border-box;padding:13px 17px;border:1px solid rgba(220,181,105,.72);border-radius:12px;background:linear-gradient(135deg,rgba(37,20,16,.97),rgba(9,7,7,.98));box-shadow:0 10px 34px rgba(0,0,0,.58),0 0 18px rgba(220,181,105,.16);color:#f5e3c2;text-align:center;transition:opacity .25s,transform .3s';
+   el.innerHTML='<div style="font:700 11px Georgia,serif;letter-spacing:.17em;color:#e8c47e">✦ РЕКОРД ПОБИТ ✦</div><div id="gambitAnonymousRecordScore" style="margin-top:5px;font:700 25px Georgia,serif;color:#ffe0a1"></div>';
+   document.body.appendChild(el);
+  }
+  const value=el.querySelector('#gambitAnonymousRecordScore');if(value)value.textContent=Number(score||0)+' зачётных ходов';
+  el.style.opacity='1';el.style.transform='translateX(-50%) translateY(0)';
+  clearTimeout(window.galmaAnonymousRecordNoticeTimer);
+  window.galmaAnonymousRecordNoticeTimer=setTimeout(()=>{el.style.opacity='0';el.style.transform='translateX(-50%) translateY(-12px)'},5200);
+ }
+ window.addEventListener('storage',function(event){
+  if(event.key!=='galma_gambit_winner_v1'||!event.newValue)return;
+  try{const record=JSON.parse(event.newValue);if(record&&Number.isFinite(Number(record.movesCount)))anonymousRecordNotice(record.movesCount)}catch(e){}
+ });
+ sync();
+})();
+</script><style id="galma-gambit-record-sticker-style">
+#galmaGambitRecordSticker{position:fixed;z-index:99999;left:50%;top:18%;transform:translate(-50%,-18px) scale(.88);opacity:0;pointer-events:none;display:flex;align-items:center;gap:12px;padding:10px 18px 10px 10px;min-width:210px;border:1px solid rgba(241,199,119,.8);border-radius:16px;background:linear-gradient(135deg,rgba(35,19,16,.97),rgba(8,7,7,.97));box-shadow:0 12px 42px rgba(0,0,0,.65),0 0 26px rgba(221,169,83,.25);color:#f8e6c4;transition:opacity .25s,transform .35s cubic-bezier(.2,.8,.2,1)}
+#galmaGambitRecordSticker.show{opacity:1;transform:translate(-50%,0) scale(1)}
+#galmaGambitRecordSticker .gambit-sticker-ava{width:54px;height:54px;flex:0 0 54px;border-radius:50%;overflow:hidden;border:2px solid #d9b66e;display:grid;place-items:center;background:#211612}
+#galmaGambitRecordSticker .gambit-sticker-ava img{width:100%;height:100%;object-fit:cover}
+#galmaGambitRecordSticker small{display:block;font-size:9px;letter-spacing:.16em;color:#d9b66e}
+#galmaGambitRecordSticker strong{display:block;font-size:27px;line-height:1.15;color:#ffe0a1}
+@keyframes gambitRecordPulse{0%{box-shadow:0 0 0 0 rgba(241,199,119,.55)}100%{box-shadow:0 0 0 16px rgba(241,199,119,0)}}
+#galmaGambitRecordSticker.show .gambit-sticker-ava{animation:gambitRecordPulse 1s ease-out 2}
+</style>
+<script id="galma-gambit-record-events">
+(function(){
+ function recordSticker(nick,id,score){
+  let el=document.getElementById('galmaGambitRecordSticker');
+  if(!el){el=document.createElement('div');el.id='galmaGambitRecordSticker';el.innerHTML='<div class="gambit-sticker-ava" id="gambitStickerAvatar">✦</div><div><small>РЕКОРД ЗОЛОТОГО ГАМБИТА ПОБИТ</small><strong id="gambitStickerScore"></strong><div id="gambitStickerNick" style="font-size:11px;color:#d8c5a8">Личность откроется в конце сезона</div></div>';document.body.appendChild(el)}
+  const av=document.getElementById('gambitStickerAvatar');if(av)av.textContent='♛';
+  const sc=document.getElementById('gambitStickerScore');if(sc)sc.textContent=Number(score||0)+' ходов';
+  el.classList.remove('show');void el.offsetWidth;el.classList.add('show');
+  if(window.showGambitTitleCelebration)window.showGambitTitleCelebration('',null,false);
+  clearTimeout(window.galmaGambitRecordStickerTimer);window.galmaGambitRecordStickerTimer=setTimeout(()=>el.classList.remove('show'),5200);
+ }
+ window.showGambitRecordBreakSticker=recordSticker;
+ window.showGambitSeasonWinnerCelebration=function(nick,id,score,season){
+  const root=document.getElementById('galmaGambitCelebration');
+  const title=root&&root.querySelector('.gambit-celebrate-title'),copy=root&&root.querySelector('.gambit-celebrate-copy');
+  if(title)title.textContent='ПОБЕДИТЕЛЬ СЕЗОНА №'+Number(season||1);
+  if(copy)copy.textContent='Лучший результат — '+Number(score||0)+' ходов. Поздравляем с победой в Золотом гамбите!';
+  if(typeof window.showGambitTitleCelebration==='function')window.showGambitTitleCelebration(nick,id,true);
+ };
+})();
+</script>
+<style id="galma-black-gold-marble-final">
+/* Golden Gambit styling is deliberately scoped to its own hall card and board only.
+   Observatory cards, ordinary tables and the shared game view keep their original skins. */
+#tabHall .tables-grid .gold-gambit-hall-card{border:1px solid rgba(218,174,94,.82)!important;box-shadow:0 5px 16px rgba(0,0,0,.62),inset 0 0 0 1px rgba(255,224,164,.12)!important}
+#tabHall .tables-grid .gold-gambit-hall-card .table-title{color:#f3d49a!important;text-shadow:0 2px 5px #000!important}
+#goldBoardWrap{box-shadow:0 12px 30px rgba(0,0,0,.78),0 0 0 1px rgba(228,186,111,.42)!important}.gambit-bonus{position:relative;z-index:5;min-width:54%;min-height:54%;width:auto;height:auto;padding:2px 5px;border:1px solid rgba(255,220,150,.9);border-radius:8px;background:radial-gradient(circle at 30% 20%,rgba(255,235,185,.38),rgba(75,46,16,.92) 72%)!important;color:#fff0c4!important;font-size:clamp(13px,2.8vw,20px)!important;font-weight:950!important;line-height:1.05;text-shadow:0 1px 3px #000,0 0 10px rgba(255,196,93,.9)!important;box-shadow:0 2px 7px rgba(0,0,0,.7),inset 0 0 0 1px rgba(255,232,181,.18)!important;pointer-events:none}
+.cell.has-bonus{box-shadow:inset 0 0 0 1.5px rgba(255,214,137,.88),inset 0 0 16px rgba(221,162,68,.38)!important}
+.cell.has-bonus .p-img{position:relative;z-index:3}
+.cell.has-bonus .gambit-bonus{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6}
+#pane1>div:first-child #cAvaBox{margin-top:17px!important;margin-bottom:7px!important}
+#pane1>div:first-child #cLeague{text-align:center;width:100%;margin-top:3px!important}
+#pane1>div:first-child #cNickBig{font-size:23px!important;line-height:1.2;margin-top:5px!important}
+.profile-rating-label{text-align:center}
+.profile-rating-value{font-size:17px!important;font-weight:850}
+.profile-league-line{justify-content:center;gap:6px;font-size:10px!important;letter-spacing:.04em}
+.profile-league-gem{font-size:10px!important;text-shadow:0 0 7px currentColor}
+.gold-gambit-hall-card{gap:4px!important;min-height:154px!important;padding:12px 8px!important}
+.gold-gambit-hall-card .ava-big{margin:0 auto 2px!important;width:78px!important;height:78px!important}
+.gold-gambit-hall-card .table-nick{font-size:12px!important;font-weight:800;color:#f5e2c2!important}
+.gold-gambit-card-rating{font-size:13px!important;font-weight:850;color:#f2d7a5!important}
+@media(max-width:520px){#vGame:not(.fs-layout){padding:5px!important}.gold-gambit-hall-card .ava-big{width:66px!important;height:66px!important}}
+</style>
+
+<style id="galma-gambit-admin-finish-style">
+.gambit-admin-finish{margin:12px 0;padding:12px;border:1px solid rgba(211,174,105,.42);border-radius:12px;background:linear-gradient(145deg,rgba(39,25,15,.9),rgba(9,7,6,.94));color:#f0dfc5}
+.gambit-admin-finish h4{margin:0 0 9px;color:#f3c677;font:16px Georgia,serif}
+.gambit-admin-finish label{display:block;margin:8px 0 4px;color:#d9c5a5;font-size:11px}
+.gambit-admin-finish input,.gambit-admin-finish textarea{width:100%;box-sizing:border-box;background:rgba(0,0,0,.38);border:1px solid rgba(211,174,105,.32);border-radius:8px;color:#f4e4c9;padding:9px;font:12px system-ui}
+.gambit-admin-finish textarea{min-height:76px;resize:vertical}
+.gambit-admin-finish .gambit-admin-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:9px}
+.gambit-admin-finish button{min-height:39px;font-size:11px}
+.gambit-admin-finish .gambit-admin-preview{margin-top:10px;padding:10px;border:1px dashed rgba(230,190,118,.5);border-radius:9px;background:rgba(0,0,0,.28);font-size:12px;line-height:1.55}
+.gambit-admin-finish .gambit-admin-record{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid rgba(211,174,105,.17);font-size:11px}
+.gambit-admin-finish .gambit-admin-record button{white-space:nowrap;padding:6px 9px}
+@media(max-width:420px){.gambit-admin-finish .gambit-admin-actions{grid-template-columns:1fr}}
+</style>
+<script id="galma-gambit-admin-finish-runtime">
+(function(){
+ 'use strict';
+ const $=id=>document.getElementById(id),KEY='galma_gambit_workshop_v1',CONTROL='galma_gambit_season_control_v1',STAGE='galma_gambit_stage_v1',HISTORY='galma_gambit_season_history_v1';
+ const read=(k,d)=>{try{const x=JSON.parse(localStorage.getItem(k)||'null');return x==null?d:x}catch(e){return d}};
+ const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+ const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const isAdmin=()=>Boolean(window.galmaAdminDoorUnlocked||(!isGuest&&me&&typeof isReservedAdminNick==='function'&&isReservedAdminNick(me.nick)));
+ const dateLabel=ms=>new Date(ms).toLocaleString('ru-RU',{day:'2-digit',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'});
+ function ensurePanel(){
+  const host=$('mAdminGambitContent');if(!host||$('gambitAdminFinishPanel'))return;
+  const box=document.createElement('section');box.id='gambitAdminFinishPanel';box.className='gambit-admin-finish';
+  box.innerHTML='<h4>✦ Гамбитная мастерская · управление сезоном</h4><div id="gambitAdminSeasonStatus" style="font-size:11px;color:#d9c5a5">Загрузка сезона…</div><label for="gambitSeasonDeadline">Срок сезона (если нужен)</label><input id="gambitSeasonDeadline" type="datetime-local"><label for="gambitSeasonMessage">Обращение к участникам на церемонии</label><textarea id="gambitSeasonMessage" maxlength="700">Спасибо всем участникам за этот сезон. За каждую партию, за азарт и за борьбу до последнего хода. До скорых встреч!</textarea><label style="display:flex;align-items:center;gap:7px"><input id="gambitSeasonAward" type="checkbox" style="width:auto"> Добавить победителю знак «Триумфатор Золотого гамбита»</label><div class="gambit-admin-actions"><button type="button" class="sec" id="gambitAdminOpenSeason">✦ Открыть сезон</button><button type="button" class="sec" id="gambitAdminPreviewSeason">Предпросмотр финала</button><button type="button" id="gambitAdminCloseSeason">Закрыть сезон</button><button type="button" class="sec" id="gambitAdminGazetteFinal">Подготовить финальную новость</button></div><div id="gambitAdminSeasonPreview" class="gambit-admin-preview" style="display:none"></div><div style="margin-top:15px;padding-top:10px;border-top:1px solid rgba(211,174,105,.25);font-size:11px;line-height:1.55;color:#bda98d">✧ Рекордные записи автоматически сохраняются в закрытой мастерской. По кнопке «Выложить запись» партия публикуется в отдельной вкладке «Золотой гамбит» архива Обсерватории. Личность рекордсмена до конца сезона скрыта.</div>';
+  host.appendChild(box);
+  $('gambitAdminOpenSeason').addEventListener('click',openSeason);
+  $('gambitAdminPreviewSeason').addEventListener('click',previewSeason);
+  $('gambitAdminCloseSeason').addEventListener('click',closeSeason);
+  $('gambitAdminGazetteFinal').addEventListener('click',prepareFinalGazette);
+ }
+ function stage(){return window.galmaGambitGetStage?window.galmaGambitGetStage():read(STAGE,{number:1,mode:'m3x4',seed:Date.now()})}
+ function winner(){return window.galmaGambitGetWinner?window.galmaGambitGetWinner():read('galma_gambit_winner_v1',null)}
+ function refresh(){
+  ensurePanel();if(!$('gambitAdminFinishPanel'))return;
+  const st=stage(),ctl=read(CONTROL,null),w=winner(),status=ctl&&ctl.status||'automatic';
+  $('gambitAdminSeasonStatus').textContent='Сезон №'+(st.number||1)+' · '+(st.mode==='m3x3'?'3×3':st.mode==='m3x4'?'3×4':'Треугольник')+' · '+(status==='open'?'ОТКРЫТ':status==='closed'?'ЗАКРЫТ':'по календарному циклу')+(st.deadline?' · '+st.deadline:'')+(w?' · рекорд: '+w.movesCount+' ходов':'');
+  if(st.deadline&&$('gambitAdminDeadline'))$('gambitAdminDeadline').value=st.deadline;
+  const dl=$('gambitSeasonDeadline');if(dl&&ctl&&ctl.deadlineMs&&!dl.value){const d=new Date(ctl.deadlineMs);dl.value=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)}
+  /* The workshop is a control panel, not a move-by-move archive. */
+ }
+ function openSeason(){
+  if(!isAdmin())return;
+  const ctl=read(CONTROL,null),old=stage(),closed=Boolean(old.closedAt||ctl&&ctl.status==='closed');
+  if(ctl&&ctl.status==='open')return pop('Сезон уже открыт','Текущий сезон продолжается.',false);
+  let next=old;
+  if(closed){const cycle=window.galmaGambitCycleInfo?window.galmaGambitCycleInfo():{index:0};next={number:Number(old.number||1)+1,mode:$('gambitAdminMode')&&$('gambitAdminMode').value||old.mode||'m3x4',seed:Date.now(),deadline:'',startedAt:Date.now(),cycleIndex:cycle.index};if(window.galmaGambitClearWinner)window.galmaGambitClearWinner()}
+  const deadlineInput=$('gambitSeasonDeadline'),deadlineMs=deadlineInput&&deadlineInput.value?new Date(deadlineInput.value).getTime():Date.now()+14*86400000;
+  next.mode=$('gambitAdminMode')&&$('gambitAdminMode').value||next.mode;next.deadline=dateLabel(deadlineMs);next.closedAt=null;
+  if(window.galmaGambitSetStage)window.galmaGambitSetStage(next);else write(STAGE,next);
+  write(CONTROL,{status:'open',deadlineMs,deadlineLabel:next.deadline,openedAt:Date.now(),season:Number(next.number||1)});
+  if(window.galmaGambitSyncSeason)window.galmaGambitSyncSeason();if(typeof drawHall==='function')drawHall();refresh();pop('Золотой гамбит открыт','Начался сезон №'+next.number+'.',false);
+ }
+ function previewSeason(){
+  if(!isAdmin())return;
+  const w=winner(),st=stage(),msg=($('gambitSeasonMessage').value||'').trim()||'Спасибо за этот сезон. До скорых встреч!';
+  const host=$('gambitAdminSeasonPreview');host.style.display='block';
+  host.innerHTML='<div style="text-align:center;color:#e6c27e;letter-spacing:.13em;font-size:10px">ПРЕДПРОСМОТР ЦЕРЕМОНИИ</div><div style="text-align:center;font:20px Georgia,serif;color:#f7d99e;margin:7px 0">Золотой гамбит · сезон №'+esc(st.number||1)+'</div><div style="text-align:center;font-size:15px;color:#ffe0a2;font-weight:800">'+(w?esc(w.nick):'Победитель не определён')+'</div><div style="text-align:center;color:#d8bd8d">'+(w?esc(w.movesCount)+' зачётных ходов':'Сезон завершится без рекордсмена')+'</div><p style="white-space:pre-wrap;text-align:center;margin:12px 0;color:#ead8b9">'+esc(msg)+'</p><div style="text-align:center;color:#f5cf83;font-weight:900;letter-spacing:.12em">ДО СКОРЫХ ВСТРЕЧ</div><div style="text-align:center;font-size:10px;color:#bda98d;margin-top:8px">'+($('gambitSeasonAward').checked&&w?'Будет добавлен знак победителя.':'Награда не выбрана.')+'</div>';
+ }
+ function closeSeason(){
+  if(!isAdmin())return;
+  const ctl=read(CONTROL,null),st=stage(),w=winner();
+  if(ctl&&ctl.status==='closed')return pop('Сезон уже закрыт','Повторное закрытие не требуется.',false);
+  if(!$('gambitAdminSeasonPreview').innerHTML.trim())previewSeason();
+  if(!confirm('Закрыть сезон №'+st.number+'? После подтверждения будет зафиксирован итог и показана церемония.'))return;
+  const message=($('gambitSeasonMessage').value||'').trim()||'Спасибо всем участникам. До скорых встреч!';
+  if(window.galmaGambitArchiveSeason)window.galmaGambitArchiveSeason(st,w);
+  if($('gambitSeasonAward').checked&&w&&typeof window.awardGambitWinner==='function')window.awardGambitWinner();
+  st.closedAt=Date.now();if(window.galmaGambitSetStage)window.galmaGambitSetStage(st);else write(STAGE,st);
+  write(CONTROL,{status:'closed',closedAt:Date.now(),deadlineLabel:st.deadline||'',season:Number(st.number||1),closingMessage:message});
+  if(!w&&typeof window.showGambitTitleCelebration==='function')window.showGambitTitleCelebration('Золотой гамбит',null,false);
+  const root=$('galmaGambitCelebration');if(root){const title=root.querySelector('.gambit-celebrate-title'),copy=root.querySelector('.gambit-celebrate-copy'),name=$('gambitCelebrateName');if(title)title.textContent='ИТОГИ СЕЗОНА №'+Number(st.number||1);if(name)name.textContent=w?w.nick:'СЕЗОН ЗАВЕРШЁН';if(copy)copy.textContent=message+' До скорых встреч!';}
+  const hist=read(HISTORY,[]);if(Array.isArray(hist)&&hist.length){hist[hist.length-1].closingMessage=message;write(HISTORY,hist)}
+  if(window.galmaGambitSyncSeason)window.galmaGambitSyncSeason();if(typeof drawHall==='function')drawHall();refresh();pop('Сезон завершён','Итоги Золотого гамбита сохранены.',false);
+ }
+ function publishRecord(id){
+  if(!isAdmin())return;
+  const list=read(KEY,[]),x=Array.isArray(list)?list.find(v=>String(v.id)===String(id)):null;if(!x)return;
+  const publicKey='galma_gambit_public_records_v1',published=read(publicKey,[]);if(!Array.isArray(published))return;
+  if(published.some(v=>String(v.sourceRecordId)===String(x.id)))return pop('Уже опубликовано','Эта запись уже находится в отдельной вкладке Обсерватории.',false);
+  const copy={...x,id:'gambit_public_'+String(x.id),sourceRecordId:x.id,category:'gambit',title:'Рекордная партия · '+(x.mode==='m3x3'?'3×3':x.mode==='m3x4'?'3×4':'Треугольник'),p1Nick:'Рекордная партия',p2Nick:'Золотой гамбит',resultText:Number(x.movesCount||0)+' зачётных ходов',dateStr:x.dateStr||new Date(x.ts||Date.now()).toLocaleString('ru-RU'),ts:Number(x.ts||Date.now()),publishedAt:Date.now()};
+  published.push(copy);if(!write(publicKey,published))return pop('Не удалось опубликовать','Недостаточно места в памяти браузера.',true);
+  if(typeof window.labOpenArchive==='function'){window.labArchiveFilter('gambit');window.labOpenArchive()}else pop('Опубликовано','Запись появится во вкладке «Золотой гамбит» архива Обсерватории.',false);
+  pop('Запись опубликована','Партия добавлена в отдельную вкладку Обсерватории. Имя рекордсмена пока скрыто.',false);
+ }
+ function prepareFinalGazette(){
+  if(!isAdmin())return;const w=winner(),st=stage();if(typeof openGazetteEditor==='function')openGazetteEditor();
+  const values={gzHeadline:'Триумфатор Золотого гамбита · сезон №'+Number(st.number||1),gzSubtitle:w?(w.nick+' · '+Number(w.movesCount||0)+' зачётных ходов'):'Итоги сезона Золотого гамбита',gzRubric:'ЗОЛОТОЙ ГАМБИТ · ИТОГИ СЕЗОНА',gzArticleText:w?('Сезон №'+st.number+' Золотого гамбита завершён.\\n\\nПобедитель: '+w.nick+'.\\nЛучший результат: '+w.movesCount+' зачётных ходов.\\n\\nПоздравляем триумфатора и благодарим всех участников! До скорых встреч.'):'Сезон №'+st.number+' Золотого гамбита завершён. В этот раз рекордсмен не определился. Спасибо всем участникам. До скорых встреч!'};Object.keys(values).forEach(id=>{const el=$(id);if(el){el.value=values[id];el.dispatchEvent(new Event('input',{bubbles:true}))}});
+ }
+ const oldOpen=window.openGambitAdmin;window.openGambitAdmin=function(){if(oldOpen)oldOpen.apply(this,arguments);refresh()};
+ const oldRefresh=window.saveGambitStageSettings;window.saveGambitStageSettings=function(){if(oldRefresh)oldRefresh.apply(this,arguments);refresh()};
+ document.addEventListener('DOMContentLoaded',ensurePanel);ensurePanel();
+})();
+</script>
+
+
+<style id="galma-gambit-final-card-override">
+#tabHall .tables-grid .t-card.gold-gambit-hall-card{position:relative!important;background-color:#090604!important;background-image:linear-gradient(180deg,rgba(5,3,2,.10),rgba(5,3,2,.22)),url('gambit_marble_bg.webp?v=3')!important;background-position:center!important;background-size:cover!important;background-repeat:no-repeat!important;border:0!important;border-radius:5% / 3.6%!important;box-sizing:border-box!important;overflow:hidden!important;box-shadow:none!important;isolation:isolate!important}
+#tabHall .tables-grid .t-card.gold-gambit-hall-card::before{content:none!important;display:none!important}
+#tabHall .tables-grid .t-card.gold-gambit-hall-card::after{display:block!important;content:""!important;position:absolute!important;inset:0!important;z-index:8!important;pointer-events:none!important;background-image:url('./btn_frame_gold.webp?v=3')!important;background-position:center!important;background-size:100% 100%!important;background-repeat:no-repeat!important}
+#tabHall .tables-grid .t-card.gold-gambit-hall-card>*{position:relative!important;z-index:2!important}
+</style>
+
+<style id="galma-observatory-frame-and-spectator-exit-fix">
+/* Observatory uses its own card-shaped frame; the Gambit frame remains untouched. */
+#tabHall .tables-grid .t-card.lab-hall-card{
+  position:relative!important;
+  box-sizing:border-box!important;
+  border:0!important;
+  border-radius:5% / 3.6%!important;
+  overflow:hidden!important;
+  isolation:isolate!important;
+}
+#tabHall .tables-grid .t-card.lab-hall-card::after{
+  content:""!important;
+  display:block!important;
+  position:absolute!important;
+  inset:0!important;
+  z-index:8!important;
+  pointer-events:none!important;
+  background:url('./observatory_card_frame.webp?v=7') center/100% 100% no-repeat!important;
+}
+#tabHall .tables-grid .t-card.lab-hall-card>*{position:relative;z-index:2}
+</style>
+
+<style id="galma-shared-observatory-gambit-frame-final">
+/* The same transparent card-frame artwork is a real overlay on both special cards. */
+#tabHall .tables-grid .t-card.lab-hall-card,
+#tabHall .tables-grid .t-card.gold-gambit-hall-card{
+  position:relative!important;box-sizing:border-box!important;border:0!important;
+  border-radius:5% / 3.6%!important;overflow:hidden!important;isolation:isolate!important;
+}
+#tabHall .tables-grid .t-card.lab-hall-card::after,
+#tabHall .tables-grid .t-card.gold-gambit-hall-card::after{content:none!important;display:none!important}
+#tabHall .tables-grid .t-card.lab-hall-card .lab-card-frame-overlay,
+#tabHall .tables-grid .t-card.gold-gambit-hall-card .lab-card-frame-overlay{
+  display:block!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+  min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;
+  margin:0!important;padding:0!important;box-sizing:border-box!important;object-fit:fill!important;
+  object-position:center!important;border:0!important;border-radius:inherit!important;opacity:1!important;
+  visibility:visible!important;z-index:20!important;pointer-events:none!important;
+  transform:scale(1.008)!important;transform-origin:center center!important;filter:none!important;
+}
+#tabHall .tables-grid .t-card.lab-hall-card>*:not(.lab-card-frame-overlay),
+#tabHall .tables-grid .t-card.gold-gambit-hall-card>*:not(.lab-card-frame-overlay){position:relative!important;z-index:2!important}
+#tabHall .tables-grid .t-card.lab-hall-card .lab-viewer-eye,
+#tabHall .tables-grid .t-card.gold-gambit-hall-card .gambit-viewers-eye{z-index:24!important;cursor:pointer!important}
+</style>
+
+<style id="galma-gambit-click-target-final-fix">#tabHall .tables-grid .t-card.gold-gambit-hall-card{cursor:pointer!important}#tabHall .tables-grid .t-card.gold-gambit-hall-card .lab-card-frame-overlay{pointer-events:none!important}</style>
+
+<style id="galma-observatory-eye-bottom-right-final">
+#tabHall .tables-grid .t-card.lab-hall-card{position:relative!important}
+#tabHall .tables-grid .t-card.lab-hall-card .lab-viewer-eye{
+ position:absolute!important;left:auto!important;right:7px!important;top:auto!important;bottom:7px!important;
+ z-index:24!important;display:inline-flex!important;pointer-events:auto!important;
+}
+</style>
+<script id="galma-gambit-exit-and-card-click-guard">
+(function(){
+ 'use strict';
+ window.addEventListener('click',function(ev){
+   var exit=ev.target&&ev.target.closest?ev.target.closest('#gambitExitBtn'):null;
+   if(exit){ev.preventDefault();ev.stopPropagation();if(ev.stopImmediatePropagation)ev.stopImmediatePropagation();window.exitGoldGambit();return;}
+ },true);
+})();
+</script>
+<script id="galma-gambit-hall-interaction-final">
+(function(){
+ 'use strict';
+ // The Gambit overlay is above ordinary modals; its hall popup must be above Gambit.
+ window.openGambitHallPeek=function(){
+   if(typeof window.openLabPeekHall==='function')window.openLabPeekHall();
+   var peek=document.getElementById('mPeek');
+   if(peek)peek.style.setProperty('z-index','3205','important');
+ };
+ // Make the whole Gambit card a reliable click target; avatar keeps its profile action.
+ document.addEventListener('click',function(ev){
+   if(ev.target&&ev.target.closest&&ev.target.closest('#mGoldGambit,#mGambitCardInfo'))return;
+   var card=ev.target&&ev.target.closest?ev.target.closest('.gold-gambit-hall-card'):null;
+   if(!card)return;
+   if(ev.target.closest('.ava-big'))return;
+   ev.preventDefault();
+   ev.stopPropagation();
+   if(ev.stopImmediatePropagation)ev.stopImmediatePropagation();
+   var id=card.getAttribute('data-gambit-player-id')||'';
+   if(typeof window.openGambitCardInfo==='function')window.openGambitCardInfo(id);
+ },true);
+})();
+</script>
+
+<style id="galma-final-observatory-icons">
+#tabHall .lab-hall-card .lab-hall-type-icon{width:17px;height:17px;object-fit:contain;display:inline-block;flex:0 0 17px;margin:0 5px 0 0;vertical-align:middle;filter:none!important}
+#tabHall .lab-hall-card .lab-viewer-eye{gap:5px;min-height:26px;min-width:30px;box-sizing:border-box;-webkit-appearance:none;appearance:none;font-family:inherit}
+#tabHall .lab-hall-card .lab-viewer-eye svg{width:15px;height:15px;display:block;flex:0 0 15px}
+#tabHall .gold-gambit-hall-card{cursor:pointer!important;touch-action:manipulation}
+#tabHall .gold-gambit-hall-card .lab-card-frame-overlay{pointer-events:none!important}
+</style>
+
+
+
+<style id="galma-quick-hall-avatar-fix">
+#peekBox .peek-hall-avatar{width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;flex:0 0 36px!important;box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;border-radius:50%!important;overflow:visible!important;position:relative!important;z-index:2!important;pointer-events:auto!important;font-size:17px!important}
+#peekBox .peek-hall-person{min-height:40px!important;gap:10px!important}
+#peekBox .peek-hall-spectator{vertical-align:middle!important;gap:8px!important;margin:5px 13px 5px 0!important;min-height:38px}
+#peekBox .peek-hall-avatar:focus-visible{outline:1px solid #e7c47d!important;outline-offset:3px}
+</style>
+
+<style id="galma-quick-peek-gambit-compact">
+#peekBox .gambit-quick-card{display:block!important;position:relative!important;width:100%!important;min-height:0!important;height:auto!important;margin:7px 0!important;padding:8px 10px!important;border-radius:10px!important;box-sizing:border-box!important;overflow:hidden!important;cursor:pointer!important;background:linear-gradient(145deg,rgba(37,29,21,.96),rgba(15,12,10,.98))!important;border:1px solid rgba(211,174,105,.55)!important;box-shadow:0 3px 9px rgba(0,0,0,.38)!important}
+#peekBox .gambit-quick-card::before,#peekBox .gambit-quick-card::after{display:none!important;content:none!important}
+#peekBox .gambit-quick-card>*{position:relative!important;z-index:1!important}
+#peekBox .gambit-quick-row{display:grid!important;grid-template-columns:minmax(0,1fr) auto auto!important;align-items:center!important;gap:9px!important}
+#peekBox .gambit-quick-title{font-size:12px!important;color:#f3c677!important;font-weight:700!important}
+#peekBox .gambit-quick-player{display:flex!important;align-items:center!important;gap:7px!important;min-width:0!important}
+#peekBox .gambit-quick-name{font-size:12px!important;color:#f1e2ca!important;white-space:nowrap!important}
+#peekBox .gambit-quick-rating{font-size:11px!important;color:#d8c4a5!important;white-space:nowrap!important}
+#peekBox .gambit-quick-card .ava-xs{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;flex:0 0 34px!important}
+@media(max-width:390px){#peekBox .gambit-quick-row{grid-template-columns:1fr auto!important}#peekBox .gambit-quick-title{grid-column:1/-1}}
+</style>
 </body>
 </html>
