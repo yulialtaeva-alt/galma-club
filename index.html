@@ -7217,5 +7217,38 @@ body.galma-hq-open{overflow:hidden!important}
 </style>
 
 <style id="galma-gambit-click-target-final-fix">#tabHall .tables-grid .t-card.gold-gambit-hall-card{cursor:pointer!important}#tabHall .tables-grid .t-card.gold-gambit-hall-card .lab-card-frame-overlay{pointer-events:none!important}</style>
+
+<style id="galma-observatory-eye-bottom-right-final">
+#tabHall .tables-grid .t-card.lab-hall-card{position:relative!important}
+#tabHall .tables-grid .t-card.lab-hall-card .lab-viewer-eye{
+ position:absolute!important;left:auto!important;right:7px!important;top:auto!important;bottom:7px!important;
+ z-index:24!important;display:inline-flex!important;pointer-events:auto!important;
+}
+</style>
+<script id="galma-gambit-hall-interaction-final">
+(function(){
+ 'use strict';
+ // The Gambit overlay is above ordinary modals; its hall popup must be above Gambit.
+ window.openGambitHallPeek=function(){
+   if(typeof window.openGambitPeek==='function')window.openGambitPeek();
+   var peek=document.getElementById('mPeek');
+   if(peek)peek.style.setProperty('z-index','3205','important');
+ };
+ // Make the whole Gambit card a reliable click target; avatar keeps its profile action.
+ document.addEventListener('click',function(ev){
+   var card=ev.target&&ev.target.closest?ev.target.closest('#tabHall .gold-gambit-hall-card'):null;
+   if(!card||ev.target.closest('.ava-big'))return;
+   ev.preventDefault();
+   ev.stopPropagation();
+   if(ev.stopImmediatePropagation)ev.stopImmediatePropagation();
+   var id=card.getAttribute('data-gambit-player-id')||'';
+   if(id==='me'){
+     if(typeof window.startGoldGambit==='function')window.startGoldGambit();
+   }else if(typeof window.openGambitCardInfo==='function'){
+     window.openGambitCardInfo(id);
+   }
+ },true);
+})();
+</script>
 </body>
 </html>
