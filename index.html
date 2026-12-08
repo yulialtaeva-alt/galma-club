@@ -3072,6 +3072,85 @@ body, #mainWrap {
   #mGoldGambit .modal-scroll{padding-left:8px!important;padding-right:8px!important}
 }
 </style>
+
+<style id="galma-admin-fullscreen-and-button-feedback">
+/* Мастерская Золотого гамбита — полноэкранный штабной раздел. */
+#mAdminGambit{
+  position:fixed!important;inset:0!important;
+  display:block!important;width:100vw!important;
+  height:100vh!important;height:100dvh!important;
+  max-height:100vh!important;max-height:100dvh!important;
+  margin:0!important;padding:0!important;
+  overflow:hidden!important;box-sizing:border-box!important;
+  z-index:3500!important;background:rgba(0,0,0,.82)!important;
+}
+#mAdminGambit.hidden{display:none!important}
+#mAdminGambit>.modal-win{
+  display:flex!important;flex-direction:column!important;
+  width:100%!important;max-width:none!important;
+  height:100vh!important;height:100dvh!important;
+  min-height:0!important;max-height:none!important;
+  margin:0!important;padding:0!important;
+  box-sizing:border-box!important;border-radius:0!important;
+}
+#mAdminGambit>.modal-win>.modal-head{
+  position:relative!important;z-index:2;flex:0 0 auto!important;
+  padding:calc(10px + env(safe-area-inset-top)) 14px 10px!important;
+}
+#mAdminGambit #mAdminGambitContent{
+  flex:1 1 auto!important;min-height:0!important;
+  width:100%!important;max-height:none!important;
+  overflow-x:hidden!important;overflow-y:auto!important;
+  box-sizing:border-box!important;
+  padding:12px 14px calc(14px + env(safe-area-inset-bottom))!important;
+  overscroll-behavior:contain;
+}
+/* Единый тактильный отклик кнопок в штабе и его рабочих окнах. */
+#mAdminPanel button,
+#mAdminGambit button,
+#mAdminDoor button,
+#mGazetteEdit button,
+#mExpressSchedule button,
+#mClubLegends button,
+#mLegendEditor button{
+  transition:transform .12s ease,filter .12s ease,box-shadow .12s ease!important;
+  -webkit-tap-highlight-color:transparent;
+  touch-action:manipulation;
+}
+#mAdminPanel button:active,
+#mAdminGambit button:active,
+#mAdminDoor button:active,
+#mGazetteEdit button:active,
+#mExpressSchedule button:active,
+#mClubLegends button:active,
+#mLegendEditor button:active{
+  transform:translateY(2px) scale(.975)!important;
+  filter:brightness(1.18)!important;
+  box-shadow:inset 0 2px 5px rgba(0,0,0,.48)!important;
+}
+#mAdminPanel button:focus-visible,
+#mAdminGambit button:focus-visible,
+#mAdminDoor button:focus-visible,
+#mGazetteEdit button:focus-visible,
+#mExpressSchedule button:focus-visible,
+#mClubLegends button:focus-visible,
+#mLegendEditor button:focus-visible{
+  outline:2px solid rgba(225,187,119,.72)!important;
+  outline-offset:2px;
+}
+@media(max-width:520px){
+  #mAdminGambit #mAdminGambitContent{
+    padding-left:9px!important;padding-right:9px!important;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  #mAdminPanel button,#mAdminGambit button,#mAdminDoor button,
+  #mGazetteEdit button,#mExpressSchedule button,#mClubLegends button,#mLegendEditor button{
+    transition:none!important;
+  }
+}
+</style>
+
 </head>
 <body>
 <!-- СТАРТОВАЯ ЗАСТАВКА -->
