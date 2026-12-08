@@ -3884,10 +3884,10 @@ function galmaCheckLegionTonus(){
   if(now<Number(seat.tonusGraceUntil))return;
   const games=log.filter(x=>String(x.playerId)===String(seat.ownerId)&&x.mode===mode&&Number(x.at)>=cutoff).length;
   if(games>=3)return;
-  const holder=findP(seat.ownerId),nick=holder?.nick||String(seat.ownerId),rank=LEGION_RANKS.find(x=>x.rank===seat.rank)?.label||seat.rank,modeName=GALMA_LEAGUE_MODE_NAMES[mode]||mode;
+  const holderId=String(seat.ownerId),holder=findP(holderId),nick=holder?.nick||holderId,rank=LEGION_RANKS.find(x=>x.rank===seat.rank)?.label||seat.rank,modeName=GALMA_LEAGUE_MODE_NAMES[mode]||mode;
   seat.ownerId=null;seat.demo=false;seat.shieldUntil=0;seat.createdAt=0;seat.tonusGraceUntil=0;changed=true;
-  const q=readLegionQual(),state=q.players?.[String(holder?.id||seat.ownerId)]?.[mode];if(state){state.holdSince={};state.games={high:0,premier:0,super:0};state.appliedAt={};state.qualifiedAt={};state.challengeUntil={};saveLegionQual(q);}
-  try{const key='galma_gazette_live',d=JSON.parse(localStorage.getItem(key)||'{}')||{},stamp=new Date().toLocaleString('ru-RU');d.headline=d.headline||'Хроника Высших лиг';d.subtitle=d.subtitle||'События и решения Легионов';d.rubric=d.rubric||'GALMA GAZETTE · ЛЕТОПИСЬ КЛУБА';d.date=stamp;d.articleText=String(d.articleText||'')+'\\n\\n=== СТРАНИЦА ===\\n\\n'+stamp+'\\nКресло освобождено: '+nick+' ('+rank+', '+modeName+') сыграл(а) менее 3 рейтинговых партий за последние 7 дней. Кресло возвращено в свободный фонд.';localStorage.setItem(key,JSON.stringify(d));if(typeof window.galmaRefreshGazette==='function')window.galmaRefreshGazette();}catch(e){}
+  const q=readLegionQual(),state=q.players?.[String(holder?.id||holderId)]?.[mode];if(state){state.holdSince={};state.games={high:0,premier:0,super:0};state.appliedAt={};state.qualifiedAt={};state.challengeUntil={};saveLegionQual(q);}
+  try{const key='galma_gazette_live',d=JSON.parse(localStorage.getItem(key)||'{}')||{},stamp=new Date().toLocaleString('ru-RU');d.headline=d.headline||'Хроника Высших лиг';d.subtitle=d.subtitle||'События и решения Легионов';d.rubric=d.rubric||'GALMA GAZETTE · ЛЕТОПИСЬ КЛУБА';d.date=stamp;d.articleText=String(d.articleText||'')+'\n\n=== СТРАНИЦА ===\n\n'+stamp+'\nКресло освобождено: '+nick+' ('+rank+', '+modeName+') сыграл(а) менее 3 рейтинговых партий за последние 7 дней. Кресло возвращено в свободный фонд.';localStorage.setItem(key,JSON.stringify(d));if(typeof window.galmaRefreshGazette==='function')window.galmaRefreshGazette();}catch(e){}
  });});
  if(changed){saveLegionThrones(data);if(typeof renderLeagueRules==='function')renderLeagueRules();if(typeof drawHall==='function')drawHall();}
 }
