@@ -3827,9 +3827,9 @@ function leagueProfileSummary(p){
  }).join('');
 }
 const LEGION_RANKS=[
- {rank:'high',label:'Высшая лига',icon:'🔴',ring:'ring-red',count:5,threshold:1300,days:21,games:60,score:'3,5',asset:'throne_high.webp'},
- {rank:'premier',label:'Премьер-лига',icon:'🟢',ring:'ring-green',count:8,threshold:1050,days:14,games:40,score:'2,5',asset:'throne_premier.webp'},
- {rank:'super',label:'Суперлига',icon:'🟣',ring:'ring-purple',count:13,threshold:850,days:7,games:25,score:'2,5',asset:'throne_super.webp'}
+ {rank:'high',label:'Высшая лига',icon:'🔴',ring:'ring-red',count:5,threshold:2000,days:21,games:60,score:'3,5',asset:'throne_high.webp'},
+ {rank:'premier',label:'Премьер-лига',icon:'🟢',ring:'ring-green',count:8,threshold:1500,days:14,games:40,score:'2,5',asset:'throne_premier.webp'},
+ {rank:'super',label:'Суперлига',icon:'🟣',ring:'ring-purple',count:13,threshold:1000,days:7,games:25,score:'2,5',asset:'throne_super.webp'}
 ];
 const LEGION_STORAGE_THRONES='galma_legion_thrones_v1',LEGION_STORAGE_QUAL='galma_legion_qual_v1';
 function readLegionThrones(){try{const v=JSON.parse(localStorage.getItem(LEGION_STORAGE_THRONES)||'null');if(v&&v.version===1&&v.modes)return v;}catch(e){}return {version:1,modes:{}};}
@@ -3916,7 +3916,7 @@ function legionRenderQualification(mode){
 function legionRenderRules(){
  const stages=GALMA_LEAGUE_RULES.map(l=>'<div class="legion-rule-row"><b>'+l.name+'</b><span>'+l.stages.map(st=>st.icon+' '+st.name+' '+st.rating).join(' · ')+'</span><small>'+(l.promotion?l.promotion.rating+' — переход в '+l.promotion.name:'Высшая лига — квалификация и кресла Легионов')+'</small></div>').join('');
  return '<div class="legion-reg-intro">GALMA CLUB PRIVÉ <span>· РЕГЛАМЕНТ ВЫСШИХ ЛИГ</span></div>'+stages+
- '<section class="legion-rule-block"><h4>Кресла Легионов</h4><p>В каждом игровом виде — 26 кресел: 🔴 Высшая лига — 5 мест от 1300; 🟢 Премьер-лига — 8 мест от 1050; 🟣 Суперлига — 13 мест от 850. Перепрыгивать через ступень нельзя: претендент проходит квалификацию именно на ближайшую следующую ступень.</p><p>Свободное кресло можно занять без дуэли после выполнения квалификации. Занятое кресло оспаривается вызовом; при активном щите вызов временно закрыт.</p></section>'+
+ '<section class="legion-rule-block"><h4>Кресла Легионов</h4><p>В каждом игровом виде — 26 кресел: 🔴 Высшая лига — 5 мест от 2000; 🟢 Премьер-лига — 8 мест от 1500; 🟣 Суперлига — 13 мест от 1000. Перепрыгивать через ступень нельзя: претендент проходит квалификацию именно на ближайшую следующую ступень.</p><p>Свободное кресло можно занять без дуэли после выполнения квалификации. Занятое кресло оспаривается вызовом; при активном щите вызов временно закрыт.</p></section>'+
  '<section class="legion-rule-block"><h4>Квалификация</h4><p>Суперлига: 7 дней удержания рейтинга не ниже нижнего кресла и 25 рейтинговых партий. Премьер-лига: 14 дней и 40 партий. Высшая лига: 21 день и 60 партий. Учитываются партии с соперниками своей ступени и выше.</p><p>После выполнения нормы участник добровольно подаёт заявку в претенденты. На организацию вызова отводится 48 часов.</p></section>'+
  '<section class="legion-rule-block"><h4>Дуэли и расписание</h4><p>Вызовы согласуются в две волны времени, затем предлагается дополнительный выходной слот. Матч Премьер-лиги и Суперлиги проходит до 2,5 очков; Высшей лиги — до 3,5 очков. При равенстве применяется тай-брейк «Молния».</p><p>Допустимое опоздание — 10 минут. Неявка приводит к снятию цветного кольца лиги на период штрафа. Победитель получает защитный щит на 5 дней; тонус Легионера действует 10 дней.</p></section>'+
  '<div class="legion-rule-foot">Все кресла, щиты и заявки в текущей сборке — локальный демонстрационный режим. После подключения серверной версии тестовые боты будут удалены, а состояние кресел перенесено на сервер.</div>';
