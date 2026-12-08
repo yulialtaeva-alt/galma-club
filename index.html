@@ -5602,8 +5602,9 @@ function endG(w,rsn){
   if(!matchP1Id&&curT.p1)matchP1Id=curT.p1;if(!matchP2Id&&curT.p2)matchP2Id=curT.p2;
   const scorePairValid=(matchP1Id===curT.p1&&matchP2Id===curT.p2)||(matchP1Id===curT.p2&&matchP2Id===curT.p1);
   if(!scorePairValid){matchScore={p1:0,p2:0,draws:0,games:0,version:2};matchP1Id=curT.p1;matchP2Id=curT.p2;matchRecorded=false;}
-  if(!matchRecorded){matchScore=addMatchResult(matchScore,winnerId,matchP1Id,matchP2Id,w===0);matchRecorded=true;}else matchScore=normalizeMatchScore(matchScore);
-  if(curT.legionChallengeId){try{const legionList=JSON.parse(localStorage.getItem('galma_legion_challenges_v1')||'[]'),legionChallenge=Array.isArray(legionList)?legionList.find(x=>String(x.id)===String(curT.legionChallengeId)):null;if(legionChallenge&&legionChallenge.status==='scheduled'){const challengerKey=String(legionChallenge.challengerId||'me'),p1IsChallenger=String(matchP1Id)===challengerKey,challengerScore=(p1IsChallenger?matchScore.p1:matchScore.p2)+matchScore.draws*.5,holderScore=(p1IsChallenger?matchScore.p2:matchScore.p1)+matchScore.draws*.5,target=Number(String(legionChallenge.scoreTarget||'1').replace(',','.'))||1;if(challengerScore>=target&&typeof window.legionFinishChallengerWin==='function')window.legionFinishChallengerWin(legionChallenge.id);else if(holderScore>=target&&typeof window.legionFinishHolderDefence==='function')window.legionFinishHolderDefence(legionChallenge.id);}}catch(legionResultError){console.error('Legion match result update failed',legionResultError);}}
+  const scoreP1Id=matchP1Id==='me'?me.id:matchP1Id,scoreP2Id=matchP2Id==='me'?me.id:matchP2Id,scoreWinnerId=winnerId==='me'?me.id:winnerId;
+  if(!matchRecorded){matchScore=addMatchResult(matchScore,scoreWinnerId,scoreP1Id,scoreP2Id,w===0);matchRecorded=true;}else matchScore=normalizeMatchScore(matchScore);
+  if(curT.legionChallengeId){try{const legionList=JSON.parse(localStorage.getItem('galma_legion_challenges_v1')||'[]'),legionChallenge=Array.isArray(legionList)?legionList.find(x=>String(x.id)===String(curT.legionChallengeId)):null;if(legionChallenge&&legionChallenge.status==='scheduled'){const challengerKey=String(legionChallenge.challengerId||'me'),p1IsChallenger=String(scoreP1Id)===challengerKey,challengerScore=(p1IsChallenger?matchScore.p1:matchScore.p2)+matchScore.draws*.5,holderScore=(p1IsChallenger?matchScore.p2:matchScore.p1)+matchScore.draws*.5,target=Number(String(legionChallenge.scoreTarget||'1').replace(',','.'))||1;if(challengerScore>=target&&typeof window.legionFinishChallengerWin==='function')window.legionFinishChallengerWin(legionChallenge.id);else if(holderScore>=target&&typeof window.legionFinishHolderDefence==='function')window.legionFinishHolderDefence(legionChallenge.id);}}catch(legionResultError){console.error('Legion match result update failed',legionResultError);}}
   const scoreP1Name=findP(matchP1Id)?.nick||'Игрок 1';
   const scoreP2Name=findP(matchP2Id)?.nick||'Игрок 2';
   const scoreNums=matchScoreText();
@@ -7849,7 +7850,6 @@ body.galma-hq-open{overflow:hidden!important}
    root.querySelector('.lc-v-title').textContent=title||'ТРИУМФ ЛЕГИОНОВ';root.querySelector('.lc-v-name').textContent=nick||'Победитель';root.querySelector('.lc-v-copy').textContent=copy||'Кресло обрело нового обладателя. Поздравляем!';
    root.classList.remove('show');void root.offsetWidth;root.classList.add('show');setTimeout(()=>root&&root.classList.remove('show'),5600);
  }
- window.galmaVictorySalute=salute;
  function getChallenge(id){return read().find(x=>String(x.id)===String(id));}
  function mutate(id,fn){const a=read(),c=a.find(x=>String(x.id)===String(id));if(!c)return null;fn(c);save(a);updateBadge();render();if(typeof window.galmaRefreshLegionHallMatch==='function')window.galmaRefreshLegionHallMatch();return c;}
  function schedule(c,slot){
