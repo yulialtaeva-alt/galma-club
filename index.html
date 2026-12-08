@@ -5632,6 +5632,7 @@ function endG(w,rsn){
   tMsgs.push({s:'Система',t:`Партия завершена: ${w===0?'ничья':winner?`победил ${winner.nick}`:'определён победитель'}. ${rsn}`});drawTChat();saveActiveTableState();
   updRole();
   show('mRes');
+  if(w!==0&&winner&&typeof window.galmaVictorySalute==='function')window.galmaVictorySalute(winner.nick,'ПОБЕДА В ПАРТИИ','Поздравляем с победой в '+({m3x3:'3×3',m3x4:'3×4',tri:'Треугольник'}[curT.m]||curT.m)+'!');
   try{recordLeagueProgress(me,oldFormat,formatStats.r,curT.m);const legionOpponent=findP(curT.p1==='me'?curT.p2:curT.p1);recordLegionRatedGame(me,curT.m,legionOpponent);}catch(leagueProgressError){console.error('League history update failed',leagueProgressError);}
   startPostGameClock();
 }
@@ -7849,6 +7850,7 @@ body.galma-hq-open{overflow:hidden!important}
    root.querySelector('.lc-v-title').textContent=title||'ТРИУМФ ЛЕГИОНОВ';root.querySelector('.lc-v-name').textContent=nick||'Победитель';root.querySelector('.lc-v-copy').textContent=copy||'Кресло обрело нового обладателя. Поздравляем!';
    root.classList.remove('show');void root.offsetWidth;root.classList.add('show');setTimeout(()=>root&&root.classList.remove('show'),5600);
  }
+ window.galmaVictorySalute=salute;
  function getChallenge(id){return read().find(x=>String(x.id)===String(id));}
  function mutate(id,fn){const a=read(),c=a.find(x=>String(x.id)===String(id));if(!c)return null;fn(c);save(a);updateBadge();render();if(typeof window.galmaRefreshLegionHallMatch==='function')window.galmaRefreshLegionHallMatch();return c;}
  function schedule(c,slot){
