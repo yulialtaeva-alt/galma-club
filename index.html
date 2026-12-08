@@ -3891,7 +3891,9 @@ function galmaCheckLegionTonus(){
  if(changed){saveLegionThrones(data);if(typeof renderLeagueRules==='function')renderLeagueRules();if(typeof drawHall==='function')drawHall();}
 }
 function legionProgress(mode,cfg){
- const state=legionPlayerQual(mode),rating=Math.round(Number(me.rat?.[mode]?.r)||0),since=Number(state.holdSince[cfg.rank])||0;
+ const state=legionPlayerQual(mode),demotion=me.legionDemotion?.mode===mode?me.legionDemotion:null;
+ if(demotion&&(demotion.rank==='league'||cfg.rank!==demotion.rank))return {days:0,games:0,ready:false,holdSince:0,qualifiedAt:0,challengeUntil:0,appliedAt:0};
+ const rating=Math.round(Number(me.rat?.[mode]?.r)||0),since=Number(state.holdSince[cfg.rank])||0;
  const days=rating>=cfg.threshold&&since?Math.min(cfg.days,(Date.now()-since)/86400000):0,games=Math.min(cfg.games,Number(state.games[cfg.rank])||0),ready=days>=cfg.days&&games>=cfg.games;
  if(ready&&!state.qualifiedAt[cfg.rank]){state.qualifiedAt[cfg.rank]=Date.now();state.challengeUntil[cfg.rank]=Date.now()+48*3600000;const q=readLegionQual(),pid=String(me.id||'me');q.players[pid]=q.players[pid]||{};q.players[pid][mode]=state;saveLegionQual(q);}
  return {days,games,ready,holdSince:since,qualifiedAt:Number(state.qualifiedAt[cfg.rank])||0,challengeUntil:Number(state.challengeUntil[cfg.rank])||0,appliedAt:Number(state.appliedAt[cfg.rank])||0};
@@ -4956,6 +4958,7 @@ function startMatch(){
   stopOpponentWait();
   const st=ensureTableState(curT);st.waitDeadline=0;st.postGameDeadline=0;st.gameStartedAt=Date.now();waitOpponentDeadline=0;
   if(matchP1Id&&matchP2Id&&!matchPairMatchesCurrent())resetMatchState(curT);
+  ensureTableState(curT).gameStartedAt=Date.now();
   if(!matchP1Id&&curT.p1)matchP1Id=curT.p1;if(!matchP2Id&&curT.p2)matchP2Id=curT.p2;
   brd=boardForTable(curT);turn=1;m1=0;m2=0;sel=null;hints=[];drawCooldown=null;moveHistory=[];st.drawCooldown=null;st.moveHistory=[];st.reactionUsed={};tms={t1:curT.tSec,r1:curT.rSec,t2:curT.tSec,r2:curT.rSec};gameLive=true;
   tMsgs.push({s:'Система',t:'Партия началась! (Демонстрационный режим: ходы выполняются в этом окне.)'});
