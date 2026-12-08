@@ -7943,7 +7943,7 @@ body.galma-hq-open{overflow:hidden!important}
 .legion-hall-match strong i{font-style:normal;color:#d5ad62;padding:0 5px}
 .legion-hall-match .lhm-detail{font:11px Georgia,serif;color:#d9c4a2}
 .legion-hall-match .lhm-action{font:700 11px Georgia,serif;color:#ffe3a0;border-top:1px solid #d4af3755;padding-top:5px;width:100%}
-.legion-match-sticker{position:fixed;z-index:60000;left:50%;top:14%;transform:translateX(-50%);width:min(88vw,340px);padding:13px 16px;border:1px solid #e2bd73;border-radius:12px;background:linear-gradient(145deg,#432027,#160c0d);box-shadow:0 8px 30px #000b;color:#f7e4c2;text-align:center;animation:legionStickerIn .35s ease-out;pointer-events:none}
+.legion-match-sticker{position:fixed;z-index:100001;left:50%;top:14%;transform:translateX(-50%);width:min(88vw,340px);padding:13px 16px;border:1px solid #e2bd73;border-radius:12px;background:linear-gradient(145deg,#432027,#160c0d);box-shadow:0 8px 30px #000b;color:#f7e4c2;text-align:center;animation:legionStickerIn .35s ease-out;pointer-events:none}
 .legion-match-sticker b,.legion-match-sticker span,.legion-match-sticker small{display:block}
 .legion-match-sticker b{font:700 12px Georgia,serif;letter-spacing:.05em;color:#f3d18b}
 .legion-match-sticker span{margin-top:5px;font-weight:700;font-size:15px}
@@ -7980,6 +7980,9 @@ body.galma-hq-open{overflow:hidden!important}
    if(typeof window.legionHolderNoShow==='function')list().filter(c=>c&&c.status==='awaiting_holder'&&Number(c.deadlineAt)>0&&Number(c.deadlineAt)<=Date.now()).forEach(c=>window.legionHolderNoShow(c.id));if(typeof window.legionChallengerNoShow==='function')list().filter(c=>c&&c.status==='pick_wave2'&&Number(c.deadlineAt)>0&&Number(c.deadlineAt)<=Date.now()).forEach(c=>window.legionChallengerNoShow(c.id));
    window.galmaRefreshLegionHallMatch();
  },15000);
+ window.addEventListener('storage',function(e){if(e.key===KEY)window.galmaRefreshLegionHallMatch();});
+ document.addEventListener('visibilitychange',function(){if(!document.hidden)window.galmaRefreshLegionHallMatch();});
+ window.addEventListener('focus',function(){window.galmaRefreshLegionHallMatch();});
  window.galmaRefreshLegionHallMatch();
 })();
 </script>
