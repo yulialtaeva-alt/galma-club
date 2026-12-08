@@ -3975,11 +3975,11 @@ function legionRenderActiveApplicants(mode){
   const p=String(pid)===String(me.id||'me')?me:findP(pid),state=q.players?.[pid]?.[mode];
   if(!p||!state)return;
   LEGION_RANKS.forEach(cfg=>{
-   const appliedAt=Number(state.appliedAt?.[cfg.rank])||0,qualifiedAt=Number(state.qualifiedAt?.[cfg.rank])||0;
+   const appliedAt=Number(state.appliedAt?.[cfg.rank])||0,qualifiedAt=Number(state.qualifiedAt?.[cfg.rank])||0,challengeUntil=Number(state.challengeUntil?.[cfg.rank])||0;
    const since=Number(state.holdSince?.[cfg.rank])||0,rating=Math.round(Number(p.rat?.[mode]?.r)||0);
-   const days=since&&rating>=cfg.threshold?Math.max(0,(now-since)/86400000):0,games=Number(state.games?.[cfg.rank])||0;
-   if(!(appliedAt>0||qualifiedAt>0||(since>0&&(days>0||games>0))))return;
-   rows.push({p,cfg,rating,ready:appliedAt>0||qualifiedAt>0,at:appliedAt||qualifiedAt||since});
+   const days=since&&rating>=cfg.threshold?Math.max(0,(now-since)/86400000):0,games=Number(state.games?.[cfg.rank])||0,ready=(appliedAt>0||qualifiedAt>0)&&challengeUntil>now;
+   if(!(ready||(since>0&&rating>=cfg.threshold&&(days>0||games>0))))return;
+   rows.push({p,cfg,rating,ready,at:appliedAt||qualifiedAt||since});
   });
  });
  rows.sort((a,b)=>(Number(b.ready)-Number(a.ready))||b.at-a.at||b.rating-a.rating);
@@ -5676,8 +5676,8 @@ function endG(w,rsn){
       const q=readLegionQual(),thrones=readLegionThrones(),players=[me,ratingOpponent],modePlayers=players.map(p=>({p,id:String(p.id||'me'),state:q.players?.[String(p.id||'me')]?.[curT.m]}));
       let holderSeat=null,holderPlayer=null;
       for(const candidate of modePlayers){
-        const other=modePlayers.find(x=>x.id!==candidate.id);if(!candidate.state||!other)continue;
-        const seat=(thrones.modes?.[curT.m]?.seats||[]).find(x=>String(x.ownerId)===candidate.id&&Number(other.state?.appliedAt?.[x.rank])>0);
+        const other=modePlayers.find(x=>x.id!==candidate.id);if(!other?.state)continue;
+        const seat=(thrones.modes?.[curT.m]?.seats||[]).find(x=>String(x.ownerId)===candidate.id&&Number(other.state.appliedAt?.[x.rank])>0&&Number(other.state.challengeUntil?.[x.rank])>0);
         if(seat){holderSeat=seat;holderPlayer=candidate.p;break;}
       }
       if(holderSeat){
