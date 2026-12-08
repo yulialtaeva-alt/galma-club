@@ -3509,6 +3509,26 @@ const bots=new Array(
   {id:'elena',nick:'Елена_К',name:'Елена',city:'Казань',reg:'21.08.2026',sex:'Женский',year:'1990',avaT:'e',avaV:'🦉',hide:false,rat:{total:{r:75,w:11,l:9,d:2},m3x3:{r:80,w:5,l:4,d:1},m3x4:{r:70,w:4,l:3,d:1},tri:{r:55,w:2,l:2,d:0}},ch:{total:new Array(),m3x3:new Array(),m3x4:new Array(),tri:new Array()},tr:{total:{a:0,b:2,c:3},m3x3:{a:0,b:1,c:2},m3x4:new Array(),tri:new Array()}}
 );
 
+if (Array.isArray(bots) && !bots.some(b => b.id === 'amethyst_gambit_demo')) {
+  bots.push({
+    id: 'amethyst_gambit_demo', nick: 'Аметист', name: 'Аметист', city: 'Клуб Гальма', reg: '01.12.2026',
+    sex: '', year: '', avaT: 'e', avaV: '🔮', hide: false,
+    rat: {
+      total: { r: 390, w: 28, l: 9, d: 3 },
+      m3x3: { r: 410, w: 12, l: 4, d: 1 },
+      m3x4: { r: 380, w: 10, l: 3, d: 1 },
+      tri: { r: 350, w: 6, l: 2, d: 1 }
+    },
+    ch: { total: [], m3x3: [], m3x4: [], tri: [] },
+    tr: {
+      total: { a: 1, b: 2, c: 1 },
+      m3x3: { a: 1, b: 1, c: 0 },
+      m3x4: { a: 0, b: 1, c: 1 },
+      tri: { a: 0, b: 0, c: 0 }
+    }
+  });
+}
+
 function defTables(){return new Array(
   {id:1,owner:'elena',n:'№1 • 3×3',m:'m3x3',tSec:10,rSec:120,homeLim:40,swap:true,min:0,cCol:1,p1:'elena',p2:'morty',sp:new Array()},
   {id:2,owner:'anna',n:'№2 • 3×4',m:'m3x4',tSec:15,rSec:180,homeLim:40,swap:false,min:50,cCol:1,p1:'anna',p2:null,sp:new Array()},
@@ -6197,13 +6217,13 @@ initEmojiPickers();
  window.labLeaveForPeekSwitch=function(nextId){const host=$('vLab');if(!host||host.classList.contains('hidden')||!state||String(state.id)===String(nextId))return;if(role==='spectator'){state.viewers=(state.viewers||[]).filter(v=>v&&(v.id!==me.id&&v.nick!==me.nick));saveCurrent();if(idleTimer)clearTimeout(idleTimer);hide('vLab');show('vClub');drawHall()}else window.labLeave()};
  window.labPeekOpenRegular=function(id){window.labLeaveForPeekSwitch('regular:'+id);hide('mPeek');openPrev(Number(id));};
  window.enterLabAsPlayer=function(id){let t=tables.find(x=>String(x.id)===String(id));if(!t||t.invisible)return;if((t.owner===me.nick&&t.ownerPresent!==false)||t.seat2===me.nick||(t.seat2Id&&t.seat2Id===me.id)){hide('mPeek');openLabTable(t.id);return}if(t.locked||t.joinClosed||t.seat2)return pop('Место недоступно','За этим лабораторным столом нет свободного места или подсадка закрыта.',true);window.labLeaveForPeekSwitch(t.id);t=tables.find(x=>String(x.id)===String(id));if(!t||t.invisible||t.seat2||t.locked||t.joinClosed)return pop('Место уже занято','Не удалось занять место: состояние стола изменилось.',true);t.seat2=me.nick;t.seat2Id=me.id;t.messages=Array.isArray(t.messages)?t.messages:[];t.messages.push({name:'Система',text:me.nick+' занял место за столом.'});save();hide('mPeek');hide('mLabPreview');openLabTable(t.id)};
- window.openPeekHallPlayerCard=function(id){if(String(id)==='amethyst_gambit_demo'&&typeof window.openGambitCardInfo==='function'){window.openGambitCardInfo(id);return}if(typeof openCard==='function')openCard(id)};
+ window.openPeekHallPlayerCard=function(id){if(typeof openCard==='function')openCard(id)};
  window.openLabPeekHall=function(){
-   const friendAction=p=>'';
+   const friendAction=p=>Array.isArray(me.contacts)&&me.contacts.includes(p.id)?'<img src="contact_icon.webp.webp" alt="Друг" style="width:24px;height:24px;object-fit:contain;vertical-align:middle;margin-left:5px">':'';
    const regular=tbls.map(t=>{
      const p1=t.p1?(t.p1==='me'?me:findP(t.p1)):null,p2=t.p2?(t.p2==='me'?me:findP(t.p2)):null,free=!p1||!p2,g1=p1?publicRatingStyle(p1,t.m).c:'',g2=p2?publicRatingStyle(p2,t.m).c:'';
      const playerLine=(p,g)=>p?'<div class="peek-hall-person" style="display:flex;align-items:center;gap:10px;margin:5px 0"><div class="ava-xs peek-hall-avatar '+g+'" role="button" tabindex="0" onclick="event.preventDefault();event.stopPropagation();openPeekHallPlayerCard(\''+p.id+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openPeekHallPlayerCard(\''+p.id+'\')}" style="cursor:pointer">'+avaH(p)+'</div><span onclick="event.stopPropagation();openPeekHallPlayerCard(\''+p.id+'\')" style="cursor:pointer">'+escChat(p.nick)+' ('+displayRating(p)+')</span>'+friendAction(p)+'</div>':'<div>Свободно</div>';
-     const spectators=(t.sp||[]).map(id=>id==='me'?me:findP(id)).filter(Boolean),specLine=spectators.length?'<div>'+spectators.map(p=>'<span class="peek-hall-spectator" style="display:inline-flex;align-items:center;gap:8px;margin:5px 12px 5px 0;min-height:38px"><span class="ava-xs peek-hall-avatar '+publicRatingStyle(p,t.m||'total').c+'" role="button" tabindex="0" onclick="event.preventDefault();event.stopPropagation();openPeekHallPlayerCard(\''+p.id+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openPeekHallPlayerCard(\''+p.id+'\')}" style="cursor:pointer">'+avaH(p)+'</span><span onclick="event.stopPropagation();openPeekHallPlayerCard(\''+p.id+'\')" style="cursor:pointer">'+escChat(p.nick)+'</span>'+(me.contacts.includes(p.id)?'<img src="contact_icon.webp.webp" alt="Друг" style="width:24px;height:24px;object-fit:contain;vertical-align:middle;margin-left:5px">':'')+'</span>').join('')+'</div>':'';
+     const spectators=(t.sp||[]).map(id=>id==='me'?me:findP(id)).filter(Boolean),specLine=spectators.length?'<div>'+spectators.map(p=>'<span class="peek-hall-spectator" style="display:inline-flex;align-items:center;gap:8px;margin:5px 12px 5px 0;min-height:38px"><span class="ava-xs peek-hall-avatar '+publicRatingStyle(p,t.m||'total').c+'" role="button" tabindex="0" onclick="event.preventDefault();event.stopPropagation();openPeekHallPlayerCard(\''+p.id+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openPeekHallPlayerCard(\''+p.id+'\')}" style="cursor:pointer">'+avaH(p)+'</span><span onclick="event.stopPropagation();openPeekHallPlayerCard(\''+p.id+'\')" style="cursor:pointer">'+escChat(p.nick)+'</span>'+friendAction(p)+'</span>').join('')+'</div>':'';
      const live=Boolean(ensureTableState(t).gameLive),canSit=free&&playerRating(me)>=t.min,actions=(canSit?'<button style="flex:1;min-width:125px;margin-top:6px;padding:7px" onclick="labPeekOpenRegular('+Number(t.id)+')">🪑 Перейти за стол</button>':'')+'<button class="sec" style="flex:1;min-width:125px;margin-top:6px;padding:7px" onclick="labPeekOpenRegular('+Number(t.id)+')">👁️ Посмотреть стол</button>';
      return '<div class="box" style="padding:8px"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px"><b style="color:#f3c677">'+escChat(t.n)+'</b><span style="font-size:11px;color:'+(live?'#7ed6a5':'#d1bfa7')+'">'+(live?'Идёт партия':'Ожидание')+'</span></div><div style="font-size:12px;line-height:1.8">'+playerLine(p1,g1)+playerLine(p2,g2)+(spectators.length?'<div style="margin-top:5px;border-top:1px solid rgba(212,175,55,.18);padding-top:5px"><b>👁️ Зрители ('+spectators.length+'):</b>'+specLine+'</div>':'')+'</div><div style="display:flex;flex-wrap:wrap;gap:5px">'+actions+'</div></div>';
    }).join('');
@@ -6211,7 +6231,7 @@ initEmojiPickers();
      const bot=t.readyBot?findP(t.readyBot):null,p1=bot||findP(t.ownerId)||bots.find(p=>p.nick===t.owner)||(t.owner===me.nick?me:null),p2=t.seat2?(t.seat2===me.nick?me:(t.seat2Id&&t.seat2Id===me.id?me:findP(t.seat2Id)||bots.find(p=>p.nick===t.seat2)||null)):null;
      const viewers=Array.isArray(t.viewers)?t.viewers:[],already=(t.owner===me.nick&&t.ownerPresent!==false)||t.seat2===me.nick||(t.seat2Id&&t.seat2Id===me.id),canJoin=!t.locked&&!t.joinClosed&&!t.seat2&&!already,canWatch=!t.locked&&!already;
      const labPlayer=(p,isSecond)=>p?'<div style="display:flex;align-items:center;gap:5px;margin:2px 0"><div class="ava-xs '+publicRatingStyle(p,'total').c+'" onclick="event.stopPropagation();openPeekHallPlayerCard(\''+p.id+'\')" style="cursor:pointer">'+avaH(p)+'</div><span onclick="event.stopPropagation();openPeekHallPlayerCard(\''+p.id+'\')" style="cursor:pointer">'+escChat(p.nick)+' ('+displayRating(p)+')</span>'+friendAction(p)+'</div>':'<div>'+(isSecond&&t.joinClosed?'Подсадка закрыта':isSecond&&t.locked?'Стол закрыт':'Место свободно')+'</div>';
-     const viewerLine=viewers.length?'<div>'+viewers.map(v=>{const p=v&&(v.id?findP(v.id):null);return p?'<span class="peek-hall-spectator" style="display:inline-flex;align-items:center;gap:7px;margin:4px 12px 4px 0"><span class="ava-xs peek-hall-avatar '+publicRatingStyle(p,'total').c+'" role="button" tabindex="0" onclick="event.preventDefault();event.stopPropagation();openPeekHallPlayerCard(\''+p.id+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openPeekHallPlayerCard(\''+p.id+'\')}" style="cursor:pointer">'+avaH(p)+'</span><span onclick="event.stopPropagation();openPeekHallPlayerCard(\''+p.id+'\')" style="cursor:pointer">'+escChat(p.nick)+'</span></span>':escChat(v&&v.nick||'Зритель')}).join('')+'</div>':'';
+     const viewerLine=viewers.length?'<div>'+viewers.map(v=>{const p=v&&(v.id?findP(v.id):null);return p?'<span class="peek-hall-spectator" style="display:inline-flex;align-items:center;gap:7px;margin:4px 12px 4px 0"><span class="ava-xs peek-hall-avatar '+publicRatingStyle(p,'total').c+'" role="button" tabindex="0" onclick="event.preventDefault();event.stopPropagation();openPeekHallPlayerCard(\''+p.id+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openPeekHallPlayerCard(\''+p.id+'\')}" style="cursor:pointer">'+avaH(p)+'</span><span onclick="event.stopPropagation();openPeekHallPlayerCard(\''+p.id+'\')" style="cursor:pointer">'+escChat(p.nick)+'</span>'+friendAction(p)+'</span>':escChat(v&&v.nick||'Зритель')}).join('')+'</div>':'';
      const actions=(canJoin?'<button style="flex:1;min-width:125px;margin-top:6px;padding:7px" onclick="enterLabAsPlayer(\''+esc(t.id)+'\')">🪑 Присоединиться игроком</button>':'')+(canWatch?'<button class="sec" style="flex:1;min-width:125px;margin-top:6px;padding:7px" onclick="enterLabAsSpectator(\''+esc(t.id)+'\')">👁️ Перейти зрителем</button>':'');
      const hasLabContact=[p1,p2,...viewers.map(v=>v&&(v.id?findP(v.id):findP(v.nick)))].some(p=>p&&Array.isArray(me.contacts)&&me.contacts.includes(p.id));return '<div class="box" style="padding:8px">'+(hasLabContact?'<div class="table-contact-row"><img src="contact_icon.webp.webp" alt="Контакт за столом"></div>':'')+'<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px"><b style="color:#f3c677">Обсерватория · '+modeName(t.mode)+'</b>'+(t.locked?'<img src="nav_lock.webp" alt="Закрыто" style="width:26px;height:26px;object-fit:contain;vertical-align:middle;margin-left:5px">':'')+(t.joinClosed?'<img src="nav_seat_closed.webp" alt="Посадка запрещена" title="Посадка запрещена" style="width:26px;height:26px;object-fit:contain;vertical-align:middle;margin-left:5px">':'')+'<span style="font-size:11px;color:#d1bfa7">Эксперимент</span></div><div style="font-size:12px;line-height:1.8">'+labPlayer(p1,false)+labPlayer(p2,true)+(viewers.length?'<div style="margin-top:5px;border-top:1px solid rgba(212,175,55,.18);padding-top:5px"><b>👁️ Зрители ('+viewers.length+'):</b>'+viewerLine+'</div>':'')+'</div><div style="display:flex;flex-wrap:wrap;gap:5px">'+actions+'</div></div>';
    }).join('');
@@ -6501,20 +6521,23 @@ window.showGambitRules=function(){gambitRulesIndex=0;gambitRulesPaint();const mo
 window.closeGambitRules=function(){const modal=$('mGambitRules');if(!modal)return;modal.classList.add('hidden');modal.style.display='';};
 function gambitRulesPaint(){const step=gambitRuleSteps[gambitRulesIndex];if(!step)return;const progress=$('gambitRulesProgress'),title=$('gambitRulesTitle'),body=$('gambitRulesText'),prev=$('gambitRulesPrev'),next=$('gambitRulesNext');if(!progress||!title||!body||!prev||!next)return;progress.textContent='ШАГ '+(gambitRulesIndex+1)+' ИЗ '+gambitRuleSteps.length;title.textContent=step.title;body.textContent=step.text;prev.hidden=gambitRulesIndex===0;next.textContent=gambitRulesIndex===gambitRuleSteps.length-1?'Завершить':'Далее →'}
 window.gambitRulesMove=function(delta){if(delta<0&&gambitRulesIndex>0){gambitRulesIndex--;gambitRulesPaint();return}if(delta>0&&gambitRulesIndex<gambitRuleSteps.length-1){gambitRulesIndex++;gambitRulesPaint();return}window.closeGambitRules()};
-window.openGambitPlayerProfile=function(id){if(!id||id==='amethyst_gambit_demo')return;hide('mGambitCardInfo');if(typeof openCard==='function')openCard(id)};
+window.openGambitPlayerProfile=function(id){if(!id)return;hide('mGambitCardInfo');if(typeof openCard==='function')openCard(id)};
 window.openGambitCardInfo=function(id){
  const safe = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
  const info=$('mGambitCardInfo');if(info)info.style.setProperty('z-index','3600','important');
  const body=$('gambitCardInfoBody');if(!body)return;
- const p=(id==='me'?me:(typeof findP==='function'?findP(id):null))||(id==='amethyst_gambit_demo'?{id,nick:'Аметист',avaT:'e',avaV:'🔮',rat:{total:{r:390,w:0,l:0,d:0}}}:null);
+ const p = id === 'me' ? me : (typeof findP === 'function' ? findP(id) : null);
+ if(!p)return;
  const table=Array.isArray(tbls)?tbls.find(t=>t.goldGambit&&(String(t.p1)===String(id)||String(t.p2)===String(id))):null;
- const real=!!(p&&id!=='amethyst_gambit_demo'&&(id==='me'||(typeof findP==='function'&&findP(id))));
+ const real=!!p;
  const avatar=p&&typeof avaH==='function'?avaH(p):'♟';
- const ring=real&&typeof publicRatingStyle==='function'?publicRatingStyle(p,'total').c:'';
+ const ring=typeof publicRatingStyle==='function'?publicRatingStyle(p,'total').c:'';
  const friend=real&&id!=='me'?(Array.isArray(me.contacts)&&me.contacts.includes(id)?'<div style="margin-top:8px;color:#d7c29e;font-size:12px">✓ Уже в контактах</div>':'<button type="button" class="sec" style="margin-top:8px" onclick="addContact(\''+safe(id)+'\');openGambitCardInfo(\''+safe(id)+'\')">＋ Добавить в друзья</button>'):'';
- const mode=table?(table.m||table.mode||'текущий этап'):'индивидуальное испытание';
- const status=table?'Участник проходит испытание':'Индивидуальное испытание';
- body.innerHTML='<div style="display:flex;align-items:center;gap:14px;padding:6px 0 14px"><div class="ava-big '+ring+'" '+(real?'role="button" tabindex="0" onclick="openGambitPlayerProfile(\''+safe(id)+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openGambitPlayerProfile(\''+safe(id)+'\')}" style="cursor:pointer"':'')+'>'+avatar+'</div><div style="min-width:0;flex:1"><b style="font-size:17px;color:#f3c677">'+safe(p&&p.nick||'Участник клуба')+'</b><div style="font-size:11px;color:#d1bfa7;margin-top:4px">'+(p&&typeof displayRating==='function'?displayRating(p):'')+'</div>'+friend+'</div></div><div style="border-top:1px solid rgba(212,175,55,.22);padding-top:11px;font-size:13px;line-height:1.65;color:#e3d1b6"><b style="color:#f3c677">Об этом столе</b><p style="margin:6px 0">Золотой гамбит — индивидуальное испытание на скорость и точность. Участник самостоятельно решает задачу и старается получить лучший результат этапа.</p><p style="margin:6px 0"><b style="color:#e8c98e">Посадка не предусмотрена.</b> Это не обычная партия на двоих: присоединиться к игре за столом нельзя.</p><p style="margin:6px 0;color:#bda98d">'+safe(status)+' · '+safe(mode)+'</p></div>';
+ const mode=table?(table.m||table.mode||'текущий этап'):'индивидуальный зачёт';
+ const format=mode==='m3x3'?'3×3':mode==='m3x4'?'3×4':mode==='tri'?'Треугольник':mode;
+ const stage=window.galmaGambitGetStage&&window.galmaGambitGetStage();
+ const status=(stage&&stage.number?'Этап №'+stage.number+' · ':'')+'Формат: '+format;
+ body.innerHTML='<div style="display:flex;align-items:center;gap:14px;padding:6px 0 14px"><div class="ava-big '+ring+'" '+(real?'role="button" tabindex="0" onclick="openGambitPlayerProfile(\''+safe(id)+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openGambitPlayerProfile(\''+safe(id)+'\')}" style="cursor:pointer"':'')+'>'+avatar+'</div><div style="min-width:0;flex:1"><b style="font-size:17px;color:#f3c677">'+safe(p&&p.nick||'Участник клуба')+'</b><div style="font-size:11px;color:#d1bfa7;margin-top:4px">'+(p&&typeof displayRating==='function'?displayRating(p):'')+'</div>'+friend+'</div></div><div style="border-top:1px solid rgba(212,175,55,.22);padding-top:11px;font-size:13px;line-height:1.65;color:#e3d1b6"><b style="color:#f3c677">Об этом столе</b><p style="margin:6px 0">Участник самостоятельно решает задачу и получает зачёт по результату этапа.</p><p style="margin:6px 0"><b style="color:#e8c98e">Посадка не предусмотрена.</b> Это не обычная партия на двоих: присоединиться к игре за столом нельзя.</p><p style="margin:6px 0;color:#bda98d">'+safe(status)+'</p></div>';
  show('mGambitCardInfo');
 };
 window.syncCreateGameType=()=>{const v=$('crGameType')?.value,g=$('crGambitIntro');if(g)g.classList.toggle('hidden',v!=='gambit');document.querySelectorAll('#mCreate .modal-win > label,#mCreate .modal-win > select:not(#crGameType),#mCreate .modal-win > input,#mCreate .modal-win > button[onclick="createTable()"]').forEach(x=>x.classList.toggle('hidden',v==='gambit'))};
@@ -6957,8 +6980,7 @@ body.galma-hq-open{overflow:hidden!important}
        avatarNode.setAttribute('onkeydown',"if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();openPeekHallPlayerCard('"+id+"')}");
        avatarNode.style.cssText='width:36px;height:36px;min-width:36px;min-height:36px;flex:0 0 36px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;border-radius:50%;pointer-events:auto;position:relative;z-index:5;';
      }
-     const canFriend=Boolean(id&&id!=='me'&&id!=='amethyst_gambit_demo');
-     const isFriend=canFriend&&Array.isArray(me.contacts)&&me.contacts.includes(id);
+     const isFriend=Boolean(id&&Array.isArray(me.contacts)&&me.contacts.includes(id));
      card.className='box gambit-quick-card gold-gambit-hall-card';
      card.removeAttribute('style');
      card.innerHTML='';
@@ -6973,10 +6995,9 @@ body.galma-hq-open{overflow:hidden!important}
      const score=document.createElement('span');score.className='gambit-quick-rating';score.textContent=rating?rating.textContent:'';
      const note=document.createElement('small');note.className='gambit-quick-note';note.textContent='Одиночный зачёт · подсадка не предусмотрена';
      details.appendChild(name);details.appendChild(score);details.appendChild(note);participant.appendChild(details);
-     if(canFriend){
-       const mark=document.createElement('img');mark.src='contact_icon.webp.webp';mark.alt=isFriend?'Уже в друзьях':'Добавить в друзья';mark.title=isFriend?'Уже в друзьях':'Добавить в друзья';
-       mark.className='gambit-quick-friend-mark';mark.style.cssText='width:27px;height:27px;min-width:27px;object-fit:contain;flex:0 0 27px;margin-left:auto;cursor:'+(isFriend?'default':'pointer')+';';
-       if(!isFriend){mark.setAttribute('role','button');mark.setAttribute('tabindex','0');mark.setAttribute('onclick',"event.preventDefault();event.stopPropagation();addContact('"+id+"');if(window.openLabPeekHall)window.openLabPeekHall()");mark.setAttribute('onkeydown',"if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();addContact('"+id+"');if(window.openLabPeekHall)window.openLabPeekHall()}");}
+     if(isFriend){
+       const mark=document.createElement('img');mark.src='contact_icon.webp.webp';mark.alt='Друг';mark.title='Друг';
+       mark.className='gambit-quick-friend-mark';mark.style.cssText='width:24px;height:24px;min-width:24px;object-fit:contain;flex:0 0 24px;margin-left:auto;';
        participant.appendChild(mark);
      }
      const more=document.createElement('button');more.type='button';more.className='sec';more.style.cssText='width:100%;margin-top:6px;padding:7px';
