@@ -7837,11 +7837,12 @@ body.galma-hq-open{overflow:hidden!important}
    if(c.status==='awaiting_holder')return head+'<div class="lc-section-title">Предложенные слоты</div>'+slotsHtml(c.slots)+'<div class="lc-timer">⏳ Ответ до истечения 24 часов: <b data-deadline="'+Number(c.deadlineAt||0)+'">'+remaining(c.deadlineAt)+'</b></div><div class="lc-test-label">Тестирование ответа обладателя кресла</div><button class="lc-primary" onclick="legionHolderConfirmFirst(\''+esc(c.id)+'\')">✅ Соперник подтвердил 1-й слот</button><button class="lc-secondary" onclick="legionHolderCounterSlots(\''+esc(c.id)+'\')">🔄 Волна 2: соперник предложил свои 3 слота</button><button class="lc-danger" onclick="legionHolderNoShow(\''+esc(c.id)+'\')">⚠️ Неявка / уклонение соперника</button></div>';
    if(c.status==='pick_wave2')return head+'<p>Обладатель кресла предложил встречные варианты. Выберите один слот для матча. Часовой пояс: <b>'+esc(c.timezone||TZ)+'</b>.</p><div class="lc-timer">⏳ На выбор слота осталось: <b data-deadline="'+Number(c.deadlineAt||0)+'">'+remaining(c.deadlineAt)+'</b></div><div class="lc-choice-list">'+(c.holderSlots||[]).map((v,i)=>'<label><input type="radio" name="lc_choice_'+esc(c.id)+'" value="'+i+'" '+(i===0?'checked':'')+'> <span>'+esc(fmt(v))+'</span></label>').join('')+'</div><button class="lc-primary" onclick="legionChooseWave2Slot(\''+esc(c.id)+'\')">Подтвердить выбранный слот</button></div>';
    if(c.status==='scheduled')return head+'<div class="lc-confirmed"><small>МАТЧ НАЗНАЧЕН</small><b>'+esc(fmt(c.confirmedSlot))+'</b><span>Часовой пояс: '+esc(c.timezone||TZ)+'</span></div><div class="lc-conventions"><b>Конвенции матча</b><br>Рапид 15с + 3м<br>Серия до '+esc(c.scoreTarget)+' очков<br>Тай-брейк «Молния»</div><div class="lc-meta">Стол матча появится в зале за 10 минут до начала.</div><div class="lc-test-label">Тестирование результата</div><button class="lc-primary" onclick="legionFinishChallengerWin(\''+esc(c.id)+'\')">🏆 Завершить матч победой претендента (тест)</button><button class="lc-secondary" onclick="legionFinishHolderDefence(\''+esc(c.id)+'\')">🛡️ Завершить матч защитой кресла (тест)</button></div>';
-   const result=c.result==='technical'?'Техническая победа претендента':c.result==='challenger'?'Победа претендента · кресло взято':'Обладатель кресла успешно защитил титул';
-   const penaltyInfo=c.result==='technical'&&Number(c.penaltyUntil)>0?'<div class="lc-meta">Запрет на уклонение для '+esc(c.holderNick)+' действует до '+esc(fmt(c.penaltyUntil))+'.</div>':'';
+   const result=c.result==='technical'?'Техническая победа претендента':c.result==='holder_technical'?'Техническая победа обладателя кресла':c.result==='challenger'?'Победа претендента · кресло взято':'Обладатель кресла успешно защитил титул';
+   const penalizedNick=c.result==='holder_technical'?c.challengerNick:c.holderNick;
+   const penaltyInfo=(c.result==='technical'||c.result==='holder_technical')&&Number(c.penaltyUntil)>0?'<div class="lc-meta">Запрет на уклонение для '+esc(penalizedNick)+' действует до '+esc(fmt(c.penaltyUntil))+'.</div>':'';
    return head+'<div class="lc-result">'+esc(result)+'</div>'+penaltyInfo+'<div class="lc-meta">Решение сохранено в истории вызовов.</div></div>';
  }
- function processExpiredHolderResponses(){const expired=read().filter(c=>c&&c.status==='awaiting_holder'&&Number(c.deadlineAt)>0&&Number(c.deadlineAt)<=Date.now());expired.forEach(c=>window.legionHolderNoShow(c.id));}
+ function processExpiredHolderResponses(){const due=read().filter(c=>c&&Number(c.deadlineAt)>0&&Number(c.deadlineAt)<=Date.now());due.filter(c=>c.status==='awaiting_holder').forEach(c=>window.legionHolderNoShow(c.id));due.filter(c=>c.status==='pick_wave2').forEach(c=>window.legionChallengerNoShow(c.id));}
  function render(){
    const host=$('legionChallengesContent');if(!host)return;
    const items=read().slice().reverse();
@@ -7883,6 +7884,14 @@ body.galma-hq-open{overflow:hidden!important}
    if(typeof drawHall==='function')drawHall();
    render();updateBadge();
  }
+ window.legionChallengerNoShow=function(id){
+   const c=getChallenge(id);if(!c||c.status!=='pick_wave2')return;
+   if(Number(c.deadlineAt)>Date.now())return pop('Срок ещё не истёк','Техническое решение возможно только после '+new Date(c.deadlineAt).toLocaleString('ru-RU')+'.',true);
+   const challengerId=String(c.challengerId||'me'),challenger=findP(challengerId);
+   if(challenger){challenger.penaltyUntil=Date.now()+3*86400000;c.penaltyUntil=challenger.penaltyUntil;if(challenger===me&&typeof saveM==='function')saveM();try{const penalties=readLegionPenalties();penalties[challengerId]=challenger.penaltyUntil;penalties[String(challenger.id)]=challenger.penaltyUntil;localStorage.setItem('galma_legion_penalties_v1',JSON.stringify(penalties));}catch(e){}}
+   resetQualification(challengerId,c.mode);markResolved(c,'holder_technical',c.holderNick);
+   gazette('Техническое решение: претендент '+c.challengerNick+' не выбрал один из встречных слотов в течение 24 часов. Обладатель '+c.holderNick+' сохраняет кресло '+challengeTitle(c)+'. На '+c.challengerNick+' наложен запрет на уклонение от вызовов до '+new Date(c.penaltyUntil||Date.now()+3*86400000).toLocaleString('ru-RU')+'.');
+ };
  window.legionHolderNoShow=function(id){
    const c=getChallenge(id);if(!c||c.status!=='awaiting_holder')return;
    if(Number(c.deadlineAt)>Date.now())return pop('Срок ещё не истёк','Техническое решение об уклонении возможно только после '+new Date(c.deadlineAt).toLocaleString('ru-RU')+'.',true);
@@ -7968,7 +7977,7 @@ body.galma-hq-open{overflow:hidden!important}
    }
  };
  if(!window.galmaLegionMatchTicker)window.galmaLegionMatchTicker=setInterval(()=>{
-   if(typeof window.legionHolderNoShow==='function')list().filter(c=>c&&c.status==='awaiting_holder'&&Number(c.deadlineAt)>0&&Number(c.deadlineAt)<=Date.now()).forEach(c=>window.legionHolderNoShow(c.id));
+   if(typeof window.legionHolderNoShow==='function')list().filter(c=>c&&c.status==='awaiting_holder'&&Number(c.deadlineAt)>0&&Number(c.deadlineAt)<=Date.now()).forEach(c=>window.legionHolderNoShow(c.id));if(typeof window.legionChallengerNoShow==='function')list().filter(c=>c&&c.status==='pick_wave2'&&Number(c.deadlineAt)>0&&Number(c.deadlineAt)<=Date.now()).forEach(c=>window.legionChallengerNoShow(c.id));
    window.galmaRefreshLegionHallMatch();
  },15000);
  window.galmaRefreshLegionHallMatch();
