@@ -3313,7 +3313,7 @@ body, #mainWrap {
 
     <!-- ВКЛАДКА 1: ИГРОВОЙ ЗАЛ -->
     <div id="tabHall">
-      <div class="hall-actions"><button style="width:100%" onclick="openCreate()"><img src="icon_table.webp?v=2" alt="" class="hall-create-icon" onerror="this.style.display='none'"><span>+ Создать стол</span></button></div>
+      <div class="hall-actions"><button style="width:100%" onclick="openCreate()"><img src="icon_table.webp?v=2" alt="" class="hall-create-icon" onerror="this.style.display='none'"><span>+ Создать стол</span></button></div><div id="legionHallMatch" class="hidden" aria-live="polite"></div>
       <div class="ticker" onclick="openLobbyChat()">
         <img src="horn.webp" alt="" class="ticker-horn" onerror="this.style.display='none'">
         <span id="tickTxt" style="font-size:12px;color:#ffe8c2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:74%">Ваше слово, господа...</span>
@@ -7919,6 +7919,56 @@ body.galma-hq-open{overflow:hidden!important}
  };
  const style=document.createElement('style');style.textContent='.lc-card{padding:12px;margin:10px 0;border:1px solid rgba(212,175,55,.35);border-radius:11px;background:linear-gradient(155deg,rgba(57,31,17,.94),rgba(18,10,8,.98));box-shadow:inset 0 1px rgba(255,225,170,.08),0 4px 12px #0005}.lc-card-top{display:flex;justify-content:space-between;gap:8px;align-items:center;color:#f4d49c}.lc-wave{font-size:10px;color:#d5b67c;border:1px solid #a982493f;border-radius:20px;padding:2px 7px;white-space:nowrap}.lc-pair{margin:8px 0;color:#f4e4c8;font-weight:700}.lc-pair span{color:#d4af37;padding:0 5px}.lc-meta{font-size:11px;color:#bda98d}.lc-slot-label{display:block;margin:8px 0;color:#e6cfaa}.lc-slot-label span{display:block;font-size:11px;margin-bottom:3px}.lc-slot-label input{width:100%;box-sizing:border-box;padding:9px;border:1px solid rgba(212,175,55,.4);border-radius:7px;background:#120d09;color:#f4dfba;color-scheme:dark}.lc-primary,.lc-secondary,.lc-danger{display:block;width:100%;margin-top:8px;padding:10px 9px;border-radius:8px;font-size:12px}.lc-primary{background:linear-gradient(180deg,#7a5421,#3d2410);border:1px solid #d4af37;color:#ffe7b4}.lc-secondary{background:#241a12;border:1px solid #9a794a;color:#e9d2a9}.lc-danger{background:#351016;border:1px solid #a93a43;color:#ffd5d5}.lc-section-title,.lc-test-label{margin:10px 0 4px;color:#d8bd85;font-size:11px;font-weight:700;letter-spacing:.04em}.lc-slot-list{padding-left:22px;color:#f0dfc2}.lc-slot-list li{margin:5px 0}.lc-timer{padding:8px;border-radius:7px;background:#130e0b;color:#e9c986;font-size:11px}.lc-choice-list label{display:flex;gap:8px;align-items:center;padding:9px;margin:6px 0;border:1px solid #71532d;border-radius:7px;background:#17100b}.lc-choice-list input{accent-color:#d4af37}.lc-confirmed{display:flex;flex-direction:column;gap:4px;padding:10px;margin:9px 0;border:1px solid #b38c48;border-radius:8px;background:#21170d;color:#f5d79e}.lc-confirmed small{font-size:9px;letter-spacing:.12em;color:#c8a15c}.lc-conventions{padding:9px;border-left:2px solid #c29a51;background:#17100b;color:#e9d6b6;font-size:12px}.lc-result{margin-top:12px;color:#f4d18b;font-weight:800}.lc-intro,.lc-empty{padding:9px;color:#cbb99e;font-size:12px}.lc-empty{text-align:center;padding:22px 12px;border:1px dashed #80633b;border-radius:9px}.lc-result{padding:10px;border:1px solid #b58d47;border-radius:8px;background:#21170d}.legion-penalty{margin:5px auto;padding:5px 7px;max-width:100%;border:1px solid rgba(190,75,65,.55);border-radius:7px;background:rgba(90,20,20,.24);color:#f0b4a8;font-size:10px;text-align:center}';document.head.appendChild(style);
  updateBadge();
+})();
+</script>
+
+<style id="legion-hall-match-styles">
+#legionHallMatch{width:100%;display:flex;justify-content:center}
+#legionHallMatch.hidden{display:none}
+.legion-hall-match{display:flex;flex-direction:column;align-items:center;gap:5px;width:min(94%,520px);margin:9px auto 12px;padding:12px 14px;border:1px solid #d4af37;border-radius:11px;background:linear-gradient(145deg,#4a1c20,#170c0d 70%);box-shadow:0 4px 16px #0008,inset 0 1px #f8df9a55;color:#f6dfb4;text-align:center;cursor:pointer}
+.legion-hall-match .lhm-kicker{font:700 9px Georgia,serif;letter-spacing:.16em;color:#e5c47f}
+.legion-hall-match strong{font:700 18px Georgia,serif}
+.legion-hall-match strong i{font-style:normal;color:#d5ad62;padding:0 5px}
+.legion-hall-match .lhm-detail{font:11px Georgia,serif;color:#d9c4a2}
+.legion-hall-match .lhm-action{font:700 11px Georgia,serif;color:#ffe3a0;border-top:1px solid #d4af3755;padding-top:5px;width:100%}
+.legion-match-sticker{position:fixed;z-index:60000;left:50%;top:14%;transform:translateX(-50%);width:min(88vw,340px);padding:13px 16px;border:1px solid #e2bd73;border-radius:12px;background:linear-gradient(145deg,#432027,#160c0d);box-shadow:0 8px 30px #000b;color:#f7e4c2;text-align:center;animation:legionStickerIn .35s ease-out;pointer-events:none}
+.legion-match-sticker b,.legion-match-sticker span,.legion-match-sticker small{display:block}
+.legion-match-sticker b{font:700 12px Georgia,serif;letter-spacing:.05em;color:#f3d18b}
+.legion-match-sticker span{margin-top:5px;font-weight:700;font-size:15px}
+.legion-match-sticker small{margin-top:4px;color:#d5bd99}
+@keyframes legionStickerIn{from{opacity:0;transform:translate(-50%,-12px)}to{opacity:1;transform:translate(-50%,0)}}
+</style>
+<script id="legion-hall-match-runtime">
+(function(){
+ const KEY='galma_legion_challenges_v1';
+ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const fmt=v=>{const d=new Date(v);return Number.isNaN(d.getTime())?String(v||'—'):d.toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});};
+ function list(){try{const a=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(a)?a:[]}catch(e){return [];}}
+ window.galmaRefreshLegionHallMatch=function(){
+   const host=document.getElementById('legionHallMatch');if(!host)return;
+   const now=Date.now(),items=list(),c=items.filter(x=>x&&x.status==='scheduled'&&x.confirmedSlot).sort((a,b)=>new Date(a.confirmedSlot)-new Date(b.confirmedSlot)).find(x=>new Date(x.confirmedSlot).getTime()>=now-7200000);
+   if(!c){host.innerHTML='';host.classList.add('hidden');return;}
+   const start=new Date(c.confirmedSlot),mins=Math.max(0,Math.ceil((start.getTime()-now)/60000));
+   const rank=c.rank==='high'?'Высшая лига':c.rank==='premier'?'Премьер-лига':'Суперлига';
+   host.classList.remove('hidden');
+   host.innerHTML='<button type="button" class="legion-hall-match"><span class="lhm-kicker">ОСОБЫЙ СТОЛ · ЗАЩИТА КРЕСЛА</span><strong>'+esc(c.challengerNick)+' <i>VS</i> '+esc(c.holderNick)+'</strong><span class="lhm-detail">'+rank+' · кресло №'+esc(c.seatNum||'—')+' · '+fmt(c.confirmedSlot)+'</span><span class="lhm-action">Открыть стол матча'+(mins>0?' · через '+mins+' мин':'')+'</span></button>';
+   const btn=host.querySelector('button');if(btn)btn.addEventListener('click',()=>window.legionEnterDefenceTable&&window.legionEnterDefenceTable(c.id));
+   if(now>=start.getTime()-600000&&now<=start.getTime()){
+     const noticeKey='galma_legion_match_notice_'+c.id;
+     try{if(!sessionStorage.getItem(noticeKey)){
+       sessionStorage.setItem(noticeKey,'1');
+       let notice=document.getElementById('legionMatchSticker');
+       if(!notice){notice=document.createElement('div');notice.id='legionMatchSticker';notice.className='legion-match-sticker';document.body.appendChild(notice);}
+       notice.innerHTML='<b>⚔️ Через 10 минут — матч Легионов</b><span>'+esc(c.challengerNick)+' против '+esc(c.holderNick)+'</span><small>'+fmt(c.confirmedSlot)+'</small>';
+       notice.classList.remove('hidden');setTimeout(()=>notice&&notice.classList.add('hidden'),9000);
+     }}catch(e){}
+   }
+ };
+ if(!window.galmaLegionMatchTicker)window.galmaLegionMatchTicker=setInterval(()=>{
+   if(typeof window.legionHolderNoShow==='function')list().filter(c=>c&&c.status==='awaiting_holder'&&Number(c.deadlineAt)>0&&Number(c.deadlineAt)<=Date.now()).forEach(c=>window.legionHolderNoShow(c.id));
+   window.galmaRefreshLegionHallMatch();
+ },15000);
+ window.galmaRefreshLegionHallMatch();
 })();
 </script>
 </body>
