@@ -5004,6 +5004,27 @@ function playMoveSound(delaySec = 0){
     src.start(startAt,0);src.stop(startAt+0.37);
   }catch(e){}
 }
+window.playGalmaGambitSound=function(kind){
+  if(!soundEnabled)return;
+  const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;
+  let ac=audioCtx;try{if(!ac)ac=audioCtx=new Ctx()}catch(e){return}
+  const play=()=>{
+    if(!soundEnabled)return;
+    const now=ac.currentTime,notes=kind==='record'?[523.25,659.25,783.99,1046.5,1318.51]:[739.99,987.77,1174.66];
+    notes.forEach((hz,i)=>{
+      const start=now+i*(kind==='record'?.105:.075),duration=kind==='record'?.34:.22;
+      const osc=ac.createOscillator(),gain=ac.createGain(),tone=ac.createOscillator(),toneGain=ac.createGain();
+      osc.type='triangle';osc.frequency.setValueAtTime(hz,start);
+      tone.type='sine';tone.frequency.setValueAtTime(hz*2,start);
+      gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(kind==='record'?.13:.095,start+.018);gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
+      toneGain.gain.setValueAtTime(.0001,start);toneGain.gain.exponentialRampToValueAtTime(kind==='record'?.035:.022,start+.018);toneGain.gain.exponentialRampToValueAtTime(.0001,start+duration*.8);
+      osc.connect(gain);gain.connect(ac.destination);tone.connect(toneGain);toneGain.connect(ac.destination);
+      osc.start(start);tone.start(start);osc.stop(start+duration+.02);tone.stop(start+duration+.02);
+      osc.onended=()=>{try{osc.disconnect();gain.disconnect();tone.disconnect();toneGain.disconnect()}catch(e){}};
+    });
+  };
+  if(ac.state==='suspended')ac.resume().then(play).catch(()=>{});else play();
+};
 updateSoundButton();
 
 function animateMovePath(path,index=0,token=moveToken){
@@ -6668,14 +6689,7 @@ window.gambitCell=(r,c)=>{
   if(collectedBonus){
    game.bonusTotal+=collectedBonus;
    collectedCells.forEach(cell=>{game.bonusCollected.push({cell,value:Number(game.bonus[cell]||0)});delete game.bonus[cell]});
-   try{
-    const Ctx=window.AudioContext||window.webkitAudioContext;
-    if(Ctx&&soundEnabled){
-     const ac=audioCtx||(audioCtx=new Ctx());
-     const playTone=()=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(740,ac.currentTime);o.frequency.exponentialRampToValueAtTime(1040,ac.currentTime+.09);g.gain.setValueAtTime(.0001,ac.currentTime);g.gain.exponentialRampToValueAtTime(.055,ac.currentTime+.012);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+.2);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.21);o.onended=()=>{try{o.disconnect();g.disconnect()}catch(e){}}};
-     if(ac.state==='suspended')ac.resume().then(playTone).catch(()=>{});else playTone();
-    }
-   }catch(e){}
+   if(typeof window.playGalmaGambitSound==='function')window.playGalmaGambitSound('bonus');
   }
   game.history.push({from,to:k,route:route.slice(),bonus:collectedBonus});game.sel=null;game.hints=[];game.routes={};
   put(AK,{mode:game.mode,seed:game.seed,moves:game.moves,history:game.history,warm:game.warm});
@@ -7276,9 +7290,9 @@ body.galma-hq-open{overflow:hidden!important}
 (function(){
  const $=id=>document.getElementById(id),DAY=86400000,EPOCH=Date.UTC(2026,11,7),OPEN=14*DAY,CYCLE=28*DAY;
  function phase(){const n=Date.now(),i=Math.floor(Math.max(0,n-EPOCH)/CYCLE),o=(n-EPOCH)-i*CYCLE,start=EPOCH+i*CYCLE,control=(function(){try{return JSON.parse(localStorage.getItem('galma_gambit_season_control_v1')||'null')}catch(e){return null}})(),open=Boolean(control&&control.status==='open'),manualEnd=Number(control&&control.deadlineMs||0),openEnd=manualEnd||start+OPEN;return{open,index:i,start,openEnd,nextStart:start+CYCLE,remaining:open?Math.max(0,openEnd-n):CYCLE-o}}
- function showCelebration(nick,id,reveal=false){const root=$('galmaGambitCelebration');if(!root)return;const p=reveal&&typeof findP==='function'?(id==='me'?me:findP(id)):null,box=$('gambitCelebrateAvatar');if(box)box.innerHTML=reveal&&p&&typeof avaH==='function'?avaH(p):'<span style="font-size:48px;line-height:80px">♛</span>';const name=$('gambitCelebrateName');if(name)name.textContent=reveal?(nick||p&&p.nick||'Победитель'):'ЛИЧНОСТЬ СКРЫТА ДО ФИНАЛА';if(!reveal){const title=root.querySelector('.gambit-celebrate-title'),copy=root.querySelector('.gambit-celebrate-copy');if(title)title.textContent='НОВЫЙ РЕКОРД ЗОЛОТОГО ГАМБИТА';if(copy)copy.textContent='Рекорд побит. Имя рекордсмена откроется в конце сезона.'}root.classList.remove('show');void root.offsetWidth;root.classList.add('show');root.querySelectorAll('.gambit-confetti').forEach(x=>x.remove());for(let i=0;i<32;i++){const x=document.createElement('i');x.className='gambit-confetti';x.style.left=(Math.random()*100)+'%';x.style.animationDelay=(Math.random()*1.7)+'s';x.style.transform='rotate('+(Math.random()*180)+'deg)';root.appendChild(x)}clearTimeout(window.galmaGambitCelebrationTimer);window.galmaGambitCelebrationTimer=setTimeout(()=>root.classList.remove('show'),8500)}
+ function showCelebration(nick,id,reveal=false){const root=$('galmaGambitCelebration');if(!root)return;const p=reveal&&typeof findP==='function'?(id==='me'?me:findP(id)):null,box=$('gambitCelebrateAvatar');if(box)box.innerHTML=reveal&&p&&typeof avaH==='function'?avaH(p):'<span style="font-size:48px;line-height:80px">♛</span>';const name=$('gambitCelebrateName');if(name)name.textContent=reveal?(nick||p&&p.nick||'Победитель'):'ЛИЧНОСТЬ СКРЫТА ДО ФИНАЛА';if(!reveal){const title=root.querySelector('.gambit-celebrate-title'),copy=root.querySelector('.gambit-celebrate-copy');if(title)title.textContent='НОВЫЙ РЕКОРД ЗОЛОТОГО ГАМБИТА';if(copy)copy.textContent='Рекорд побит. Имя рекордсмена откроется в конце сезона.'}root.classList.remove('show');void root.offsetWidth;root.classList.add('show');if(typeof window.playGalmaGambitSound==='function')window.playGalmaGambitSound('record');root.querySelectorAll('.gambit-confetti,.gambit-firework-extra').forEach(x=>x.remove());const burstColors=['#fff2c7','#ffd36f','#f5a84d','#e7b7a0','#d9a0a9','#fff8e8','#c98d45'];for(let i=0;i<9;i++){const burst=document.createElement('i');burst.className='gambit-firework gambit-firework-extra';burst.style.left=(8+Math.random()*84)+'%';burst.style.top=(10+Math.random()*76)+'%';burst.style.setProperty('--burst-color',burstColors[i%burstColors.length]);burst.style.animationDelay=(Math.random()*.9)+'s';root.appendChild(burst)}for(let i=0;i<72;i++){const x=document.createElement('i');x.className='gambit-confetti';x.style.left=(Math.random()*100)+'%';x.style.animationDelay=(Math.random()*2.1)+'s';x.style.animationDuration=(2.3+Math.random()*2.2)+'s';x.style.backgroundColor=burstColors[Math.floor(Math.random()*burstColors.length)];x.style.width=(3+Math.random()*5)+'px';x.style.height=(7+Math.random()*11)+'px';x.style.borderRadius=Math.random()>.65?'50%':'1px';x.style.transform='rotate('+(Math.random()*360)+'deg)';root.appendChild(x)}clearTimeout(window.galmaGambitCelebrationTimer);window.galmaGambitCelebrationTimer=setTimeout(()=>root.classList.remove('show'),8500)}
  window.showGambitTitleCelebration=showCelebration;
- function sync(){const p=phase(),select=$('crGameType'),opt=select&&select.querySelector('option[value="gambit"]');if(opt){opt.hidden=!p.open;opt.disabled=!p.open}if(select&&!p.open&&select.value==='gambit'){select.value='match';if(typeof syncCreateGameType==='function')syncCreateGameType()}const intro=$('crGambitIntro');if(intro&&!p.open)intro.classList.add('hidden');const control=(function(){try{return JSON.parse(localStorage.getItem('galma_gambit_season_control_v1')||'null')}catch(e){return null}})();let flash=$('gambitSeasonFlash');if(!control||control.status!=='open'){if(flash)flash.remove();return}if(!flash){const gaz=$('galmaGazetteBanner');if(gaz){flash=document.createElement('div');flash.id='gambitSeasonFlash';flash.className='gambit-season-flash';gaz.insertAdjacentElement('afterend',flash)}}if(flash){const d=new Date(p.openEnd).toLocaleDateString('ru-RU');const today=new Date().toLocaleDateString('ru-RU');flash.innerHTML='<strong>✦ Золотой гамбит открыт</strong><small>Клубное испытание · до '+d+' · хроника '+today+'</small>'}}
+ function sync(){const p=phase(),select=$('crGameType'),opt=select&&select.querySelector('option[value="gambit"]');if(opt){opt.hidden=!p.open;opt.disabled=!p.open}if(select&&!p.open&&select.value==='gambit'){select.value='match';if(typeof syncCreateGameType==='function')syncCreateGameType()}const intro=$('crGambitIntro');if(intro&&!p.open)intro.classList.add('hidden');const control=(function(){try{return JSON.parse(localStorage.getItem('galma_gambit_season_control_v1')||'null')}catch(e){return null}})();let flash=$('gambitSeasonFlash');if(!control||control.status!=='open'){if(flash)flash.remove();return}if(!flash){flash=document.createElement('div');flash.id='gambitSeasonFlash';flash.className='gambit-season-flash'}const divider=document.querySelector('.hall-top-divider'),gaz=$('galmaGazetteBanner');if(divider&&divider.nextElementSibling!==flash)divider.insertAdjacentElement('afterend',flash);else if(!divider&&gaz&&gaz.nextElementSibling!==flash)gaz.insertAdjacentElement('afterend',flash);if(flash){const d=new Date(p.openEnd).toLocaleDateString('ru-RU');const today=new Date().toLocaleDateString('ru-RU');flash.innerHTML='<strong>✦ Золотой гамбит открыт</strong><small>Клубное испытание · до '+d+' · хроника '+today+'</small>'}}
  window.galmaGambitSyncSeason=sync;
  const oldOpen=window.openCreate;window.openCreate=function(){sync();if(!phase().open&&$('crGameType'))$('crGameType').value='match';return oldOpen&&oldOpen.apply(this,arguments)};
  const oldSync=window.syncCreateGameType;window.syncCreateGameType=function(){if(!phase().open&&$('crGameType')?.value==='gambit')$('crGameType').value='match';return oldSync&&oldSync.apply(this,arguments)};
@@ -7579,6 +7593,18 @@ body.galma-hq-open{overflow:hidden!important}
 #peekBox .gambit-quick-rating{font-size:11px!important;color:#d8c4a5!important;white-space:nowrap!important}
 #peekBox .gambit-quick-card .ava-xs{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;flex:0 0 34px!important}
 @media(max-width:390px){#peekBox .gambit-quick-row{grid-template-columns:1fr auto!important}#peekBox .gambit-quick-title{grid-column:1/-1}}
+</style>
+<style id="galma-gambit-celebration-brighter">
+#galmaGambitCelebration{background:radial-gradient(ellipse at 50% 48%,rgba(62,35,9,.78),rgba(18,9,4,.48) 55%,rgba(4,3,2,.16) 82%)!important}
+#galmaGambitCelebration .gambit-celebrate-card{border:2px solid rgba(255,224,153,.98)!important;background:radial-gradient(ellipse at 50% 0,rgba(157,102,34,.5),transparent 62%),linear-gradient(145deg,rgba(74,43,13,.99),rgba(17,10,6,.99) 72%)!important;box-shadow:0 0 0 4px rgba(229,174,78,.28),0 0 28px rgba(255,202,99,.68),0 0 76px rgba(239,158,48,.38),inset 0 0 34px rgba(255,220,151,.2)!important}
+#galmaGambitCelebration .gambit-celebrate-title{font-size:11px!important;color:#ffe4a7!important;text-shadow:0 0 12px rgba(255,205,111,.8)!important}
+#galmaGambitCelebration .gambit-celebrate-name{color:#fff0c9!important;text-shadow:0 0 8px #f5bd58,0 0 24px rgba(255,190,73,.8)!important}
+#galmaGambitCelebration .gambit-celebrate-copy{color:#ffdfaa!important}
+#galmaGambitCelebration .gambit-celebrate-avatar{border-color:#ffe2a0!important;box-shadow:0 0 0 5px rgba(255,214,133,.3),0 0 34px rgba(255,197,84,.9)!important}
+#galmaGambitCelebration .gambit-firework-extra{left:50%;top:50%;width:7px;height:7px;z-index:1;background:var(--burst-color);box-shadow:0 0 15px 5px var(--burst-color);animation:gambitBurstBright 1.7s ease-out infinite}
+@keyframes gambitBurstBright{0%{opacity:0;transform:scale(.12);box-shadow:0 0 0 0 var(--burst-color)}16%{opacity:1}100%{opacity:0;transform:scale(1.8);box-shadow:0 0 0 78px transparent}}
+#galmaGambitCelebration .gambit-confetti{box-shadow:0 0 7px rgba(255,218,144,.65)}
+.gambit-season-flash{position:relative;z-index:6;margin:8px 0 10px!important}
 </style>
 </body>
 </html>
