@@ -7822,7 +7822,7 @@ body.galma-hq-open{overflow:hidden!important}
  }
  function renderCard(c){
    const head='<div class="lc-card"><div class="lc-card-top"><b>⚔️ '+challengeTitle(c)+'</b><span class="lc-wave">Волна '+esc(c.wave||1)+'</span></div><div class="lc-pair">'+esc(c.challengerNick||'Претендент')+' <span>VS</span> '+esc(c.holderNick||'Обладатель кресла')+'</div><div class="lc-meta">Формат: '+esc(c.mode)+' · Серия до '+esc(c.scoreTarget||'—')+' очков</div>';
-   if(c.status==='pick_slots')return head+'<p>Выберите три удобных времени для защитного матча. Часовой пояс: <b>'+esc(c.timezone||TZ)+'</b>.</p>'+[0,1,2].map((n)=>slotField('lc_'+c.id+'_'+n,n,(c.slots||defaults(1))[n])).join('')+'<button class="lc-primary" onclick="legionSendChallengeSlots(\''+esc(c.id)+'\')">Отправить 3 слота сопернику</button></div>';
+   if(c.status==='pick_slots')return head+'<p>Выберите три удобных времени для защитного матча. Часовой пояс: <b>'+esc(c.timezone||TZ)+'</b>.</p>'+[0,1,2].map((n)=>slotField('lc_'+c.id+'_'+n,n,(Array.isArray(c.slots)&&c.slots.length===3?c.slots:defaults(1))[n])).join('')+'<button class="lc-primary" onclick="legionSendChallengeSlots(\''+esc(c.id)+'\')">Отправить 3 слота сопернику</button></div>';
    if(c.status==='awaiting_holder')return head+'<div class="lc-section-title">Предложенные слоты</div>'+slotsHtml(c.slots)+'<div class="lc-timer">⏳ Ответ до истечения 24 часов: <b data-deadline="'+Number(c.deadlineAt||0)+'">'+remaining(c.deadlineAt)+'</b></div><div class="lc-test-label">Тестирование ответа обладателя кресла</div><button class="lc-primary" onclick="legionHolderConfirmFirst(\''+esc(c.id)+'\')">✅ Соперник подтвердил 1-й слот</button><button class="lc-secondary" onclick="legionHolderCounterSlots(\''+esc(c.id)+'\')">🔄 Волна 2: соперник предложил свои 3 слота</button><button class="lc-danger" onclick="legionHolderNoShow(\''+esc(c.id)+'\')">⚠️ Неявка / уклонение соперника</button></div>';
    if(c.status==='pick_wave2')return head+'<p>Обладатель кресла предложил встречные варианты. Выберите один слот для матча. Часовой пояс: <b>'+esc(c.timezone||TZ)+'</b>.</p><div class="lc-choice-list">'+(c.holderSlots||[]).map((v,i)=>'<label><input type="radio" name="lc_choice_'+esc(c.id)+'" value="'+i+'" '+(i===0?'checked':'')+'> <span>'+esc(fmt(v))+'</span></label>').join('')+'</div><button class="lc-primary" onclick="legionChooseWave2Slot(\''+esc(c.id)+'\')">Подтвердить выбранный слот</button></div>';
    if(c.status==='scheduled')return head+'<div class="lc-confirmed"><small>МАТЧ НАЗНАЧЕН</small><b>'+esc(fmt(c.confirmedSlot))+'</b><span>Часовой пояс: '+esc(c.timezone||TZ)+'</span></div><div class="lc-conventions"><b>Конвенции матча</b><br>Рапид 15с + 3м<br>Серия до '+esc(c.scoreTarget)+' очков<br>Тай-брейк «Молния»</div><button class="lc-primary" onclick="legionEnterDefenceTable(\''+esc(c.id)+'\')">⚔️ Войти за стол защитного матча</button><div class="lc-test-label">Тестирование результата</div><button class="lc-primary" onclick="legionFinishChallengerWin(\''+esc(c.id)+'\')">🏆 Завершить матч победой претендента (тест)</button><button class="lc-secondary" onclick="legionFinishHolderDefence(\''+esc(c.id)+'\')">🛡️ Завершить матч защитой кресла (тест)</button></div>';
@@ -7846,7 +7846,7 @@ body.galma-hq-open{overflow:hidden!important}
  window.legionSendChallengeSlots=function(id){
    const c=getChallenge(id);if(!c)return;const values=[0,1,2].map(i=>$('lc_'+id+'_'+i)?.value||'');
    if(values.some(v=>!v||new Date(v).getTime()<=Date.now())||new Set(values).size!==3){if(typeof pop==='function')pop('Временные слоты','Выберите три разных даты и времени в будущем.',true);return;}
-   mutate(id,x=>{x.slots=values;x.status='awaiting_holder';x.deadlineAt=Date.now()+24*3600000;x.unread=false;x.sentAt=Date.now();});
+   mutate(id,x=>{x.slots=values;x.status='awaiting_holder';x.deadlineAt=Date.now()+24*3600000;x.unread=true;x.sentAt=Date.now();});
  };
  window.legionHolderConfirmFirst=function(id){mutate(id,c=>schedule(c,c.slots?.[0]));};
  window.legionHolderCounterSlots=function(id){mutate(id,c=>{c.wave=2;c.status='pick_wave2';c.holderSlots=defaults(1);c.deadlineAt=Date.now()+24*3600000;c.unread=true;c.counterAt=Date.now();});};
@@ -7864,7 +7864,8 @@ body.galma-hq-open{overflow:hidden!important}
  }
  function markResolved(c,result,winnerNick){
    c.status='resolved';c.result=result;c.resolvedAt=Date.now();c.unread=true;
-   save(read());if(typeof renderLeagueRules==='function')renderLeagueRules();
+   const all=read(),stored=all.find(x=>String(x.id)===String(c.id));if(stored){stored.status='resolved';stored.result=result;stored.resolvedAt=c.resolvedAt;stored.unread=true;save(all);}
+   if(typeof renderLeagueRules==='function')renderLeagueRules();
    if(typeof drawHall==='function')drawHall();
    render();updateBadge();
  }
@@ -7880,7 +7881,7 @@ body.galma-hq-open{overflow:hidden!important}
  window.legionFinishChallengerWin=function(id){
    const c=getChallenge(id);if(!c||c.status!=='scheduled')return;
    const old=findP(c.holderId);setSeatOwner(c,'me');
-   if(old){old.legionDemotion={mode:c.mode,rank:lowerRank(c.rank),from:c.rank,at:Date.now()};if(old.id==='me'&&typeof saveM==='function')saveM();}
+   if(old){const next=lowerRank(c.rank),nextCfg=LEGION_RANKS.find(x=>x.rank===next),current=Number(old.rat?.[c.mode]?.r)||0;if(old.rat?.[c.mode])old.rat[c.mode].r=Math.min(current,nextCfg?nextCfg.threshold-1:999);old.legionDemotion={mode:c.mode,rank:next,from:c.rank,at:Date.now()};if(old.id==='me'&&typeof saveM==='function')saveM();}
    if(me.legionDemotion)delete me.legionDemotion;
    resetQualification(c.holderId,c.mode);resetQualification('me',c.mode);
    markResolved(c,'challenger',c.challengerNick);
