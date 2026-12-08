@@ -61,6 +61,7 @@ button.sec{background:rgba(48,36,27,.92);color:#f5e6d3;border:1px solid rgba(212
 .ava-xs{width:26px;height:26px;border-radius:50%;background:#241810;display:flex;align-items:center;justify-content:center;font-size:12px;overflow:hidden;border:2px solid #c9a84c;flex-shrink:0}
 .ava-big{width:84px;height:84px;border-radius:50%;background:#241810;display:flex;align-items:center;justify-content:center;font-size:36px;overflow:hidden;border:2px solid #c9a84c}
 .ava-sm img,.ava-xs img,.ava-big img{width:100%;height:100%;object-fit:cover}
+.ring-black{border:1px solid #2b2623!important;box-shadow:0 0 0 1.2px #0a0909,0 0 0 2.2px #2b2623,0 0 11px 3px rgba(0,0,0,.75),0 0 16px 4px rgba(212,175,55,.22)!important}
 .ring-yellow{border:2.5px solid #d4af37!important;box-shadow:0 0 6px rgba(212,175,55,.35)}
 .ring-cyan{border:2.5px solid #0e7c7b!important;box-shadow:0 0 8px rgba(14,124,123,.5)}
 .ring-blue{border:2.5px solid #163a70!important;box-shadow:0 0 8px rgba(22,58,112,.55)}
@@ -3800,6 +3801,7 @@ function legionSeatForPlayer(p,mode){
  return null;
 }
 function overallLeagueStyle(p){
+ if(p&&(p.id==='me'?me.hide===true:p.hide===true))return {c:'ring-black',l:'⚫ Рейтинг скрыт'};
  if(p&&Number(p.penaltyUntil)>Date.now())return {c:'',l:'Кольцо временно снято'};
  const seat=legionSeatForPlayer(p);
  if(seat){const cfg=LEGION_RANKS.find(x=>x.rank===seat.rank);return {c:cfg.ring,l:cfg.label};}
@@ -3873,52 +3875,81 @@ function legionProgress(mode,cfg){
 function legionSeatEligible(cfg,mode){return legionProgress(mode,cfg).ready;}
 function setLegionTab(tab){if(!['thrones','qualification','rules'].includes(tab))return;legionTab=tab;renderLeagueRules();}
 function legionActionClaim(mode,seatId){
+ if(me.hide===true)return pop('Рейтинг скрыт','Чтобы участвовать в лигах и бороться за кресла, откройте свою статистику в профиле.',true);
  const data=readLegionThrones(),seat=(data.modes?.[mode]?.seats||[]).find(x=>x.id===seatId),cfg=LEGION_RANKS.find(x=>x.rank===seat?.rank);
  if(!seat||seat.ownerId)return pop('Кресло занято','Это кресло уже принадлежит участнику.',true);
  if(!cfg||!legionSeatEligible(cfg,mode))return pop('Квалификация','Пока не выполнены условия для этой ступени.',true);
  seat.ownerId=String(me.id||'me');seat.demo=false;seat.shieldUntil=0;seat.createdAt=Date.now();saveLegionThrones(data);renderLeagueRules();return pop('Кресло занято','Вы заняли свободное кресло '+cfg.label+'.',false);
 }
 function legionActionChallenge(mode,seatId){
+ if(me.hide===true)return pop('Рейтинг скрыт','Чтобы участвовать в лигах и бороться за кресла, откройте свою статистику в профиле.',true);
  const data=readLegionThrones(),seat=(data.modes?.[mode]?.seats||[]).find(x=>x.id===seatId),cfg=LEGION_RANKS.find(x=>x.rank===seat?.rank);
  if(!seat||!seat.ownerId)return pop('Кресло свободно','Свободное кресло можно занять после квалификации.',false);
  if(Number(seat.shieldUntil)>Date.now())return pop('Щит защиты','На кресле действует защитный щит. Вызов пока закрыт.',true);
  if(!cfg||!legionSeatEligible(cfg,mode))return pop('Квалификация','Для вызова необходимо выполнить квалификацию этой ступени.',true);
  const q=readLegionQual(),pid=String(me.id||'me'),byPlayer=q.players[pid]||(q.players[pid]={}),state=byPlayer[mode]||(byPlayer[mode]={});state.appliedAt=state.appliedAt||{};state.challengeUntil=state.challengeUntil||{};state.appliedAt[cfg.rank]=Date.now();state.challengeUntil[cfg.rank]=Date.now()+48*3600000;byPlayer[mode]=state;q.players[pid]=byPlayer;saveLegionQual(q);
  const requests=(()=>{try{return JSON.parse(localStorage.getItem('galma_legion_challenges_v1')||'[]')}catch(e){return []}})();requests.push({mode,seatId,challengerId:pid,holderId:seat.ownerId,createdAt:Date.now(),expiresAt:Date.now()+48*3600000,status:'pending'});try{localStorage.setItem('galma_legion_challenges_v1',JSON.stringify(requests.slice(-100)));}catch(e){}
- return pop('Вызов отмечен','Заявка на вызов сохранена в локальном прототипе. После подключения сервера добавим согласование и запуск дуэли.',false);
+ return pop('Вызов отмечен','Заявка на вызов сохранена в локальном прототипе. После подключения сервера добавим согласование и запуск защитного матча.',false);
 }
 function legionApply(mode,rank){
+ if(me.hide===true)return pop('Рейтинг скрыт','Чтобы участвовать в лигах и бороться за кресла, откройте свою статистику в профиле.',true);
  const cfg=LEGION_RANKS.find(x=>x.rank===rank),progress=cfg&&legionProgress(mode,cfg);if(!cfg||!progress?.ready)return pop('Квалификация','Сначала выполните норму дней и рейтинговых партий.',true);
  const q=readLegionQual(),pid=String(me.id||'me'),byPlayer=q.players[pid]||(q.players[pid]={}),state=byPlayer[mode]||(byPlayer[mode]={});state.appliedAt=state.appliedAt||{};state.challengeUntil=state.challengeUntil||{};state.appliedAt[rank]=Date.now();state.challengeUntil[rank]=Date.now()+48*3600000;byPlayer[mode]=state;q.players[pid]=byPlayer;saveLegionQual(q);return pop('Заявка принята','Вы вступили в борьбу за '+cfg.label+'. На вызов отведено 48 часов.',false);
 }
 function legionRenderThrones(mode){
  const data=readLegionThrones(),seats=data.modes?.[mode]?.seats||[];
- return LEGION_RANKS.map(cfg=>{
+ return (me.hide===true?'<div class="legion-note">Чтобы участвовать в лигах и бороться за кресла, откройте свою статистику в профиле.</div>':'')+LEGION_RANKS.map(cfg=>{
   const rows=seats.filter(x=>x.rank===cfg.rank);
   const cards=rows.map((seat,i)=>{
    const holder=seat.ownerId?findP(seat.ownerId):null,shield=Math.max(0,Number(seat.shieldUntil)||0),days=shield>Date.now()?Math.ceil((shield-Date.now())/86400000):0;
    const ava=holder?'<div class="legion-holder-ava '+publicRatingStyle(holder,mode).c+'" onclick="event.stopPropagation();openCard(\''+holder.id+'\')">'+avaH(holder)+'</div>':'<div class="legion-empty-crown">♛</div>';
    const info=holder?'<div class="legion-holder-name">'+escChat(holder.nick)+'</div><div class="legion-holder-rating">★ '+Math.round(Number(holder.rat?.[mode]?.r)||0)+' рейтинга</div>':'<div class="legion-empty-label">Кресло свободно</div>';
-   const cfgReady=legionSeatEligible(cfg,mode),action=holder?(String(holder.id)===String(me.id)?'<div class="legion-shield">♛ Ваше кресло</div>':days?'<div class="legion-shield">🛡️ Щит · осталось '+days+' дн.</div>':cfgReady?'<button type="button" class="legion-action" onclick="legionActionChallenge(\''+mode+'\',\''+seat.id+'\')">⚔️ Бросить вызов</button>':'<button type="button" class="legion-action" disabled>Нужна квалификация</button>'):cfgReady?'<button type="button" class="legion-action" onclick="legionActionClaim(\''+mode+'\',\''+seat.id+'\')">🪑 Занять кресло</button>':'<button type="button" class="legion-action" disabled>Нужна квалификация</button>'
+   const cfgReady=me.hide!==true&&legionSeatEligible(cfg,mode),action=me.hide===true?'<button type="button" class="legion-action" disabled>Рейтинг скрыт</button>':holder?(String(holder.id)===String(me.id)?'<div class="legion-shield">♛ Ваше кресло</div>':days?'<div class="legion-shield">🛡️ Щит · осталось '+days+' дн.</div>':cfgReady?'<button type="button" class="legion-action" onclick="legionActionChallenge(\''+mode+'\',\''+seat.id+'\')">⚔️ Бросить вызов</button>':'<button type="button" class="legion-action" disabled>Нужна квалификация</button>'):cfgReady?'<button type="button" class="legion-action" onclick="legionActionClaim(\''+mode+'\',\''+seat.id+'\')">🪑 Занять кресло</button>':'<button type="button" class="legion-action" disabled>Нужна квалификация</button>'
    return '<div class="legion-throne-card '+(holder?'occupied':'vacant')+'"><div class="legion-throne-art"><img src="'+cfg.asset+'" alt="" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'block\'"><span style="display:none">♛</span></div><div class="legion-seat-number">КРЕСЛО '+(i+1)+'</div>'+ava+'<div class="legion-throne-info">'+info+'</div>'+action+'</div>';
   }).join('');
   return '<section class="legion-rank-section rank-'+cfg.rank+'"><div class="legion-rank-heading"><span>'+cfg.icon+'</span><div><b>'+cfg.label+'</b><small>'+cfg.count+' кресел · от '+cfg.threshold+' рейтинга</small></div><i>'+rows.filter(x=>x.ownerId).length+' / '+cfg.count+'</i></div><div class="legion-throne-grid">'+cards+'</div></section>';
  }).join('');
 }
+function legionIsTester(){return ['ари','морти'].includes(String(me.nick||'').toLocaleLowerCase('ru-RU'));}
+function legionTestSetQualification(mode){
+ if(!legionIsTester()||!GALMA_LEAGUE_MODES.includes(mode))return;
+ const cfg=LEGION_RANKS.slice().reverse().find(x=>Math.round(Number(me.rat?.[mode]?.r)||0)>=x.threshold);
+ if(!cfg)return pop('Тест квалификации','Для первой ступени нужен рейтинг 1000.',true);
+ const state=legionPlayerQual(mode),q=readLegionQual(),pid=String(me.id||'me');
+ state.holdSince[cfg.rank]=Date.now()-cfg.days*86400000;
+ state.games[cfg.rank]=cfg.games;
+ state.qualifiedAt[cfg.rank]=0;state.challengeUntil[cfg.rank]=0;state.appliedAt[cfg.rank]=0;
+ q.players[pid]=q.players[pid]||{};q.players[pid][mode]=state;saveLegionQual(q);renderLeagueRules();
+ pop('Квалификация засчитана','Тестовый допуск открыт для '+cfg.label+'.',false);
+}
+function legionTestClearShields(mode){
+ if(!legionIsTester()||!GALMA_LEAGUE_MODES.includes(mode))return;
+ const data=readLegionThrones(),seats=data.modes?.[mode]?.seats||[];seats.forEach(seat=>{seat.shieldUntil=0;});saveLegionThrones(data);renderLeagueRules();
+ pop('Щиты сняты','Все щиты кресел в выбранном формате сняты.',false);
+}
+function legionTestResetQualification(mode){
+ if(!legionIsTester()||!GALMA_LEAGUE_MODES.includes(mode))return;
+ const q=readLegionQual(),pid=String(me.id||'me'),byPlayer=q.players[pid]||(q.players[pid]={}),state=byPlayer[mode]||(byPlayer[mode]={});
+ state.holdSince={};state.games={high:0,premier:0,super:0};state.appliedAt={};state.qualifiedAt={};state.challengeUntil={};
+ byPlayer[mode]=state;q.players[pid]=byPlayer;saveLegionQual(q);renderLeagueRules();
+ pop('Прогресс сброшен','Тестовые дни и партии обнулены.',false);
+}
 function legionRenderQualification(mode){
- const rating=Math.round(Number(me.rat?.[mode]?.r)||0);
+ const rating=Math.round(Number(me.rat?.[mode]?.r)||0),hidden=me.hide===true;
  const cards=LEGION_RANKS.slice().reverse().map(cfg=>{
-  const p=legionProgress(mode,cfg),daysText=Math.min(cfg.days,Math.floor(p.days))+' / '+cfg.days+' дн.',gamesText=p.games+' / '+cfg.games+' игр',canApply=p.ready,remain=p.challengeUntil>Date.now()?Math.ceil((p.challengeUntil-Date.now())/3600000):0;
+  const p=legionProgress(mode,cfg),daysText=Math.min(cfg.days,Math.floor(p.days))+' / '+cfg.days+' дн.',gamesText=p.games+' / '+cfg.games+' игр',canApply=p.ready&&!hidden,remain=p.challengeUntil>Date.now()?Math.ceil((p.challengeUntil-Date.now())/3600000):0;
   return '<div class="legion-qual-card"><div class="legion-qual-head"><b>'+cfg.icon+' '+cfg.label+'</b><span>порог '+cfg.threshold+'</span></div><div class="legion-progress-label"><span>Удержание планки</span><b>'+daysText+'</b></div><div class="legion-progress"><i style="width:'+Math.min(100,p.days/cfg.days*100)+'%"></i></div><div class="legion-progress-label"><span>Рейтинговые партии</span><b>'+gamesText+'</b></div><div class="legion-progress"><i style="width:'+Math.min(100,p.games/cfg.games*100)+'%"></i></div><div class="legion-qual-foot">'+(canApply?'✦ Квалификация выполнена':'До квалификации: '+Math.max(0,cfg.days-Math.floor(p.days))+' дн. и '+Math.max(0,cfg.games-p.games)+' игр')+'</div><button type="button" class="legion-action" '+(canApply?'':'disabled')+' onclick="legionApply(\''+mode+'\',\''+cfg.rank+'\')">✦ Подать заявку в претенденты</button>'+(remain?'<small class="legion-deadline">⏳ До вызова: '+remain+' ч.</small>':'')+'</div>';
  }).join('');
- return '<div class="legion-my-rating"><span>Ваш рейтинг · '+GALMA_LEAGUE_MODE_NAMES[mode]+'</span><b>'+rating+'</b></div>'+cards+'<p class="legion-note">Дни удержания начинают отсчитываться с момента, когда рейтинг достигает порога. Партии засчитываются, если рейтинг соперника не ниже порога соответствующей ступени.</p>';
+ const tester=legionIsTester()&&!hidden?'<section class="legion-rule-block" style="margin-top:12px"><h4>🧪 Проверка лиг · тестовый пульт</h4><button type="button" class="legion-action" onclick="legionTestSetQualification(\''+mode+'\')">⚡ Засчитать квалификацию</button><button type="button" class="legion-action" onclick="legionTestClearShields(\''+mode+'\')">🛡️ Снять щиты с кресел</button><button type="button" class="legion-action" onclick="legionTestResetQualification(\''+mode+'\')">🔄 Сбросить прогресс</button></section>':'';
+ return (hidden?'<div class="legion-note">Чтобы участвовать в лигах и бороться за кресла, откройте свою статистику в профиле.</div>':'')+'<div class="legion-my-rating"><span>Ваш рейтинг · '+GALMA_LEAGUE_MODE_NAMES[mode]+'</span><b>'+rating+'</b></div>'+cards+'<p class="legion-note">Дни удержания начинают отсчитываться с момента, когда рейтинг достигает порога. Партии засчитываются, если рейтинг соперника не ниже порога соответствующей ступени.</p>'+tester;
 }
 function legionRenderRules(){
- const stages=GALMA_LEAGUE_RULES.map(l=>'<div class="legion-rule-row"><b>'+l.name+'</b><span>'+l.stages.map(st=>st.icon+' '+st.name+' '+st.rating).join(' · ')+'</span><small>'+(l.promotion?l.promotion.rating+' — переход в '+l.promotion.name:'Высшая лига — квалификация и кресла Легионов')+'</small></div>').join('');
- return '<div class="legion-reg-intro">GALMA CLUB PRIVÉ <span>· РЕГЛАМЕНТ ВЫСШИХ ЛИГ</span></div>'+stages+
- '<section class="legion-rule-block"><h4>Кресла Легионов</h4><p>В каждом игровом виде — 26 кресел: 🔴 Высшая лига — 5 мест от 2000; 🟢 Премьер-лига — 8 мест от 1500; 🟣 Суперлига — 13 мест от 1000. Перепрыгивать через ступень нельзя: претендент проходит квалификацию именно на ближайшую следующую ступень.</p><p>Свободное кресло можно занять без дуэли после выполнения квалификации. Занятое кресло оспаривается вызовом; при активном щите вызов временно закрыт.</p></section>'+
- '<section class="legion-rule-block"><h4>Квалификация</h4><p>Суперлига: 7 дней удержания рейтинга не ниже нижнего кресла и 25 рейтинговых партий. Премьер-лига: 14 дней и 40 партий. Высшая лига: 21 день и 60 партий. Учитываются партии с соперниками своей ступени и выше.</p><p>После выполнения нормы участник добровольно подаёт заявку в претенденты. На организацию вызова отводится 48 часов.</p></section>'+
- '<section class="legion-rule-block"><h4>Дуэли и расписание</h4><p>Вызовы согласуются в две волны времени, затем предлагается дополнительный выходной слот. Матч Премьер-лиги и Суперлиги проходит до 2,5 очков; Высшей лиги — до 3,5 очков. При равенстве применяется тай-брейк «Молния».</p><p>Допустимое опоздание — 10 минут. Неявка приводит к снятию цветного кольца лиги на период штрафа. Победитель получает защитный щит на 5 дней; тонус Легионера действует 10 дней.</p></section>'+
+ return '<div class="legion-reg-intro">GALMA CLUB PRIVÉ <span>· РЕГЛАМЕНТ ВЫСШИХ ЛИГ</span></div>'+
+ '<section class="legion-rule-block"><h4>1. Шесть лиг и кольца</h4><p>Третья лига — 🟡 жёлтое кольцо; Вторая — 🩵 бирюзовое; Первая — 🔵 синее. Выше: 🟣 Суперлига — 13 кресел от 1000; 🟢 Премьер-лига — 8 кресел от 1500; 🔴 Высшая лига — 5 кресел от 2000. После заполнения кресел порогом становится рейтинг игрока на нижнем кресле. Скрытый рейтинг обозначается чёрным кольцом и закрывает вход в лиги.</p></section>'+
+ '<section class="legion-rule-block"><h4>2. Квалификация</h4><p>Перепрыгивать ступени нельзя. Суперлига: 7 дней удержания планки и 25 рейтинговых партий; Премьер-лига: 14 дней и 40 партий; Высшая лига: 21 день и 60 партий. Засчитываются партии против игроков своей лиги и выше. Партия против обладателя кресла верхней лиги засчитывается за три игры (+3).</p></section>'+
+ '<section class="legion-rule-block"><h4>3. Занятие кресла и вызовы</h4><p>Очереди нет: кто первым выполнил квалификацию, тот получает 48 часов, чтобы занять свободное кресло или вызвать на защитный матч обладателя любого открытого кресла без щита.</p></section>'+
+ '<section class="legion-rule-block"><h4>4. Конвенции защитного матча</h4><p>Суперлига и Премьер-лига играют до 2,5 очков, Высшая лига — до 3,5 очков. Победа приносит 1 очко, ничья — 0,5; матч сразу останавливается при достижении целевого счёта. Основные партии: Рапид — 15 секунд на ход + 3 минуты; выход из дома — до 40-го хода; цвета меняются. При равном счёте (например, 2:2) проводится тай-брейк «Молния» — 5 секунд на ход + 1 минута, со сменой цвета до первой победы.</p></section>'+
+ '<section class="legion-rule-block"><h4>5. Щит, итоги и штрафы</h4><p>Победитель получает Щит на 5 дней. Проигравший бывший хозяин кресла опускается на ступень ниже без кресла и проходит квалификацию заново. Для сохранения кресла нужно сыграть минимум 3 рейтинговые партии за 7 дней. Допустимое опоздание — не более 10 минут. Неявка снимает цветное кольцо лиги на 3 дня; если не явился хозяин кресла, он также теряет кресло.</p></section>'+
  '<div class="legion-rule-foot">Все кресла, щиты и заявки в текущей сборке — локальный демонстрационный режим. После подключения серверной версии тестовые боты будут удалены, а состояние кресел перенесено на сервер.</div>';
 }
 function renderLeagueRules(){
@@ -4181,7 +4212,7 @@ function getPlayerPresence(id){
 function findP(id){return id==='me'?me:bots.find(x=>x.id===id)}
 function playerRating(p){return Math.round(Number(p?.rat?.total?.r)||0)}
 function displayRating(p){return p&&p.id!=='me'&&p.hide?'':playerRating(p)}
-function publicRatingStyle(p,mode='total'){if(p&&Number(p.penaltyUntil)>Date.now())return {c:'',l:'Кольцо временно снято'};const seat=legionSeatForPlayer(p,GALMA_LEAGUE_MODES.includes(mode)?mode:null);if(seat){const cfg=LEGION_RANKS.find(x=>x.rank===seat.rank);return {c:cfg.ring,l:cfg.label};}if(GALMA_LEAGUE_MODES.includes(mode)){const league=leagueForRating(p?.rat?.[mode]?.r);return {c:league.color,l:league.name};}return overallLeagueStyle(p)}
+function publicRatingStyle(p,mode='total'){if(p&&(p.id==='me'?me.hide===true:p.hide===true))return {c:'ring-black',l:'⚫ Рейтинг скрыт'};if(p&&Number(p.penaltyUntil)>Date.now())return {c:'',l:'Кольцо временно снято'};const seat=legionSeatForPlayer(p,GALMA_LEAGUE_MODES.includes(mode)?mode:null);if(seat){const cfg=LEGION_RANKS.find(x=>x.rank===seat.rank);return {c:cfg.ring,l:cfg.label};}if(GALMA_LEAGUE_MODES.includes(mode)){const league=leagueForRating(p?.rat?.[mode]?.r);return {c:league.color,l:league.name};}return overallLeagueStyle(p)}
 function ensureRatingStats(p){
   if(!p.rat||typeof p.rat!=='object'||Array.isArray(p.rat))p.rat={};
   if(!p.rat.total)p.rat.total={r:50,w:0,l:0,d:0};
@@ -4247,7 +4278,7 @@ function doAuth(){
     const admin=ADMIN_LOGIN_CREDENTIALS[adminId];
     const expectedAdminPassword=(me.nick&&isReservedAdminNick(me.nick)&&me.nick.toLocaleLowerCase('ru-RU')===admin.nick.toLocaleLowerCase('ru-RU')&&me.password)?me.password:admin.password;
     if(ps!==expectedAdminPassword)return pop('Неверный пароль','Пароль администратора не подошёл. Проверьте раскладку и регистр букв.',true);
-    me.nick=admin.nick;me.name=admin.nick;me.id='me';isGuest=false;markProfileActive(me);saveM();hide('vAuth');show('vClub');drawHall();return;
+    me.nick=admin.nick;me.name=admin.nick;me.id='me';isGuest=false;ensureRatingStats(me);if(me.legionTestRatingFor!==adminId){['total','m3x3','m3x4','tri'].forEach(k=>{me.rat[k].r=1000;});me.legionTestRatingFor=adminId;}markProfileActive(me);saveM();hide('vAuth');show('vClub');drawHall();return;
   }
   if(authMode==='reg'&&isNickOccupied(n))return pop('Занято','Этот ник занят активным участником клуба. Выберите другое имя.',true);
   if(authMode==='log'&&me.password&&ps!==me.password)return pop('Неверный пароль','Введённый пароль не подходит к этому профилю.',true);
