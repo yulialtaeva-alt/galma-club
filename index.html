@@ -6175,20 +6175,19 @@ initEmojiPickers();
  window.labPeekOpenRegular=function(id){window.labLeaveForPeekSwitch('regular:'+id);hide('mPeek');openPrev(Number(id));};
  window.enterLabAsPlayer=function(id){let t=tables.find(x=>String(x.id)===String(id));if(!t||t.invisible)return;if((t.owner===me.nick&&t.ownerPresent!==false)||t.seat2===me.nick||(t.seat2Id&&t.seat2Id===me.id)){hide('mPeek');openLabTable(t.id);return}if(t.locked||t.joinClosed||t.seat2)return pop('Место недоступно','За этим лабораторным столом нет свободного места или подсадка закрыта.',true);window.labLeaveForPeekSwitch(t.id);t=tables.find(x=>String(x.id)===String(id));if(!t||t.invisible||t.seat2||t.locked||t.joinClosed)return pop('Место уже занято','Не удалось занять место: состояние стола изменилось.',true);t.seat2=me.nick;t.seat2Id=me.id;t.messages=Array.isArray(t.messages)?t.messages:[];t.messages.push({name:'Система',text:me.nick+' занял место за столом.'});save();hide('mPeek');hide('mLabPreview');openLabTable(t.id)};
  window.openLabPeekHall=function(){
-   window.addContactFromPeek=function(id){if(!id||id==='me')return;addContact(id);window.openLabPeekHall();};
-   const friendAction=p=>!p||p.id==='me'?'':(me.contacts.includes(p.id)?'<img src="contact_icon.webp.webp" alt="Друг" title="В контактах" style="width:18px;height:18px;object-fit:contain;vertical-align:middle;margin-left:4px">':'<button type="button" class="sec" style="padding:2px 6px;font-size:10px;margin-left:4px" onclick="event.stopPropagation();addContactFromPeek(\''+String(p.id).replace(/[^a-zA-Z0-9_-]/g,'')+'\')">＋ Друг</button>');
+   const friendAction=p=>'';
    const regular=tbls.map(t=>{
      const p1=t.p1?(t.p1==='me'?me:findP(t.p1)):null,p2=t.p2?(t.p2==='me'?me:findP(t.p2)):null,free=!p1||!p2,g1=p1?publicRatingStyle(p1,t.m).c:'',g2=p2?publicRatingStyle(p2,t.m).c:'';
-     const playerLine=(p,g)=>p?'<div style="display:flex;align-items:center;gap:5px;margin:2px 0"><div class="ava-xs '+g+'" onclick="event.stopPropagation();openCard(\''+p.id+'\')" style="cursor:pointer">'+avaH(p)+'</div><span onclick="event.stopPropagation();openCard(\''+p.id+'\')" style="cursor:pointer">'+escChat(p.nick)+' ('+displayRating(p)+')</span>'+friendAction(p)+'</div>':'<div>Свободно</div>';
-     const spectators=(t.sp||[]).map(id=>id==='me'?me:findP(id)).filter(Boolean),specLine=spectators.length?'<div>'+spectators.map(p=>'<span style="display:inline-flex;align-items:center;gap:4px;margin:2px 7px 2px 0"><span class="ava-xs" onclick="event.stopPropagation();openCard(\''+p.id+'\')" style="cursor:pointer">'+avaH(p)+'</span><span onclick="event.stopPropagation();openCard(\''+p.id+'\')" style="cursor:pointer">'+escChat(p.nick)+'</span>'+(me.contacts.includes(p.id)?'<img src="contact_icon.webp.webp" alt="Друг" style="width:24px;height:24px;object-fit:contain;vertical-align:middle;margin-left:5px">':'')+'</span>').join('')+'</div>':'';
+     const playerLine=(p,g)=>p?'<div style="display:flex;align-items:center;gap:5px;margin:2px 0"><div class="ava-xs peek-player-avatar '+g+'" onclick="event.stopPropagation();openCard(\''+p.id+'\')" style="cursor:pointer">'+avaH(p)+'</div><span onclick="event.stopPropagation();openCard(\''+p.id+'\')" style="cursor:pointer">'+escChat(p.nick)+' ('+displayRating(p)+')</span>'+friendAction(p)+'</div>':'<div>Свободно</div>';
+     const spectators=(t.sp||[]).map(id=>id==='me'?me:findP(id)).filter(Boolean),specLine=spectators.length?'<div>'+spectators.map(p=>'<span style="display:inline-flex;align-items:center;gap:4px;margin:2px 7px 2px 0"><span class="ava-xs peek-player-avatar" onclick="event.stopPropagation();openCard(\''+p.id+'\')" style="cursor:pointer">'+avaH(p)+'</span><span onclick="event.stopPropagation();openCard(\''+p.id+'\')" style="cursor:pointer">'+escChat(p.nick)+'</span>'+(me.contacts.includes(p.id)?'<img src="contact_icon.webp.webp" alt="Друг" style="width:24px;height:24px;object-fit:contain;vertical-align:middle;margin-left:5px">':'')+'</span>').join('')+'</div>':'';
      const live=Boolean(ensureTableState(t).gameLive),canSit=free&&playerRating(me)>=t.min,actions=(canSit?'<button style="flex:1;min-width:125px;margin-top:6px;padding:7px" onclick="labPeekOpenRegular('+Number(t.id)+')">🪑 Перейти за стол</button>':'')+'<button class="sec" style="flex:1;min-width:125px;margin-top:6px;padding:7px" onclick="labPeekOpenRegular('+Number(t.id)+')">👁 Посмотреть стол</button>';
      return '<div class="box" style="padding:8px"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px"><b style="color:#f3c677">'+escChat(t.n)+'</b><span style="font-size:11px;color:'+(live?'#7ed6a5':'#d1bfa7')+'">'+(live?'Идёт партия':'Ожидание')+'</span></div><div style="font-size:12px;line-height:1.8">'+playerLine(p1,g1)+playerLine(p2,g2)+(spectators.length?'<div style="margin-top:5px;border-top:1px solid rgba(212,175,55,.18);padding-top:5px"><b>👁 Зрители ('+spectators.length+'):</b>'+specLine+'</div>':'')+'</div><div style="display:flex;flex-wrap:wrap;gap:5px">'+actions+'</div></div>';
    }).join('');
    const labs=tables.filter(t=>!t.invisible).map(t=>{
      const bot=t.readyBot?findP(t.readyBot):null,p1=bot||findP(t.ownerId)||bots.find(p=>p.nick===t.owner)||(t.owner===me.nick?me:null),p2=t.seat2?(t.seat2===me.nick?me:(t.seat2Id&&t.seat2Id===me.id?me:findP(t.seat2Id)||bots.find(p=>p.nick===t.seat2)||null)):null;
      const viewers=Array.isArray(t.viewers)?t.viewers:[],already=(t.owner===me.nick&&t.ownerPresent!==false)||t.seat2===me.nick||(t.seat2Id&&t.seat2Id===me.id),canJoin=!t.locked&&!t.joinClosed&&!t.seat2&&!already,canWatch=!t.locked&&!already;
-     const labPlayer=(p,isSecond)=>p?'<div style="display:flex;align-items:center;gap:5px;margin:2px 0"><div class="ava-xs '+publicRatingStyle(p,'total').c+'" onclick="event.stopPropagation();openCard(\''+p.id+'\')" style="cursor:pointer">'+avaH(p)+'</div><span onclick="event.stopPropagation();openCard(\''+p.id+'\')" style="cursor:pointer">'+escChat(p.nick)+' ('+displayRating(p)+')</span>'+friendAction(p)+'</div>':'<div>'+(isSecond&&t.joinClosed?'Подсадка закрыта':isSecond&&t.locked?'Стол закрыт':'Место свободно')+'</div>';
-     const viewerLine=viewers.length?'<div>'+viewers.map(v=>{const p=v&&(v.id?findP(v.id):null);return p?'<span style="display:inline-flex;align-items:center;gap:4px;margin:2px 7px 2px 0"><span class="ava-xs '+publicRatingStyle(p,'total').c+'" onclick="event.stopPropagation();openCard(\''+p.id+'\')" style="cursor:pointer">'+avaH(p)+'</span><span onclick="event.stopPropagation();openCard(\''+p.id+'\')" style="cursor:pointer">'+escChat(p.nick)+'</span></span>':escChat(v&&v.nick||'Зритель')}).join('')+'</div>':'';
+     const labPlayer=(p,isSecond)=>p?'<div style="display:flex;align-items:center;gap:5px;margin:2px 0"><div class="ava-xs peek-player-avatar '+publicRatingStyle(p,'total').c+'" onclick="event.stopPropagation();openCard(\''+p.id+'\')" style="cursor:pointer">'+avaH(p)+'</div><span onclick="event.stopPropagation();openCard(\''+p.id+'\')" style="cursor:pointer">'+escChat(p.nick)+' ('+displayRating(p)+')</span>'+friendAction(p)+'</div>':'<div>'+(isSecond&&t.joinClosed?'Подсадка закрыта':isSecond&&t.locked?'Стол закрыт':'Место свободно')+'</div>';
+     const viewerLine=viewers.length?'<div>'+viewers.map(v=>{const p=v&&(v.id?findP(v.id):null);return p?'<span style="display:inline-flex;align-items:center;gap:4px;margin:2px 7px 2px 0"><span class="ava-xs peek-player-avatar '+publicRatingStyle(p,'total').c+'" onclick="event.stopPropagation();openCard(\''+p.id+'\')" style="cursor:pointer">'+avaH(p)+'</span><span onclick="event.stopPropagation();openCard(\''+p.id+'\')" style="cursor:pointer">'+escChat(p.nick)+'</span></span>':escChat(v&&v.nick||'Зритель')}).join('')+'</div>':'';
      const actions=(canJoin?'<button style="flex:1;min-width:125px;margin-top:6px;padding:7px" onclick="enterLabAsPlayer(\''+esc(t.id)+'\')">🪑 Присоединиться игроком</button>':'')+(canWatch?'<button class="sec" style="flex:1;min-width:125px;margin-top:6px;padding:7px" onclick="enterLabAsSpectator(\''+esc(t.id)+'\')">👁 Перейти зрителем</button>':'');
      const hasLabContact=[p1,p2,...viewers.map(v=>v&&(v.id?findP(v.id):findP(v.nick)))].some(p=>p&&Array.isArray(me.contacts)&&me.contacts.includes(p.id));return '<div class="box" style="padding:8px">'+(hasLabContact?'<div class="table-contact-row"><img src="contact_icon.webp.webp" alt="Контакт за столом"></div>':'')+'<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px"><b style="color:#f3c677">Архивный · '+modeName(t.mode)+'</b>'+(t.locked?'<img src="nav_lock.webp" alt="Закрыто" style="width:26px;height:26px;object-fit:contain;vertical-align:middle;margin-left:5px">':'')+(t.joinClosed?'<img src="nav_seat_closed.webp" alt="Посадка запрещена" title="Посадка запрещена" style="width:26px;height:26px;object-fit:contain;vertical-align:middle;margin-left:5px">':'')+'<span style="font-size:11px;color:#d1bfa7">Эксперимент</span></div><div style="font-size:12px;line-height:1.8">'+labPlayer(p1,false)+labPlayer(p2,true)+(viewers.length?'<div style="margin-top:5px;border-top:1px solid rgba(212,175,55,.18);padding-top:5px"><b>👁 Зрители ('+viewers.length+'):</b>'+viewerLine+'</div>':'')+'</div><div style="display:flex;flex-wrap:wrap;gap:5px">'+actions+'</div></div>';
    }).join('');
@@ -7248,17 +7247,14 @@ body.galma-hq-open{overflow:hidden!important}
  // Make the whole Gambit card a reliable click target; avatar keeps its profile action.
  document.addEventListener('click',function(ev){
    if(ev.target&&ev.target.closest&&ev.target.closest('#mGoldGambit,#mPeek,#mGambitCardInfo'))return;
-   var card=ev.target&&ev.target.closest?ev.target.closest('#tabHall .gold-gambit-hall-card'):null;
-   if(!card||ev.target.closest('.ava-big'))return;
+   var card=ev.target&&ev.target.closest?ev.target.closest('.gold-gambit-hall-card'):null;
+   if(!card)return;
+   if(ev.target.closest('.ava-big'))return;
    ev.preventDefault();
    ev.stopPropagation();
    if(ev.stopImmediatePropagation)ev.stopImmediatePropagation();
    var id=card.getAttribute('data-gambit-player-id')||'';
-   if(id==='me'){
-     if(typeof window.startGoldGambit==='function')window.startGoldGambit();
-   }else if(typeof window.openGambitCardInfo==='function'){
-     window.openGambitCardInfo(id);
-   }
+   if(typeof window.openGambitCardInfo==='function')window.openGambitCardInfo(id);
  },true);
 })();
 </script>
@@ -7269,6 +7265,18 @@ body.galma-hq-open{overflow:hidden!important}
 #tabHall .lab-hall-card .lab-viewer-eye svg{width:15px;height:15px;display:block;flex:0 0 15px}
 #tabHall .gold-gambit-hall-card{cursor:pointer!important;touch-action:manipulation}
 #tabHall .gold-gambit-hall-card .lab-card-frame-overlay{pointer-events:none!important}
+</style>
+
+<style id="galma-peek-avatar-spacing">
+#mPeek #peekBox .peek-player-avatar{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;flex:0 0 34px!important;font-size:16px!important}
+#mPeek #peekBox .box{overflow:hidden}
+#mPeek #peekBox .box>div[style*="font-size:12px"]{line-height:1.9!important}
+#mPeek #peekBox .box>div[style*="font-size:12px"]>div[style*="display:flex"]{gap:8px!important;margin:5px 0!important;min-height:36px}
+#mPeek #peekBox .box>div[style*="font-size:12px"]>div[style*="display:flex"]>span{min-width:0}
+#mPeek #peekBox .box>div[style*="font-size:12px"]>div[style*="display:flex"]>span:not(.peek-player-avatar){overflow-wrap:anywhere}
+#mPeek #peekBox .box span[style*="display:inline-flex"]{gap:6px!important;margin-right:10px!important;margin-bottom:5px!important;vertical-align:middle}
+#mPeek #peekBox .box .peek-player-avatar{width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important}
+@media(max-width:420px){#mPeek #peekBox .peek-player-avatar{width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important}}
 </style>
 </body>
 </html>
