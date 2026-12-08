@@ -4374,7 +4374,7 @@ function openPeekHall(){
     return '<div class="box" style="padding:8px"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px"><b style="color:#f3c677">'+escChat(t.n)+'</b><span style="font-size:11px;color:'+(live?'#7ed6a5':'#d1bfa7')+'">'+(live?'Идёт партия':'Ожидание')+'</span></div><div style="font-size:12px;line-height:1.8">'+r1+r2+(spectators.length?'<div style="margin-top:5px;border-top:1px solid rgba(212,175,55,.18);padding-top:5px"><b>👁️ Зрители ('+spectators.length+'):</b>'+spectatorLine+'</div>':'')+'</div><div style="display:flex;flex-wrap:wrap;gap:5px">'+actions+'</div></div>';
   }).join('');
   const labs=window.galmaLab&&typeof window.galmaLab.cardMarkup==='function'?window.galmaLab.cardMarkup():'';
-  const gambits=window.galmaGoldGambitHallMarkup&&typeof window.galmaGoldGambitHallMarkup==='function'?window.galmaGoldGambitHallMarkup():'';
+  const gambits=window.galmaGoldGambitQuickPeekMarkup&&typeof window.galmaGoldGambitQuickPeekMarkup==='function'?window.galmaGoldGambitQuickPeekMarkup():'';
   $('peekBox').innerHTML=regular+gambits+labs||'<div class="box">В зале пока нет открытых столов.</div>';show('mPeek');
 }
 
@@ -6175,7 +6175,7 @@ initEmojiPickers();
  window.labLeaveForPeekSwitch=function(nextId){const host=$('vLab');if(!host||host.classList.contains('hidden')||!state||String(state.id)===String(nextId))return;if(role==='spectator'){state.viewers=(state.viewers||[]).filter(v=>v&&(v.id!==me.id&&v.nick!==me.nick));saveCurrent();if(idleTimer)clearTimeout(idleTimer);hide('vLab');show('vClub');drawHall()}else window.labLeave()};
  window.labPeekOpenRegular=function(id){window.labLeaveForPeekSwitch('regular:'+id);hide('mPeek');openPrev(Number(id));};
  window.enterLabAsPlayer=function(id){let t=tables.find(x=>String(x.id)===String(id));if(!t||t.invisible)return;if((t.owner===me.nick&&t.ownerPresent!==false)||t.seat2===me.nick||(t.seat2Id&&t.seat2Id===me.id)){hide('mPeek');openLabTable(t.id);return}if(t.locked||t.joinClosed||t.seat2)return pop('Место недоступно','За этим лабораторным столом нет свободного места или подсадка закрыта.',true);window.labLeaveForPeekSwitch(t.id);t=tables.find(x=>String(x.id)===String(id));if(!t||t.invisible||t.seat2||t.locked||t.joinClosed)return pop('Место уже занято','Не удалось занять место: состояние стола изменилось.',true);t.seat2=me.nick;t.seat2Id=me.id;t.messages=Array.isArray(t.messages)?t.messages:[];t.messages.push({name:'Система',text:me.nick+' занял место за столом.'});save();hide('mPeek');hide('mLabPreview');openLabTable(t.id)};
- window.openPeekHallPlayerCard=function(id){const peek=$('mPeek');if(peek)peek.style.zIndex='999';if(String(id)==='amethyst_gambit_demo'&&typeof window.openGambitCardInfo==='function'){window.openGambitCardInfo(id);return}if(typeof openCard==='function')openCard(id)};
+ window.openPeekHallPlayerCard=function(id){const peek=$('mPeek');if(peek)peek.style.setProperty('z-index','999','important');if(String(id)==='amethyst_gambit_demo'&&typeof window.openGambitCardInfo==='function'){window.openGambitCardInfo(id);return}if(typeof openCard==='function')openCard(id)};
  window.openLabPeekHall=function(){
    const friendAction=p=>'';
    const regular=tbls.map(t=>{
@@ -6193,7 +6193,7 @@ initEmojiPickers();
      const actions=(canJoin?'<button style="flex:1;min-width:125px;margin-top:6px;padding:7px" onclick="enterLabAsPlayer(\''+esc(t.id)+'\')">🪑 Присоединиться игроком</button>':'')+(canWatch?'<button class="sec" style="flex:1;min-width:125px;margin-top:6px;padding:7px" onclick="enterLabAsSpectator(\''+esc(t.id)+'\')">👁️ Перейти зрителем</button>':'');
      const hasLabContact=[p1,p2,...viewers.map(v=>v&&(v.id?findP(v.id):findP(v.nick)))].some(p=>p&&Array.isArray(me.contacts)&&me.contacts.includes(p.id));return '<div class="box" style="padding:8px">'+(hasLabContact?'<div class="table-contact-row"><img src="contact_icon.webp.webp" alt="Контакт за столом"></div>':'')+'<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px"><b style="color:#f3c677">Обсерватория · '+modeName(t.mode)+'</b>'+(t.locked?'<img src="nav_lock.webp" alt="Закрыто" style="width:26px;height:26px;object-fit:contain;vertical-align:middle;margin-left:5px">':'')+(t.joinClosed?'<img src="nav_seat_closed.webp" alt="Посадка запрещена" title="Посадка запрещена" style="width:26px;height:26px;object-fit:contain;vertical-align:middle;margin-left:5px">':'')+'<span style="font-size:11px;color:#d1bfa7">Эксперимент</span></div><div style="font-size:12px;line-height:1.8">'+labPlayer(p1,false)+labPlayer(p2,true)+(viewers.length?'<div style="margin-top:5px;border-top:1px solid rgba(212,175,55,.18);padding-top:5px"><b>👁️ Зрители ('+viewers.length+'):</b>'+viewerLine+'</div>':'')+'</div><div style="display:flex;flex-wrap:wrap;gap:5px">'+actions+'</div></div>';
    }).join('');
-   const gambits=window.galmaGoldGambitHallMarkup&&typeof window.galmaGoldGambitHallMarkup==='function'?window.galmaGoldGambitHallMarkup():'';
+   const gambits=window.galmaGoldGambitQuickPeekMarkup&&typeof window.galmaGoldGambitQuickPeekMarkup==='function'?window.galmaGoldGambitQuickPeekMarkup():'';
    $('peekBox').innerHTML=regular+gambits+labs||'<div class="box">В зале пока нет открытых столов.</div>';show('mPeek');
  };
  window.enterLabAsSpectator=function(id){let t=tables.find(x=>String(x.id)===String(id));if(!t||t.invisible||t.locked)return;if((t.owner===me.nick&&t.ownerPresent!==false)||t.seat2===me.nick||(t.seat2Id&&t.seat2Id===me.id)){hide('mPeek');openLabTable(t.id);return}window.labLeaveForPeekSwitch(t.id);t=tables.find(x=>String(x.id)===String(id));if(!t||t.invisible)return;state=t;role='spectator';t.viewers=Array.isArray(t.viewers)?t.viewers:[];if(!t.viewers.some(v=>v&&(v.id===me.id||v.nick===me.nick)))t.viewers.push({id:me.id,nick:me.nick});saveCurrent();hide('mPeek');openLabTable(t.id)};
@@ -6481,6 +6481,7 @@ function gambitRulesPaint(){const step=gambitRuleSteps[gambitRulesIndex];if(!ste
 window.gambitRulesMove=function(delta){if(delta<0&&gambitRulesIndex>0){gambitRulesIndex--;gambitRulesPaint();return}if(delta>0&&gambitRulesIndex<gambitRuleSteps.length-1){gambitRulesIndex++;gambitRulesPaint();return}window.closeGambitRules()};
 window.openGambitPlayerProfile=function(id){if(!id||id==='amethyst_gambit_demo')return;hide('mGambitCardInfo');if(typeof openCard==='function')openCard(id)};
 window.openGambitCardInfo=function(id){
+ const peek=$('mPeek');if(peek)peek.style.setProperty('z-index','999','important');const info=$('mGambitCardInfo');if(info)info.style.setProperty('z-index','3400','important');
  const body=$('gambitCardInfoBody');if(!body)return;
  const p=playerFor(id)||(id==='amethyst_gambit_demo'?{id,nick:'Аметист',avaT:'e',avaV:'🔮',rat:{total:{r:390,w:0,l:0,d:0}}}:null);
  const table=Array.isArray(tbls)?tbls.find(t=>t.goldGambit&&(String(t.p1)===String(id)||String(t.p2)===String(id))):null;
@@ -6914,6 +6915,27 @@ body.galma-hq-open{overflow:hidden!important}
    if(Array.isArray(tbls))tbls.filter(t=>t.goldGambit&&t.p1).forEach(t=>{const p=playerFor(t.p1);if(p&&!p.hide)out.push(card(p,'Золотой гамбит','','',(typeof publicRatingStyle==='function'?publicRatingStyle(p,'total').c:'ring-yellow')))});
    return out.join('');
  };
+ window.galmaGoldGambitQuickPeekMarkup=function(){
+   const source=window.galmaGoldGambitHallMarkup?window.galmaGoldGambitHallMarkup():'';
+   if(!source)return '';
+   const holder=document.createElement('div');holder.innerHTML=source;
+   holder.querySelectorAll('.gold-gambit-hall-card').forEach(card=>{
+     const title=card.querySelector('.table-title'),avatar=card.querySelector('.ava-big'),nick=card.querySelector('.table-nick'),rating=card.querySelector('.gold-gambit-card-rating');
+     const avatarNode=avatar?avatar.cloneNode(true):null;
+     if(avatarNode){avatarNode.classList.remove('ava-big');avatarNode.classList.add('ava-xs');avatarNode.removeAttribute('style');avatarNode.style.cssText='width:34px;height:34px;min-width:34px;min-height:34px;font-size:16px;flex:0 0 34px;cursor:pointer';}
+     card.className='box gambit-quick-card gold-gambit-hall-card';
+     card.removeAttribute('style');
+     card.innerHTML='';
+     const row=document.createElement('div');row.className='gambit-quick-row';
+     const titleNode=document.createElement('b');titleNode.className='gambit-quick-title';titleNode.textContent=title?title.textContent:'Золотой гамбит';
+     const player=document.createElement('div');player.className='gambit-quick-player';
+     if(avatarNode)player.appendChild(avatarNode);
+     const name=document.createElement('span');name.className='gambit-quick-name';name.textContent=nick?nick.textContent:'Участник';player.appendChild(name);
+     const score=document.createElement('span');score.className='gambit-quick-rating';score.textContent=rating?rating.textContent:'';
+     row.appendChild(titleNode);row.appendChild(player);row.appendChild(score);card.appendChild(row);
+   });
+   return holder.innerHTML;
+ };
  window.updateGambitLeader=function(){
    const host=$('gambitRecordStrip');if(!host)return;const w=read(WIN);
    if(!w){host.innerHTML='<span style="color:#cdbb9f">Рекордсмен этапа ещё не определён</span>';return}
@@ -7286,6 +7308,19 @@ body.galma-hq-open{overflow:hidden!important}
 #peekBox .peek-hall-person{min-height:40px!important;gap:10px!important}
 #peekBox .peek-hall-spectator{vertical-align:middle!important;gap:8px!important;margin:5px 13px 5px 0!important;min-height:38px}
 #peekBox .peek-hall-avatar:focus-visible{outline:1px solid #e7c47d!important;outline-offset:3px}
+</style>
+
+<style id="galma-quick-peek-gambit-compact">
+#peekBox .gambit-quick-card{display:block!important;position:relative!important;width:100%!important;min-height:0!important;height:auto!important;margin:7px 0!important;padding:8px 10px!important;border-radius:10px!important;box-sizing:border-box!important;overflow:hidden!important;cursor:pointer!important;background:linear-gradient(145deg,rgba(37,29,21,.96),rgba(15,12,10,.98))!important;border:1px solid rgba(211,174,105,.55)!important;box-shadow:0 3px 9px rgba(0,0,0,.38)!important}
+#peekBox .gambit-quick-card::before,#peekBox .gambit-quick-card::after{display:none!important;content:none!important}
+#peekBox .gambit-quick-card>*{position:relative!important;z-index:1!important}
+#peekBox .gambit-quick-row{display:grid!important;grid-template-columns:minmax(0,1fr) auto auto!important;align-items:center!important;gap:9px!important}
+#peekBox .gambit-quick-title{font-size:12px!important;color:#f3c677!important;font-weight:700!important}
+#peekBox .gambit-quick-player{display:flex!important;align-items:center!important;gap:7px!important;min-width:0!important}
+#peekBox .gambit-quick-name{font-size:12px!important;color:#f1e2ca!important;white-space:nowrap!important}
+#peekBox .gambit-quick-rating{font-size:11px!important;color:#d8c4a5!important;white-space:nowrap!important}
+#peekBox .gambit-quick-card .ava-xs{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;flex:0 0 34px!important}
+@media(max-width:390px){#peekBox .gambit-quick-row{grid-template-columns:1fr auto!important}#peekBox .gambit-quick-title{grid-column:1/-1}}
 </style>
 </body>
 </html>
