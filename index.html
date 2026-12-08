@@ -6860,7 +6860,7 @@ body.galma-hq-open{overflow:hidden!important}
  const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  function read(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
  function playerFor(id){return id==='me'?me:(typeof findP==='function'?findP(id):null)}
- function card(p,label,sub,click,ring){const id=safe(p&&p.id||''),cardAction=click?'onclick="'+click+'"':'onclick="openGambitCardInfo(\''+id+'\');return false"';return '<div class="t-card gold-gambit-hall-card" role="button" tabindex="0" '+cardAction+'><div class="table-title">Золотой гамбит</div><div class="ava-big '+ring+'" onclick="event.stopPropagation();openGambitPlayerProfile(\''+id+'\')" style="cursor:pointer">'+(p&&typeof avaH==='function'?avaH(p):'♟')+'</div><div class="table-nick">'+safe(p&&p.nick||'Игрок')+'</div><div class="gold-gambit-card-rating">'+(p&&typeof displayRating==='function'?displayRating(p):'')+'</div><button type="button" class="eye gambit-viewers-eye" aria-label="Кто играет в Гамбите" onclick="return false" style="z-index:40!important;pointer-events:auto!important">👁 '+gambitPlayers().length+'</button><img class="lab-card-frame-overlay" src="observatory_card_frame.webp?v=7" alt="" aria-hidden="true"></div>'}
+ function card(p,label,sub,click,ring){const id=safe(p&&p.id||''),cardAction=click?'onclick="'+click+'"':'data-gambit-info="1"';return '<div class="t-card gold-gambit-hall-card" data-gambit-player-id="'+id+'" role="button" tabindex="0" '+cardAction+'><div class="table-title">Золотой гамбит</div><div class="ava-big '+ring+'" onclick="event.stopPropagation();openGambitPlayerProfile(\''+id+'\')" style="cursor:pointer">'+(p&&typeof avaH==='function'?avaH(p):'♟')+'</div><div class="table-nick">'+safe(p&&p.nick||'Игрок')+'</div><div class="gold-gambit-card-rating">'+(p&&typeof displayRating==='function'?displayRating(p):'')+'</div><button type="button" class="eye gambit-viewers-eye" aria-label="Кто играет в Гамбите" onclick="return false" style="position:absolute!important;top:5px!important;right:5px!important;z-index:30!important;pointer-events:auto!important">👁 '+gambitPlayers().length+'</button><img class="lab-card-frame-overlay" src="observatory_card_frame.webp?v=7" alt="" aria-hidden="true"></div>'}
  function gambitPlayers(){
   const found=[],seen=new Set();
   const addPlayer=p=>{if(p&&p.id&&!seen.has(String(p.id))){seen.add(String(p.id));found.push(p)}};
@@ -6878,10 +6878,19 @@ body.galma-hq-open{overflow:hidden!important}
    return false;
  };
  document.addEventListener('click',function(ev){
-   const eye=ev.target&&ev.target.closest?ev.target.closest('.gambit-viewers-eye'):null;
-   if(!eye)return;
-   ev.preventDefault();ev.stopPropagation();if(typeof ev.stopImmediatePropagation==='function')ev.stopImmediatePropagation();
-   if(typeof window.openGambitPeek==='function')window.openGambitPeek();
+   const target=ev.target&&ev.target.closest?ev.target:null;
+   if(!target)return;
+   const eye=target.closest('.gambit-viewers-eye');
+   if(eye&&eye.closest('.gold-gambit-hall-card')){
+     ev.preventDefault();ev.stopPropagation();if(typeof ev.stopImmediatePropagation==='function')ev.stopImmediatePropagation();
+     if(typeof window.openGambitPeek==='function')window.openGambitPeek();
+     return;
+   }
+   const card=target.closest('.gold-gambit-hall-card[data-gambit-info="1"]');
+   if(card&&!target.closest('.ava-big')){
+     ev.preventDefault();ev.stopPropagation();if(typeof ev.stopImmediatePropagation==='function')ev.stopImmediatePropagation();
+     if(typeof window.openGambitCardInfo==='function')window.openGambitCardInfo(card.getAttribute('data-gambit-player-id'));
+   }
  },true);
  window.openGambitPeek=function(){
    window.addContactFromPeek=function(id){if(!id||id==='me')return;addContact(id);window.openGambitPeek();};
@@ -7213,6 +7222,16 @@ body.galma-hq-open{overflow:hidden!important}
 #tabHall .tables-grid .t-card.gold-gambit-hall-card>*:not(.lab-card-frame-overlay){position:relative!important;z-index:2!important}
 #tabHall .tables-grid .t-card.lab-hall-card .lab-viewer-eye,
 #tabHall .tables-grid .t-card.gold-gambit-hall-card .gambit-viewers-eye{z-index:24!important;cursor:pointer!important}
+</style>
+
+<style id="galma-gambit-click-target-final-fix">
+/* Final hit-area correction: keep the viewer eye above card content and frame. */
+#tabHall .tables-grid .t-card.gold-gambit-hall-card{cursor:pointer!important}
+#tabHall .tables-grid .t-card.gold-gambit-hall-card .gambit-viewers-eye{
+ position:absolute!important;top:5px!important;right:5px!important;z-index:30!important;
+ display:block!important;visibility:visible!important;pointer-events:auto!important;
+}
+#tabHall .tables-grid .t-card.gold-gambit-hall-card .lab-card-frame-overlay{pointer-events:none!important}
 </style>
 </body>
 </html>
