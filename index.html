@@ -6828,12 +6828,13 @@ body.galma-hq-open{overflow:hidden!important}
   return found;
 }
  window.openGambitPeek=function(){
+   window.addContactFromPeek=function(id){if(!id||id==='me')return;addContact(id);window.openGambitPeek();};
    const host=$('peekBox');if(!host)return;
    hide('mCreate');
    const players=gambitPlayers();
-   const friendAction=p=>!p||p.id==='me'?'':(me.contacts.includes(p.id)?'<img src="contact_icon.webp.webp" alt="Друг" title="В контактах" style="width:20px;height:20px;object-fit:contain">':'<button type="button" class="sec" style="padding:3px 7px;font-size:11px" onclick="event.stopPropagation();addContactFromPeek(\\''+safe(p.id)+'\\')">＋ Друг</button>');
+   const friendAction=p=>!p||p.id==='me'?'':(me.contacts.includes(p.id)?'<img src="contact_icon.webp.webp" alt="Друг" title="В контактах" style="width:20px;height:20px;object-fit:contain">':'<button type="button" class="sec" style="padding:3px 7px;font-size:11px" onclick="event.stopPropagation();addContactFromPeek(\''+safe(p.id)+'\')">＋ Друг</button>');
    host.innerHTML='<div class="box" style="padding:10px"><b style="color:#f3c677">✦ Кто играет в Золотой гамбит ('+players.length+')</b>'+
-     (players.length?players.map(p=>'<div style="display:flex;align-items:center;gap:8px;margin-top:9px"><div class="ava-xs '+(typeof publicRatingStyle==='function'?publicRatingStyle(p,'total').c:'')+'" onclick="openCard(\\''+safe(p.id)+'\\')" style="cursor:pointer">'+(typeof avaH==='function'?avaH(p):'')+'</div><span onclick="openCard(\\''+safe(p.id)+'\\')" style="cursor:pointer">'+safe(p.nick)+'</span>'+friendAction(p)+'<span style="margin-left:auto;color:#d8c4a5">'+(typeof displayRating==='function'?displayRating(p):'')+'</span></div>').join(''):'<div style="margin-top:8px;color:#cdbb9f">Сейчас никто не играет.</div>')+'</div>';
+     (players.length?players.map(p=>'<div style="display:flex;align-items:center;gap:8px;margin-top:9px"><div class="ava-xs '+(typeof publicRatingStyle==='function'?publicRatingStyle(p,'total').c:'')+'" onclick="openCard(\''+safe(p.id)+'\')" style="cursor:pointer">'+(typeof avaH==='function'?avaH(p):'')+'</div><span onclick="openCard(\''+safe(p.id)+'\')" style="cursor:pointer">'+safe(p.nick)+'</span>'+friendAction(p)+'<span style="margin-left:auto;color:#d8c4a5">'+(typeof displayRating==='function'?displayRating(p):'')+'</span></div>').join(''):'<div style="margin-top:8px;color:#cdbb9f">Сейчас никто не играет.</div>')+'</div>';
    show('mPeek');
  };
  window.galmaGoldGambitHallMarkup=function(){
