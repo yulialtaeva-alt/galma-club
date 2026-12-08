@@ -5632,7 +5632,6 @@ function endG(w,rsn){
   tMsgs.push({s:'Система',t:`Партия завершена: ${w===0?'ничья':winner?`победил ${winner.nick}`:'определён победитель'}. ${rsn}`});drawTChat();saveActiveTableState();
   updRole();
   show('mRes');
-  if(w!==0&&winner&&typeof window.galmaVictorySalute==='function')window.galmaVictorySalute(winner.nick,'ПОБЕДА В ПАРТИИ','Поздравляем с победой в '+({m3x3:'3×3',m3x4:'3×4',tri:'Треугольник'}[curT.m]||curT.m)+'!');
   try{recordLeagueProgress(me,oldFormat,formatStats.r,curT.m);const legionOpponent=findP(curT.p1==='me'?curT.p2:curT.p1);recordLegionRatedGame(me,curT.m,legionOpponent);}catch(leagueProgressError){console.error('League history update failed',leagueProgressError);}
   startPostGameClock();
 }
