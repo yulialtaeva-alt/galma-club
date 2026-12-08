@@ -7911,6 +7911,7 @@ body.galma-hq-open{overflow:hidden!important}
  };
  window.legionEnterDefenceTable=function(id){
    const c=getChallenge(id);if(!c||c.status!=='scheduled')return;
+   const existing=tbls.find(t=>String(t.legionChallengeId||'')===String(c.id));if(existing){openPrev(existing.id);return;}
    if(tbls.some(t=>t.owner==='me'||t.p1==='me'||t.p2==='me'))return pop('Стол уже существует','Сначала завершите текущую партию или выйдите из текущего стола.',true);
    const holder=findP(c.holderId);if(!holder)return pop('Соперник недоступен','Профиль обладателя кресла не найден в локальном списке игроков.',true);
    let tableId=Date.now();while(tbls.some(t=>String(t.id)===String(tableId)))tableId++;
