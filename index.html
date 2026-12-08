@@ -3884,6 +3884,7 @@ function galmaCheckLegionTonus(){
   const games=log.filter(x=>String(x.playerId)===String(seat.ownerId)&&x.mode===mode&&Number(x.at)>=cutoff).length;
   if(games>=3)return;
   const holderId=String(seat.ownerId),holder=findP(holderId),nick=holder?.nick||holderId,rank=LEGION_RANKS.find(x=>x.rank===seat.rank)?.label||seat.rank,modeName=GALMA_LEAGUE_MODE_NAMES[mode]||mode;
+  if(holder){holder.legionDemotion={mode,rank:seat.rank==='high'?'premier':seat.rank==='premier'?'super':'league',from:seat.rank,at:now};if(holder===me&&typeof saveM==='function')saveM();}
   seat.ownerId=null;seat.demo=false;seat.shieldUntil=0;seat.createdAt=0;seat.tonusGraceUntil=0;changed=true;
   const q=readLegionQual(),state=q.players?.[String(holder?.id||holderId)]?.[mode];if(state){state.holdSince={};state.games={high:0,premier:0,super:0};state.appliedAt={};state.qualifiedAt={};state.challengeUntil={};saveLegionQual(q);}
   try{const key='galma_gazette_live',d=JSON.parse(localStorage.getItem(key)||'{}')||{},stamp=new Date().toLocaleString('ru-RU');d.headline=d.headline||'Хроника Высших лиг';d.subtitle=d.subtitle||'События и решения Легионов';d.rubric=d.rubric||'GALMA GAZETTE · ЛЕТОПИСЬ КЛУБА';d.date=stamp;d.articleText=String(d.articleText||'')+'\n\n=== СТРАНИЦА ===\n\n'+stamp+'\nКресло освобождено: '+nick+' ('+rank+', '+modeName+') сыграл(а) менее 3 рейтинговых партий за последние 7 дней. Кресло возвращено в свободный фонд.';localStorage.setItem(key,JSON.stringify(d));if(typeof window.galmaRefreshGazette==='function')window.galmaRefreshGazette();}catch(e){}
@@ -3892,7 +3893,7 @@ function galmaCheckLegionTonus(){
 }
 function legionProgress(mode,cfg){
  const state=legionPlayerQual(mode),demotion=me.legionDemotion?.mode===mode?me.legionDemotion:null;
- if(demotion&&(demotion.rank==='league'||cfg.rank!==demotion.rank))return {days:0,games:0,ready:false,holdSince:0,qualifiedAt:0,challengeUntil:0,appliedAt:0};
+ if(demotion&&((demotion.rank==='league'&&cfg.rank!=='super')||(demotion.rank!=='league'&&cfg.rank!==demotion.rank)))return {days:0,games:0,ready:false,holdSince:0,qualifiedAt:0,challengeUntil:0,appliedAt:0};
  const rating=Math.round(Number(me.rat?.[mode]?.r)||0),since=Number(state.holdSince[cfg.rank])||0;
  const days=rating>=cfg.threshold&&since?Math.min(cfg.days,(Date.now()-since)/86400000):0,games=Math.min(cfg.games,Number(state.games[cfg.rank])||0),ready=days>=cfg.days&&games>=cfg.games;
  if(ready&&!state.qualifiedAt[cfg.rank]){state.qualifiedAt[cfg.rank]=Date.now();state.challengeUntil[cfg.rank]=Date.now()+48*3600000;const q=readLegionQual(),pid=String(me.id||'me');q.players[pid]=q.players[pid]||{};q.players[pid][mode]=state;saveLegionQual(q);}
@@ -7935,7 +7936,7 @@ body.galma-hq-open{overflow:hidden!important}
    const c=getChallenge(id);if(!c||c.status!=='awaiting_holder')return;
    if(Number(c.deadlineAt)>Date.now())return pop('Срок ещё не истёк','Техническое решение об уклонении возможно только после '+new Date(c.deadlineAt).toLocaleString('ru-RU')+'.',true);
    const holder=findP(c.holderId);if(holder){holder.penaltyUntil=Date.now()+3*86400000;c.penaltyUntil=holder.penaltyUntil;if(holder===me&&typeof saveM==='function')saveM();try{const penalties=readLegionPenalties();penalties[String(c.holderId)]=holder.penaltyUntil;penalties[String(holder.id)]=holder.penaltyUntil;localStorage.setItem('galma_legion_penalties_v1',JSON.stringify(penalties));}catch(e){}}
-   const challengerId=String(c.challengerId||me.id||'me');setSeatOwner(c,challengerId);resetQualification(c.holderId,c.mode);resetQualification(challengerId,c.mode);
+   const challengerId=String(c.challengerId||me.id||'me');setSeatOwner(c,challengerId);const formerHolder=findP(c.holderId);if(formerHolder){formerHolder.legionDemotion={mode:c.mode,rank:lowerRank(c.rank),from:c.rank,at:Date.now()};if(formerHolder===me&&typeof saveM==='function')saveM();}resetQualification(c.holderId,c.mode);resetQualification(challengerId,c.mode);
    c.result='technical';markResolved(c,'technical',c.challengerNick);
    gazette('Техническое решение: '+c.holderNick+' признан уклонившимся от защитного матча. Кресло '+challengeTitle(c)+' передано претенденту '+c.challengerNick+'. На '+c.holderNick+' наложен запрет на уклонение от вызовов до '+new Date(c.penaltyUntil||Date.now()+3*86400000).toLocaleString('ru-RU')+'; новый обладатель получил щит на 5 дней.');
    salute(c.challengerNick,'ТЕХНИЧЕСКАЯ ПОБЕДА','Кресло передано претенденту. Золотой салют в честь нового обладателя!');
