@@ -2409,6 +2409,9 @@ body, #mainWrap {
 #mExpressSchedule .gx-calendar-day.is-empty{visibility:hidden}
 #mExpressSchedule .gx-calendar-day.is-today{border-color:rgba(210,171,111,.62);color:#f3d5a5}
 #mExpressSchedule .gx-calendar-day.is-selected{background:linear-gradient(145deg,rgba(112,42,61,.8),rgba(58,25,39,.88));border-color:#d3ad78;box-shadow:inset 0 0 0 1px rgba(246,211,158,.13),0 0 10px rgba(125,54,69,.2);color:#fff0d5}
+#mExpressSchedule .gx-calendar-day.is-legion-match{border:1px solid #e1b45f;background:radial-gradient(circle at 50% 0%,rgba(166,92,39,.42),rgba(92,30,43,.32) 62%,rgba(25,16,18,.7));color:#ffe4a8;box-shadow:inset 0 0 0 1px rgba(255,220,151,.18),0 0 12px rgba(215,157,75,.38);font-weight:800}
+#mExpressSchedule .gx-calendar-day.is-legion-match.is-selected{border-color:#ffe0a0;box-shadow:inset 0 0 0 1px rgba(255,232,181,.3),0 0 15px rgba(226,169,83,.55)}
+#mExpressSchedule .gx-legion-mark{display:block;margin-top:1px;font-size:9px;line-height:9px;color:#ffe2a0;text-shadow:0 0 7px #d69b4c}
 #mExpressSchedule .gx-day-mark{display:flex;justify-content:center;gap:3px;margin-top:4px}
 #mExpressSchedule .gx-day-mark i{display:block;width:4px;height:4px;border-radius:50%;background:#d4aa70;box-shadow:0 0 4px #c18d52}
 #mExpressSchedule .gx-events-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:19px 0 9px;padding-top:14px;border-top:1px solid rgba(190,145,83,.22)}
@@ -3899,7 +3902,7 @@ function legionApply(mode,rank){
  const q=readLegionQual(),pid=String(me.id||'me'),byPlayer=q.players[pid]||(q.players[pid]={}),state=byPlayer[mode]||(byPlayer[mode]={});state.appliedAt=state.appliedAt||{};state.challengeUntil=state.challengeUntil||{};state.appliedAt[rank]=Date.now();state.challengeUntil[rank]=Date.now()+48*3600000;byPlayer[mode]=state;q.players[pid]=byPlayer;saveLegionQual(q);return pop('Заявка принята','Вы вступили в борьбу за '+cfg.label+'. На вызов отведено 48 часов.',false);
 }
 function legionRenderThrones(mode){
- const data=readLegionThrones(),seats=data.modes?.[mode]?.seats||[];
+ const data=readLegionThrones(),seats=data.modes?.[mode]?.seats||[],leftText=ms=>{const total=Math.max(0,Math.ceil(ms/3600000)),d=Math.floor(total/24),h=total%24;return d?d+' дн. '+h+' ч.':total+' ч.';};
  return (me.hide===true?'<div class="legion-note">Чтобы участвовать в лигах и бороться за кресла, откройте свою статистику в профиле.</div>':'')+LEGION_RANKS.map(cfg=>{
   const rows=seats.filter(x=>x.rank===cfg.rank);
   const cards=rows.map((seat,i)=>{
@@ -3907,11 +3910,11 @@ function legionRenderThrones(mode){
    const ava=holder&&!holder.hide?'<div class="legion-holder-ava '+publicRatingStyle(holder,mode).c+'" onclick="event.stopPropagation();openCard(\''+holder.id+'\')">'+avaH(holder)+'</div>':'<div class="legion-empty-crown">♛</div>';
    const info=holder&&!holder.hide?'<div class="legion-holder-name">'+escChat(holder.nick)+'</div><div class="legion-holder-rating">★ '+Math.round(Number(holder.rat?.[mode]?.r)||0)+' рейтинга</div>':'<div class="legion-empty-label">Кресло свободно</div>';
    const shieldUntilText=shield>Date.now()?new Date(shield).toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}):'';
-   const shieldBadge=holder&&!holder.hide&&days?'<div class="legion-shield">🛡️ ЩИТ ЗАЩИТЫ · ещё '+days+' дн.<small>До '+shieldUntilText+'</small></div>':'';
+   const shieldBadge=holder&&!holder.hide&&days?'<div class="legion-shield">🛡️ ЩИТ ЗАЩИТЫ · ещё '+leftText(shield-Date.now())+'<small>До '+shieldUntilText+'</small></div>':'';
    const penaltyUntil=holder?Number(holder.penaltyUntil)||0:0,penaltyDays=penaltyUntil>Date.now()?Math.ceil((penaltyUntil-Date.now())/86400000):0;
    const penaltyUntilText=penaltyDays?new Date(penaltyUntil).toLocaleString('ru-RU',{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
-   const penaltyBadge=penaltyDays?'<div class="legion-penalty">⚠️ ЗАПРЕТ НА УКЛОНЕНИЕ · '+penaltyDays+' дн.<small>До '+penaltyUntilText+'</small></div>':'';
-   const cfgReady=me.hide!==true&&legionSeatEligible(cfg,mode),action=holder?.hide===true?'<button type="button" class="legion-action" disabled>🃏 Джокер · вне лиг</button>':me.hide===true?'<button type="button" class="legion-action" disabled>Рейтинг скрыт</button>':holder?(String(holder.id)===String(me.id)?'<div class="legion-shield">♛ Ваше кресло</div>':days?'<div class="legion-shield">🛡️ Щит · осталось '+days+' дн.</div>':cfgReady?'<button type="button" class="legion-action" onclick="legionActionChallenge(\''+mode+'\',\''+seat.id+'\')">⚔️ Бросить вызов</button>':'<button type="button" class="legion-action" disabled>Нужна квалификация</button>'):cfgReady?'<button type="button" class="legion-action" onclick="legionActionClaim(\''+mode+'\',\''+seat.id+'\')">🪑 Занять кресло</button>':'<button type="button" class="legion-action" disabled>Нужна квалификация</button>'
+   const penaltyBadge=penaltyDays?'<div class="legion-penalty">⚠️ ЗАПРЕТ НА УКЛОНЕНИЕ · ещё '+leftText(penaltyUntil-Date.now())+'<small>До '+penaltyUntilText+'</small></div>':'';
+   const cfgReady=me.hide!==true&&legionSeatEligible(cfg,mode),action=holder?.hide===true?'<button type="button" class="legion-action" disabled>🃏 Джокер · вне лиг</button>':me.hide===true?'<button type="button" class="legion-action" disabled>Рейтинг скрыт</button>':holder?(String(holder.id)===String(me.id)?'<div class="legion-shield">♛ Ваше кресло</div>':days?'<div class="legion-shield">🛡️ Щит · осталось '+leftText(shield-Date.now())+'</div>':cfgReady?'<button type="button" class="legion-action" onclick="legionActionChallenge(\''+mode+'\',\''+seat.id+'\')">⚔️ Бросить вызов</button>':'<button type="button" class="legion-action" disabled>Нужна квалификация</button>'):cfgReady?'<button type="button" class="legion-action" onclick="legionActionClaim(\''+mode+'\',\''+seat.id+'\')">🪑 Занять кресло</button>':'<button type="button" class="legion-action" disabled>Нужна квалификация</button>'
    return '<div class="legion-throne-card '+(holder?'occupied':'vacant')+'"><div class="legion-throne-art"><img src="'+cfg.asset+'" alt="" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'block\'"><span style="display:none">♛</span></div><div class="legion-seat-number">КРЕСЛО '+(i+1)+'</div>'+ava+'<div class="legion-throne-info">'+info+'</div>'+shieldBadge+penaltyBadge+action+'</div>';
   }).join('');
   return '<section class="legion-rank-section rank-'+cfg.rank+'"><div class="legion-rank-heading"><span>'+cfg.icon+'</span><div><b>'+cfg.label+'</b><small>'+cfg.count+' кресел · от '+cfg.threshold+' рейтинга</small></div><i>'+rows.filter(x=>x.ownerId).length+' / '+cfg.count+'</i></div><div class="legion-throne-grid">'+cards+'</div></section>';
@@ -5577,7 +5580,7 @@ function endG(w,rsn){
   const scorePairValid=(matchP1Id===curT.p1&&matchP2Id===curT.p2)||(matchP1Id===curT.p2&&matchP2Id===curT.p1);
   if(!scorePairValid){matchScore={p1:0,p2:0,draws:0,games:0,version:2};matchP1Id=curT.p1;matchP2Id=curT.p2;matchRecorded=false;}
   if(!matchRecorded){matchScore=addMatchResult(matchScore,winnerId,matchP1Id,matchP2Id,w===0);matchRecorded=true;}else matchScore=normalizeMatchScore(matchScore);
-  if(curT.legionChallengeId){try{const legionList=JSON.parse(localStorage.getItem('galma_legion_challenges_v1')||'[]'),legionChallenge=Array.isArray(legionList)?legionList.find(x=>String(x.id)===String(curT.legionChallengeId)):null;if(legionChallenge&&legionChallenge.status==='scheduled'){const challengerKey=String(legionChallenge.challengerId||'me'),p1IsChallenger=String(matchP1Id)==='me'||String(matchP1Id)===challengerKey,challengerScore=(p1IsChallenger?matchScore.p1:matchScore.p2)+matchScore.draws*.5,holderScore=(p1IsChallenger?matchScore.p2:matchScore.p1)+matchScore.draws*.5,target=Number(String(legionChallenge.scoreTarget||'1').replace(',','.'))||1;if(challengerScore>=target&&typeof window.legionFinishChallengerWin==='function')window.legionFinishChallengerWin(legionChallenge.id);else if(holderScore>=target&&typeof window.legionFinishHolderDefence==='function')window.legionFinishHolderDefence(legionChallenge.id);}}catch(legionResultError){console.error('Legion match result update failed',legionResultError);}}
+  if(curT.legionChallengeId){try{const legionList=JSON.parse(localStorage.getItem('galma_legion_challenges_v1')||'[]'),legionChallenge=Array.isArray(legionList)?legionList.find(x=>String(x.id)===String(curT.legionChallengeId)):null;if(legionChallenge&&legionChallenge.status==='scheduled'){const challengerKey=String(legionChallenge.challengerId||'me'),p1IsChallenger=String(matchP1Id)===challengerKey,challengerScore=(p1IsChallenger?matchScore.p1:matchScore.p2)+matchScore.draws*.5,holderScore=(p1IsChallenger?matchScore.p2:matchScore.p1)+matchScore.draws*.5,target=Number(String(legionChallenge.scoreTarget||'1').replace(',','.'))||1;if(challengerScore>=target&&typeof window.legionFinishChallengerWin==='function')window.legionFinishChallengerWin(legionChallenge.id);else if(holderScore>=target&&typeof window.legionFinishHolderDefence==='function')window.legionFinishHolderDefence(legionChallenge.id);}}catch(legionResultError){console.error('Legion match result update failed',legionResultError);}}
   const scoreP1Name=findP(matchP1Id)?.nick||'Игрок 1';
   const scoreP2Name=findP(matchP2Id)?.nick||'Игрок 2';
   const scoreNums=matchScoreText();
@@ -6329,7 +6332,7 @@ initEmojiPickers();
     monthLabel.textContent=view.toLocaleDateString('ru-RU',{month:'long',year:'numeric'});
     const first=new Date(view.getFullYear(),view.getMonth(),1),last=new Date(view.getFullYear(),view.getMonth()+1,0),offset=(first.getDay()+6)%7,days=last.getDate(),monthEvents=events.filter(e=>monthHasEvent(e,first,last));let html='';
     for(let i=0;i<offset;i++)html+='<div class="gx-calendar-day is-empty"></div>';
-    for(let d=1;d<=days;d++){const key=dateKey(new Date(view.getFullYear(),view.getMonth(),d)),count=monthEvents.filter(e=>occurs(e,key)).length,classes=['gx-calendar-day'];if(key===dateKey(today))classes.push('is-today');if(key===selected)classes.push('is-selected');html+='<button type="button" class="'+classes.join(' ')+'" data-gx-date="'+key+'">'+d+(count?'<span class="gx-day-mark">'+Array(Math.min(count,3)).fill('<i></i>').join('')+'</span>':'')+'</button>'}
+    for(let d=1;d<=days;d++){const key=dateKey(new Date(view.getFullYear(),view.getMonth(),d)),dayEvents=monthEvents.filter(e=>occurs(e,key)),count=dayEvents.length,hasLegion=dayEvents.some(e=>String(e.id||'').startsWith('gx_legion_')||String(e.type||'').toLowerCase().includes('защитный матч')),classes=['gx-calendar-day'];if(key===dateKey(today))classes.push('is-today');if(key===selected)classes.push('is-selected');if(hasLegion)classes.push('is-legion-match');html+='<button type="button" class="'+classes.join(' ')+'" data-gx-date="'+key+'">'+d+(count?'<span class="gx-day-mark">'+Array(Math.min(count,3)).fill('<i></i>').join('')+'</span>':'')+(hasLegion?'<span class="gx-legion-mark">⚔</span>':'')+'</button>'}
     grid.innerHTML=html;selectedLabel.textContent=pretty(selected,{day:'numeric',month:'long',year:'numeric'});addBtn.hidden=!admin();const exportBtn=$('gxExportSchedule');if(exportBtn)exportBtn.hidden=!admin();renderEvents();
   }
   function renderEvents(){
@@ -7957,14 +7960,14 @@ body.galma-hq-open{overflow:hidden!important}
  const fmt=v=>{const d=new Date(v);return Number.isNaN(d.getTime())?String(v||'—'):d.toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});};
  function list(){try{const a=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(a)?a:[]}catch(e){return [];}}
  window.galmaRefreshLegionHallMatch=function(){
-   const host=document.getElementById('legionHallMatch');if(!host)return;
+   const host=document.getElementById('legionHallMatch');
    const now=Date.now(),items=list(),c=items.filter(x=>x&&x.status==='scheduled'&&x.confirmedSlot).sort((a,b)=>new Date(a.confirmedSlot)-new Date(b.confirmedSlot)).find(x=>{const start=new Date(x.confirmedSlot).getTime();return start>=now-7200000&&start<=now+600000;});
-   if(!c){host.innerHTML='';host.classList.add('hidden');return;}
+   if(!c){if(host){host.innerHTML='';host.classList.add('hidden');}return;}
    const start=new Date(c.confirmedSlot),mins=Math.max(0,Math.ceil((start.getTime()-now)/60000));
    const rank=c.rank==='high'?'Высшая лига':c.rank==='premier'?'Премьер-лига':'Суперлига';
-   host.classList.remove('hidden');
+   if(host){host.classList.remove('hidden');
    host.innerHTML='<button type="button" class="legion-hall-match"><span class="lhm-kicker">ОСОБЫЙ СТОЛ · ЗАЩИТА КРЕСЛА</span><strong>'+esc(c.challengerNick)+' <i>VS</i> '+esc(c.holderNick)+'</strong><span class="lhm-detail">'+rank+' · кресло №'+esc(c.seatNum||'—')+' · '+fmt(c.confirmedSlot)+'</span><span class="lhm-action">Открыть стол матча'+(mins>0?' · через '+mins+' мин':'')+'</span></button>';
-   const btn=host.querySelector('button');if(btn)btn.addEventListener('click',()=>window.legionEnterDefenceTable&&window.legionEnterDefenceTable(c.id));
+   const btn=host.querySelector('button');if(btn)btn.addEventListener('click',()=>window.legionEnterDefenceTable&&window.legionEnterDefenceTable(c.id));}
    if(now>=start.getTime()-600000&&now<=start.getTime()){
      const noticeKey='galma_legion_match_notice_'+c.id;
      try{if(!sessionStorage.getItem(noticeKey)){
@@ -7972,7 +7975,7 @@ body.galma-hq-open{overflow:hidden!important}
        let notice=document.getElementById('legionMatchSticker');
        if(!notice){notice=document.createElement('div');notice.id='legionMatchSticker';notice.className='legion-match-sticker';document.body.appendChild(notice);}
        notice.innerHTML='<b>⚔️ Через 10 минут — матч Легионов</b><span>'+esc(c.challengerNick)+' против '+esc(c.holderNick)+'</span><small>'+fmt(c.confirmedSlot)+'</small>';
-       notice.classList.remove('hidden');setTimeout(()=>notice&&notice.classList.add('hidden'),9000);
+       notice.classList.remove('hidden');setTimeout(()=>notice&&notice.classList.add('hidden'),5000);
      }}catch(e){}
    }
  };
