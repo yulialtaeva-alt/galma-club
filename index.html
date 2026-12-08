@@ -3023,6 +3023,12 @@ body, #mainWrap {
 #peekBox .gambit-quick-note{font-size:10px!important;color:#bda98d!important;line-height:1.35!important}
 @media(max-width:390px){#peekBox .gambit-quick-head{align-items:flex-start!important}#peekBox .gambit-quick-status{max-width:46%;}}
 </style>
+
+<style id="galma-gambit-quick-peek-friend-mark">
+#peekBox .gambit-quick-friend-mark{display:inline-block!important;vertical-align:middle!important;filter:drop-shadow(0 1px 2px rgba(0,0,0,.7))!important;pointer-events:auto!important;z-index:8!important}
+#peekBox .gambit-quick-friend-mark[role="button"]{touch-action:manipulation!important}
+#peekBox .gambit-quick-participant .ava-xs{pointer-events:auto!important;position:relative!important;z-index:7!important}
+</style>
 </head>
 <body>
 <!-- СТАРТОВАЯ ЗАСТАВКА -->
@@ -6507,8 +6513,8 @@ window.openGambitCardInfo=function(id){
  const ring=real&&typeof publicRatingStyle==='function'?publicRatingStyle(p,'total').c:'';
  const friend=real&&id!=='me'?(Array.isArray(me.contacts)&&me.contacts.includes(id)?'<div style="margin-top:8px;color:#d7c29e;font-size:12px">✓ Уже в контактах</div>':'<button type="button" class="sec" style="margin-top:8px" onclick="addContact(\''+safe(id)+'\');openGambitCardInfo(\''+safe(id)+'\')">＋ Добавить в друзья</button>'):'';
  const mode=table?(table.m||table.mode||'текущий этап'):'индивидуальное испытание';
- const status=table?'Участник проходит испытание':id==='amethyst_gambit_demo'?'Демонстрационный стол: за ним сидит бот Аметист':'Карточка участника / индивидуальное испытание';
- body.innerHTML='<div style="display:flex;align-items:center;gap:14px;padding:6px 0 14px"><div class="ava-big '+ring+'" '+(real?'role="button" tabindex="0" onclick="openGambitPlayerProfile(\''+safe(id)+'\')" style="cursor:pointer"':'')+'>'+avatar+'</div><div style="min-width:0;flex:1"><b style="font-size:17px;color:#f3c677">'+safe(p&&p.nick||'Участник клуба')+'</b><div style="font-size:11px;color:#d1bfa7;margin-top:4px">'+(p&&typeof displayRating==='function'?displayRating(p):'')+'</div>'+friend+'</div></div><div style="border-top:1px solid rgba(212,175,55,.22);padding-top:11px;font-size:13px;line-height:1.65;color:#e3d1b6"><b style="color:#f3c677">Об этом столе</b><p style="margin:6px 0">Золотой гамбит — индивидуальное испытание на скорость и точность. Участник самостоятельно решает задачу и старается получить лучший результат этапа.</p><p style="margin:6px 0"><b style="color:#e8c98e">Посадка не предусмотрена.</b> Это не обычная партия на двоих: присоединиться к игре за столом нельзя.</p><p style="margin:6px 0;color:#bda98d">'+safe(status)+' · '+safe(mode)+'</p><p style="margin:6px 0">Нажмите на аватар, чтобы открыть профиль участника.</p></div>';
+ const status=table?'Участник проходит испытание':'Индивидуальное испытание';
+ body.innerHTML='<div style="display:flex;align-items:center;gap:14px;padding:6px 0 14px"><div class="ava-big '+ring+'" '+(real?'role="button" tabindex="0" onclick="openGambitPlayerProfile(\''+safe(id)+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openGambitPlayerProfile(\''+safe(id)+'\')}" style="cursor:pointer"':'')+'>'+avatar+'</div><div style="min-width:0;flex:1"><b style="font-size:17px;color:#f3c677">'+safe(p&&p.nick||'Участник клуба')+'</b><div style="font-size:11px;color:#d1bfa7;margin-top:4px">'+(p&&typeof displayRating==='function'?displayRating(p):'')+'</div>'+friend+'</div></div><div style="border-top:1px solid rgba(212,175,55,.22);padding-top:11px;font-size:13px;line-height:1.65;color:#e3d1b6"><b style="color:#f3c677">Об этом столе</b><p style="margin:6px 0">Золотой гамбит — индивидуальное испытание на скорость и точность. Участник самостоятельно решает задачу и старается получить лучший результат этапа.</p><p style="margin:6px 0"><b style="color:#e8c98e">Посадка не предусмотрена.</b> Это не обычная партия на двоих: присоединиться к игре за столом нельзя.</p><p style="margin:6px 0;color:#bda98d">'+safe(status)+' · '+safe(mode)+'</p></div>';
  show('mGambitCardInfo');
 };
 window.syncCreateGameType=()=>{const v=$('crGameType')?.value,g=$('crGambitIntro');if(g)g.classList.toggle('hidden',v!=='gambit');document.querySelectorAll('#mCreate .modal-win > label,#mCreate .modal-win > select:not(#crGameType),#mCreate .modal-win > input,#mCreate .modal-win > button[onclick="createTable()"]').forEach(x=>x.classList.toggle('hidden',v==='gambit'))};
@@ -6949,8 +6955,10 @@ body.galma-hq-open{overflow:hidden!important}
        avatarNode.setAttribute('tabindex','0');
        avatarNode.setAttribute('onclick',"event.preventDefault();event.stopPropagation();openPeekHallPlayerCard('"+id+"')");
        avatarNode.setAttribute('onkeydown',"if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();openPeekHallPlayerCard('"+id+"')}");
-       avatarNode.style.cssText='width:36px;height:36px;min-width:36px;min-height:36px;flex:0 0 36px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;border-radius:50%;';
+       avatarNode.style.cssText='width:36px;height:36px;min-width:36px;min-height:36px;flex:0 0 36px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;border-radius:50%;pointer-events:auto;position:relative;z-index:5;';
      }
+     const canFriend=Boolean(id&&id!=='me'&&id!=='amethyst_gambit_demo');
+     const isFriend=canFriend&&Array.isArray(me.contacts)&&me.contacts.includes(id);
      card.className='box gambit-quick-card gold-gambit-hall-card';
      card.removeAttribute('style');
      card.innerHTML='';
@@ -6965,13 +6973,17 @@ body.galma-hq-open{overflow:hidden!important}
      const score=document.createElement('span');score.className='gambit-quick-rating';score.textContent=rating?rating.textContent:'';
      const note=document.createElement('small');note.className='gambit-quick-note';note.textContent='Одиночный зачёт · подсадка не предусмотрена';
      details.appendChild(name);details.appendChild(score);details.appendChild(note);participant.appendChild(details);
+     if(canFriend){
+       const mark=document.createElement('img');mark.src='contact_icon.webp.webp';mark.alt=isFriend?'Уже в друзьях':'Добавить в друзья';mark.title=isFriend?'Уже в друзьях':'Добавить в друзья';
+       mark.className='gambit-quick-friend-mark';mark.style.cssText='width:27px;height:27px;min-width:27px;object-fit:contain;flex:0 0 27px;margin-left:auto;cursor:'+(isFriend?'default':'pointer')+';';
+       if(!isFriend){mark.setAttribute('role','button');mark.setAttribute('tabindex','0');mark.setAttribute('onclick',"event.preventDefault();event.stopPropagation();addContact('"+id+"');if(window.openLabPeekHall)window.openLabPeekHall()");mark.setAttribute('onkeydown',"if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();addContact('"+id+"');if(window.openLabPeekHall)window.openLabPeekHall()}");}
+       participant.appendChild(mark);
+     }
      const more=document.createElement('button');more.type='button';more.className='sec';more.style.cssText='width:100%;margin-top:6px;padding:7px';
      more.textContent='ℹ️ Подробнее о столе';
      more.setAttribute('onclick',"event.preventDefault();event.stopPropagation();openGambitCardInfo('"+id+"')");
      card.appendChild(head);card.appendChild(participant);card.appendChild(more);
-     card.removeAttribute('onclick');
-     card.removeAttribute('role');
-     card.removeAttribute('tabindex');
+     card.removeAttribute('onclick');card.removeAttribute('role');card.removeAttribute('tabindex');
    });
    return holder.innerHTML;
  };
