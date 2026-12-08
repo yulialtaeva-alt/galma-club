@@ -8148,5 +8148,36 @@ body.galma-hq-open{overflow:hidden!important}
  window.galmaRefreshLegionHallMatch();
 })();
 </script>
+<script id="galma-falling-confetti-celebrations">
+(function(){
+ const ASSET='assets/galma_confetti_falling.webp';
+ let timer=null,active=null;
+ window.galmaCelebrateConfetti=function(){
+   let root=document.getElementById('galmaFallingConfetti');
+   if(!root){
+     root=document.createElement('div');root.id='galmaFallingConfetti';
+     root.style.cssText='position:fixed;inset:0;z-index:61000;pointer-events:none;overflow:hidden;opacity:0;transition:opacity .25s ease';
+     const img=document.createElement('img');img.alt='';img.src=ASSET;
+     img.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top';
+     root.appendChild(img);document.body.appendChild(root);
+   }
+   const img=root.querySelector('img');
+   if(img){const next=img.cloneNode();img.replaceWith(next)}
+   root.style.opacity='1';
+   clearTimeout(timer);clearTimeout(active);
+   timer=setTimeout(()=>{root.style.opacity='0';active=setTimeout(()=>{if(root.isConnected)root.remove()},350)},4800);
+ };
+ const oldRecord=window.showGambitRecordBreakSticker;
+ if(typeof oldRecord==='function'&&!oldRecord.__confettiWrapped){
+   const wrapped=function(){const result=oldRecord.apply(this,arguments);window.galmaCelebrateConfetti('gambit');return result};
+   wrapped.__confettiWrapped=true;window.showGambitRecordBreakSticker=wrapped;
+ }
+ const oldDefence=window.legionFinishHolderDefence;
+ if(typeof oldDefence==='function'&&!oldDefence.__confettiWrapped){
+   const wrapped=function(){const result=oldDefence.apply(this,arguments);window.galmaCelebrateConfetti('legion');return result};
+   wrapped.__confettiWrapped=true;window.legionFinishHolderDefence=wrapped;
+ }
+})();
+</script>
 </body>
 </html>
