@@ -4605,6 +4605,7 @@ function openClubRecords(){
  galmaClubRecordCard('⚡','Самая быстрая победа',data.club.fastest,'Первая быстрая победа ещё впереди')+
  galmaClubRecordCard('🛡️','Железный Легионер',data.club.legion,'Первая успешная защита ещё впереди')+
  galmaClubRecordCard('⚔️','Гроза тронов',data.club.thrones,'Первый выигранный защитный матч ещё впереди')+
+ galmaClubRecordCard('🔒','Зажимщик',data.club.zazhim,'Первая победа-зажим ещё впереди')+
  galmaClubRecordCard('✦','Повелитель Золотого гамбита',gambit,'Первый чемпионский рекорд ещё впереди');
  show('mClubRecords');
 }
@@ -4620,7 +4621,7 @@ function openPersonalRecords(id){
   show('mClubRecords');
 }
 function p8(){const host=$('profileRecordsContent');if(!host)return;if(cur.id!=='me'&&cur.hide){host.innerHTML='<div class="box" style="text-align:center;color:#d1bfa7">Игрок скрыл свою статистику.</div>';return;}GALMA_LEAGUE_MODES.forEach(mode=>ensureLeagueHistory(cur,mode));const cards=GALMA_LEAGUE_MODES.map(mode=>{const h=ensureLeagueHistory(cur,mode),rating=Math.round(Number(cur.rat?.[mode]?.r)||0),league=leagueForRating(rating),best=GALMA_LEAGUE_RULES.find(x=>x.rank===h.highestLeagueRank)||league,earned=[];GALMA_LEAGUE_RULES.forEach(l=>{l.stages.forEach(st=>{if(h.awards?.[st.key])earned.push(st.icon+' '+st.name)});if(l.promotion&&h.awards?.[l.promotion.key])earned.push('✦ '+l.promotion.name)});return '<section class="galma-record-card"><div class="galma-record-head"><b>'+escChat(GALMA_LEAGUE_MODE_NAMES[mode])+'</b><span>'+league.name+'</span></div><div class="galma-record-stats"><div><small>Текущий рейтинг</small><b>'+rating+'</b></div><div><small>Личный максимум</small><b>'+Math.round(h.maxRating)+'</b></div><div><small>Высшая лига</small><b>'+best.name+'</b></div></div><div class="galma-record-awards"><small>ДОСТИЖЕНИЯ</small><div>'+(earned.length?earned.map(x=>'<span>'+x+'</span>').join(''):'Пока нет отмеченных достижений')+'</div></div></section>'}).join('');const gambitWins=(()=>{try{return JSON.parse(localStorage.getItem('galma_gambit_workshop_v1')||'[]').filter(x=>(String(x.playerId)===String(cur.id)||(cur.id==='me'&&String(x.playerId)==='me')))}catch(e){return []}})();const gambitSeasonWins=(()=>{try{return JSON.parse(localStorage.getItem('galma_gambit_season_history_v1')||'[]').filter(x=>(String(x.playerId)===String(cur.id)||(cur.id==='me'&&String(x.playerId)==='me')))}catch(e){return []}})();const gambitBlock='<section class="galma-record-card"><div class="galma-record-head"><b>✦ Золотой гамбит</b><span>Личные рекорды</span></div>'+(gambitSeasonWins.length?'<div class="galma-record-awards"><small>ПОБЕДЫ В СЕЗОНАХ</small><div>'+gambitSeasonWins.slice().reverse().map(x=>'<span>🏆 Сезон №'+Number(x.season||1)+' · '+Number(x.movesCount||0)+' ходов</span>').join('')+'</div></div>':'<div class="galma-record-awards"><small>ПОБЕДЫ В СЕЗОНАХ</small><div>Пока нет выигранных сезонов.</div></div>')+(gambitWins.length?'<div class="galma-record-awards"><small>ЛИЧНЫЕ РЕЗУЛЬТАТЫ И ЗАПИСИ</small><div>'+gambitWins.slice().reverse().slice(0,10).map(x=>'<span>'+Number(x.movesCount||0)+' ходов · '+escChat(x.dateStr||'')+'</span>').join('')+'</div></div>':'')+'</section>';const recordData=ensureGalmaRecords(),personal=recordData.players[String(cur.id||'me')]||{},seat=legionSeatForPlayer(cur),highest=(()=>{let best=null;GALMA_LEAGUE_MODES.forEach(mode=>{const h=ensureLeagueHistory(cur,mode),cfg=GALMA_LEAGUE_RULES.find(x=>x.rank===h.highestLeagueRank);if(cfg&&(!best||cfg.rank<best.rank))best=cfg;});return seat?(LEGION_RANKS.find(x=>x.rank===seat.rank)?.label||'Кресло Легиона'):best?.name||'Пока не получен';})();
-const milestones='<section class="galma-record-card"><div class="galma-record-head"><b>⚡ Личные вехи</b><span>Ваш путь в клубе</span></div><div class="galma-record-stats"><div><small>Самая быстрая победа</small><b>'+(Number(personal.bestWinMoves)>0?Number(personal.bestWinMoves)+' ходов':'Ещё впереди')+'</b></div><div><small>Лучшая серия побед</small><b>'+Number(personal.bestWinStreak||0)+' побед подряд</b></div><div><small>Защиты кресел Легиона</small><b>'+Number(personal.legionSeatsWon||0)+' успешных защит</b></div><div><small>Высший титул в лигах</small><b>'+escChat(highest)+'</b></div></div></section>';
+const milestones='<section class="galma-record-card"><div class="galma-record-head"><b>⚡ Личные вехи</b><span>Ваш путь в клубе</span></div><div class="galma-record-stats"><div><small>Самая быстрая победа</small><b>'+(Number(personal.bestWinMoves)>0?Number(personal.bestWinMoves)+' ходов':'Ещё впереди')+'</b></div><div><small>Лучшая серия побед</small><b>'+Number(personal.bestWinStreak||0)+' побед подряд</b></div><div><small>Защиты кресел Легиона</small><b>'+Number(personal.legionSeatsWon||0)+' успешных защит</b></div><div><small>Зажимщик</small><b>'+Number(personal.zazhimWins||0)+' побед</b></div><div><small>Высший титул в лигах</small><b>'+escChat(highest)+'</b></div></div></section>';
 host.innerHTML='<div class="galma-records-intro"><div>Летопись достижений</div><small>ЛИЧНЫЕ РЕКОРДЫ И НАГРАДЫ ПО ФОРМАТАМ</small></div>'+cards+milestones+gambitBlock;}
 function closeCard(){hide('mCard');drawHall()}
 function setTab(n){sub='total';new Array(1,2,3,4,5,6,7,8).forEach(i=>{if($('tb'+i))$('tb'+i).classList.toggle('active',i===n);if($('pane'+i))$('pane'+i).classList.toggle('hidden',i!==n)});if(n===1)p1();if(n===2)p2();if(n===3)p3();if(n===4)p4();if(n===5)p5();if(n===6&&cur.id==='me'&&!isGuest)renderMyRecords();if(n===7&&cur.id==='me'&&!isGuest)renderPersonalChats();if(n===8)p8()}
@@ -5644,7 +5645,7 @@ function endG(w,rsn){
   const loserId=w===0?null:(w===1?curT.p2:curT.p1);
   const winner=winnerId?findP(winnerId):null,loser=loserId?findP(loserId):null;
   saveCompletedGameArchive(w,winnerId,winner);
-  try{if(!antiCheatBlocked){const p1=findP(curT.p1),p2=findP(curT.p2),recordWinner=w===0?null:(w===1?p1:p2),recordLoser=w===0?null:(w===1?p2:p1),winnerMoves=w===0?0:(w===1?Number(m1)||0:Number(m2)||0);let holder=null;if(curT.isLegionMatch===true){const challengeList=JSON.parse(localStorage.getItem('galma_legion_challenges_v1')||'[]'),challenge=Array.isArray(challengeList)?challengeList.find(x=>String(x.id)===String(curT.legionChallengeId)):null;holder=challenge?findP(challenge.holderId):p2;}updateGalmaRecordsAfterGame(recordWinner,recordLoser,winnerMoves,w===0,curT.isLegionMatch===true,holder);}}catch(recordError){console.warn('Automatic club records update failed',recordError);}
+  try{if(!antiCheatBlocked){const p1=findP(curT.p1),p2=findP(curT.p2),recordWinner=w===0?null:(w===1?p1:p2),recordLoser=w===0?null:(w===1?p2:p1),winnerMoves=w===0?0:(w===1?Number(m1)||0:Number(m2)||0);let holder=null;if(curT.isLegionMatch===true){const challengeList=JSON.parse(localStorage.getItem('galma_legion_challenges_v1')||'[]'),challenge=Array.isArray(challengeList)?challengeList.find(x=>String(x.id)===String(curT.legionChallengeId)):null;holder=challenge?findP(challenge.holderId):p2;}updateGalmaRecordsAfterGame(recordWinner,recordLoser,winnerMoves,w===0,curT.isLegionMatch===true,holder,w!==0&&galmaOpponentNeverLeftHome(w===1?2:1));}}catch(recordError){console.warn('Automatic club records update failed',recordError);}
 
   if(!matchP1Id&&curT.p1)matchP1Id=curT.p1;if(!matchP2Id&&curT.p2)matchP2Id=curT.p2;
   const scorePairValid=(matchP1Id===curT.p1&&matchP2Id===curT.p2)||(matchP1Id===curT.p2&&matchP2Id===curT.p1);
@@ -5724,6 +5725,7 @@ function ensureGalmaRecords(){
   fastest:pick('wolf',2,'хода'),
   legion:pick('morty',4,'успешные защиты подряд'),
   thrones:pick('anna',4,'выигранных защитных матчей'),
+  zazhim:null,
   gambit:null
  }};
  try{const champions=JSON.parse(localStorage.getItem('galma_gambit_champions_v1')||'{}'),history=JSON.parse(localStorage.getItem('galma_gambit_club_records_v1')||'[]');const last=Array.isArray(history)&&history.length?history[history.length-1]:null;if(last)data.club.gambit={playerId:last.playerId||'morty',nick:last.nick||'Морти',value:Number(last.streak||champions.streak||5),unit:'сезонов подряд',date:last.date||date,at:Number(last.at)||now,seeded:false};else data.club.gambit=pick('morty',5,'сезонов подряд');}catch(e){data.club.gambit=pick('morty',5,'сезонов подряд');}
@@ -5735,7 +5737,13 @@ function galmaRecordSetBest(data,key,player,value,unit,now){
  const id=String(player.id||'me'),pstats=data.players[id]||(data.players[id]={playerId:id,currentWinStreak:0,bestWinStreak:0,currentLegionDefenses:0,bestLegionDefenses:0,legionSeatsWon:0});
  const old=data.club[key];if(!old||Number(value)>Number(old.value)){data.club[key]={playerId:id,nick:player.nick||'Игрок',value:Number(value)||0,unit,date:galmaRecordDate(now),at:now,seeded:false};}
 }
-function updateGalmaRecordsAfterGame(winner,loser,winnerMoves,isDraw,legionMatch,holder){
+function galmaOpponentNeverLeftHome(loserColor){
+ if(!curT||!Array.isArray(brd)||brd.length!==8)return false;
+ const{p1S,p2S}=homes(curT.m),home=new Set(loserColor===1?p1S:p2S);
+ for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(brd[r]?.[c]===loserColor&&!home.has(r+','+c))return false;
+ return true;
+}
+function updateGalmaRecordsAfterGame(winner,loser,winnerMoves,isDraw,legionMatch,holder,zazhimWin=false){
  const data=ensureGalmaRecords(),now=Date.now(),participants=[winner,loser].filter(Boolean);
  participants.forEach(p=>{const id=String(p.id||'me'),r=data.players[id]||(data.players[id]={playerId:id,currentWinStreak:0,bestWinStreak:0,currentLegionDefenses:0,bestLegionDefenses:0,legionSeatsWon:0}),rating=playerRating(p);if(rating>Number(r.bestRating||0)){r.bestRating=rating;r.bestRatingAt=now;galmaRecordSetBest(data,'rating',p,rating,'Elo',now);}});
  if(isDraw){participants.forEach(p=>{data.players[String(p.id||'me')].currentWinStreak=0;});}
@@ -5744,6 +5752,7 @@ function updateGalmaRecordsAfterGame(winner,loser,winnerMoves,isDraw,legionMatch
   if(wr.currentWinStreak>Number(wr.bestWinStreak||0)){wr.bestWinStreak=wr.currentWinStreak;wr.bestWinStreakAt=now;galmaRecordSetBest(data,'streak',winner,wr.bestWinStreak,'побед подряд',now);}
   if(loser){const lr=data.players[String(loser.id||'me')];lr.currentWinStreak=0;}
   if(Number(winnerMoves)>0&&(!Number(wr.bestWinMoves)||Number(winnerMoves)<Number(wr.bestWinMoves))){wr.bestWinMoves=Number(winnerMoves);wr.bestWinMovesAt=now;galmaRecordSetBest(data,'fastest',winner,wr.bestWinMoves,'хода',now);}
+  if(zazhimWin){wr.zazhimWins=(Number(wr.zazhimWins)||0)+1;wr.zazhimWinsAt=now;galmaRecordSetBest(data,'zazhim',winner,wr.zazhimWins,'побед-зажимов',now);}
  }
  if(legionMatch&&holder){
   const id=String(holder.id||'me'),hr=data.players[id]||(data.players[id]={playerId:id,currentWinStreak:0,bestWinStreak:0,currentLegionDefenses:0,bestLegionDefenses:0,legionSeatsWon:0});
