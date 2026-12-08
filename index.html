@@ -3906,8 +3906,11 @@ function legionRenderThrones(mode){
    const holder=seat.ownerId?findP(seat.ownerId):null,shield=Math.max(0,Number(seat.shieldUntil)||0),days=shield>Date.now()?Math.ceil((shield-Date.now())/86400000):0;
    const ava=holder&&!holder.hide?'<div class="legion-holder-ava '+publicRatingStyle(holder,mode).c+'" onclick="event.stopPropagation();openCard(\''+holder.id+'\')">'+avaH(holder)+'</div>':'<div class="legion-empty-crown">♛</div>';
    const info=holder&&!holder.hide?'<div class="legion-holder-name">'+escChat(holder.nick)+'</div><div class="legion-holder-rating">★ '+Math.round(Number(holder.rat?.[mode]?.r)||0)+' рейтинга</div>':'<div class="legion-empty-label">Кресло свободно</div>';
+   const shieldBadge=holder&&!holder.hide&&days?'<div class="legion-shield">🛡️ Защита кресла · '+days+' дн.</div>':'';
+   const penaltyDays=holder&&Number(holder.penaltyUntil)>Date.now()?Math.ceil((Number(holder.penaltyUntil)-Date.now())/86400000):0;
+   const penaltyBadge=penaltyDays?'<div class="legion-penalty">⚠️ Штраф: кольцо снято · '+penaltyDays+' дн.</div>':'';
    const cfgReady=me.hide!==true&&legionSeatEligible(cfg,mode),action=holder?.hide===true?'<button type="button" class="legion-action" disabled>🃏 Джокер · вне лиг</button>':me.hide===true?'<button type="button" class="legion-action" disabled>Рейтинг скрыт</button>':holder?(String(holder.id)===String(me.id)?'<div class="legion-shield">♛ Ваше кресло</div>':days?'<div class="legion-shield">🛡️ Щит · осталось '+days+' дн.</div>':cfgReady?'<button type="button" class="legion-action" onclick="legionActionChallenge(\''+mode+'\',\''+seat.id+'\')">⚔️ Бросить вызов</button>':'<button type="button" class="legion-action" disabled>Нужна квалификация</button>'):cfgReady?'<button type="button" class="legion-action" onclick="legionActionClaim(\''+mode+'\',\''+seat.id+'\')">🪑 Занять кресло</button>':'<button type="button" class="legion-action" disabled>Нужна квалификация</button>'
-   return '<div class="legion-throne-card '+(holder?'occupied':'vacant')+'"><div class="legion-throne-art"><img src="'+cfg.asset+'" alt="" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'block\'"><span style="display:none">♛</span></div><div class="legion-seat-number">КРЕСЛО '+(i+1)+'</div>'+ava+'<div class="legion-throne-info">'+info+'</div>'+action+'</div>';
+   return '<div class="legion-throne-card '+(holder?'occupied':'vacant')+'"><div class="legion-throne-art"><img src="'+cfg.asset+'" alt="" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'block\'"><span style="display:none">♛</span></div><div class="legion-seat-number">КРЕСЛО '+(i+1)+'</div>'+ava+'<div class="legion-throne-info">'+info+'</div>'+shieldBadge+penaltyBadge+action+'</div>';
   }).join('');
   return '<section class="legion-rank-section rank-'+cfg.rank+'"><div class="legion-rank-heading"><span>'+cfg.icon+'</span><div><b>'+cfg.label+'</b><small>'+cfg.count+' кресел · от '+cfg.threshold+' рейтинга</small></div><i>'+rows.filter(x=>x.ownerId).length+' / '+cfg.count+'</i></div><div class="legion-throne-grid">'+cards+'</div></section>';
  }).join('');
@@ -4213,7 +4216,8 @@ function getPlayerPresence(id){
  const row=registryRows().find(x=>x.id===id||x.uid===id||x.playerId===id||String(x.nick||'').toLowerCase()===String(p&&p.nick||'').toLowerCase());
  const last=registrySeenAt(row);return last&&Date.now()-last<5*60*1000?'online':'offline';
 }
-function findP(id){return id==='me'?me:bots.find(x=>x.id===id)}
+function readLegionPenalties(){try{const v=JSON.parse(localStorage.getItem('galma_legion_penalties_v1')||'{}');return v&&typeof v==='object'?v:{}}catch(e){return {}}}
+function findP(id){const p=id==='me'?me:bots.find(x=>x.id===id);if(p){const saved=Number(readLegionPenalties()[String(id)]||0);if(saved>Date.now())p.penaltyUntil=Math.max(Number(p.penaltyUntil)||0,saved);}return p}
 function playerRating(p){return Math.round(Number(p?.rat?.total?.r)||0)}
 function displayRating(p){return p&&p.id!=='me'&&p.hide?'':playerRating(p)}
 function publicRatingStyle(p,mode='total'){if(p&&(p.id==='me'?me.hide===true:p.hide===true))return {c:'ring-joker',l:'🃏 Джокер · вне лиг'};if(p&&Number(p.penaltyUntil)>Date.now())return {c:'',l:'Кольцо временно снято'};const seat=legionSeatForPlayer(p,GALMA_LEAGUE_MODES.includes(mode)?mode:null);if(seat){const cfg=LEGION_RANKS.find(x=>x.rank===seat.rank);return {c:cfg.ring,l:cfg.label};}if(GALMA_LEAGUE_MODES.includes(mode)){const league=leagueForRating(p?.rat?.[mode]?.r);return {c:league.color,l:league.name};}return overallLeagueStyle(p)}
@@ -5876,6 +5880,7 @@ initEmojiPickers();
   let publishedBeforeEdit=null;
   let archivedReading=false,latestReadingMarkup=null;
   const ARCHIVE='galma_gazette_archive';
+  const CALIBRATION='galma_gazette_calibration_v1';
   const clone=o=>JSON.parse(JSON.stringify(o));
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   function clean(d){
@@ -5896,7 +5901,7 @@ initEmojiPickers();
     };
   }
   function load(){
-    try{const saved=JSON.parse(localStorage.getItem(STORE)||'null');const data=saved&&typeof saved==='object'?Object.assign({},defaults,saved):Object.assign({},defaults);if(!data.photo||data.photo==='undefined')data.photo=ORIGINAL_PHOTO;return clean(data);}
+    try{const saved=JSON.parse(localStorage.getItem(STORE)||'null');let data=saved&&typeof saved==='object'?Object.assign({},defaults,saved):Object.assign({},defaults);let calibration=null;try{calibration=JSON.parse(localStorage.getItem(CALIBRATION)||'null');}catch(e){}if(calibration&&typeof calibration==='object')data=Object.assign(data,calibration);if(!data.photo||data.photo==='undefined')data.photo=ORIGINAL_PHOTO;return clean(data);}
     catch(e){return clean(defaults);}
   }
   function findGazettePlayer(nick){
@@ -5988,6 +5993,7 @@ initEmojiPickers();
     const editAction=document.getElementById('gazetteEditFromReading');
     if(editAction)editAction.hidden=true;
   }
+  window.galmaRefreshGazette=function(){render();};
   function setField(id,key){
     const el=document.getElementById(id);if(!el)return;
     el.value=draft[key];
@@ -6025,7 +6031,7 @@ initEmojiPickers();
     if(preview){preview.innerHTML=markup(draft,true);applyGazetteCalibration(preview,draft);}
     const articlePreview=document.getElementById('gazetteArticlePreview');
     if(articlePreview)articlePreview.innerHTML=articleMarkup(draft);
-    try{localStorage.setItem(STORE,JSON.stringify(draft));}catch(e){}
+    try{localStorage.setItem(STORE,JSON.stringify(draft));const calibration={};['textX','textY','textWidth','textAlign','fontScale','textRotateY','textRotateX','textSkewY','photoX','photoY','photoWidth','photoHeight','photoScale','photoRotateY','photoRotateX','photoSkewY','photoRemoved'].forEach(key=>calibration[key]=draft[key]);localStorage.setItem(CALIBRATION,JSON.stringify(calibration));}catch(e){}
     const liveBanner=document.getElementById('gazetteBannerContent');if(liveBanner){liveBanner.innerHTML=markup(draft,false);applyGazetteCalibration(liveBanner,draft);}
     const vals={gzValTextX:`${draft.textX}%`,gzValTextY:`${draft.textY}%`,gzValTextWidth:`${draft.textWidth}%`,gzValTextRotateY:`${draft.textRotateY}°`,gzValTextRotateX:`${draft.textRotateX}°`,gzValTextSkewY:`${draft.textSkewY}°`,gzValFontScale:`${draft.fontScale.toFixed(1)}×`,gzValPhotoX:`${draft.photoX}%`,gzValPhotoY:`${draft.photoY}%`,gzValPhotoWidth:`${draft.photoWidth}%`,gzValPhotoHeight:`${draft.photoHeight}%`,gzValPhotoScale:`${draft.photoScale.toFixed(2)}×`,gzValPhotoRotateY:`${draft.photoRotateY}°`,gzValPhotoRotateX:`${draft.photoRotateX}°`,gzValPhotoSkewY:`${draft.photoSkewY}°`};
     Object.entries(vals).forEach(([id,v])=>{const el=document.getElementById(id);if(el)el.textContent=v;});
@@ -7801,6 +7807,7 @@ body.galma-hq-open{overflow:hidden!important}
      d.headline=d.headline||'Хроника Высших лиг';d.subtitle=d.subtitle||'События и решения Легионов';d.rubric=d.rubric||'GALMA GAZETTE · ЛЕТОПИСЬ КЛУБА';d.date=stamp;
      d.articleText=String(d.articleText||'')+'\n\n=== СТРАНИЦА ===\n\n'+stamp+'\n'+line;
      localStorage.setItem(key,JSON.stringify(d));
+     if(typeof window.galmaRefreshGazette==='function')window.galmaRefreshGazette();
      const area=$('gzArticleText');if(area&&!$('mGazetteEdit')?.classList.contains('hidden')){area.value=d.articleText;area.dispatchEvent(new Event('input',{bubbles:true}));}
    }catch(e){}
  }
@@ -7840,6 +7847,7 @@ body.galma-hq-open{overflow:hidden!important}
    const a=read(),now=Date.now(),id='lc_'+now.toString(36)+'_'+Math.random().toString(36).slice(2,7);
    const c={id,mode,seatId:seat.id,seatNum:Number(String(seat.id).split('_').at(-1))||1,rank:cfg.rank,challengerId:'me',challengerNick:me.nick,holderId:seat.ownerId,holderNick:holder.nick,wave:1,slots:[],confirmedSlot:null,scoreTarget:cfg.score,createdAt:now,deadlineAt:now+24*3600000,status:'pick_slots',timezone:TZ,unread:true};
    a.push(c);if(!save(a))return false;
+   gazette('Новый вызов за кресло '+challengeTitle(c)+': претендент '+c.challengerNick+' вызвал обладателя '+c.holderNick+'. Ожидается согласование времени защитного матча.');
    const q=readLegionQual(),pid=String(me.id||'me'),state=q.players[pid]?.[mode];if(state){state.appliedAt=state.appliedAt||{};state.challengeUntil=state.challengeUntil||{};state.appliedAt[cfg.rank]=now;state.challengeUntil[cfg.rank]=now+24*3600000;saveLegionQual(q);}
    window.openLegionChallenges();return true;
  };
@@ -7871,7 +7879,7 @@ body.galma-hq-open{overflow:hidden!important}
  }
  window.legionHolderNoShow=function(id){
    const c=getChallenge(id);if(!c||c.status!=='awaiting_holder')return;
-   const holder=findP(c.holderId);if(holder){holder.penaltyUntil=Date.now()+3*86400000;if(holder.id==='me'&&typeof saveM==='function')saveM();}
+   const holder=findP(c.holderId);if(holder){holder.penaltyUntil=Date.now()+3*86400000;if(holder.id==='me'&&typeof saveM==='function')saveM();try{const penalties=readLegionPenalties();penalties[String(c.holderId)]=holder.penaltyUntil;localStorage.setItem('galma_legion_penalties_v1',JSON.stringify(penalties));}catch(e){}}
    setSeatOwner(c,'me');resetQualification(c.holderId,c.mode);resetQualification('me',c.mode);
    c.result='technical';markResolved(c,'technical',c.challengerNick);
    gazette('Техническое решение: '+c.holderNick+' признан уклонившимся от защитного матча. Кресло '+challengeTitle(c)+' передано претенденту '+c.challengerNick+'. На игрока наложено снятие цветного кольца на 3 дня; новый обладатель получил щит на 5 дней.');
@@ -7904,7 +7912,7 @@ body.galma-hq-open{overflow:hidden!important}
    const table={id:tableId,owner:'me',n:'Защитный матч · '+modeLabel,m:c.mode,tSec:15,rSec:180,homeLim:40,swap:true,min:0,cCol:1,p1:'me',p2:c.holderId,sp:[],state:null,legionChallengeId:c.id};
    tbls.push(table);curT=table;myCol=1;joinTable('player');
  };
- const style=document.createElement('style');style.textContent='.lc-card{padding:12px;margin:10px 0;border:1px solid rgba(212,175,55,.35);border-radius:11px;background:linear-gradient(155deg,rgba(57,31,17,.94),rgba(18,10,8,.98));box-shadow:inset 0 1px rgba(255,225,170,.08),0 4px 12px #0005}.lc-card-top{display:flex;justify-content:space-between;gap:8px;align-items:center;color:#f4d49c}.lc-wave{font-size:10px;color:#d5b67c;border:1px solid #a982493f;border-radius:20px;padding:2px 7px;white-space:nowrap}.lc-pair{margin:8px 0;color:#f4e4c8;font-weight:700}.lc-pair span{color:#d4af37;padding:0 5px}.lc-meta{font-size:11px;color:#bda98d}.lc-slot-label{display:block;margin:8px 0;color:#e6cfaa}.lc-slot-label span{display:block;font-size:11px;margin-bottom:3px}.lc-slot-label input{width:100%;box-sizing:border-box;padding:9px;border:1px solid rgba(212,175,55,.4);border-radius:7px;background:#120d09;color:#f4dfba;color-scheme:dark}.lc-primary,.lc-secondary,.lc-danger{display:block;width:100%;margin-top:8px;padding:10px 9px;border-radius:8px;font-size:12px}.lc-primary{background:linear-gradient(180deg,#7a5421,#3d2410);border:1px solid #d4af37;color:#ffe7b4}.lc-secondary{background:#241a12;border:1px solid #9a794a;color:#e9d2a9}.lc-danger{background:#351016;border:1px solid #a93a43;color:#ffd5d5}.lc-section-title,.lc-test-label{margin:10px 0 4px;color:#d8bd85;font-size:11px;font-weight:700;letter-spacing:.04em}.lc-slot-list{padding-left:22px;color:#f0dfc2}.lc-slot-list li{margin:5px 0}.lc-timer{padding:8px;border-radius:7px;background:#130e0b;color:#e9c986;font-size:11px}.lc-choice-list label{display:flex;gap:8px;align-items:center;padding:9px;margin:6px 0;border:1px solid #71532d;border-radius:7px;background:#17100b}.lc-choice-list input{accent-color:#d4af37}.lc-confirmed{display:flex;flex-direction:column;gap:4px;padding:10px;margin:9px 0;border:1px solid #b38c48;border-radius:8px;background:#21170d;color:#f5d79e}.lc-confirmed small{font-size:9px;letter-spacing:.12em;color:#c8a15c}.lc-conventions{padding:9px;border-left:2px solid #c29a51;background:#17100b;color:#e9d6b6;font-size:12px}.lc-result{margin-top:12px;color:#f4d18b;font-weight:800}.lc-intro,.lc-empty{padding:9px;color:#cbb99e;font-size:12px}.lc-empty{text-align:center;padding:22px 12px;border:1px dashed #80633b;border-radius:9px}.lc-result{padding:10px;border:1px solid #b58d47;border-radius:8px;background:#21170d}';document.head.appendChild(style);
+ const style=document.createElement('style');style.textContent='.lc-card{padding:12px;margin:10px 0;border:1px solid rgba(212,175,55,.35);border-radius:11px;background:linear-gradient(155deg,rgba(57,31,17,.94),rgba(18,10,8,.98));box-shadow:inset 0 1px rgba(255,225,170,.08),0 4px 12px #0005}.lc-card-top{display:flex;justify-content:space-between;gap:8px;align-items:center;color:#f4d49c}.lc-wave{font-size:10px;color:#d5b67c;border:1px solid #a982493f;border-radius:20px;padding:2px 7px;white-space:nowrap}.lc-pair{margin:8px 0;color:#f4e4c8;font-weight:700}.lc-pair span{color:#d4af37;padding:0 5px}.lc-meta{font-size:11px;color:#bda98d}.lc-slot-label{display:block;margin:8px 0;color:#e6cfaa}.lc-slot-label span{display:block;font-size:11px;margin-bottom:3px}.lc-slot-label input{width:100%;box-sizing:border-box;padding:9px;border:1px solid rgba(212,175,55,.4);border-radius:7px;background:#120d09;color:#f4dfba;color-scheme:dark}.lc-primary,.lc-secondary,.lc-danger{display:block;width:100%;margin-top:8px;padding:10px 9px;border-radius:8px;font-size:12px}.lc-primary{background:linear-gradient(180deg,#7a5421,#3d2410);border:1px solid #d4af37;color:#ffe7b4}.lc-secondary{background:#241a12;border:1px solid #9a794a;color:#e9d2a9}.lc-danger{background:#351016;border:1px solid #a93a43;color:#ffd5d5}.lc-section-title,.lc-test-label{margin:10px 0 4px;color:#d8bd85;font-size:11px;font-weight:700;letter-spacing:.04em}.lc-slot-list{padding-left:22px;color:#f0dfc2}.lc-slot-list li{margin:5px 0}.lc-timer{padding:8px;border-radius:7px;background:#130e0b;color:#e9c986;font-size:11px}.lc-choice-list label{display:flex;gap:8px;align-items:center;padding:9px;margin:6px 0;border:1px solid #71532d;border-radius:7px;background:#17100b}.lc-choice-list input{accent-color:#d4af37}.lc-confirmed{display:flex;flex-direction:column;gap:4px;padding:10px;margin:9px 0;border:1px solid #b38c48;border-radius:8px;background:#21170d;color:#f5d79e}.lc-confirmed small{font-size:9px;letter-spacing:.12em;color:#c8a15c}.lc-conventions{padding:9px;border-left:2px solid #c29a51;background:#17100b;color:#e9d6b6;font-size:12px}.lc-result{margin-top:12px;color:#f4d18b;font-weight:800}.lc-intro,.lc-empty{padding:9px;color:#cbb99e;font-size:12px}.lc-empty{text-align:center;padding:22px 12px;border:1px dashed #80633b;border-radius:9px}.lc-result{padding:10px;border:1px solid #b58d47;border-radius:8px;background:#21170d}.legion-penalty{margin:5px auto;padding:5px 7px;max-width:100%;border:1px solid rgba(190,75,65,.55);border-radius:7px;background:rgba(90,20,20,.24);color:#f0b4a8;font-size:10px;text-align:center}';document.head.appendChild(style);
  updateBadge();
 })();
 </script>
