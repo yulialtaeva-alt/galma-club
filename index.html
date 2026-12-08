@@ -3151,6 +3151,33 @@ body, #mainWrap {
 }
 </style>
 
+
+<style id="galma-special-friend-markers-final">
+/* Значок друга на особых карточках — в том же углу, что и на обычных столах. */
+#tabHall .tables-grid>.t-card.gold-gambit-hall-card.row-has-contact,
+#tabHall .tables-grid>.t-card.lab-hall-card.row-has-contact{padding-top:38px!important}
+#tabHall .tables-grid>.t-card.gold-gambit-hall-card .table-contact-row,
+#tabHall .tables-grid>.t-card.lab-hall-card .table-contact-row{
+ position:absolute!important;top:4px!important;right:6px!important;left:auto!important;
+ z-index:12!important;display:flex!important;align-items:center!important;justify-content:center!important;
+ width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;
+ margin:0!important;padding:0!important;flex:none!important;line-height:0!important;pointer-events:none!important;
+}
+#tabHall .tables-grid>.t-card.gold-gambit-hall-card .table-contact-row img,
+#tabHall .tables-grid>.t-card.lab-hall-card .table-contact-row img{
+ display:block!important;width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;
+ max-width:30px!important;max-height:30px!important;object-fit:contain!important;
+}
+@media(max-width:767px){
+ #tabHall .tables-grid>.t-card.gold-gambit-hall-card.row-has-contact,
+ #tabHall .tables-grid>.t-card.lab-hall-card.row-has-contact{padding-top:42px!important}
+ #tabHall .tables-grid>.t-card.gold-gambit-hall-card .table-contact-row,
+ #tabHall .tables-grid>.t-card.lab-hall-card .table-contact-row{top:1px!important;right:3px!important;width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important}
+ #tabHall .tables-grid>.t-card.gold-gambit-hall-card .table-contact-row img,
+ #tabHall .tables-grid>.t-card.lab-hall-card .table-contact-row img{width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;max-width:40px!important;max-height:40px!important}
+}
+</style>
+
 </head>
 <body>
 <!-- СТАРТОВАЯ ЗАСТАВКА -->
@@ -7042,7 +7069,7 @@ body.galma-hq-open{overflow:hidden!important}
  const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  function read(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
  function playerFor(id){return id==='me'?me:(typeof findP==='function'?findP(id):null)}
- function card(p,label,sub,click,ring){const id=safe(p&&p.id||''),cardAction=click?'onclick="'+click+'"':'onclick="event.preventDefault();event.stopPropagation();openGambitCardInfo(\''+id+'\');return false"';return '<div class="t-card gold-gambit-hall-card" data-gambit-player-id="'+id+'" role="button" tabindex="0" '+cardAction+'><div class="table-title">Золотой гамбит</div><div class="ava-big '+ring+'" onclick="event.preventDefault();event.stopPropagation();openGambitCardInfo(\''+id+'\')" style="cursor:pointer">'+(p&&typeof avaH==='function'?avaH(p):'♟')+'</div><div class="table-nick">'+safe(p&&p.nick||'Игрок')+'</div><div class="gold-gambit-card-rating">'+(p&&typeof displayRating==='function'?displayRating(p):'')+'</div><img class="lab-card-frame-overlay" src="observatory_card_frame.webp?v=7" alt="" aria-hidden="true"></div>'}
+ function card(p,label,sub,click,ring){const id=safe(p&&p.id||''),isFriend=!!(p&&Array.isArray(me.contacts)&&me.contacts.some(cid=>String(cid)===String(p.id))),cardAction=click?'onclick="'+click+'"':'onclick="event.preventDefault();event.stopPropagation();openGambitCardInfo(\''+id+'\');return false"';return '<div class="t-card gold-gambit-hall-card" data-gambit-player-id="'+id+'" role="button" tabindex="0" '+cardAction+'>'+(isFriend?'<div class="table-contact-row"><img src="contact_icon.webp.webp" alt="Друг" title="Друг"></div>':'')+'<div class="table-title">Золотой гамбит</div><div class="ava-big '+ring+'" onclick="event.preventDefault();event.stopPropagation();openGambitCardInfo(\''+id+'\')" style="cursor:pointer">'+(p&&typeof avaH==='function'?avaH(p):'♟')+'</div><div class="table-nick">'+safe(p&&p.nick||'Игрок')+'</div><div class="gold-gambit-card-rating">'+(p&&typeof displayRating==='function'?displayRating(p):'')+'</div><img class="lab-card-frame-overlay" src="observatory_card_frame.webp?v=7" alt="" aria-hidden="true"></div>'}
  function gambitPlayers(){
   const found=[],seen=new Set();
   const addPlayer=p=>{if(p&&p.id&&!seen.has(String(p.id))){seen.add(String(p.id));found.push(p)}};
