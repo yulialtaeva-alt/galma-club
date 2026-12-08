@@ -3181,7 +3181,7 @@ body, #mainWrap {
 <style id="galma-special-friend-markers-corrected">
 /* Friend marker: overlay the card itself; do not reserve a blank row above its content. */
 #tabHall .tables-grid .t-card.gold-gambit-hall-card.row-has-contact{padding:12px 8px!important}
-#tabHall .tables-grid .t-card.lab-hall-card.row-has-contact{padding-top:29px!important}
+#tabHall .tables-grid .t-card.lab-hall-card.row-has-contact{padding-top:55px!important}
 #tabHall .tables-grid .t-card.gold-gambit-hall-card>*:not(.lab-card-frame-overlay).table-contact-row,
 #tabHall .tables-grid .t-card.lab-hall-card>*:not(.lab-card-frame-overlay).table-contact-row{
   position:absolute!important;top:4px!important;right:6px!important;left:auto!important;bottom:auto!important;
@@ -3196,7 +3196,7 @@ body, #mainWrap {
 }
 @media(max-width:767px){
   #tabHall .tables-grid .t-card.gold-gambit-hall-card.row-has-contact{padding:12px 8px!important}
-  #tabHall .tables-grid .t-card.lab-hall-card.row-has-contact{padding-top:27px!important}
+  #tabHall .tables-grid .t-card.lab-hall-card.row-has-contact{padding-top:55px!important}
   #tabHall .tables-grid .t-card.gold-gambit-hall-card>*:not(.lab-card-frame-overlay).table-contact-row,
   #tabHall .tables-grid .t-card.lab-hall-card>*:not(.lab-card-frame-overlay).table-contact-row{
     top:1px!important;right:3px!important;width:40px!important;height:40px!important;
@@ -4383,7 +4383,7 @@ function drawTop(){
   const all=(isGuest?bots:new Array(me,...bots)).filter(p=>!p.hide).sort((a,b)=>playerRating(b)-playerRating(a)).slice(0,20);
   $('top20Grid').innerHTML=all.map((p,i)=>{const rV=playerRating(p),g=publicRatingStyle(p,'total').c;return `<div class="top-grid"><b>${i===0?'👑 1':i===1?'🥈 2':i===2?'🥉 3':i+1}</b><div class="ava-sm ${g}" onclick="openCard('${p.id}')" style="cursor:pointer">${avaH(p)}</div><b style="color:#f3c677;overflow:hidden;text-overflow:ellipsis">${escChat(p.nick)}${me.contacts.includes(p.id)?'<span class="contact-mark" title="В контактах">♟</span>':''}</b><b>${rV}</b><div><button class="sec" style="padding:4px 6px" onclick="openCard('${p.id}')">🪪</button>${p.id!=='me'?` <button class="sec" style="padding:4px 6px" onclick="addContact('${p.id}')">➕</button>`:''}</div></div>`}).join('');
 }
-function addContact(id){if(me.contacts.includes(id))return pop('Контакты','Игрок уже в контактах.',false);if(me.contacts.length>=10)return pop('Лимит контактов','У вас уже 10 игроков в контактах. Удалите одного из списка контактов, чтобы добавить нового.',true);me.contacts.push(id);saveM();p1();drawHall();pop('Готово','Игрок добавлен в контакты.',false)}
+function addContact(id){if(id==null||String(id)==='')return;if(me.contacts.some(cid=>String(cid)===String(id)))return pop('Контакты','Игрок уже в контактах.',false);if(me.contacts.length>=10)return pop('Лимит контактов','У вас уже 10 игроков в контактах. Удалите одного из списка контактов, чтобы добавить нового.',true);me.contacts.push(String(id));saveM();p1();drawHall();if(typeof window.openLabPeekHall==='function'&&$('mPeek')&&!$('mPeek').classList.contains('hidden'))window.openLabPeekHall();pop('Готово','Игрок добавлен в контакты.',false)}
 function removeContact(id){me.contacts=me.contacts.filter(x=>x!==id);saveM();p5();drawHall();pop('Контакты','Игрок удалён из контактов.',false)}
 function openCard(id){cur=findP(id)||me;dAva=null;dTheme=null;$('cHeader').innerText=cur.id==='me'?'Мой профиль':'Карточка игрока';$('tb5').classList.toggle('hidden',cur.id!=='me');$('tb6').classList.toggle('hidden',!(cur.id==='me'&&!isGuest));$('tb7').classList.toggle('hidden',!(cur.id==='me'&&!isGuest));show('mCard');setTab(1)}
 function openProfilePM(pid,nick){const targetId=String(pid||cur?.id||'');const targetNick=nick||cur?.nick||'Игрок';if(!targetId||targetId==='me')return pop('Личный чат','Нельзя открыть переписку с самим собой.',false);hide('mCard');openPM(targetId,targetNick);}
@@ -7129,7 +7129,7 @@ body.galma-hq-open{overflow:hidden!important}
    const host=$('peekBox');if(!host)return;
    hide('mCreate');
    const players=gambitPlayers();
-   const friendAction=p=>!p||p.id==='me'?'':(me.contacts.includes(p.id)?'<img src="contact_icon.webp.webp" alt="Друг" title="В контактах" style="width:20px;height:20px;object-fit:contain">':'<button type="button" class="sec" style="padding:3px 7px;font-size:11px" onclick="event.stopPropagation();addContactFromPeek(\''+safe(p.id)+'\')">＋ Друг</button>');
+   const friendAction=p=>!p||p.id==='me'?'':(me.contacts.some(cid=>String(cid)===String(p.id))?'<img src="contact_icon.webp.webp" alt="Друг" title="В контактах" style="width:20px;height:20px;object-fit:contain">':'<button type="button" class="sec" style="padding:3px 7px;font-size:11px" onclick="event.stopPropagation();addContactFromPeek(\''+safe(p.id)+'\')">＋ Друг</button>');
    host.innerHTML='<div class="box" style="padding:10px"><b style="color:#f3c677">✦ Кто играет в Золотой гамбит ('+players.length+')</b>'+
      (players.length?players.map(p=>'<div style="display:flex;align-items:center;gap:8px;margin-top:9px"><div class="ava-xs '+(typeof publicRatingStyle==='function'?publicRatingStyle(p,'total').c:'')+'" onclick="openCard(\''+safe(p.id)+'\')" style="cursor:pointer">'+(typeof avaH==='function'?avaH(p):'')+'</div><span onclick="openCard(\''+safe(p.id)+'\')" style="cursor:pointer">'+safe(p.nick)+'</span>'+friendAction(p)+'<span style="margin-left:auto;color:#d8c4a5">'+(typeof displayRating==='function'?displayRating(p):'')+'</span></div>').join(''):'<div style="margin-top:8px;color:#cdbb9f">Сейчас никто не играет.</div>')+'</div>';
    show('mPeek');
@@ -7166,7 +7166,7 @@ body.galma-hq-open{overflow:hidden!important}
        avatarNode.setAttribute('onkeydown',"if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();openPeekHallPlayerCard('"+id+"')}");
        avatarNode.style.cssText='width:36px;height:36px;min-width:36px;min-height:36px;flex:0 0 36px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;border-radius:50%;pointer-events:auto;position:relative;z-index:5;';
      }
-     const isFriend=Boolean(id&&Array.isArray(me.contacts)&&me.contacts.includes(id));
+     const isFriend=Boolean(id&&Array.isArray(me.contacts)&&me.contacts.some(cid=>String(cid)===String(id)));
      card.className='box gambit-quick-card gold-gambit-hall-card';
      card.removeAttribute('style');
      card.innerHTML='';
