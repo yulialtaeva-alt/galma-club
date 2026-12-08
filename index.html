@@ -4039,6 +4039,8 @@ function syncRegistryLastSeen(profile){
 }
 function markProfileActive(profile){if(!profile||typeof profile!=='object')return;profile.lastSeen=Date.now();syncRegistryLastSeen(profile);}
 ensureRatingStats(me);bots.forEach(ensureRatingStats);
+function ensureLegionTesterRating(){const nick=String(me.nick||'').toLocaleLowerCase('ru-RU'),tester=nick==='ари'?'ari':nick==='морти'?'morty':null;if(!tester||me.legionTestRatingFor===tester)return;ensureRatingStats(me);['total','m3x3','m3x4','tri'].forEach(k=>{me.rat[k].r=1000;});me.legionTestRatingFor=tester;saveM();}
+ensureLegionTesterRating();
 // Demo bots use a spread of Elo values for league calibration; new human players keep the 50-point start.
 (function spreadBotRatingsForLeagueTesting(){
   ['total','m3x3','m3x4','tri'].forEach(mode=>{
@@ -4278,7 +4280,7 @@ function doAuth(){
     const admin=ADMIN_LOGIN_CREDENTIALS[adminId];
     const expectedAdminPassword=(me.nick&&isReservedAdminNick(me.nick)&&me.nick.toLocaleLowerCase('ru-RU')===admin.nick.toLocaleLowerCase('ru-RU')&&me.password)?me.password:admin.password;
     if(ps!==expectedAdminPassword)return pop('Неверный пароль','Пароль администратора не подошёл. Проверьте раскладку и регистр букв.',true);
-    me.nick=admin.nick;me.name=admin.nick;me.id='me';isGuest=false;ensureRatingStats(me);if(me.legionTestRatingFor!==adminId){['total','m3x3','m3x4','tri'].forEach(k=>{me.rat[k].r=1000;});me.legionTestRatingFor=adminId;}markProfileActive(me);saveM();hide('vAuth');show('vClub');drawHall();return;
+    me.nick=admin.nick;me.name=admin.nick;me.id='me';isGuest=false;ensureLegionTesterRating();markProfileActive(me);saveM();hide('vAuth');show('vClub');drawHall();return;
   }
   if(authMode==='reg'&&isNickOccupied(n))return pop('Занято','Этот ник занят активным участником клуба. Выберите другое имя.',true);
   if(authMode==='log'&&me.password&&ps!==me.password)return pop('Неверный пароль','Введённый пароль не подходит к этому профилю.',true);
