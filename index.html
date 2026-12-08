@@ -7823,11 +7823,12 @@ body.galma-hq-open{overflow:hidden!important}
    root.classList.remove('show');void root.offsetWidth;root.classList.add('show');setTimeout(()=>root&&root.classList.remove('show'),5600);
  }
  function getChallenge(id){return read().find(x=>String(x.id)===String(id));}
- function mutate(id,fn){const a=read(),c=a.find(x=>String(x.id)===String(id));if(!c)return null;fn(c);save(a);updateBadge();render();return c;}
+ function mutate(id,fn){const a=read(),c=a.find(x=>String(x.id)===String(id));if(!c)return null;fn(c);save(a);updateBadge();render();if(typeof window.galmaRefreshLegionHallMatch==='function')window.galmaRefreshLegionHallMatch();return c;}
  function schedule(c,slot){
    if(!slot)return;
    c.confirmedSlot=slot;c.status='scheduled';c.scheduledAt=Date.now();c.unread=true;c.deadlineAt=0;
    addCalendar(c,slot);gazette('Назначен защитный матч за кресло: '+c.challengerNick+' против '+c.holderNick+'. '+challengeTitle(c)+'. Время: '+fmt(slot)+'. Конвенции: Рапид 15с + 3м, серия до '+c.scoreTarget+' очков, тай-брейк «Молния».');
+   if(typeof window.galmaRefreshLegionHallMatch==='function')window.galmaRefreshLegionHallMatch();
  }
  function renderCard(c){
    const head='<div class="lc-card"><div class="lc-card-top"><b>⚔️ '+challengeTitle(c)+'</b><span class="lc-wave">Волна '+esc(c.wave||1)+'</span></div><div class="lc-pair">'+esc(c.challengerNick||'Претендент')+' <span>VS</span> '+esc(c.holderNick||'Обладатель кресла')+'</div><div class="lc-meta">Формат: '+esc(c.mode)+' · Серия до '+esc(c.scoreTarget||'—')+' очков</div>';
@@ -7838,13 +7839,14 @@ body.galma-hq-open{overflow:hidden!important}
    const result=c.result==='technical'?'Техническая победа претендента':c.result==='challenger'?'Победа претендента · кресло взято':'Обладатель кресла успешно защитил титул';
    return head+'<div class="lc-result">'+esc(result)+'</div><div class="lc-meta">Решение сохранено в истории вызовов.</div></div>';
  }
+ function processExpiredHolderResponses(){const expired=read().filter(c=>c&&c.status==='awaiting_holder'&&Number(c.deadlineAt)>0&&Number(c.deadlineAt)<=Date.now());expired.forEach(c=>window.legionHolderNoShow(c.id));}
  function render(){
    const host=$('legionChallengesContent');if(!host)return;
    const items=read().slice().reverse();
    host.innerHTML='<div class="lc-intro">Согласование защитных матчей за кресла Легионов. Все даты показываются в часовом поясе <b>'+esc(TZ)+'</b>.</div>'+(items.length?items.map(renderCard).join(''):'<div class="lc-empty">Пока нет вызовов. Когда претендент бросит вызов обладателю кресла, здесь появится форма согласования времени.</div>');
    updateBadge();
  }
- window.openLegionChallenges=function(){markViewed();render();show('mChallenges');if(tick)clearInterval(tick);tick=setInterval(()=>{document.querySelectorAll('#legionChallengesContent [data-deadline]').forEach(el=>{el.textContent=remaining(Number(el.dataset.deadline)||0);});},1000);};
+ window.openLegionChallenges=function(){processExpiredHolderResponses();markViewed();render();show('mChallenges');if(tick)clearInterval(tick);tick=setInterval(()=>{processExpiredHolderResponses();document.querySelectorAll('#legionChallengesContent [data-deadline]').forEach(el=>{el.textContent=remaining(Number(el.dataset.deadline)||0);});},1000);};
  window.galmaCreateLegionChallenge=function(mode,seat,cfg,holder){
    const a=read(),now=Date.now(),id='lc_'+now.toString(36)+'_'+Math.random().toString(36).slice(2,7);
    const c={id,mode,seatId:seat.id,seatNum:Number(String(seat.id).split('_').at(-1))||1,rank:cfg.rank,challengerId:String(me.id||'me'),challengerNick:me.nick,holderId:seat.ownerId,holderNick:holder.nick,wave:1,slots:[],confirmedSlot:null,scoreTarget:cfg.score,createdAt:now,deadlineAt:now+24*3600000,status:'pick_slots',timezone:TZ,unread:true};
@@ -7856,14 +7858,14 @@ body.galma-hq-open{overflow:hidden!important}
  window.legionSendChallengeSlots=function(id){
    const c=getChallenge(id);if(!c)return;const values=[0,1,2].map(i=>$('lc_'+id+'_'+i)?.value||'');
    if(values.some(v=>!v||new Date(v).getTime()<=Date.now())||new Set(values).size!==3){if(typeof pop==='function')pop('Временные слоты','Выберите три разных даты и времени в будущем.',true);return;}
-   mutate(id,x=>{x.slots=values;x.status='awaiting_holder';x.deadlineAt=Date.now()+24*3600000;x.unread=true;x.sentAt=Date.now();});
+   mutate(id,x=>{x.slots=values;x.status='awaiting_holder';x.deadlineAt=Date.now()+24*3600000;x.unread=true;x.sentAt=Date.now();gazette('Претендент '+x.challengerNick+' направил обладателю '+x.holderNick+' три варианта времени защитного матча за '+challengeTitle(x)+'. Ожидается ответ обладателя в течение 24 часов.');});
  };
- window.legionHolderConfirmFirst=function(id){mutate(id,c=>schedule(c,c.slots?.[0]));};
- window.legionHolderCounterSlots=function(id){mutate(id,c=>{c.wave=2;c.status='pick_wave2';c.holderSlots=defaults(1);c.deadlineAt=Date.now()+24*3600000;c.unread=true;c.counterAt=Date.now();});};
+ window.legionHolderConfirmFirst=function(id){const c=getChallenge(id);if(!c||c.status!=='awaiting_holder'||Number(c.deadlineAt)<=Date.now())return pop('Срок согласования','Срок ответа на предложенные слоты истёк.',true);mutate(id,c=>{gazette('Обладатель кресла '+c.holderNick+' согласовал первый предложенный слот защитного матча против '+c.challengerNick+'.');schedule(c,c.slots?.[0]);});};
+ window.legionHolderCounterSlots=function(id){const c=getChallenge(id);if(!c||c.status!=='awaiting_holder'||Number(c.deadlineAt)<=Date.now())return pop('Срок согласования','Срок ответа на предложенные слоты истёк.',true);mutate(id,c=>{c.wave=2;c.status='pick_wave2';c.holderSlots=defaults(1);c.deadlineAt=Date.now()+24*3600000;c.unread=true;c.counterAt=Date.now();gazette('Обладатель кресла '+c.holderNick+' предложил встречные варианты времени претенденту '+c.challengerNick+'. Началась вторая волна согласования; на выбор отведено 24 часа.');});};
  window.legionChooseWave2Slot=function(id){
    const c=getChallenge(id),choice=document.querySelector('input[name="lc_choice_'+id+'"]:checked');if(!c||!choice)return;
    const slot=(c.holderSlots||[])[Number(choice.value)];if(!slot)return;if(Number(c.deadlineAt)<=Date.now())return pop('Время выбора истекло','Срок согласования второй волны завершён.',true);
-   mutate(id,x=>{x.wave=2;schedule(x,slot);});
+   mutate(id,x=>{gazette('Претендент '+x.challengerNick+' выбрал встречный слот обладателя '+x.holderNick+'. Время защитного матча согласовано.');x.wave=2;schedule(x,slot);});
  };
  function resetQualification(pid,mode){
    const q=readLegionQual(),state=q.players?.[String(pid)]?.[mode];if(state){state.holdSince={};state.games={high:0,premier:0,super:0};state.appliedAt={};state.qualifiedAt={};state.challengeUntil={};saveLegionQual(q);}
