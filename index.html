@@ -6168,7 +6168,7 @@ initEmojiPickers();
     const viewers=Array.isArray(t.viewers)?t.viewers.length:0;
     const contacts=[p1,p2,...(t.viewers||[]).map(v=>v&&(v.id?findP(v.id):findP(v.nick)))];
     const hasContact=contacts.some(p=>p&&Array.isArray(me.contacts)&&me.contacts.includes(p.id));
-    return '<div class="t-card lab-hall-card skin-'+(idx%2)+' rot-'+(idx%4)+(hasContact?' has-contact-spectator':'')+'" onclick="openLabCard(\''+esc(t.id)+'\')">'+(hasContact?'<div class="table-contact-row"><img src="contact_icon.webp.webp" alt="Контакт за столом"></div>':'')+'<div class="table-topline"><div class="table-title"><span class="lab-hall-type-icon" aria-hidden="true">🔭</span>Обсерватория · '+modeName(t.mode)+'</div>'+marker+'</div><div class="table-players">'+labHallPlayer(p1,t.owner,t.id)+'<span class="table-duel-mark">✦</span>'+labHallPlayer(p2,t.seat2,t.id)+'</div>'+(viewers?'<button type="button" class="eye lab-viewer-eye" aria-label="Зрители Обсерватории" onclick="event.stopPropagation();openLabPeekHall()">👁 '+viewers+'</button>':'')+'<img class="lab-card-frame-overlay" src="observatory_card_frame.webp?v=7" alt="" aria-hidden="true"></div>';
+    return '<div class="t-card lab-hall-card skin-'+(idx%2)+' rot-'+(idx%4)+(hasContact?' has-contact-spectator':'')+'" onclick="openLabCard(\''+esc(t.id)+'\')">'+(hasContact?'<div class="table-contact-row"><img src="contact_icon.webp.webp" alt="Контакт за столом"></div>':'')+'<div class="table-topline"><div class="table-title"><img class="lab-hall-type-icon" src="IMG_2315.webp" alt="" aria-hidden="true">Обсерватория · '+modeName(t.mode)+'</div>'+marker+'</div><div class="table-players">'+labHallPlayer(p1,t.owner,t.id)+'<span class="table-duel-mark">✦</span>'+labHallPlayer(p2,t.seat2,t.id)+'</div>'+(viewers?'<button type="button" class="eye lab-viewer-eye" aria-label="Зрители Обсерватории" onclick="event.stopPropagation();openLabPeekHall()"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="width:15px;height:15px;display:block;flex:none"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.8" fill="none" stroke="currentColor" stroke-width="1.7"/></svg> '+viewers+'</button>':'')+'<img class="lab-card-frame-overlay" src="observatory_card_frame.webp?v=7" alt="" aria-hidden="true"></div>';
   }).join('');
 }
  window.labLeaveForPeekSwitch=function(nextId){const host=$('vLab');if(!host||host.classList.contains('hidden')||!state||String(state.id)===String(nextId))return;if(role==='spectator'){state.viewers=(state.viewers||[]).filter(v=>v&&(v.id!==me.id&&v.nick!==me.nick));saveCurrent();if(idleTimer)clearTimeout(idleTimer);hide('vLab');show('vClub');drawHall()}else window.labLeave()};
@@ -6373,7 +6373,7 @@ const labActivityHost=$('vLab');if(labActivityHost){labActivityHost.addEventList
 <div id="mAdminDoor" class="modal-bg hidden" style="z-index:1900"><div class="modal-win" style="height:auto;max-width:360px"><div class="modal-head"><h3 style="margin:0">🚪 Штаб злых гениев</h3><button class="close-x" onclick="hide('mAdminDoor')">✕</button></div><div class="modal-scroll"><p style="margin:0 0 12px;padding:12px;border:1px solid rgba(214,177,105,.28);border-radius:10px;background:rgba(0,0,0,.24);font-size:12px;line-height:1.65;color:#f0d6a8;font-style:italic;text-align:center">— Что будем делать сегодня, Ари?<br>— То же, что и вчера, Морти. Попытаемся захватить мир.</p><p style="font-size:12px;color:#d8c4a5">Дверь открывается только Ари и Морти.</p><label class="fld-lbl" for="adminDoorPassword">Пароль администратора</label><input id="adminDoorPassword" type="password" placeholder="Введите пароль"><div id="adminDoorError" style="font-size:11px;color:#e69b9b;min-height:18px"></div><button type="button" style="width:100%" onclick="unlockAdminDoor()">Открыть дверь</button></div></div></div>
 <div id="mAdminPanel" class="hq-screen hidden"><div class="galma-hq-page"><div class="galma-hq-header"><h3 style="margin:0">✦ Штаб злых гениев</h3><button class="close-x" onclick="closeAdminDoor()">✕</button></div><div class="galma-hq-content"><div class="galma-admin-panel-grid galma-hq-doors"><button type="button" onclick="openGazetteEditor()">🚪 Редакция Galma Gazette</button><button type="button" onclick="show('mExpressSchedule')">🗓 Календарь событий</button><button type="button" onclick="openClubLegends()">✦ Легенды клуба</button><button type="button" onclick="openGambitAdmin()">♟ Мастерская Золотого гамбита</button></div></div></div></div>
 <div id="mAdminGambit" class="modal-bg hidden" style="z-index:1930"><div class="modal-win" style="max-height:90vh"><div class="modal-head"><h3 style="margin:0">✦ Золотой гамбит · штабной пульт</h3><button class="close-x" onclick="closeAdminGambitPanel()">✕</button></div><div id="mAdminGambitContent" class="modal-scroll"><div class="galma-admin-section"><h4>Текущий этап</h4><div id="gambitAdminCurrent" class="galma-admin-muted"></div><label>Формат этапа</label><select id="gambitAdminMode"><option value="m3x3">3×3</option><option value="m3x4">3×4</option><option value="tri">Треугольник</option></select><label>Срок этапа</label><input id="gambitAdminDeadline" placeholder="Например: до 21 декабря 2026, 20:00"><div style="display:flex;gap:7px;margin-top:8px"><button class="sec" onclick="saveGambitStageSettings()">Сохранить</button><button onclick="startNextGambitStage()">Запустить новый этап ↻</button></div></div><div class="galma-admin-section"><h4>Победитель этапа</h4><div id="gambitAdminWinner" class="galma-admin-muted">Победитель пока не определён.</div><button class="sec" style="width:100%;margin-top:7px" onclick="showGambitWinnerMoves()">Просмотреть ходы победителя</button><button class="sec" style="width:100%;margin-top:7px" onclick="createGambitGazetteDraft()">Создать черновик новости Gazette</button><div id="gambitAdminMoves" class="galma-admin-section hidden"></div></div></div></div></div>
-<div id="mGoldGambit" class="modal-bg hidden" style="z-index:1500"><div class="modal-win galma-gambit-modal"><div class="modal-head"><h3 style="margin:0">✦ Золотой гамбит</h3></div><div class="modal-scroll"><div class="galma-gambit-top"><span id="gambitModeLabel"></span><span id="gambitDeadlineLabel"></span><span>Ходы: <b id="gambitMovesLabel">0</b></span></div><div id="gambitRecordStrip" class="gambit-record-strip"></div><div id="gambitReferenceLabel" class="galma-admin-muted"></div><div id="goldBoardWrap" class="board-wrap th-glam"><div id="gambitBoard" class="grid"></div></div><div id="gambitStatus" class="galma-admin-muted">Выберите изумрудную шашку, затем конечную клетку.</div><div class="gambit-controls"><button class="sec" onclick="openGambitHallPeek()">👁 Зал</button><button class="sec" onclick="resetGoldGambitAttempt()">↻ Заново</button><button class="sec" onclick="showGambitRules()">ⓘ Правила</button><button class="sec" onclick="exitGoldGambit()">Выход</button></div><div id="gambitFinish" class="hidden"></div></div></div></div>
+<div id="mGoldGambit" class="modal-bg hidden" style="z-index:1500"><div class="modal-win galma-gambit-modal"><div class="modal-head"><h3 style="margin:0">✦ Золотой гамбит</h3></div><div class="modal-scroll"><div class="galma-gambit-top"><span id="gambitModeLabel"></span><span id="gambitDeadlineLabel"></span><span>Ходы: <b id="gambitMovesLabel">0</b></span></div><div id="gambitRecordStrip" class="gambit-record-strip"></div><div id="gambitReferenceLabel" class="galma-admin-muted"></div><div id="goldBoardWrap" class="board-wrap th-glam"><div id="gambitBoard" class="grid"></div></div><div id="gambitStatus" class="galma-admin-muted">Выберите изумрудную шашку, затем конечную клетку.</div><div class="gambit-controls"><button type="button" class="sec" onclick="event.stopPropagation();openGambitHallPeek()">Зал</button><button type="button" class="sec" onclick="event.stopPropagation();resetGoldGambitAttempt()">↻ Заново</button><button type="button" class="sec" onclick="event.stopPropagation();showGambitRules()">ⓘ Правила</button><button type="button" class="sec" onclick="event.preventDefault();event.stopPropagation();exitGoldGambit();return false">Выход</button></div><div id="gambitFinish" class="hidden"></div></div></div></div>
 <div id="mGambitRules" class="modal-bg hidden lab-guide" style="z-index:3010"><div class="lab-guide-card" style="width:min(100%,440px)"><div class="lab-guide-kicker">ЗОЛОТОЙ ГАМБИТ · ОБУЧЕНИЕ</div><div class="lab-guide-progress" id="gambitRulesProgress">ШАГ 1 ИЗ 5</div><h3 id="gambitRulesTitle">Цель испытания</h3><p id="gambitRulesText" class="lab-guide-steptext">Перегоните все изумрудные шашки в противоположный дом.</p><div class="lab-guide-controls"><button type="button" class="sec" id="gambitRulesPrev" onclick="gambitRulesMove(-1)" hidden>← Назад</button><button type="button" id="gambitRulesNext" onclick="gambitRulesMove(1)">Далее →</button><button type="button" class="sec" onclick="closeGambitRules()">Закрыть</button></div></div></div>
 <div id="mGambitCardInfo" class="modal-bg hidden" style="z-index:3020"><div class="modal-win" style="height:auto;max-height:85vh;max-width:400px"><div class="modal-head"><h3 style="margin:0">✦ Золотой гамбит</h3><button class="close-x" onclick="hide('mGambitCardInfo')">✕</button></div><div id="gambitCardInfoBody" class="modal-scroll"></div></div></div>
 <div id="mGambitWarmup" class="modal-bg hidden" style="z-index:1490"><div class="modal-win" style="height:auto"><div class="modal-head"><h3 style="margin:0">✦ Разминка: Золотой гамбит</h3><button class="close-x" onclick="hide('mGambitWarmup')">✕</button></div><div class="modal-scroll"><p class="galma-admin-muted">Пока соперник не присоединился, можно потренироваться на рекорд в формате этого стола. Разминка не влияет на этап.</p><button style="width:100%" onclick="hide('mGambitWarmup');startGoldGambit(curT?curT.m:'m3x4',true)">Начать разминку</button></div></div></div>
@@ -6428,12 +6428,23 @@ window.gambitCell=(r,c)=>{
  if(!game)return;const v=game.b[r][c],k=key(r,c);
  if(v===1){game.sel={r,c};game.routes=bfsRoutes(game.b,r,c);game.hints=Object.keys(game.routes);$('gambitStatus').textContent='Выбрана шашка. Подсвечены доступные клетки.';draw();return}
  if(game.sel&&game.hints.includes(k)&&v===0){
-  const from=key(game.sel.r,game.sel.c),route=game.routes[k]||[from,k],collectedBonus=Number(game.bonus&&game.bonus[k]||0);
+  const from=key(game.sel.r,game.sel.c),route=game.routes[k]||[from,k];
+  const collectedCells=route.slice(1).filter(cell=>game.bonus&&Number(game.bonus[cell]||0)>0);
+  const collectedBonus=collectedCells.reduce((sum,cell)=>sum+Number(game.bonus[cell]||0),0);
   game.b[game.sel.r][game.sel.c]=0;game.b[r][c]=1;game.moves++;
+  if(typeof unlockMoveAudio==='function')unlockMoveAudio();
   if(typeof playMoveSound==='function')playMoveSound(0);
   if(collectedBonus){
-   game.bonusTotal+=collectedBonus;game.bonusCollected.push({cell:k,value:collectedBonus});delete game.bonus[k];
-   try{const ac=new (window.AudioContext||window.webkitAudioContext)(),o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=740;g.gain.setValueAtTime(.0001,ac.currentTime);g.gain.exponentialRampToValueAtTime(.045,ac.currentTime+.012);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+.16);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.17);o.onended=()=>ac.close()}catch(e){}
+   game.bonusTotal+=collectedBonus;
+   collectedCells.forEach(cell=>{game.bonusCollected.push({cell,value:Number(game.bonus[cell]||0)});delete game.bonus[cell]});
+   try{
+    const Ctx=window.AudioContext||window.webkitAudioContext;
+    if(Ctx&&soundEnabled){
+     const ac=audioCtx||(audioCtx=new Ctx());
+     const playTone=()=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(740,ac.currentTime);o.frequency.exponentialRampToValueAtTime(1040,ac.currentTime+.09);g.gain.setValueAtTime(.0001,ac.currentTime);g.gain.exponentialRampToValueAtTime(.055,ac.currentTime+.012);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+.2);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.21);o.onended=()=>{try{o.disconnect();g.disconnect()}catch(e){}}};
+     if(ac.state==='suspended')ac.resume().then(playTone).catch(()=>{});else playTone();
+    }
+   }catch(e){}
   }
   game.history.push({from,to:k,route:route.slice(),bonus:collectedBonus});game.sel=null;game.hints=[];game.routes={};
   put(AK,{mode:game.mode,seed:game.seed,moves:game.moves,history:game.history,warm:game.warm});
@@ -6476,7 +6487,7 @@ window.openGambitCardInfo=function(id){
  const ring=real&&typeof publicRatingStyle==='function'?publicRatingStyle(p,'total').c:'';
  const friend=real&&id!=='me'?(Array.isArray(me.contacts)&&me.contacts.includes(id)?'<div style="margin-top:8px;color:#d7c29e;font-size:12px">✓ Уже в контактах</div>':'<button type="button" class="sec" style="margin-top:8px" onclick="addContact(\''+safe(id)+'\');openGambitCardInfo(\''+safe(id)+'\')">＋ Добавить в друзья</button>'):'';
  const mode=table?(table.m||table.mode||'текущий этап'):'индивидуальное испытание';
- const status=table?'Участник проходит испытание':'Карточка участника / демонстрационный стол';
+ const status=table?'Участник проходит испытание':id==='amethyst_gambit_demo'?'Демонстрационный стол: за ним сидит бот Аметист':'Карточка участника / индивидуальное испытание';
  body.innerHTML='<div style="display:flex;align-items:center;gap:14px;padding:6px 0 14px"><div class="ava-big '+ring+'" '+(real?'role="button" tabindex="0" onclick="openGambitPlayerProfile(\''+safe(id)+'\')" style="cursor:pointer"':'')+'>'+avatar+'</div><div style="min-width:0;flex:1"><b style="font-size:17px;color:#f3c677">'+safe(p&&p.nick||'Участник клуба')+'</b><div style="font-size:11px;color:#d1bfa7;margin-top:4px">'+(p&&typeof displayRating==='function'?displayRating(p):'')+'</div>'+friend+'</div></div><div style="border-top:1px solid rgba(212,175,55,.22);padding-top:11px;font-size:13px;line-height:1.65;color:#e3d1b6"><b style="color:#f3c677">Об этом столе</b><p style="margin:6px 0">Золотой гамбит — индивидуальное испытание на скорость и точность. Участник самостоятельно решает задачу и старается получить лучший результат этапа.</p><p style="margin:6px 0"><b style="color:#e8c98e">Посадка не предусмотрена.</b> Это не обычная партия на двоих: присоединиться к игре за столом нельзя.</p><p style="margin:6px 0;color:#bda98d">'+safe(status)+' · '+safe(mode)+'</p><p style="margin:6px 0">Нажмите на аватар, чтобы открыть профиль участника.</p></div>';
  show('mGambitCardInfo');
 };
@@ -7230,12 +7241,13 @@ body.galma-hq-open{overflow:hidden!important}
  'use strict';
  // The Gambit overlay is above ordinary modals; its hall popup must be above Gambit.
  window.openGambitHallPeek=function(){
-   if(typeof window.openGambitPeek==='function')window.openGambitPeek();
+   if(typeof window.openLabPeekHall==='function')window.openLabPeekHall();
    var peek=document.getElementById('mPeek');
    if(peek)peek.style.setProperty('z-index','3205','important');
  };
  // Make the whole Gambit card a reliable click target; avatar keeps its profile action.
  document.addEventListener('click',function(ev){
+   if(ev.target&&ev.target.closest&&ev.target.closest('#mGoldGambit,#mPeek,#mGambitCardInfo'))return;
    var card=ev.target&&ev.target.closest?ev.target.closest('#tabHall .gold-gambit-hall-card'):null;
    if(!card||ev.target.closest('.ava-big'))return;
    ev.preventDefault();
@@ -7250,5 +7262,13 @@ body.galma-hq-open{overflow:hidden!important}
  },true);
 })();
 </script>
+
+<style id="galma-final-observatory-icons">
+#tabHall .lab-hall-card .lab-hall-type-icon{width:17px;height:17px;object-fit:contain;display:inline-block;flex:0 0 17px;margin:0 5px 0 0;vertical-align:middle;filter:none!important}
+#tabHall .lab-hall-card .lab-viewer-eye{gap:5px;min-height:26px;min-width:30px;box-sizing:border-box;-webkit-appearance:none;appearance:none;font-family:inherit;font-variant-emoji:text}
+#tabHall .lab-hall-card .lab-viewer-eye svg{width:15px;height:15px;display:block;flex:0 0 15px}
+#tabHall .gold-gambit-hall-card{cursor:pointer!important;touch-action:manipulation}
+#tabHall .gold-gambit-hall-card .lab-card-frame-overlay{pointer-events:none!important}
+</style>
 </body>
 </html>
