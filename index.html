@@ -3863,7 +3863,6 @@ function legionPlayerQual(mode){
  const q=readLegionQual(),pid=String(me.id||'me'),byPlayer=q.players[pid]||(q.players[pid]={}),state=byPlayer[mode]||(byPlayer[mode]={holdSince:{},games:{high:0,premier:0,super:0},appliedAt:{},qualifiedAt:{},challengeUntil:{}});
  state.holdSince=state.holdSince||{};state.games=state.games||{high:0,premier:0,super:0};state.appliedAt=state.appliedAt||{};state.qualifiedAt=state.qualifiedAt||{};state.challengeUntil=state.challengeUntil||{};
  const rating=Math.round(Number(me.rat?.[mode]?.r)||0),now=Date.now();
- if(me.legionDemotion?.mode===mode&&rating>=1000){delete me.legionDemotion;if(typeof saveM==='function')saveM();}
  LEGION_RANKS.forEach(cfg=>{if(rating>=cfg.threshold){if(!Number(state.holdSince[cfg.rank]))state.holdSince[cfg.rank]=now;}else{state.holdSince[cfg.rank]=0;state.qualifiedAt[cfg.rank]=0;state.challengeUntil[cfg.rank]=0;state.appliedAt[cfg.rank]=0;}});
  byPlayer[mode]=state;q.players[pid]=byPlayer;saveLegionQual(q);return state;
 }
@@ -3982,7 +3981,7 @@ function legionRenderRules(){
  '<section class="legion-rule-block"><h4>2. Квалификация</h4><p>Перепрыгивать ступени нельзя. Суперлига: 7 дней удержания планки и 25 рейтинговых партий; Премьер-лига: 14 дней и 40 партий; Высшая лига: 21 день и 60 партий. Засчитываются партии против игроков своей лиги и выше. Партия против обладателя кресла верхней лиги засчитывается за три игры (+3).</p></section>'+
  '<section class="legion-rule-block"><h4>3. Занятие кресла и вызовы</h4><p>Очереди нет: кто первым выполнил квалификацию, тот получает 48 часов, чтобы занять свободное кресло или вызвать на защитный матч обладателя любого открытого кресла без щита.</p></section>'+
  '<section class="legion-rule-block"><h4>4. Конвенции защитного матча</h4><p>Суперлига и Премьер-лига играют до 2,5 очков, Высшая лига — до 3,5 очков. Победа приносит 1 очко, ничья — 0,5; матч сразу останавливается при достижении целевого счёта. Основные партии: Рапид — 15 секунд на ход + 3 минуты; выход из дома — до 40-го хода; цвета меняются. При равном счёте (например, 2:2) проводится тай-брейк «Молния» — 5 секунд на ход + 1 минута, со сменой цвета до первой победы.</p></section>'+
- '<section class="legion-rule-block"><h4>5. Щит, итоги и штрафы</h4><p>Победитель получает Щит на 5 дней. Проигравший бывший хозяин кресла опускается на ступень ниже без кресла и проходит квалификацию заново. Для сохранения кресла нужно сыграть минимум 3 рейтинговые партии за 7 дней. Допустимое опоздание — не более 10 минут. Неявка снимает цветное кольцо лиги на 3 дня; если не явился хозяин кресла, он также теряет кресло.</p></section>'+
+ '<section class="legion-rule-block"><h4>5. Щит, итоги и штрафы</h4><p>Победитель получает Щит на 5 дней. При потере кресла 🔴 Высшей лиги бывший обладатель становится претендентом на 🟢 Премьер-лигу и проходит квалификацию 14 дней; при потере 🟢 Премьер-лиги — становится претендентом на 🟣 Суперлигу с квалификацией 7 дней; при потере 🟣 Суперлиги переходит в 🔵 Первую лигу с синим кольцом ring-blue и обнулением текущей квалификации. Для сохранения кресла нужно сыграть минимум 3 рейтинговые партии за 7 дней. Допустимое опоздание — не более 10 минут. Неявка снимает цветное кольцо лиги на 3 дня; если не явился хозяин кресла, он также теряет кресло.</p></section>'+
  '<div class="legion-rule-foot">Все кресла, щиты и заявки в текущей сборке — локальный демонстрационный режим. После подключения серверной версии тестовые боты будут удалены, а состояние кресел перенесено на сервер.</div>';
 }
 function renderLeagueRules(){
@@ -4248,7 +4247,7 @@ function readLegionPenalties(){try{const v=JSON.parse(localStorage.getItem('galm
 function findP(id){const key=String(id??'');const myIds=[String(me.id??''),'me'].filter(Boolean);const p=myIds.includes(key)?me:bots.find(x=>String(x.id)===key);if(p){const penalties=readLegionPenalties(),saved=Number(penalties[key]||penalties[String(p.id)]||0);if(saved>Date.now())p.penaltyUntil=Math.max(Number(p.penaltyUntil)||0,saved);}return p}
 function playerRating(p){return Math.round(Number(p?.rat?.total?.r)||0)}
 function displayRating(p){return p&&p.id!=='me'&&p.hide?'':playerRating(p)}
-function publicRatingStyle(p,mode='total'){if(p&&(p.id==='me'?me.hide===true:p.hide===true))return {c:'ring-joker',l:'🃏 Джокер · вне лиг'};if(p&&Number(p.penaltyUntil)>Date.now())return {c:'',l:'Кольцо временно снято'};if(p?.legionDemotion&&(!GALMA_LEAGUE_MODES.includes(mode)||p.legionDemotion.mode===mode))return {c:'ring-blue',l:'🔵 Первая лига · повторная квалификация'};const seat=legionSeatForPlayer(p,GALMA_LEAGUE_MODES.includes(mode)?mode:null);if(seat){const cfg=LEGION_RANKS.find(x=>x.rank===seat.rank);return {c:cfg.ring,l:cfg.label};}if(GALMA_LEAGUE_MODES.includes(mode)){const league=leagueForRating(p?.rat?.[mode]?.r);return {c:league.color,l:league.name};}return overallLeagueStyle(p)}
+function publicRatingStyle(p,mode='total'){if(p&&(p.id==='me'?me.hide===true:p.hide===true))return {c:'ring-joker',l:'🃏 Джокер · вне лиг'};if(p&&Number(p.penaltyUntil)>Date.now())return {c:'',l:'Кольцо временно снято'};if(p?.legionDemotion&&(!GALMA_LEAGUE_MODES.includes(mode)||p.legionDemotion.mode===mode)){const d=p.legionDemotion,rank=d.rank||'league';if(rank==='premier')return {c:'ring-green',l:'🟢 Претендент · Премьер-лига'};if(rank==='super')return {c:'ring-purple',l:'🟣 Претендент · Суперлига'};return {c:'ring-blue',l:'🔵 Первая лига · квалификация обнулена'};}const seat=legionSeatForPlayer(p,GALMA_LEAGUE_MODES.includes(mode)?mode:null);if(seat){const cfg=LEGION_RANKS.find(x=>x.rank===seat.rank);return {c:cfg.ring,l:cfg.label};}if(GALMA_LEAGUE_MODES.includes(mode)){const league=leagueForRating(p?.rat?.[mode]?.r);return {c:league.color,l:league.name};}return overallLeagueStyle(p)}
 function ensureRatingStats(p){
   if(!p.rat||typeof p.rat!=='object'||Array.isArray(p.rat))p.rat={};
   if(!p.rat.total)p.rat.total={r:50,w:0,l:0,d:0};
@@ -4955,7 +4954,7 @@ function startMatch(){
   stopPostGameClock();stopMatchReplyClock();matchInvitePending=false;hide('mMatchReply');hide('mRes');if($('btnContinueMatch'))$('btnContinueMatch').classList.add('hidden');
   moveToken++;cancelMoveAnimation();moveBusy=false;drawOfferPending=false;
   stopOpponentWait();
-  const st=ensureTableState(curT);st.waitDeadline=0;st.postGameDeadline=0;waitOpponentDeadline=0;
+  const st=ensureTableState(curT);st.waitDeadline=0;st.postGameDeadline=0;st.gameStartedAt=Date.now();waitOpponentDeadline=0;
   if(matchP1Id&&matchP2Id&&!matchPairMatchesCurrent())resetMatchState(curT);
   if(!matchP1Id&&curT.p1)matchP1Id=curT.p1;if(!matchP2Id&&curT.p2)matchP2Id=curT.p2;
   brd=boardForTable(curT);turn=1;m1=0;m2=0;sel=null;hints=[];drawCooldown=null;moveHistory=[];st.drawCooldown=null;st.moveHistory=[];st.reactionUsed={};tms={t1:curT.tSec,r1:curT.rSec,t2:curT.tSec,r2:curT.rSec};gameLive=true;
@@ -5556,7 +5555,13 @@ function endG(w,rsn){
   gameLive=false;clearInterval(iv);iv=null;
   markProfileActive(me);const activeOpponentId=curT.p1==='me'?curT.p2:curT.p1;const activeOpponent=activeOpponentId?findP(activeOpponentId):null;if(activeOpponent)markProfileActive(activeOpponent);
   const totalStats=me.rat.total,formatStats=Reflect.get(me.rat,curT.m)||{r:50,w:0,l:0,d:0};
-  const old=playerRating(me),oldFormat=Math.round(Number.isFinite(Number(formatStats.r))?Number(formatStats.r):50);let ratingLine='';
+  const old=playerRating(me),oldFormat=Math.round(Number.isFinite(Number(formatStats.r))?Number(formatStats.r):50),ratingOpponentId=curT.p1==='me'?curT.p2:curT.p1,ratingOpponent=ratingOpponentId?findP(ratingOpponentId):null,ratingOpponentValue=ratingOpponent?playerRating(ratingOpponent):50;
+  const finishedAt=Date.now(),gameStartedAt=Number(curT.state?.gameStartedAt)||0,gameDurationMs=gameStartedAt?Math.max(0,finishedAt-gameStartedAt):0,gameMoveCount=Array.isArray(moveHistory)?moveHistory.length:0;
+  let pairGameNumber=1;try{const key='galma_rated_pair_daily_v1',day=new Date(finishedAt).toLocaleDateString('en-CA'),a=JSON.parse(localStorage.getItem(key)||'[]'),ids=[String(curT.p1==='me'?me.id:curT.p1),String(curT.p2==='me'?me.id:curT.p2)].sort(),pair=ids.join('|'),today=Array.isArray(a)?a.filter(x=>x&&x.day===day&&x.pair===pair):[];pairGameNumber=today.length+1;const next=(Array.isArray(a)?a:[]).filter(x=>Number(x.at)>finishedAt-30*86400000);next.push({pair,day,at:finishedAt});localStorage.setItem(key,JSON.stringify(next.slice(-5000)));}catch(pairLimitError){console.warn('Daily rated-pair guard unavailable',pairLimitError);}
+  const antiCheatReason=gameMoveCount<8?'Партия короче 8 ходов':gameDurationMs>0&&gameDurationMs<45000?'Партия быстрее 45 секунд':pairGameNumber>3?'Четвёртая и последующая партия за сутки против одного соперника':'';
+  const antiCheatBlocked=Boolean(antiCheatReason),legionK=curT.isLegionMatch===true?40:null;
+  const mentorWinner=Boolean(ratingOpponent&&Math.abs(old-ratingOpponentValue)>400&&w!==0&&((w===myCol&&old>ratingOpponentValue)||(w!==myCol&&ratingOpponentValue>old)));
+  let ratingLine='';
   if(role==='player'){
     const opponentId=curT.p1==='me'?curT.p2:curT.p1,opponent=opponentId?findP(opponentId):null;
     const opponentRating=opponent?playerRating(opponent):50;
@@ -5564,9 +5569,10 @@ function endG(w,rsn){
     const actual=w===0?0.5:(w===myCol?1:0);
     const played=Number(totalStats.w||0)+Number(totalStats.l||0)+Number(totalStats.d||0);
     const formatPlayed=Number(formatStats.w||0)+Number(formatStats.l||0)+Number(formatStats.d||0);
-    const k=played<20?32:20,formatK=formatPlayed<20?32:20;
-    const totalDelta=Math.round(k*(actual-1/(1+Math.pow(10,(opponentRating-old)/400))));
-    const formatDelta=Math.round(formatK*(actual-1/(1+Math.pow(10,(opponentFormatRating-oldFormat)/400))));
+    const k=legionK|| (played<20?32:20),formatK=legionK||(formatPlayed<20?32:20);
+    let totalDelta=antiCheatBlocked?0:Math.round(k*(actual-1/(1+Math.pow(10,(opponentRating-old)/400))));
+    let formatDelta=antiCheatBlocked?0:Math.round(formatK*(actual-1/(1+Math.pow(10,(opponentFormatRating-oldFormat)/400))));
+    if(!antiCheatBlocked&&mentorWinner&&w===myCol){totalDelta=Math.max(2,totalDelta);formatDelta=Math.max(2,formatDelta);}
     totalStats.r=Math.max(0,old+totalDelta);
     formatStats.r=Math.max(0,oldFormat+formatDelta);
     if(w===0){totalStats.d++;formatStats.d++;}
@@ -5581,10 +5587,11 @@ function endG(w,rsn){
       const oppOldFormat=Math.round(Number.isFinite(Number(oppFormat.r))?Number(oppFormat.r):50);
       const oppPlayed=Number(oppTotal.w||0)+Number(oppTotal.l||0)+Number(oppTotal.d||0);
       const oppFormatPlayed=Number(oppFormat.w||0)+Number(oppFormat.l||0)+Number(oppFormat.d||0);
-      const oppK=oppPlayed<20?32:20,oppFormatK=oppFormatPlayed<20?32:20;
+      const oppK=legionK||(oppPlayed<20?32:20),oppFormatK=legionK||(oppFormatPlayed<20?32:20);
       const oppActual=1-actual;
-      const oppTotalDelta=Math.round(oppK*(oppActual-1/(1+Math.pow(10,(oppOld-old)/400))));
-      const oppFormatDelta=Math.round(oppFormatK*(oppActual-1/(1+Math.pow(10,(oppOldFormat-oldFormat)/400))));
+      let oppTotalDelta=antiCheatBlocked?0:Math.round(oppK*(oppActual-1/(1+Math.pow(10,(oppOld-old)/400))));
+      let oppFormatDelta=antiCheatBlocked?0:Math.round(oppFormatK*(oppActual-1/(1+Math.pow(10,(oppOldFormat-oldFormat)/400))));
+      if(!antiCheatBlocked&&mentorWinner&&w!==myCol){oppTotalDelta=Math.max(2,oppTotalDelta);oppFormatDelta=Math.max(2,oppFormatDelta);}
       oppTotal.r=Math.max(0,oppOld+oppTotalDelta);oppFormat.r=Math.max(0,oppOldFormat+oppFormatDelta);
       if(w===0){oppTotal.d++;oppFormat.d++;}
       else if(w===myCol){oppTotal.l++;oppFormat.l++;}
@@ -5593,7 +5600,7 @@ function endG(w,rsn){
     }
     saveM();updateHdr();const df=totalStats.r-old,fd=formatStats.r-oldFormat;
     const formatLabel={m3x3:'3×3',m3x4:'3×4',tri:'Треугольник'}[curT.m]||curT.m;
-    ratingLine=`<br><br>${escChat(me.nick)} — общий Elo: <b>${old} ➔ ${totalStats.r}</b> (${df>=0?'+':''}${df})<br>${escChat(me.nick)} — Elo ${formatLabel}: <b>${oldFormat} ➔ ${formatStats.r}</b> (${fd>=0?'+':''}${fd})${opponentRatingLine}`;
+    ratingLine=`<br><br>${escChat(me.nick)} — общий Elo: <b>${old} ➔ ${totalStats.r}</b> (${df>=0?'+':''}${df})<br>${escChat(me.nick)} — Elo ${formatLabel}: <b>${oldFormat} ➔ ${formatStats.r}</b> (${fd>=0?'+':''}${fd})${opponentRatingLine}${antiCheatBlocked?'<br><br><span style="color:#e7b17b">🛡️ Античит: рейтинг и квалификация не изменены. Причина: '+escChat(antiCheatReason)+'.</span>':''}${mentorWinner&&!antiCheatBlocked?'<br><br><span style="color:#e7cf91">🎓 Наставнический зачёт: победителю начислен минимум +2 Elo.</span>':''}`;
   }
   const winnerId=w===0?null:(w===1?curT.p1:curT.p2);
   const loserId=w===0?null:(w===1?curT.p2:curT.p1);
@@ -5633,7 +5640,7 @@ function endG(w,rsn){
   tMsgs.push({s:'Система',t:`Партия завершена: ${w===0?'ничья':winner?`победил ${winner.nick}`:'определён победитель'}. ${rsn}`});drawTChat();saveActiveTableState();
   updRole();
   show('mRes');
-  try{recordLeagueProgress(me,oldFormat,formatStats.r,curT.m);const legionOpponent=findP(curT.p1==='me'?curT.p2:curT.p1);recordLegionRatedGame(me,curT.m,legionOpponent);}catch(leagueProgressError){console.error('League history update failed',leagueProgressError);}
+  try{if(!antiCheatBlocked){recordLeagueProgress(me,oldFormat,formatStats.r,curT.m);const legionOpponent=findP(curT.p1==='me'?curT.p2:curT.p1);recordLegionRatedGame(me,curT.m,legionOpponent);}if(mentorWinner&&!antiCheatBlocked){const mentorWinnerId=winnerId==='me'?String(me.id||'me'):String(winnerId||''),throneData=readLegionThrones(),winnerSeat=(throneData.modes?.[curT.m]?.seats||[]).find(seat=>String(seat.ownerId)===mentorWinnerId);if(winnerSeat){winnerSeat.shieldUntil=Math.max(Date.now(),Number(winnerSeat.shieldUntil)||0)+6*3600000;saveLegionThrones(throneData);}const activityKey='galma_legion_rated_activity_v1',activity=JSON.parse(localStorage.getItem(activityKey)||'[]');activity.push({playerId:mentorWinnerId,mode:curT.m,at:Date.now()});localStorage.setItem(activityKey,JSON.stringify(activity.filter(x=>Number(x.at)>Date.now()-21*86400000).slice(-3000)));if(winner&&winner.id==='me')saveM();}}catch(leagueProgressError){console.error('League history update failed',leagueProgressError);}
   startPostGameClock();
 }
 
@@ -7934,7 +7941,7 @@ body.galma-hq-open{overflow:hidden!important}
  window.legionFinishChallengerWin=function(id){
    const c=getChallenge(id);if(!c||c.status!=='scheduled')return;
    const old=findP(c.holderId);setSeatOwner(c,String(c.challengerId||me.id||'me'));
-   if(old){if(old.rat?.[c.mode])old.rat[c.mode].r=Math.min(Number(old.rat[c.mode].r)||0,999);old.legionDemotion={mode:c.mode,rank:'league',from:c.rank,at:Date.now()};if(old===me&&typeof saveM==='function')saveM();}
+   if(old){old.legionDemotion={mode:c.mode,rank:lowerRank(c.rank),from:c.rank,at:Date.now()};if(old===me&&typeof saveM==='function')saveM();}
    if(me.legionDemotion)delete me.legionDemotion;
    resetQualification(c.holderId,c.mode);resetQualification(String(c.challengerId||me.id||'me'),c.mode);
    markResolved(c,'challenger',c.challengerNick);
@@ -7955,7 +7962,7 @@ body.galma-hq-open{overflow:hidden!important}
    const holder=findP(c.holderId);if(!holder)return pop('Соперник недоступен','Профиль обладателя кресла не найден в локальном списке игроков.',true);
    let tableId=Date.now();while(tbls.some(t=>String(t.id)===String(tableId)))tableId++;
    const modeLabel=c.mode==='m3x3'?'3×3':c.mode==='m3x4'?'3×4':'Треуг.';
-   const table={id:tableId,owner:'me',n:'Защитный матч · '+modeLabel,m:c.mode,tSec:15,rSec:180,homeLim:40,swap:true,min:0,cCol:1,p1:'me',p2:c.holderId,sp:[],state:null,legionChallengeId:c.id};
+   const table={id:tableId,owner:'me',n:'Защитный матч · '+modeLabel,m:c.mode,tSec:15,rSec:180,homeLim:40,swap:true,min:0,cCol:1,p1:'me',p2:c.holderId,sp:[],state:null,isLegionMatch:true,legionChallengeId:c.id};
    tbls.push(table);curT=table;myCol=1;joinTable('player');
  };
  const style=document.createElement('style');style.textContent='.lc-card{padding:12px;margin:10px 0;border:1px solid rgba(212,175,55,.35);border-radius:11px;background:linear-gradient(155deg,rgba(57,31,17,.94),rgba(18,10,8,.98));box-shadow:inset 0 1px rgba(255,225,170,.08),0 4px 12px #0005}.lc-card-top{display:flex;justify-content:space-between;gap:8px;align-items:center;color:#f4d49c}.lc-wave{font-size:10px;color:#d5b67c;border:1px solid #a982493f;border-radius:20px;padding:2px 7px;white-space:nowrap}.lc-pair{margin:8px 0;color:#f4e4c8;font-weight:700}.lc-pair span{color:#d4af37;padding:0 5px}.lc-meta{font-size:11px;color:#bda98d}.lc-slot-label{display:block;margin:8px 0;color:#e6cfaa}.lc-slot-label span{display:block;font-size:11px;margin-bottom:3px}.lc-slot-label input{width:100%;box-sizing:border-box;padding:9px;border:1px solid rgba(212,175,55,.4);border-radius:7px;background:#120d09;color:#f4dfba;color-scheme:dark}.lc-primary,.lc-secondary,.lc-danger{display:block;width:100%;margin-top:8px;padding:10px 9px;border-radius:8px;font-size:12px}.lc-primary{background:linear-gradient(180deg,#7a5421,#3d2410);border:1px solid #d4af37;color:#ffe7b4}.lc-secondary{background:#241a12;border:1px solid #9a794a;color:#e9d2a9}.lc-danger{background:#351016;border:1px solid #a93a43;color:#ffd5d5}.lc-section-title,.lc-test-label{margin:10px 0 4px;color:#d8bd85;font-size:11px;font-weight:700;letter-spacing:.04em}.lc-slot-list{padding-left:22px;color:#f0dfc2}.lc-slot-list li{margin:5px 0}.lc-timer{padding:8px;border-radius:7px;background:#130e0b;color:#e9c986;font-size:11px}.lc-choice-list label{display:flex;gap:8px;align-items:center;padding:9px;margin:6px 0;border:1px solid #71532d;border-radius:7px;background:#17100b}.lc-choice-list input{accent-color:#d4af37}.lc-confirmed{display:flex;flex-direction:column;gap:4px;padding:10px;margin:9px 0;border:1px solid #b38c48;border-radius:8px;background:#21170d;color:#f5d79e}.lc-confirmed small{font-size:9px;letter-spacing:.12em;color:#c8a15c}.lc-conventions{padding:9px;border-left:2px solid #c29a51;background:#17100b;color:#e9d6b6;font-size:12px}.lc-result{margin-top:12px;color:#f4d18b;font-weight:800}.lc-intro,.lc-empty{padding:9px;color:#cbb99e;font-size:12px}.lc-empty{text-align:center;padding:22px 12px;border:1px dashed #80633b;border-radius:9px}.lc-result{padding:10px;border:1px solid #b58d47;border-radius:8px;background:#21170d}.legion-penalty{margin:5px auto;padding:5px 7px;max-width:100%;border:1px solid rgba(190,75,65,.55);border-radius:7px;background:rgba(90,20,20,.24);color:#f0b4a8;font-size:10px;text-align:center}';document.head.appendChild(style);
