@@ -2987,6 +2987,26 @@ body, #mainWrap {
   top: 0 !important;
 }
 </style>
+
+<link rel="preload" href="./galma-serif.woff2" as="font" type="font/woff2" crossorigin>
+<style id="galma-create-table-first-paint">
+#tabHall .hall-actions{width:100%!important;display:flex!important;justify-content:center!important;margin:0 0 5px!important}
+#tabHall .hall-actions button{
+  position:relative!important;isolation:isolate!important;display:flex!important;
+  align-items:center!important;justify-content:center!important;gap:0!important;
+  width:93%!important;height:42px!important;min-height:42px!important;max-height:42px!important;
+  margin:0 auto!important;padding:0 12px!important;box-sizing:border-box!important;overflow:hidden!important;
+  border:0!important;border-radius:0!important;background:transparent!important;
+  color:#f7dfb5!important;font-family:'GalmaSerif',Georgia,serif!important;
+  font-size:19px!important;font-weight:700!important;letter-spacing:.01em!important;
+  text-shadow:0 1px 2px rgba(0,0,0,.88)!important
+}
+#tabHall .hall-actions button>span{
+  position:relative!important;z-index:2!important;font-family:'GalmaSerif',Georgia,serif!important;
+  font-size:19px!important;font-weight:700!important;line-height:1!important;color:#f7dfb5!important
+}
+#tabHall .hall-actions .hall-create-icon{position:relative!important;z-index:2!important;width:46px!important;height:40px!important;flex:0 0 46px!important;object-fit:contain!important;margin:0 9px 0 0!important}
+</style>
 </head>
 <body>
 <!-- СТАРТОВАЯ ЗАСТАВКА -->
@@ -6815,7 +6835,7 @@ body.galma-hq-open{overflow:hidden!important}
  const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  function read(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
  function playerFor(id){return id==='me'?me:(typeof findP==='function'?findP(id):null)}
- function card(p,label,sub,click,ring){return '<div class="t-card gold-gambit-hall-card" '+(click?'role="button" tabindex="0" onclick="'+click+'"':'')+'><div class="table-title">Золотой гамбит</div><div class="ava-big '+ring+'">'+(p&&typeof avaH==='function'?avaH(p):'♟')+'</div><div class="table-nick">'+safe(p&&p.nick||'Игрок')+'</div><div class="gold-gambit-card-rating">'+(p&&typeof displayRating==='function'?displayRating(p):'')+'</div><button type="button" class="eye gambit-viewers-eye" aria-label="Кто играет и куда можно подсесть" onclick="event.stopPropagation();openGambitPeek()">👁 '+gambitPlayers().length+'</button><img class="lab-card-frame-overlay" src="observatory_card_frame.webp?v=7" alt="" aria-hidden="true"></div>'}
+ function card(p,label,sub,click,ring){return '<div class="t-card gold-gambit-hall-card" '+(click?'role="button" tabindex="0" onclick="'+click+'"':'')+'><div class="table-title">Золотой гамбит</div><div class="ava-big '+ring+'">'+(p&&typeof avaH==='function'?avaH(p):'♟')+'</div><div class="table-nick">'+safe(p&&p.nick||'Игрок')+'</div><div class="gold-gambit-card-rating">'+(p&&typeof displayRating==='function'?displayRating(p):'')+'</div><button type="button" class="eye gambit-viewers-eye" aria-label="Кто играет и куда можно подсесть" onclick="return gambitEyeClick(event)">👁 '+gambitPlayers().length+'</button><img class="lab-card-frame-overlay" src="observatory_card_frame.webp?v=7" alt="" aria-hidden="true"></div>'}
  function gambitPlayers(){
   const found=[],seen=new Set();
   const addPlayer=p=>{if(p&&p.id&&!seen.has(String(p.id))){seen.add(String(p.id));found.push(p)}};
@@ -6827,6 +6847,11 @@ body.galma-hq-open{overflow:hidden!important}
   });
   return found;
 }
+ window.gambitEyeClick=function(ev){
+   if(ev){ev.preventDefault();ev.stopPropagation();if(typeof ev.stopImmediatePropagation==='function')ev.stopImmediatePropagation();}
+   if(typeof window.openGambitPeek==='function')window.openGambitPeek();
+   return false;
+ };
  window.openGambitPeek=function(){
    window.addContactFromPeek=function(id){if(!id||id==='me')return;addContact(id);window.openGambitPeek();};
    const host=$('peekBox');if(!host)return;
