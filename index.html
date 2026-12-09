@@ -3274,6 +3274,8 @@ body, #mainWrap {
 
 
 <style id="galma-lobby-chat-privé">
+/* Full portrait visible in every component that reuses avaH(), not only the standard circles. */
+img.galma-premium-avatar{object-fit:contain!important;object-position:center center!important;padding:2px!important;box-sizing:border-box!important;transform:none!important}
 .lobby-mention-picker{display:flex;flex-direction:column;gap:3px;padding:5px;margin:4px 0;background:#1a0d11;border:1px solid rgba(201,164,103,.42);border-radius:8px;box-shadow:0 6px 18px #0008}
 .lobby-mention-picker.hidden{display:none!important}
 .lobby-mention-option{width:100%;padding:7px 9px;text-align:left;background:rgba(92,30,43,.38);border:1px solid rgba(201,164,103,.2);color:#f0d7b0;font-size:12px}
@@ -4122,7 +4124,7 @@ function publishLobbyMessage(message){
  lMsgs.push(normalized);saveLobbyMessages();drawHall();return normalized;
 }
 window.galmaClubAnnounce=function(author,text,kind='announcement'){
- const authorId=String(author||'morty').toLowerCase()==='ari'?'ari':'morty';
+ const authorKey=String(author||'morty').trim().toLocaleLowerCase('ru-RU'),authorId=['ari','ари'].includes(authorKey)?'ari':'morty';
  return publishLobbyMessage({messageId:'notice-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),channel:'lobby',authorId,authorName:authorId==='ari'?'Ари':'Морти',text,createdAt:Date.now(),kind});
 };
 window.galmaReceiveClubMessage=function(message){
@@ -4904,11 +4906,22 @@ function sendSavedGameToFriend(id){
 function sendSavedGameLink(recordId,friendId){
  let records=[];try{records=JSON.parse(localStorage.getItem('galma_my_game_records')||'[]')}catch(e){}
  const g=records.find(x=>x.id===recordId),friend=findP(friendId);if(!g||!friend)return;
- const list=Reflect.get(me.pm,friendId)||[];list.push({s:me.nick,t:'GALMA_RECORD:'+JSON.stringify({id:g.id,title:g.resultText||'Моя запись',ts:g.ts,mode:g.mode,moves:g.moves,baseBoard:g.baseBoard,board:g.board,p1Nick:g.p1Nick,p2Nick:g.p2Nick}),ts:Date.now()});Reflect.set(me.pm,friendId,list.slice(-100));saveM();
+ prunePrivateMessages();const list=Reflect.get(me.pm,friendId)||[],now=Date.now();list.push({messageId:'pm-'+now+'-'+Math.random().toString(36).slice(2,8),authorId:String(me.id||'me'),recipientId:String(friendId),s:me.nick,t:'GALMA_RECORD:'+JSON.stringify({id:g.id,title:g.resultText||'Моя запись',ts:g.ts,mode:g.mode,moves:g.moves,baseBoard:g.baseBoard,board:g.board,p1Nick:g.p1Nick,p2Nick:g.p2Nick}),ts:now,createdAt:now,expiresAt:now+30*86400000});Reflect.set(me.pm,friendId,list.filter(m=>m&&Number(m.ts)>=now-30*86400000));saveM();
  const modal=$('mSendSavedGame');if(modal)modal.remove();pop('Отправлено','Карточка записи добавлена в личный чат с '+friend.nick+'.');
+}
+function prunePrivateMessages(){
+  if(!me||!me.pm||typeof me.pm!=='object'||Array.isArray(me.pm))return false;
+  const cutoff=Date.now()-30*86400000;let changed=false;
+  Object.keys(me.pm).forEach(peerId=>{
+    const old=Array.isArray(me.pm[peerId])?me.pm[peerId]:[];
+    const fresh=old.filter(m=>m&&Number.isFinite(Number(m.ts))&&Number(m.ts)>=cutoff);
+    if(fresh.length!==old.length){me.pm[peerId]=fresh;changed=true;}
+  });
+  if(changed)saveM();return changed;
 }
 function openPM(pid,nick){
   if(!pid)return pop('Не удалось открыть переписку','Не определён контакт для личного чата.',true);
+  prunePrivateMessages();
   pmPeerId=String(pid);if(!me.pm||typeof me.pm!=='object'||Array.isArray(me.pm))me.pm={};const peer=findP(pmPeerId);nick=peer?.nick||nick||'Игрок';$('pmH').innerText='Чат: '+nick;
   const cutoff=Date.now()-30*24*60*60*1000;const list=(Reflect.get(me.pm,pmPeerId)||new Array()).filter(m=>m&&Number.isFinite(Number(m.ts))&&Number(m.ts)>=cutoff);
   Reflect.set(me.pm,pmPeerId,list);saveM();
@@ -4929,7 +4942,7 @@ function openSharedGameRecord(id){
 function sendPM(){
   const v=$('pmIn').value.trim();if(!v)return;
   const list=Reflect.get(me.pm,pmPeerId)||new Array();
-  const cutoff=Date.now()-30*24*60*60*1000;const recent=list.filter(m=>m&&Number(m.ts)>=cutoff);recent.push({s:me.nick,t:v.slice(0,500),ts:Date.now()});Reflect.set(me.pm,pmPeerId,recent);$('pmIn').value='';saveM();
+  const cutoff=Date.now()-30*86400000,now=Date.now();const recent=list.filter(m=>m&&Number(m.ts)>=cutoff);recent.push({messageId:'pm-'+now+'-'+Math.random().toString(36).slice(2,8),authorId:String(me.id||'me'),recipientId:String(pmPeerId),s:me.nick,t:v.slice(0,500),ts:now,createdAt:now,expiresAt:now+30*86400000});Reflect.set(me.pm,pmPeerId,recent);$('pmIn').value='';saveM();
   openPM(pmPeerId,$('pmH').innerText.replace('Чат: ',''));
 }
 function saveM(){if(!isGuest)localStorage.setItem('g_full3',JSON.stringify(me));updateHdr()}
@@ -4942,7 +4955,7 @@ function pmEnvelopeMove(e){if(!pmEnvDrag||e.pointerId!==pmEnvDrag.id)return;cons
 function pmEnvelopeUp(e){if(pmEnvDrag&&e.pointerId===pmEnvDrag.id){if(pmEnvMoved){try{localStorage.setItem('galma_pm_envelope_pos',JSON.stringify({left:$('pmEnvelopeWrap').style.left,top:$('pmEnvelopeWrap').style.top}));}catch(err){}}pmEnvDrag=null;setTimeout(()=>pmEnvMoved=false,80);}}
 function initPMEnvelope(){const w=$('pmEnvelopeWrap');if(!w)return;try{const p=JSON.parse(localStorage.getItem('galma_pm_envelope_pos')||'null');if(p&&p.left&&p.top){w.style.left=p.left;w.style.top=p.top;w.style.right='auto';w.style.bottom='auto';}}catch(e){}w.addEventListener('pointerdown',pmEnvelopeDown);w.addEventListener('pointermove',pmEnvelopeMove);w.addEventListener('pointerup',pmEnvelopeUp);w.addEventListener('pointercancel',pmEnvelopeUp);const b=$('pmEnvelope');if(b)b.addEventListener('click',e=>{if(pmEnvMoved){e.preventDefault();e.stopPropagation();}});}
 initPMEnvelope();
-function renderPersonalChats(){const host=$('personalChatsList');if(!host)return;const chats=me&&me.pm&&typeof me.pm==='object'?Object.keys(me.pm):[];const rows=chats.map(id=>{const arr=Array.isArray(me.pm[id])?me.pm[id]:[];const last=arr[arr.length-1];const p=findP(id);return {id,nick:p?p.nick:(last&&last.s!==me.nick?last.s:'Игрок'),last,arr};}).filter(x=>x.arr.length).sort((a,b)=>(Number(b.last.ts)||0)-(Number(a.last.ts)||0));host.innerHTML=rows.length?rows.map(x=>'<button type="button" class="sec pm-profile-row" data-peer="'+String(x.id).replace(/[^a-zA-Z0-9_-]/g,'')+'"><span><b>'+escChat(x.nick)+'</b><small>'+escChat(String(x.last.t||'').slice(0,90))+'</small></span><span>›</span></button>').join(''):'<div class="box" style="font-size:12px;color:#cdbb9f">Личные переписки появятся здесь после первого сообщения игроку.</div>';host.querySelectorAll('[data-peer]').forEach(b=>b.addEventListener('click',()=>{const id=b.getAttribute('data-peer');const p=findP(id);openPM(id,p?p.nick:'Игрок');}));}
+function renderPersonalChats(){prunePrivateMessages();const host=$('personalChatsList');if(!host)return;const chats=me&&me.pm&&typeof me.pm==='object'?Object.keys(me.pm):[];const rows=chats.map(id=>{const arr=Array.isArray(me.pm[id])?me.pm[id]:[];const last=arr[arr.length-1];const p=findP(id);return {id,nick:p?p.nick:(last&&last.s!==me.nick?last.s:'Игрок'),last,arr};}).filter(x=>x.arr.length).sort((a,b)=>(Number(b.last.ts)||0)-(Number(a.last.ts)||0));host.innerHTML=rows.length?rows.map(x=>'<button type="button" class="sec pm-profile-row" data-peer="'+String(x.id).replace(/[^a-zA-Z0-9_-]/g,'')+'"><span><b>'+escChat(x.nick)+'</b><small>'+escChat(String(x.last.t||'').slice(0,90))+'</small></span><span>›</span></button>').join(''):'<div class="box" style="font-size:12px;color:#cdbb9f">Личные переписки появятся здесь после первого сообщения игроку.</div>';host.querySelectorAll('[data-peer]').forEach(b=>b.addEventListener('click',()=>{const id=b.getAttribute('data-peer');const p=findP(id);openPM(id,p?p.nick:'Игрок');}));}
 window.notifyPrivateMessage=function(peerId,nick){if(!peerId)return;window._galmaPendingPM={id:String(peerId),nick:nick||findP(peerId)?.nick||'Игрок'};const env=$('pmEnvelopeWrap');if(env)env.classList.remove('hidden');};
 
 function openPeekHall(){
