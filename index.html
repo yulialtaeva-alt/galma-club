@@ -3241,38 +3241,27 @@ body, #mainWrap {
 </style>
 
 <style id="galma-player-avatars-size-final">
-/* Игровые полосы: аватары заметно крупнее, примерно в 2,1–2,3 раза от базовых 26px. */
-#vGame .player-strip .ava-xs{
-  width:clamp(52px,12vw,60px)!important;
-  height:clamp(52px,12vw,60px)!important;
-  min-width:clamp(52px,12vw,60px)!important;
-  min-height:clamp(52px,12vw,60px)!important;
-  flex:0 0 clamp(52px,12vw,60px)!important;
-  transform:scale(1)!important;
-}
-#vGame .player-strip .ava-xs.active-avatar{transform:scale(1.04)!important}
+#vGame .player-strip .ava-xs{width:clamp(68px,15vw,76px)!important;height:clamp(68px,15vw,76px)!important;min-width:clamp(68px,15vw,76px)!important;min-height:clamp(68px,15vw,76px)!important;flex:0 0 clamp(68px,15vw,76px)!important;transform:scale(1)!important}
+#vGame .player-strip .ava-xs.active-avatar{transform:scale(1.03)!important}
 #vGame .player-strip>div:first-child{gap:9px!important;min-width:0!important}
 #vGame .player-strip #topNick,#vGame .player-strip #botNick{max-width:min(38vw,180px)!important}
-
-/* Описание стола: аватары игроков и зрителей увеличены примерно втрое. */
-#mPrev #prBody .ava-xs{
-  width:78px!important;height:78px!important;
-  min-width:78px!important;min-height:78px!important;
-  flex:0 0 78px!important;
-  font-size:30px!important;
-}
+#vGame.fs-layout #topStrip .ava-xs,#vGame.fs-layout #botStrip .ava-xs{width:clamp(52px,8vh,66px)!important;height:clamp(52px,8vh,66px)!important;min-width:clamp(52px,8vh,66px)!important;min-height:clamp(52px,8vh,66px)!important}
+#mPrev #prBody .ava-xs{width:78px!important;height:78px!important;min-width:78px!important;min-height:78px!important;flex:0 0 78px!important;font-size:30px!important}
 #mPrev #prBody .ava-xs img{width:100%!important;height:100%!important;object-fit:contain!important}
-#mPrev #prBody button[aria-label^="Открыть карточку игрока"]{
-  width:82px!important;height:82px!important;flex:0 0 82px!important;
-}
-#mPrev #prBody>span{
-  min-height:84px!important;gap:10px!important;
-  margin:4px 12px 4px 0!important;vertical-align:middle!important;
-}
-#mPrev #prBody>span>span[aria-label]{
-  width:11px!important;height:11px!important;flex:0 0 11px!important;
-}
+#mPrev #prBody button[aria-label^="Открыть карточку игрока"]{width:82px!important;height:82px!important;flex:0 0 82px!important}
+#mPrev #prBody>span{min-height:84px!important;gap:10px!important;margin:4px 12px 4px 0!important;vertical-align:middle!important}
+#mPrev #prBody>span>span[aria-label]{width:11px!important;height:11px!important;flex:0 0 11px!important}
 #mPrev #prBody{line-height:1.45!important}
+#mLabPreview #labPreviewContent .obs-player-avatar{width:64px!important;height:64px!important;min-width:64px!important;min-height:64px!important;flex:0 0 64px!important}
+#mLabPreview #labPreviewContent .obs-player-row{gap:11px!important;min-height:68px!important}
+#mLabPreview #labPreviewContent .obs-viewer{gap:7px!important;margin:5px 10px 5px 0!important}
+#mLabPreview #labPreviewContent .obs-viewer .ava-xs{width:54px!important;height:54px!important;min-width:54px!important;min-height:54px!important;flex:0 0 54px!important}
+#mLabPreview #labPreviewContent .obs-viewer>span:not(.ava-xs){font-size:12px!important}
+#presetGrid.preset-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-height:none;overflow:visible;margin:0}
+#mAvatarBank .modal-scroll{overflow-y:auto;overscroll-behavior:contain;padding:2px 3px 10px}
+#mAvatarBank .preset-item{width:100%;max-width:150px;justify-self:center}
+@media(min-width:520px){#presetGrid.preset-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:380px){#mLabPreview #labPreviewContent .obs-player-avatar{width:56px!important;height:56px!important;min-width:56px!important;min-height:56px!important;flex-basis:56px!important}#mLabPreview #labPreviewContent .obs-viewer .ava-xs{width:46px!important;height:46px!important;min-width:46px!important;min-height:46px!important;flex-basis:46px!important}}
 </style>
 
 </head>
@@ -3668,7 +3657,7 @@ body, #mainWrap {
 <div class="modal-scroll">
 <div id="pane1"><div style="display:flex;flex-direction:column;align-items:center;margin-bottom:8px"><div id="cAvaBox" class="ava-big ring-yellow">👑</div><div id="cLeague" style="font-size:11px;color:#d1bfa7;margin-top:4px"></div><div id="cNickBig" style="font-size:19px;font-weight:700;color:#f3c677"></div></div>
 <div id="giftsBox" style="margin-top:12px"></div>
-<div id="cAvaEdit" class="box hidden" style="padding:8px"><div style="font-size:11px;color:#d1bfa7;margin-bottom:7px">Аватар можно менять один раз в 7 дней.</div><button type="button" class="sec" style="width:100%;margin-bottom:8px" onclick="document.getElementById('presetGrid').classList.toggle('open')">Открыть каталог аватарок ▾</button><div class="preset-grid" id="presetGrid"></div><div style="font-size:10px;color:#bda98d;margin:8px 0 4px">Или загрузите своё фото</div><input type="file" accept="image/*" style="font-size:12px;padding:4px" onchange="upAva(event)"></div>
+<div id="cAvaEdit" class="box hidden" style="padding:8px"><div style="font-size:11px;color:#d1bfa7;margin-bottom:7px">Аватар можно менять один раз в 7 дней.</div><button type="button" class="sec" style="width:100%;margin-bottom:8px" onclick="openAvatarBank()">Открыть банк аватарок ↗</button></div>
 <div id="cView" style="font-size:13px;line-height:1.8"></div><div id="cEdit" class="hidden"></div>
 <div id="cOtherBtns" class="hidden" style="display:flex;gap:8px;margin-top:10px"><button style="flex:1" onclick="openProfilePM()">✉️ Написать</button><button class="sec" style="flex:1" onclick="addContact(cur.id)">➕ В контакты</button></div></div>
 <div id="pane2" class="hidden"><div class="sub-tabs" id="sub2"></div><div id="ratBox" class="box" style="text-align:center;font-size:13px"></div><div id="hideWrap" class="hidden"><button class="sec" style="width:100%" onclick="togHide()">Скрыть / Показать статистику</button></div></div>
@@ -3678,6 +3667,7 @@ body, #mainWrap {
 
 <div id="pane7" class="hidden"><div id="personalChatsList"></div></div><div id="pane8" class="hidden"><div id="profileRecordsContent"></div></div>
 </div></div></div>
+<div id="mAvatarBank" class="modal-bg hidden" style="z-index:1450"><div class="modal-win" style="height:86vh;max-height:86vh"><div class="modal-head"><div><h3 style="margin:0">Банк аватарок</h3><div style="font-size:10px;color:#c9ad7a;margin-top:3px">Выберите портрет или загрузите своё фото</div></div><button class="close-x" onclick="hide(&quot;mAvatarBank&quot;)">✕</button></div><div id="avatarBankNotice" style="font-size:11px;color:#d1bfa7;margin-bottom:7px">Аватар можно менять один раз в 7 дней.</div><div class="modal-scroll"><div class="preset-grid open" id="presetGrid"></div><div style="font-size:10px;color:#bda98d;margin:12px 0 5px">Или загрузите своё фото</div><input type="file" accept="image/*" style="font-size:12px;padding:4px" onchange="upAva(event)"></div></div></div>
 <div id="mLobbyChat" class="chat-overlay hidden" style="z-index:1140"><div class="modal-head"><h3 style="margin:0">Общий чат зала</h3><button class="close-x" onclick="hide('mLobbyChat')">✕</button></div><div id="lLog" class="modal-scroll" style="background:rgba(0,0,0,.55);padding:8px;border-radius:8px;margin-bottom:8px;font-size:12px"></div><div class="emoji-composer"><div class="emoji-input-row"><input id="lInp" placeholder="Написать в зал..." style="margin:0"><button type="button" class="emoji-toggle" onclick="toggleEmoji('lEmoji')" aria-label="Смайлики">😊</button><button onclick="sendL()">Отпр</button></div><div id="lEmoji" class="emoji-picker hidden"></div></div></div>
 <div id="mPeek" class="modal-bg hidden"><div class="modal-win" style="height:80vh"><div class="modal-head"><h3 style="margin:0">👁️ Кто в зале</h3><button class="close-x" onclick="hide('mPeek')">✕</button></div><div id="peekBox" class="modal-scroll"></div></div></div>
 <div id="mDraw" class="modal-bg hidden" style="z-index:1070"><div class="modal-win" style="height:auto;text-align:center"><h3 style="margin:0 0 8px">Предложение ничьей</h3><p id="drawTxt" style="font-size:13px"></p><div style="display:flex;gap:8px"><button style="flex:1" onclick="ansDraw(true)">Согласиться</button><button class="sec" style="flex:1" onclick="ansDraw(false)">Отказаться</button></div></div></div>
@@ -4702,10 +4692,11 @@ function openBoardsModal(){
   }).join('');
   show('mBoards');
 }
+function openAvatarBank(){if(!cur||cur.id!=='me'||isGuest)return;$('presetGrid').classList.add('open');show('mAvatarBank');}
 function p1(){
   const isMe=cur.id==='me',g=publicRatingStyle(cur,'total'),av=dAva||{avaT:cur.avaT,avaV:cur.avaV},thObj=boardThemes.find(x=>x.k===(dTheme||me.bTheme))||boardThemes.at(0);
   renderPlayerGifts();
-  $('cAvaBox').className='ava-big '+g.c;$('cAvaBox').style.margin='17px auto 7px';$('cAvaBox').innerHTML=avaH(av);$('cLeague').innerHTML=cur.hide===true?'<div style="color:#e2bd62;font-weight:800;letter-spacing:1px">🃏 ДЖОКЕР · ВНЕ ЛИГ</div>':'<div class="profile-rating-label">РЕЙТИНГ</div><b class="profile-rating-value">'+playerRating(cur)+'</b><div class="profile-league-line"><span class="profile-league-gem '+g.c+'">◆</span><span>'+overallLeagueStyle(cur).l+'</span></div>';$('cNickBig').innerText=cur.nick;
+  $('cAvaBox').className='ava-big '+g.c;$('cAvaBox').style.margin='23px auto 7px';$('cAvaBox').innerHTML=avaH(av);$('cLeague').innerHTML=cur.hide===true?'<div style="color:#e2bd62;font-weight:800;letter-spacing:1px">🃏 ДЖОКЕР · ВНЕ ЛИГ</div>':'<div class="profile-rating-label">РЕЙТИНГ</div><b class="profile-rating-value">'+playerRating(cur)+'</b><div class="profile-league-line"><span class="profile-league-gem '+g.c+'">◆</span><span>'+overallLeagueStyle(cur).l+'</span></div>';$('cNickBig').innerText=cur.nick;
   $('cAvaEdit').classList.toggle('hidden',!isMe||isGuest);$('myRecordsProfile').classList.toggle('hidden',!(cur.id==='me'&&!isGuest));if(cur.id==='me'&&!isGuest)renderMyRecords();$('cView').classList.toggle('hidden',isMe&&!isGuest);$('cEdit').classList.toggle('hidden',!isMe||isGuest);$('cOtherBtns').classList.toggle('hidden',isMe);if(!isMe){const already=Array.isArray(me.contacts)&&me.contacts.some(id=>String(id)===String(cur.id));$('cOtherBtns').innerHTML='<button style="flex:1" onclick="openProfilePM()">✉️ Написать</button>'+(already?'<span style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;color:#e7c47d;font-size:12px"><img src="contact_icon.webp.webp" alt="" style="width:22px;height:22px;object-fit:contain"> В контактах</span>':'<button class="sec" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px" onclick="addContact(cur.id)"><img src="contact_icon.webp.webp" alt="" style="width:22px;height:22px;object-fit:contain"> В контакты</button>');}
   if(isMe&&isGuest){$('cView').innerHTML='<div style="text-align:center;line-height:1.7">Вы находитесь в клубе под маской гостя.<br>Ваш никнейм: <b>'+escChat(me.nick)+'</b><br>Гостевая история не сохраняется.<br><button class="sec" style="width:100%;margin-top:10px" onclick="logoutAccount()">Снять маску и выйти</button></div>';return;}
   if(!isMe){$('cView').innerHTML=`<div>👤 Имя: <b>${escChat(cur.name)}</b></div>${cur.city?`<div>🏙️ Город: <b>${escChat(cur.city)}</b></div>`:''}${cur.sex?`<div>⚧ Пол: <b>${escChat(cur.sex)}</b></div>`:''}${cur.year?`<div>🎂 Год: <b>${escChat(cur.year)}</b></div>`:''}<div>📅 Регистрация: <b>${escChat(cur.reg)}</b></div>`}
