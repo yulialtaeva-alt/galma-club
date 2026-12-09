@@ -8747,7 +8747,7 @@ const dateKey=d=>d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCD
 const atMsk=(key,time)=>{const [y,m,d]=key.split('-').map(Number),[h,min]=time.split(':').map(Number);return Date.UTC(y,m-1,d,h-3,min);};
 const read=()=>{try{const x=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(x)?x:[]}catch(e){return[]}};
 const save=a=>{try{localStorage.setItem(KEY,JSON.stringify(a));return true}catch(e){return false}};
-const currentId=()=>String(me?.id||'me');
+const currentId=()=>'me';
 function getPerson(id){return id==='me'?me:(typeof findP==='function'?findP(id):null)}
 function rating(id){const p=getPerson(id);return Number(p?.rat?.total?.r)||Number(p?.rat?.m3x3?.r)||0}
 function nick(id){return getPerson(id)?.nick||String(id)}
@@ -8893,7 +8893,7 @@ window.galmaRautJoin=function(id){const rows=read(),r=rows.find(x=>x.id===id);if
 window.galmaRautCheckin=function(id,matchId){const rows=read(),r=rows.find(x=>x.id===id),m=r?.rounds?.[r.roundIndex]?.find(x=>x.id===matchId);if(!m)return;m.present=m.present||[];if(!m.present.includes(currentId()))m.present.push(currentId());save(rows);render();};
 window.galmaRautTest=function(id){const rows=read(),r=rows.find(x=>x.id===id);if(!r)return;r.participants=[currentId(),...(typeof bots!=='undefined'?bots.slice(0,7).map(x=>String(x.id)):[])].slice(0,8);simulateTest(r);};
 window.galmaRautOpen=function(id,matchId){
- const r=read().find(x=>x.id===id),m=r?.rounds?.flat().find(x=>x.id===matchId);if(!r||!m||!m.b)return;
+ const r=read().find(x=>x.id===id),m=r?.rounds?.flat().find(x=>x.id===matchId);if(!r||!m||!m.b)return;m.present=m.present||[];if((m.a==='me'||m.b==='me')&&!m.present.includes('me'))m.present.push('me');save(read().map(x=>x.id===r.id?r:x));
  const table={id:'raut_'+id+'_'+matchId,owner:'me',n:'🏛 Раут · '+r.label,m:r.mode,tSec:10,rSec:120,homeLim:40,swap:false,min:0,cCol:1,p1:m.a,p2:m.b,sp:[],state:null,isRautMatch:true,rautId:id,rautMatchId:matchId,rautPhase:0,rautClock:{white:120,black:120}};
  tbls=tbls.filter(t=>t.id!==table.id);tbls.push(table);curT=table;myCol=table.p1==='me'?1:table.p2==='me'?2:1;vSide=myCol;role='spectator';joinTable(table.p1==='me'||table.p2==='me'?'player':'spectator');
 };
