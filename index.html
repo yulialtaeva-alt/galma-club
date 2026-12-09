@@ -4140,7 +4140,8 @@ function publishLobbyMessage(message){
    server adapter can be injected without rewriting message UI or message schema. */
 const GalmaClubChatTransport={
   adapter:null,
-  configure(adapter){if(!adapter||typeof adapter.publish!=='function'||typeof adapter.subscribe!=='function')return false;this.adapter=adapter;return true;},
+  unsubscribe:null,
+  configure(adapter){if(!adapter||typeof adapter.publish!=='function'||typeof adapter.subscribe!=='function')return false;if(this.unsubscribe){try{this.unsubscribe();}catch(e){}}this.adapter=adapter;this.unsubscribe=adapter.subscribe(message=>window.galmaReceiveClubMessage(message));return true;},
   publish(message){return this.adapter?this.adapter.publish(message):publishLobbyMessage(message);},
   subscribe(handler){return this.adapter?this.adapter.subscribe(handler):(()=>{});}
 };
@@ -4155,8 +4156,19 @@ window.galmaReceiveClubMessage=function(message){
  if(!normalized.mentions.length)normalized.mentions=extractLobbyMentionIds(normalized.text);
  lMsgs.push(normalized);saveLobbyMessages();drawHall();
  const myId=String(me&&me.id||'me'),myNick=String(me&&me.nick||'').toLocaleLowerCase('ru-RU');
- if(normalized.mentions.includes(myId)||normalized.text.toLocaleLowerCase('ru-RU').includes('@'+myNick))updateLobbyUnreadBadge();
+ if(normalized.mentions.includes(myId)||normalized.text.toLocaleLowerCase('ru-RU').includes('@'+myNick)){updateLobbyUnreadBadge();showLobbyMentionNotification(normalized);}
 };
+function showLobbyMentionNotification(message){
+ const sender=String(message&&message.authorName||'Игрок'),body=String(message&&message.text||'').slice(0,180);
+ let toast=$('lobbyMentionToast');
+ if(!toast){toast=document.createElement('button');toast.id='lobbyMentionToast';toast.type='button';toast.style.cssText='position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:5000;display:block;padding:11px 13px;text-align:left;border:1px solid rgba(218,180,112,.78);border-radius:10px;background:linear-gradient(145deg,#451521,#14080d);color:#f3dfbd;box-shadow:0 8px 26px #000b;font:12px Georgia,serif;';document.body.appendChild(toast);}
+ toast.innerHTML='<b style="display:block;color:#f0c77d;margin-bottom:3px">Вас упомянули в гостиной</b><span style="color:#e9d8bd">'+escChat(sender)+': '+escChat(body)+'</span>';
+ toast.onclick=()=>{toast.remove();openLobbyChat();};
+ toast.hidden=false;
+ if(toast._hideTimer)clearTimeout(toast._hideTimer);
+ toast._hideTimer=setTimeout(()=>{if(toast.isConnected)toast.remove();},6500);
+ if(document.hidden&&'Notification' in window&&Notification.permission==='granted'){try{new Notification('Упоминание в GALMA',{body:sender+': '+body});}catch(e){}}
+}
 window.addEventListener('storage',event=>{
  if(event.key!==GALMA_LOBBY_CHAT_KEY||!event.newValue)return;
  try{const rows=JSON.parse(event.newValue);if(Array.isArray(rows)){lMsgs=rows.map(normalizeLobbyMessage).filter(Boolean);drawHall();}}catch(e){}
