@@ -4733,13 +4733,7 @@ function toggleLobbyPin(messageId){
 }
 function lobbyHighlight(text,query){
  const safe=renderLobbyMessageText(String(text||''));if(!query)return safe;
- const escaped=String(query).replace(/[.*+?^${}()|[\]\\]/g,'\\function sendL(){
- const input=$('lInp'),v=String(input&&input.value||'').trim().slice(0,500);if(!v)return;
- const message={messageId:'lobby-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),channel:'lobby',authorId:String(me.id||'me'),authorName:me.nick,text:v,createdAt:Date.now(),kind:'message',mentions:extractLobbyMentionIds(v)};
- const result=GalmaClubChatTransport.publish(message);
- input.value='';const picker=$('lMentionPicker');if(picker)picker.classList.add('hidden');
- if(result&&typeof result.then==='function')result.catch(()=>{input.value=v;pop('Сообщение не отправлено','Не удалось связаться с сервером клуба. Попробуйте ещё раз.',true);});
-}');
+ const escaped=String(query).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
  try{return safe.replace(new RegExp('('+escaped+')','giu'),'<mark class="lobby-search-hit">$1</mark>');}catch(e){return safe;}
 }
 function drawLobbyMessages(){
