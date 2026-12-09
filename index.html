@@ -4249,11 +4249,14 @@ function avaH(p){
   if(!p)return'?';
   if(p.avaT!=='i')return escChat(p.avaV||'?');
   const src=String(p.avaV||'');
-  // Uploaded avatars are canvas-converted JPEG data URLs; the guest mask is a local asset.
-  const safeData=/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(src);
-  const safeAsset=/^[A-Za-z0-9_-]+\.(?:png|jpe?g|webp)$/.test(src);
+  // Only repository-approved avatar assets are accepted; user uploads remain JPEG data URLs.
+  const avatarAssets=['ermine_queen.webp','warthog_gentleman.webp','01_ermine_queen.png','03_fox_femme_fedora (фон удален).webp','04_meerkat_surprised (фон удален).webp','05_fox_lady_wine (фон удален).webp','09_hippo_queen (фон удален).webp','10_chameleon_monocle (фон удален).webp','IMG_2371-2-_фон-удален_.webp','IMG_2371-3-_фон-удален_.webp','IMG_2371-_фон-удален_.webp','IMG_2434 (фон удален).webp','IMG_2434 2 (фон удален).webp','IMG_2434 3 (фон удален).webp'];
+  const safeData=/^data:image\\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(src);
+  const safeAsset=avatarAssets.includes(src);
   if(!safeData&&!safeAsset)return'?';
-  const premium=src==='ermine_queen.webp'||src==='warthog_gentleman.webp';const imageSrc=safeAsset?'assets/'+src:src;return `<img src="${escChat(imageSrc)}" alt="Аватар"${premium?' class="galma-premium-avatar"':''}>`;
+  const premium=src==='ermine_queen.webp'||src==='01_ermine_queen.png'||src==='warthog_gentleman.webp';
+  const imageSrc=safeAsset?encodeURI('assets/'+(src==='ermine_queen.webp'?'01_ermine_queen.png':src)):src;
+  return `<img src="${escChat(imageSrc)}" alt="Аватар"${premium?' class="galma-premium-avatar"':''}>`;
 }
 function getPlayerPresence(id){
  if(tbls.some(t=>(t.p1===id||t.p2===id)&&Boolean(ensureTableState(t).gameLive)))return 'playing';
@@ -4671,7 +4674,7 @@ function p1(){
   if(isMe&&isGuest){$('cView').innerHTML='<div style="text-align:center;line-height:1.7">Вы находитесь в клубе под маской гостя.<br>Ваш никнейм: <b>'+escChat(me.nick)+'</b><br>Гостевая история не сохраняется.<br><button class="sec" style="width:100%;margin-top:10px" onclick="logoutAccount()">Снять маску и выйти</button></div>';return;}
   if(!isMe){$('cView').innerHTML=`<div>👤 Имя: <b>${escChat(cur.name)}</b></div>${cur.city?`<div>🏙️ Город: <b>${escChat(cur.city)}</b></div>`:''}${cur.sex?`<div>⚧ Пол: <b>${escChat(cur.sex)}</b></div>`:''}${cur.year?`<div>🎂 Год: <b>${escChat(cur.year)}</b></div>`:''}<div>📅 Регистрация: <b>${escChat(cur.reg)}</b></div>`}
   else{
-    $('presetGrid').innerHTML=[{file:'ermine_queen.webp'},{file:'warthog_gentleman.webp'}].map(a=>`<button type="button" class="preset-item preset-portrait" aria-label="Выбрать аватар" onclick="dAva={avaT:'i',avaV:'${a.file}'};p1()"><img loading="lazy" src="assets/${a.file}" alt=""></button>`).join('');
+    $('presetGrid').innerHTML=['01_ermine_queen.png','03_fox_femme_fedora (фон удален).webp','04_meerkat_surprised (фон удален).webp','05_fox_lady_wine (фон удален).webp','09_hippo_queen (фон удален).webp','10_chameleon_monocle (фон удален).webp','IMG_2371-2-_фон-удален_.webp','IMG_2371-3-_фон-удален_.webp','IMG_2371-_фон-удален_.webp','IMG_2434 (фон удален).webp','IMG_2434 2 (фон удален).webp','IMG_2434 3 (фон удален).webp','warthog_gentleman.webp'].map(file=>`<button type="button" class="preset-item preset-portrait" aria-label="Выбрать аватар" onclick="dAva={avaT:'i',avaV:'${file}'};p1()"><img loading="lazy" src="${encodeURI('assets/'+file)}" alt=""></button>`).join('');
     const dirty=Boolean(dAva||dTheme);
     $('cEdit').innerHTML=`<div style="font-size:11px;color:#d1bfa7;margin-bottom:6px">📅 Регистрация: <b>${escChat(me.reg)}</b></div>
     <button class="sec" style="width:100%;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center" onclick="openBoardsModal()"><span>🎨 Стиль доски: <b>${escChat(thObj.t)}</b></span><span>Образцы ↗</span></button>
