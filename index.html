@@ -4621,9 +4621,10 @@ function drawHall(){
     const p=x.id?findP(x.id):null;
     const featured=['ari','morty'].includes(String(x.id||'').trim().toLowerCase())||['ари','морти'].includes(String(x.s||'').trim().toLowerCase());
     const ring=p?publicRatingStyle(p,'total').c:'ring-yellow';
-    const voice=String(x.id||'').toLowerCase()==='ari'?' chat-row-ari':String(x.id||'').toLowerCase()==='morty'?' chat-row-morty':'';
+    const authorId=String(x.id||'').toLowerCase();
+    const voice=authorId==='ari'?' chat-row-ari':authorId==='morty'?' chat-row-morty':'';
     const stamp=Number(x.ts)?'<small class="chat-row-time">'+new Date(Number(x.ts)).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+'</small>':'';
-    return `<div class="chat-row${featured?' chat-row-featured':''}${voice}"><div class="ava-xs ${ring} chat-row-ava" onclick="${p?`openCard('${p.id}')`:''}">${avaH(p)}</div><div class="chat-row-text"><b>${escChat(x.s)}:</b> ${renderLobbyMessageText(x.t)} ${stamp}</div></div>`;
+    return `<div class="chat-row${featured?' chat-row-featured':''}${voice}"><div class="ava-xs ${ring} chat-row-ava" onclick="${p?`openCard('${p.id}')`:''}">${avaH(p||{avaT:'t',avaV:authorId==='ari'?'А':'М'})}</div><div class="chat-row-text"><b>${escChat(x.s)}:</b> ${renderLobbyMessageText(x.t)} ${stamp}</div></div>`;
   }).join('');
   $('lLog').scrollTop=$('lLog').scrollHeight;
   const leagueCompare=(a,b)=>{const A=tableRank(a),B=tableRank(b),la=leagueForRating(A.avg).rank,lb=leagueForRating(B.avg).rank;return la-lb||B.avg-A.avg||B.best-A.best||a.id-b.id;};
