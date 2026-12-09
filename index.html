@@ -5995,7 +5995,7 @@ function endG(w,rsn){
   const antiCheatBlocked=Boolean(antiCheatReason),legionK=curT.isLegionMatch===true?40:null;
   const mentorWinner=Boolean(ratingOpponent&&Math.abs(old-ratingOpponentValue)>400&&w!==0&&((w===myCol&&old>ratingOpponentValue)||(w!==myCol&&ratingOpponentValue>old)));
   let ratingLine='';
-  let formatDelta=0,opponentFormatDelta=0,oldFormatAfter=oldFormat,opponentFormatAfter=0;
+  let formatDelta=0,opponentFormatDelta=0,oldFormatAfter=oldFormat,opponentFormatOld=50,opponentFormatAfter=50;
   const formatLabel={m3x3:'3×3',m3x4:'3×4',tri:'Треугольник'}[curT.m]||curT.m;
   const opponentIdForResult=curT.p1==='me'?curT.p2:curT.p1;
   const opponentForResult=opponentIdForResult?findP(opponentIdForResult):null;
@@ -6022,7 +6022,8 @@ function endG(w,rsn){
       if(w===0)opponentTotal.d++;else if(w===myCol)opponentTotal.l++;else opponentTotal.w++;
     }
     const opponentFormatValue=opponentForResult?Number(opponentForResult.rat?.[curT.m]?.r):50;
-    const opponentFormatRating=Math.round(Number.isFinite(opponentFormatValue)?opponentFormatValue:50);
+    opponentFormatOld=Math.round(Number.isFinite(opponentFormatValue)?opponentFormatValue:50);
+    const opponentFormatRating=opponentFormatOld;
     const actual=w===0?0.5:(w===myCol?1:0);
     const formatPlayed=Number(formatStats.w||0)+Number(formatStats.l||0)+Number(formatStats.d||0);
     const formatK=legionK||(formatPlayed<20?32:20);
@@ -6037,6 +6038,7 @@ function endG(w,rsn){
       if(!opponentForResult.rat[curT.m])opponentForResult.rat[curT.m]={r:50,w:0,l:0,d:0};
       const oppFormat=opponentForResult.rat[curT.m];
       const oppOldFormat=Math.round(Number.isFinite(Number(oppFormat.r))?Number(oppFormat.r):50);
+      opponentFormatOld=oppOldFormat;
       const oppFormatPlayed=Number(oppFormat.w||0)+Number(oppFormat.l||0)+Number(oppFormat.d||0);
       const oppFormatK=legionK||(oppFormatPlayed<20?32:20);
       const oppActual=1-actual;
@@ -6052,7 +6054,7 @@ function endG(w,rsn){
     const mySign=formatDelta>=0?'+':'';
     const oppSign=opponentFormatDelta>=0?'+':'';
     const myRatingLine=`${escChat(me.nick)} — ${formatLabel}: <b>${oldFormat} → ${oldFormatAfter}</b> <span style="color:${formatDelta>=0?'#a9c9a0':'#d99a91'}">(${mySign}${formatDelta})</span>`;
-    const oppRatingLine=opponentForResult?`<br>${escChat(opponentForResult.nick)} — ${formatLabel}: <b>${Math.max(0,opponentFormatAfter-opponentFormatDelta)} → ${opponentFormatAfter}</b> <span style="color:${opponentFormatDelta>=0?'#a9c9a0':'#d99a91'}">(${oppSign}${opponentFormatDelta})</span>`:'';
+    const oppRatingLine=opponentForResult?`<br>${escChat(opponentForResult.nick)} — ${formatLabel}: <b>${opponentFormatOld} → ${opponentFormatAfter}</b> <span style="color:${opponentFormatDelta>=0?'#a9c9a0':'#d99a91'}">(${oppSign}${opponentFormatDelta})</span>`:'';
     ratingLine=`<div class="galma-result-rating"><div class="galma-result-kicker">ИЗМЕНЕНИЕ РЕЙТИНГА · ${formatLabel}</div>${myRatingLine}${oppRatingLine}${antiCheatBlocked?'<div class="galma-result-note">🛡️ Рейтинг формата не изменён: '+escChat(antiCheatReason)+'.</div>':''}${mentorWinner&&!antiCheatBlocked?'<div class="galma-result-note">Наставнический зачёт учтён.</div>':''}</div>`;
   }else if(curT.isRautMatch===true){
     ratingLine='<div class="galma-result-note">Клубный раут: рейтинговые очки не начисляются.</div>';
