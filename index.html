@@ -2902,7 +2902,7 @@ body, #mainWrap {
 .missclick-toggle:disabled{opacity:.38;filter:grayscale(1)}
 .sticker-palette-toggle{font-family:Georgia,serif;font-size:25px;line-height:1;color:#e8c27a}
 .emoji-composer{position:relative}
-.sticker-palette{position:absolute;right:42px;bottom:43px;z-index:90;width:min(340px,calc(100vw - 32px));padding:10px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;background:rgba(20,13,9,.98);border:1px solid rgba(212,175,55,.55);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.55)}
+.sticker-palette{position:fixed!important;right:12px!important;bottom:calc(88px + env(safe-area-inset-bottom))!important;z-index:1500!important;width:min(340px,calc(100vw - 24px))!important;max-height:min(48vh,390px);overflow:auto;padding:10px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;background:linear-gradient(145deg,rgba(48,13,25,.99),rgba(13,7,9,.99));border:1px solid rgba(212,175,55,.65);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.72)}
 .sticker-palette.hidden{display:none!important}
 .sticker-choice{min-width:0;aspect-ratio:1;padding:3px;background:rgba(48,36,27,.72);border:1px solid rgba(212,175,55,.25);border-radius:7px}
 .sticker-choice img{display:block;width:100%;height:100%;object-fit:contain}
@@ -3274,15 +3274,28 @@ body, #mainWrap {
 
 
 <style id="galma-lobby-chat-privé">
-/* Full portrait visible in every component that reuses avaH(), not only the standard circles. */
+/* Preserve avatar scale; clip each avatar image to a circle without enlarging it. */
 img.galma-premium-avatar{object-fit:contain!important;object-position:center center!important;padding:2px!important;box-sizing:border-box!important;transform:none!important}
-.lobby-mention-picker{display:flex;flex-direction:column;gap:3px;padding:5px;margin:4px 0;background:#1a0d11;border:1px solid rgba(201,164,103,.42);border-radius:8px;box-shadow:0 6px 18px #0008}
+.ava-sm img[alt="Аватар"],.ava-xs img[alt="Аватар"],.ava-big img[alt="Аватар"],.chat-row-ava img[alt="Аватар"],.lab-seat-avatar img[alt="Аватар"],.obs-player-avatar img[alt="Аватар"]{border-radius:50%!important;clip-path:circle(50% at 50% 50%)!important}
+.lobby-mention-picker{display:flex;flex-direction:column;gap:3px;padding:5px;margin:4px 0;background:linear-gradient(145deg,#32111b,#12080d);border:1px solid rgba(201,164,103,.48);border-radius:8px;box-shadow:0 6px 18px #0008}
 .lobby-mention-picker.hidden{display:none!important}
 .lobby-mention-option{width:100%;padding:7px 9px;text-align:left;background:rgba(92,30,43,.38);border:1px solid rgba(201,164,103,.2);color:#f0d7b0;font-size:12px}
 .lobby-mention{color:#f0c77d;font-weight:800;background:rgba(113,44,55,.28);border-radius:3px;padding:0 2px}
+#lLog{background:linear-gradient(180deg,rgba(49,12,24,.42),rgba(7,5,6,.76))!important;border:1px solid rgba(201,164,103,.22);scrollbar-color:#79552e #160b0f}
+#lLog .chat-row{align-items:flex-start;padding:8px 7px;margin:0 0 5px;border-bottom:1px solid rgba(201,164,103,.10);border-radius:7px}
+#lLog .chat-row-ava{width:36px!important;height:36px!important;min-width:36px!important;flex:0 0 36px!important;font-size:16px!important}
+#lLog .chat-row-text{color:#eadbc4;font-size:12px;line-height:1.5}
+#lLog .chat-row-featured{background:linear-gradient(110deg,rgba(74,16,30,.82),rgba(24,5,12,.92))!important;border:1px solid rgba(229,189,119,.42)!important;box-shadow:inset 0 1px 0 rgba(255,225,170,.08)!important}
 .chat-row-ari .chat-row-text>b{color:#dca39b}
 .chat-row-morty .chat-row-text>b{color:#d8b979}
 .chat-row-time{display:inline-block;margin-left:5px;color:#8f7c68;font-size:9px;white-space:nowrap}
+.chat-row-ari .chat-row-text:before,.chat-row-morty .chat-row-text:before{display:block;margin-bottom:2px;font:9px Georgia,serif;letter-spacing:.1em;opacity:.72}
+.chat-row-ari .chat-row-text:before{content:"С ХАРАКТЕРОМ";color:#dca39b}
+.chat-row-morty .chat-row-text:before{content:"ПО ДЕЛУ";color:#d8b979}
+.lounge-subtitle{margin:-5px 0 8px;padding:0 2px;color:#bda98d;font:10px Georgia,serif;letter-spacing:.09em;text-align:center}
+#lInp{background:rgba(8,5,7,.88)!important;border-color:rgba(201,164,103,.36)!important;color:#f1dfc2!important}
+#mLobbyChat .emoji-toggle{background:linear-gradient(180deg,#421522,#1a080f)!important;border-color:rgba(201,164,103,.5)!important;color:#f0d7b0!important}
+#mLobbyChat .emoji-input-row>button:last-child{min-width:62px;background:linear-gradient(180deg,#8a5b36,#4b211c)!important;border:1px solid rgba(229,189,119,.65)!important;color:#ffebc5!important}
 </style>
 </head>
 <body>
@@ -3688,7 +3701,7 @@ img.galma-premium-avatar{object-fit:contain!important;object-position:center cen
 <div id="pane7" class="hidden"><div id="personalChatsList"></div></div><div id="pane8" class="hidden"><div id="profileRecordsContent"></div></div>
 </div></div></div>
 <div id="mAvatarBank" class="modal-bg hidden" style="z-index:3000"><div class="modal-win" style="height:86vh;max-height:86vh"><div class="modal-head"><h3 style="margin:0">Банк аватарок</h3><button class="close-x" onclick="hide(&quot;mAvatarBank&quot;)">✕</button></div><div id="avatarBankNotice" style="font-size:11px;color:#d1bfa7;margin-bottom:7px">Выберите портрет и нажмите «Сохранить».</div><div class="modal-scroll"><div class="preset-grid open" id="presetGrid"></div></div><button id="avatarBankSave" type="button" style="width:100%;margin-top:8px" onclick="saveAvatarSelection()" disabled>Сохранить</button></div></div>
-<div id="mLobbyChat" class="chat-overlay hidden" style="z-index:1140"><div class="modal-head"><h3 style="margin:0">Клубная гостиная</h3><button class="close-x" onclick="hide('mLobbyChat')">✕</button></div><div id="lLog" class="modal-scroll" style="background:rgba(0,0,0,.55);padding:8px;border-radius:8px;margin-bottom:8px;font-size:12px"></div><div class="emoji-composer"><div class="emoji-input-row"><input id="lInp" placeholder="Написать в гостиную..." style="margin:0" oninput="updateLobbyMentionPicker()" onkeydown="handleLobbyMentionKey(event)"><button type="button" class="emoji-toggle" onclick="toggleEmoji('lEmoji')" aria-label="Смайлики">😊</button><button onclick="sendL()">Отпр</button></div><div id="lMentionPicker" class="lobby-mention-picker hidden"></div><div id="lEmoji" class="emoji-picker hidden"></div></div></div>
+<div id="mLobbyChat" class="chat-overlay hidden" style="z-index:1140"><div class="modal-head"><div><h3 style="margin:0;color:#f0d7b0">Клубная гостиная</h3><div style="font:9px Georgia,serif;letter-spacing:.16em;color:#b99662;margin-top:3px">GALMA CLUB PRIVÉ</div></div><button class="close-x" onclick="hide('mLobbyChat')">✕</button></div><div class="lounge-subtitle">МЕСТО ДЛЯ РАЗГОВОРОВ, ВЫЗОВОВ И КЛУБНЫХ НОВОСТЕЙ</div><div id="lLog" class="modal-scroll" style="padding:8px;border-radius:8px;margin-bottom:8px;font-size:12px"></div><div class="emoji-composer"><div class="emoji-input-row"><input id="lInp" placeholder="Написать в гостиную..." style="margin:0" oninput="updateLobbyMentionPicker()" onkeydown="handleLobbyMentionKey(event)"><button type="button" class="emoji-toggle" onclick="toggleEmoji('lEmoji')" aria-label="Смайлики">😊</button><button onclick="sendL()">Отправить</button></div><div id="lMentionPicker" class="lobby-mention-picker hidden"></div><div id="lEmoji" class="emoji-picker hidden"></div></div></div>
 <div id="mPeek" class="modal-bg hidden"><div class="modal-win" style="height:80vh"><div class="modal-head"><h3 style="margin:0">👁️ Кто в зале</h3><button class="close-x" onclick="hide('mPeek')">✕</button></div><div id="peekBox" class="modal-scroll"></div></div></div>
 <div id="mDraw" class="modal-bg hidden" style="z-index:1070"><div class="modal-win" style="height:auto;text-align:center"><h3 style="margin:0 0 8px">Предложение ничьей</h3><p id="drawTxt" style="font-size:13px"></p><div style="display:flex;gap:8px"><button style="flex:1" onclick="ansDraw(true)">Согласиться</button><button class="sec" style="flex:1" onclick="ansDraw(false)">Отказаться</button></div></div></div>
 <div id="mDrawSent" class="modal-bg hidden" style="z-index:1075"><div class="modal-win" style="height:auto;text-align:center"><h3 style="margin:0 0 8px">🤝 Вы предложили ничью</h3><p style="font-size:13px;color:#d1bfa7">В этом тестовом режиме соперник — демонстрационный бот. Выбери, как он ответит:</p><div style="display:flex;gap:8px"><button style="flex:1" onclick="simulateDrawAnswer(true)">Согласиться</button><button class="sec" style="flex:1" onclick="simulateDrawAnswer(false)">Отказаться</button></div></div></div>
@@ -4123,6 +4136,15 @@ function publishLobbyMessage(message){
  if(!normalized.mentions.length)normalized.mentions=extractLobbyMentionIds(normalized.text);
  lMsgs.push(normalized);saveLobbyMessages();drawHall();return normalized;
 }
+/* Stable transport boundary: local storage is the prototype fallback. A future
+   server adapter can be injected without rewriting message UI or message schema. */
+const GalmaClubChatTransport={
+  adapter:null,
+  configure(adapter){if(!adapter||typeof adapter.publish!=='function'||typeof adapter.subscribe!=='function')return false;this.adapter=adapter;return true;},
+  publish(message){return this.adapter?this.adapter.publish(message):publishLobbyMessage(message);},
+  subscribe(handler){return this.adapter?this.adapter.subscribe(handler):(()=>{});}
+};
+window.galmaSetClubChatTransport=function(adapter){return GalmaClubChatTransport.configure(adapter);};
 window.galmaClubAnnounce=function(author,text,kind='announcement'){
  const authorKey=String(author||'morty').trim().toLocaleLowerCase('ru-RU'),authorId=['ari','ари'].includes(authorKey)?'ari':'morty';
  return publishLobbyMessage({messageId:'notice-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),channel:'lobby',authorId,authorName:authorId==='ari'?'Ари':'Морти',text,createdAt:Date.now(),kind});
@@ -4652,8 +4674,10 @@ function resetHallFilters(){hallFreeOnly=false;hallLeagueFilter='all';hallTypeFi
 
 function sendL(){
  const input=$('lInp'),v=String(input&&input.value||'').trim().slice(0,500);if(!v)return;
- publishLobbyMessage({messageId:'lobby-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),channel:'lobby',authorId:String(me.id||'me'),authorName:me.nick,text:v,createdAt:Date.now(),kind:'message',mentions:extractLobbyMentionIds(v)});
+ const message={messageId:'lobby-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),channel:'lobby',authorId:String(me.id||'me'),authorName:me.nick,text:v,createdAt:Date.now(),kind:'message',mentions:extractLobbyMentionIds(v)};
+ const result=GalmaClubChatTransport.publish(message);
  input.value='';const picker=$('lMentionPicker');if(picker)picker.classList.add('hidden');
+ if(result&&typeof result.then==='function')result.catch(()=>{input.value=v;pop('Сообщение не отправлено','Не удалось связаться с сервером клуба. Попробуйте ещё раз.',true);});
 }
 function openCreate(){
   if(tbls.some(t=>t.owner==='me'))return pop('Внимание','У вас уже есть созданный стол!',true);
@@ -5532,7 +5556,14 @@ function useMissclickSticker(){sendBoardReaction('missclick_oi.webp');}
 function toggleStickerPalette(){
   if(role!=='player'||!gameLive||!curT)return;
   buildStickerPalette();
+  const st=ensureTableState(curT),key=String(me&&me.id||'me');
+  if(st&&st.reactionUsed&&st.reactionUsed[key]===reactionTurnKey()){
+    pop('Реакция уже отправлена','Стикер можно будет отправить после вашего следующего хода.',false);
+    return;
+  }
   reactionPaletteOpen=!reactionPaletteOpen;
+  const panel=$('stickerPalette');
+  if(panel){panel.classList.toggle('hidden',!reactionPaletteOpen);panel.setAttribute('aria-hidden',String(!reactionPaletteOpen));}
   syncMissclickButton();
 }
 function chooseBoardSticker(src){sendBoardReaction(src);}
