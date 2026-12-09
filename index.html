@@ -8064,7 +8064,7 @@ body.galma-hq-open{overflow:hidden!important}
    const c=getChallenge(id);if(!c||c.status!=='scheduled')return;
    const old=findP(c.holderId);setSeatOwner(c,String(c.challengerId||me.id||'me'));
    if(old){old.legionDemotion={mode:c.mode,rank:lowerRank(c.rank),from:c.rank,at:Date.now()};if(old===me&&typeof saveM==='function')saveM();}
-   if(me.legionDemotion)delete me.legionDemotion;
+   if(String(c.challengerId||'')===String(me.id||'me')&&me.legionDemotion)delete me.legionDemotion;
    resetQualification(c.holderId,c.mode);resetQualification(String(c.challengerId||me.id||'me'),c.mode);
    markResolved(c,'challenger',c.challengerNick);
    gazette('Итог защитного матча: '+c.challengerNick+' победил '+c.holderNick+' и занял кресло '+challengeTitle(c)+'. Бывший обладатель понижен на одну ступень и остаётся без кресла. Победителю предоставлен защитный щит на 5 дней.');
