@@ -3014,7 +3014,7 @@ body, #mainWrap {
 </style>
 
 <style id="galma-gambit-and-peek-modal-layer-fix">
-#mCard { z-index: 3600 !important; }
+#mCard { z-index: 3600 !important; }\n/* Player profile portrait: enlarge the circular frame while retaining the portrait's previous 84px image scale. */\n#mCard #cAvaBox.ava-big{width:100px!important;height:100px!important;min-width:100px!important;min-height:100px!important;overflow:hidden!important;position:relative!important}\n#mCard #cAvaBox.ava-big img{width:84px!important;height:84px!important;max-width:none!important;max-height:none!important;object-fit:contain!important;object-position:center center!important;padding:2px!important;box-sizing:border-box!important;border-radius:50%!important;clip-path:circle(50% at 50% 50%)!important}
 #mPM { z-index: 3650 !important; }
 #mGambitCardInfo { z-index: 3600 !important; }
 #peekBox .gambit-quick-card{display:block!important;width:100%!important;min-height:0!important;height:auto!important;margin:8px 0!important;padding:10px!important;box-sizing:border-box!important;border-radius:12px!important;overflow:hidden!important}
@@ -3265,7 +3265,7 @@ body, #mainWrap {
 </style>
 
 <style id="avatar-bank-fixes">
-#mAvatarBank{position:fixed!important;inset:0!important;z-index:3000!important}
+#mAvatarBank{position:fixed!important;inset:0!important;z-index:3700!important;isolation:isolate!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important}
 #mAvatarBank .modal-win{position:relative;z-index:1}
 #presetGrid .preset-item{outline:2px solid transparent;outline-offset:2px;transition:outline-color .12s ease,filter .12s ease}
 #presetGrid .preset-item.selected{outline-color:#f3c677;filter:brightness(1.08);box-shadow:0 0 0 2px rgba(243,198,119,.24),0 4px 14px #000b}
@@ -3283,11 +3283,11 @@ img[alt="Аватар"]{border-radius:50%!important;clip-path:circle(50% at 50% 
 .lobby-mention{color:#f0c77d;font-weight:800;background:rgba(113,44,55,.28);border-radius:3px;padding:0 2px}
 #lLog{background:linear-gradient(180deg,rgba(49,12,24,.42),rgba(7,5,6,.76))!important;border:1px solid rgba(201,164,103,.22);scrollbar-color:#79552e #160b0f}
 #lLog .chat-row{align-items:flex-start;padding:8px 7px;margin:0 0 5px;border-bottom:1px solid rgba(201,164,103,.10);border-radius:7px}
-#lLog .chat-row-ava{width:36px!important;height:36px!important;min-width:36px!important;flex:0 0 36px!important;font-size:16px!important}
-#lLog .chat-row-text{color:#eadbc4;font-size:12px;line-height:1.5}
+#lLog .chat-row-ava{width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;flex:0 0 42px!important;font-size:18px!important}\n#lLog .chat-row-ari .chat-row-ava,#lLog .chat-row-morty .chat-row-ava{width:46px!important;height:46px!important;min-width:46px!important;min-height:46px!important;flex-basis:46px!important;font-size:20px!important}
+#lLog .chat-row-text{color:#eadbc4;font-size:12px;line-height:1.5}\n#lLog .chat-row-text>b{font-weight:750;letter-spacing:.01em}
 #lLog .chat-row-featured{background:linear-gradient(110deg,rgba(74,16,30,.82),rgba(24,5,12,.92))!important;border:1px solid rgba(229,189,119,.42)!important;box-shadow:inset 0 1px 0 rgba(255,225,170,.08)!important}
-.chat-row-ari .chat-row-text>b{color:#dca39b}
-.chat-row-morty .chat-row-text>b{color:#d8b979}
+.chat-row-ari .chat-row-text>b{color:#dca39b!important}
+.chat-row-morty .chat-row-text>b{color:#d8b979!important}
 .chat-row-time{display:inline-block;margin-left:5px;color:#8f7c68;font-size:9px;white-space:nowrap}
 .chat-row-ari .chat-row-text:before,.chat-row-morty .chat-row-text:before{display:block;margin-bottom:2px;font:9px Georgia,serif;letter-spacing:.1em;opacity:.72}
 .chat-row-ari .chat-row-text:before{content:"С ХАРАКТЕРОМ";color:#dca39b}
@@ -4769,10 +4769,11 @@ function drawLobbyMessages(){
  log.innerHTML=filtered.map(x=>{
   const p=x.id?findP(x.id):null,authorId=String(x.id||'').toLowerCase(),featured=['ari','morty'].includes(authorId),ring=p?publicRatingStyle(p,'total').c:'ring-yellow';
   const voice=authorId==='ari'?' chat-row-ari':authorId==='morty'?' chat-row-morty':'',stamp=Number(x.ts)?'<small class="chat-row-time">'+new Date(Number(x.ts)).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+'</small>':'';
+  const nickPalette=['#e6b56f','#b8c98d','#c69bd4','#83c5c8','#e59a9a','#9db7e5','#d7b18c','#b6a4d8','#9fc6a8','#d4c17e'];let nickHash=0;for(const ch of String(x.id||x.s||''))nickHash=(nickHash*31+ch.charCodeAt(0))>>>0;const nickColor=authorId==='ari'?'#dca39b':authorId==='morty'?'#d8b979':nickPalette[nickHash%nickPalette.length];
   const reply=x.replyToId?lMsgs.find(m=>m.messageId===x.replyToId):null,replyHTML=reply?'<div class="lobby-reply-quote">↳ '+escChat(reply.authorName)+': '+escChat(reply.text.slice(0,130))+'</div>':'';
   const counts=lobbyReactionSummary(x),reactions=Object.entries(counts).map(([emoji,count])=>'<button type="button" class="lobby-reaction" data-chat-action="react" data-message-id="'+escChat(x.messageId)+'" data-code="'+emoji+'">'+emoji+' '+count+'</button>').join('');
   const pinned=state.pinnedMessageId===x.messageId||Boolean(x.pinnedAt);
-  return '<div class="chat-row'+(featured?' chat-row-featured':'')+voice+'" data-message-id="'+escChat(x.messageId)+'"><div class="ava-xs '+ring+' chat-row-ava" '+(p?'onclick="openCard(\''+escChat(p.id)+'\')"':'')+'>'+avaH(p||{avaT:'t',avaV:authorId==='ari'?'А':authorId==='morty'?'М':'?'})+'</div><div class="chat-row-text"><b>'+escChat(x.s)+'</b> '+stamp+'<div class="lobby-message-body">'+replyHTML+lobbyHighlight(x.t,query)+'</div><div class="lobby-message-actions"><button type="button" data-chat-action="reply" data-message-id="'+escChat(x.messageId)+'">↩ Ответить</button><button type="button" data-chat-action="react" data-message-id="'+escChat(x.messageId)+'" data-code="👍">👍</button><button type="button" data-chat-action="react" data-message-id="'+escChat(x.messageId)+'" data-code="❤️">❤️</button><button type="button" data-chat-action="pin" data-message-id="'+escChat(x.messageId)+'">'+(pinned?'Открепить':'Закрепить')+'</button></div><div class="lobby-reactions">'+reactions+'</div></div></div>';
+  return '<div class="chat-row'+(featured?' chat-row-featured':'')+voice+'" data-message-id="'+escChat(x.messageId)+'"><div class="ava-xs '+ring+' chat-row-ava" '+(p?'onclick="openCard(\''+escChat(p.id)+'\')"':'')+'>'+avaH(p||{avaT:'t',avaV:authorId==='ari'?'А':authorId==='morty'?'М':'?'})+'</div><div class="chat-row-text"><b style="color:'+nickColor+'">'+escChat(x.s)+'</b> '+stamp+'<div class="lobby-message-body">'+replyHTML+lobbyHighlight(x.t,query)+'</div><div class="lobby-message-actions"><button type="button" data-chat-action="reply" data-message-id="'+escChat(x.messageId)+'">↩ Ответить</button><button type="button" data-chat-action="react" data-message-id="'+escChat(x.messageId)+'" data-code="👍">👍</button><button type="button" data-chat-action="react" data-message-id="'+escChat(x.messageId)+'" data-code="❤️">❤️</button><button type="button" data-chat-action="pin" data-message-id="'+escChat(x.messageId)+'">'+(pinned?'Открепить':'Закрепить')+'</button></div><div class="lobby-reactions">'+reactions+'</div></div></div>';
  }).join('')||'<div style="padding:16px;text-align:center;color:#bda98d;font-size:11px">'+(query?'Ничего не найдено.':'Пока сообщений нет.')+'</div>';
  const pinnedId=state.pinnedMessageId,pinned=pinnedId&&lMsgs.find(m=>m.messageId===pinnedId),bar=$('lobbyPinnedBar');
  if(bar){if(pinned){bar.innerHTML='<b>ЗАКРЕПЛЕНО</b> · '+escChat(pinned.authorName)+': '+escChat(pinned.text.slice(0,150));bar.classList.remove('hidden');}else{bar.classList.add('hidden');bar.innerHTML='';}}
