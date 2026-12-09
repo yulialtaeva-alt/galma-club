@@ -4732,7 +4732,7 @@ function toggleLobbyPin(messageId){
  drawLobbyMessages();
 }
 function lobbyHighlight(text,query){
- const safe=escChat(String(text||''));if(!query)return safe;
+ const safe=renderLobbyMessageText(String(text||''));if(!query)return safe;
  const escaped=String(query).replace(/[.*+?^${}()|[\]\\]/g,'\\function sendL(){
  const input=$('lInp'),v=String(input&&input.value||'').trim().slice(0,500);if(!v)return;
  const message={messageId:'lobby-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),channel:'lobby',authorId:String(me.id||'me'),authorName:me.nick,text:v,createdAt:Date.now(),kind:'message',mentions:extractLobbyMentionIds(v)};
