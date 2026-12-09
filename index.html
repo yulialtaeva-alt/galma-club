@@ -123,6 +123,7 @@ button.sec{background:rgba(48,36,27,.92);color:#f5e6d3;border:1px solid rgba(212
 body.fs-mode .app-wrap{max-width:560px}
 body.fs-mode #gameTopBar,body.fs-mode #gameChatBox{display:none!important}
 
+ .table-chat-photo{margin:7px 0 5px;max-width:100%;}.table-chat-photo img{display:block;width:min(100%,360px);height:auto;aspect-ratio:1;object-fit:contain;background:#160e09;border:1px solid rgba(212,175,55,.65);border-radius:9px}.table-chat-message{margin:0 0 7px;overflow-wrap:anywhere}
 img.emoji { height: 1.2em; width: 1.2em; margin: 0 .05em 0 .1em; vertical-align: -0.2em; display: inline-block; }
 </style>
 
@@ -3512,7 +3513,7 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
     <div id="gameChatBox" class="box" style="padding:8px">
       <div class="log" id="tLog"></div>
       <label id="spWrap" class="hidden" style="display:block;margin-bottom:5px;font-size:11px;color:#f3c677"><input type="checkbox" id="spChk" style="width:auto;margin-right:5px">Только зрителям</label>
-      <div class="emoji-composer"><div class="emoji-input-row"><input id="tInp" placeholder="Написать за стол..." style="margin:0"><button type="button" class="emoji-toggle" onclick="toggleEmoji('tEmoji')" aria-label="Смайлики">😊</button><button type="button" id="btnMissclickSticker" class="missclick-toggle hidden" onclick="useMissclickSticker()" aria-label="Ой, промах!" title="Один промах за ход"><img src="missclick_oi.webp" alt=""></button><button type="button" id="btnStickerPalette" class="missclick-toggle sticker-palette-toggle hidden" onclick="toggleStickerPalette()" aria-label="Выбрать стикер" title="Выбрать стикер">✧</button><button onclick="sendT()">Отпр</button></div><div id="tEmoji" class="emoji-picker hidden"></div><div id="stickerPalette" class="sticker-palette hidden"></div></div>
+      <div class="emoji-composer"><div class="emoji-input-row"><input id="tInp" placeholder="Написать за стол..." style="margin:0"><button type="button" id="btnTableCamera" class="emoji-toggle hidden" onclick="captureTablePhoto()" aria-label="Снимок доски" title="Один снимок за партию">📷</button><button type="button" class="emoji-toggle" onclick="toggleEmoji('tEmoji')" aria-label="Смайлики">😊</button><button type="button" id="btnMissclickSticker" class="missclick-toggle hidden" onclick="useMissclickSticker()" aria-label="Ой, промах!" title="Один промах за ход"><img src="missclick_oi.webp" alt=""></button><button type="button" id="btnStickerPalette" class="missclick-toggle sticker-palette-toggle hidden" onclick="toggleStickerPalette()" aria-label="Выбрать стикер" title="Выбрать стикер">✧</button><button onclick="sendT()">Отпр</button></div><div id="tEmoji" class="emoji-picker hidden"></div><div id="stickerPalette" class="sticker-palette hidden"></div></div>
       <div id="specListBox" class="spec-list hidden"></div>
     </div>
   </div>
@@ -4404,7 +4405,7 @@ function loadTableState(t){
   else{st.turn=rawTurn;st.m1=rawM1;st.m2=rawM2;}
   const clamp=(v,max)=>Math.max(0,Math.min(Number(max)||0,Number.isFinite(Number(v))?Number(v):0));
   st.tms={t1:clamp(st.tms?.t1,t.tSec),r1:clamp(st.tms?.r1,t.rSec),t2:clamp(st.tms?.t2,t.tSec),r2:clamp(st.tms?.r2,t.rSec)};
-  st.tMsgs=Array.isArray(st.tMsgs)?st.tMsgs.filter(x=>x&&typeof x==='object').slice(-200).map(x=>({s:String(x.s??'').slice(0,80),t:String(x.t??'').slice(0,500),h:Boolean(x.h)})):[];
+  st.tMsgs=Array.isArray(st.tMsgs)?st.tMsgs.filter(x=>x&&typeof x==='object').slice(-200).map(x=>({s:String(x.s??'').slice(0,80),t:String(x.t??'').slice(0,500),h:Boolean(x.h),...(typeof x.img==='string'&&x.img.startsWith('data:image/jpeg;base64,')&&x.img.length<=1200000?{img:x.img}:{})})):[];
   const hasAnySeat=Boolean(t.p1||t.p2);
   if(!hasAnySeat){st.gameLive=false;st.waitDeadline=0;}
   else if(liveSeats){st.waitDeadline=0;}
@@ -5278,7 +5279,7 @@ function startMatch(){
   stopPostGameClock();stopMatchReplyClock();matchInvitePending=false;hide('mMatchReply');hide('mRes');if($('btnContinueMatch'))$('btnContinueMatch').classList.add('hidden');
   moveToken++;cancelMoveAnimation();moveBusy=false;drawOfferPending=false;
   stopOpponentWait();
-  const st=ensureTableState(curT);st.waitDeadline=0;st.postGameDeadline=0;st.gameStartedAt=Date.now();waitOpponentDeadline=0;
+  const st=ensureTableState(curT);st.cameraShotAt=0;st.waitDeadline=0;st.postGameDeadline=0;st.gameStartedAt=Date.now();waitOpponentDeadline=0;
   if(matchP1Id&&matchP2Id&&!matchPairMatchesCurrent())resetMatchState(curT);
   ensureTableState(curT).gameStartedAt=Date.now();
   if(!matchP1Id&&curT.p1)matchP1Id=curT.p1;if(!matchP2Id&&curT.p2)matchP2Id=curT.p2;
@@ -5347,6 +5348,7 @@ function updRole(){
   if($('btnPeek'))$('btnPeek').classList.toggle('hidden',Boolean(gameLive));
   document.body.classList.toggle('waiting-opponent',Boolean(curT&&!gameLive&&!(curT.p1&&curT.p2)));
   $('spWrap').classList.toggle('hidden',role==='player');
+  updateTableCameraButton();
   $('btnDraw').classList.toggle('hidden',role!=='player'||!gameLive);
   if($('btnSurr'))$('btnSurr').classList.toggle('hidden',role!=='player'||!gameLive||(myCol===1?m1:m2)<7);
   if($('btnContinueMatch')){const visible=role==='player'&&!gameLive&&Boolean(curT&&curT.p1&&curT.p2&&matchScore.games&&matchPairMatchesCurrent()&&!matchInvitePending);$('btnContinueMatch').classList.toggle('hidden',!visible);if(visible)$('btnContinueMatch').innerText=postGameActionLabel;}
@@ -6152,13 +6154,48 @@ function quitT(){
 }
 
 
-function sendT(){const v=$('tInp').value.trim().slice(0,500);if(!v)return;tMsgs.push({s:me.nick,t:v,h:role==='spectator'&&$('spChk').checked});tMsgs=tMsgs.slice(-200);$('tInp').value='';drawTChat();if(role==='spectator'){const st=ensureTableState(curT);st.tMsgs=tMsgs.slice(-200);}else saveActiveTableState();}
+function tableCameraEligible(){
+ if(!me||me.hide===true)return false;
+ if(legionSeatForPlayer(me))return true;
+ const superRank=LEGION_RANKS.find(x=>x.rank==='super');
+ return GALMA_LEAGUE_MODES.some(mode=>Math.round(Number(me.rat?.[mode]?.r)||0)>=legionThreshold(mode,superRank));
+}
+function updateTableCameraButton(){
+ const b=$('btnTableCamera');if(!b)return;
+ const st=curT?ensureTableState(curT):null;
+ const allowed=Boolean(curT&&role==='spectator'&&gameLive&&tableCameraEligible()&&!Number(st?.cameraShotAt));
+ b.classList.toggle('hidden',!allowed);b.disabled=!allowed;
+}
+function loadSnapshotPiece(src){return new Promise(resolve=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>resolve(null);img.src=src;});}
+async function captureTablePhoto(){
+ if(!curT||role!=='spectator'||!gameLive||!tableCameraEligible())return;
+ const st=ensureTableState(curT);
+ if(Number(st.cameraShotAt)){pop('Снимок уже сделан','За одну партию доступен только один снимок доски.',true);updateTableCameraButton();return;}
+ st.cameraShotAt=Date.now();updateTableCameraButton();
+ const board=brd.map(row=>row.slice()),theme=me.bTheme||'th-classic',size=720,cell=size/8,canvas=document.createElement('canvas');
+ canvas.width=size;canvas.height=size;const ctx=canvas.getContext('2d');
+ const colors=theme==='th-sea'?['#d9eef2','#175666']:theme==='th-glam'?['#f7e4ec','#7a2952']:['#ebd5b3','#633b20'];
+ const srcFor=v=>theme==='th-glam'?(v===1?'piece-pearl.png':'piece-pink.png'):(theme==='th-classic'?(v===1?'classic-white.png?v=3':'classic-green.png?v=3'):(v===1?'white.webp':'green.webp'));
+ const images={};await Promise.all([1,2].map(async v=>{images[v]=await loadSnapshotPiece(srcFor(v));if(!images[v]&&theme==='th-classic')images[v]=await loadSnapshotPiece(v===1?'white.webp':'green.webp');}));
+ ctx.fillStyle='#24170e';ctx.fillRect(0,0,size,size);
+ for(let vr=0;vr<8;vr++)for(let vc=0;vc<8;vc++){
+  const r=vSide===1?vr:7-vr,c=vSide===1?vc:7-vc,val=board[r][c];
+  ctx.fillStyle=colors[(r+c)%2===1?1:0];ctx.fillRect(vc*cell,vr*cell,cell,cell);
+  if(val){const img=images[val],pad=cell*.07;if(img){const scale=Math.min((cell-pad*2)/img.width,(cell-pad*2)/img.height),w=img.width*scale,h=img.height*scale;ctx.drawImage(img,vc*cell+(cell-w)/2,vr*cell+(cell-h)/2,w,h);}else{ctx.beginPath();ctx.arc(vc*cell+cell/2,vr*cell+cell/2,cell*.37,0,Math.PI*2);ctx.fillStyle=val===1?'#eee7dc':'#155d35';ctx.fill();ctx.strokeStyle='#d4af37';ctx.lineWidth=5;ctx.stroke();}}
+ }
+ ctx.strokeStyle='#d4af37';ctx.lineWidth=7;ctx.strokeRect(3.5,3.5,size-7,size-7);
+ let data='';try{data=canvas.toDataURL('image/jpeg',.86);}catch(e){}
+ if(!data||data.length>1200000){st.cameraShotAt=0;updateTableCameraButton();pop('Не удалось сделать снимок','Изображение не удалось подготовить. Попробуйте ещё раз.',true);return;}
+ tMsgs.push({s:me.nick,t:'📷 Снимок игровой доски',h:false,img:data});tMsgs=tMsgs.slice(-200);
+ st.tMsgs=tMsgs.slice(-200);drawTChat();saveActiveTableState();updateTableCameraButton();
+}
+function sendT(){const v=$('tInp').value.trim().slice(0,500);if(!v)return;tMsgs.push({s:me.nick,t:v,h:role==='spectator'&&$('spChk').checked});tMsgs=tMsgs.slice(-200);$('tInp').value='';drawTChat();if(role==='spectator'){const st=ensureTableState(curT);st.tMsgs=tMsgs.slice(-200);saveRegularTableSession();}else saveActiveTableState();}
 
 
 function largeChatEmoji(value){return escChat(value).replace(/(\p{Extended_Pictographic})/gu,'<span class="chat-emoji-large">$1</span>')}
 function chatMentionMarkup(value){return largeChatEmoji(value).replace(/@([A-Za-zА-Яа-яЁё0-9_-]+)/g,'<span style="color:#ffe08a;font-weight:700;background:rgba(229,189,119,0.16);padding:0 4px;border-radius:4px">@$1</span>')}
 function insertTableMention(inputId,nick){const input=$(inputId);if(!input)return;input.value+=(input.value&&!/\s$/.test(input.value)?' ':'')+'@'+String(nick||'')+', ';input.focus()}
-function drawTChat(){const v=role==='player'?tMsgs.filter(x=>!x.h):tMsgs;$('tLog').innerHTML=v.map(x=>{const p=findP(x.s);const sender=p?'<b onclick="insertTableMention(&quot;tInp&quot;,&quot;'+escChat(p.nick)+'&quot;)" style="color:#f3c677;cursor:pointer">'+escChat(x.s)+'</b>':'<b>'+escChat(x.s)+'</b>';return '<div>'+sender+(x.h?' [Зрителям]':'')+': '+chatMentionMarkup(x.t)+'</div>'}).join('');$('tLog').scrollTop=$('tLog').scrollHeight}
+function drawTChat(){const v=role==='player'?tMsgs.filter(x=>!x.h):tMsgs;$('tLog').innerHTML=v.map(x=>{const p=findP(x.s);const sender=p?'<b onclick="insertTableMention(&quot;tInp&quot;,&quot;'+escChat(p.nick)+'&quot;)" style="color:#f3c677;cursor:pointer">'+escChat(x.s)+'</b>':'<b>'+escChat(x.s)+'</b>';return '<div class="table-chat-message">'+sender+(x.h?' [Зрителям]':'')+': '+(x.img?'<div class="table-chat-photo"><img src="'+x.img+'" alt="Снимок игровой доски"></div>':chatMentionMarkup(x.t))+'</div>'}).join('');$('tLog').scrollTop=$('tLog').scrollHeight;updateTableCameraButton();}
 // Компактная панель эмодзи для всех трёх чатов. Любые эмодзи с клавиатуры телефона тоже поддерживаются.
 const chatEmojiSet=['😀','😂','😉','😊','😍','🥰','😎','🤔','😢','😡','👍','👏','❤️','🔥','🎉','🤝','🖕'];
 function initEmojiPickers(){[['tEmoji','tInp'],['lEmoji','lInp'],['pmEmoji','pmIn'],['labEmoji','labChatInput']].forEach(([panel,input])=>{const el=$(panel);if(el)el.innerHTML=chatEmojiSet.map(e=>`<button type="button" onclick="insertChatEmoji('${input}','${e}')" aria-label="${e}">${e}</button>`).join('')})}
