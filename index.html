@@ -6161,10 +6161,8 @@ function quitT(){
 
 
 function tableCameraEligible(){
- if(!me||me.hide===true)return false;
- if(legionSeatForPlayer(me))return true;
- const superRank=LEGION_RANKS.find(x=>x.rank==='super');
- return GALMA_LEAGUE_MODES.some(mode=>Math.round(Number(me.rat?.[mode]?.r)||0)>=legionThreshold(mode,superRank));
+ // Снимок доски доступен любому авторизованному зрителю активной партии.
+ return Boolean(me);
 }
 function updateTableCameraButton(){
  const b=$('btnTableCamera');if(!b)return;
