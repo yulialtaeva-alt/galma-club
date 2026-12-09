@@ -125,6 +125,7 @@ body.fs-mode #gameTopBar,body.fs-mode #gameChatBox{display:none!important}
 
  .table-chat-photo{margin:7px 0 5px;max-width:100%;}.table-chat-photo img{display:block;width:min(100%,360px);height:auto;aspect-ratio:1;object-fit:contain;background:#160e09;border:1px solid rgba(212,175,55,.65);border-radius:9px}.table-chat-message{margin:0 0 7px;overflow-wrap:anywhere}
 img.emoji { height: 1.2em; width: 1.2em; margin: 0 .05em 0 .1em; vertical-align: -0.2em; display: inline-block; }
+.lobby-board-photo{margin-top:7px;max-width:156px}.lobby-board-photo img{display:block;width:100%;max-width:156px;height:auto;aspect-ratio:1;object-fit:contain;background:#160e09;border:1px solid rgba(212,175,55,.62);border-radius:8px;box-shadow:0 3px 10px rgba(0,0,0,.28)}
 </style>
 
 <!-- CSS SECTION 02: Эмодзи-композер -->
@@ -4108,7 +4109,8 @@ const GALMA_LOBBY_CHAT_KEY='galma_lobby_chat_v2';
 function normalizeLobbyMessage(m){
  if(!m||typeof m!=='object')return null;
  const authorId=String(m.authorId??m.id??'unknown'),authorName=String(m.authorName??m.s??(authorId==='ari'?'Ари':authorId==='morty'?'Морти':'Игрок')),text=String(m.text??m.t??'').slice(0,500),createdAt=Number(m.createdAt??m.ts)||Date.now();
- return {messageId:String(m.messageId??m.mid??('lobby-'+createdAt+'-'+Math.random().toString(36).slice(2,8))),channel:'lobby',authorId,authorName,text,createdAt,expiresAt:null,mentions:Array.isArray(m.mentions)?m.mentions.map(String):[],kind:String(m.kind||'message'),replyToId:m.replyToId?String(m.replyToId):null,reactions:m.reactions&&typeof m.reactions==='object'?m.reactions:{},pinnedAt:Number(m.pinnedAt)||null,id:authorId,s:authorName,t:text,ts:createdAt};
+ const image=typeof m.img==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(m.img)&&m.img.length<=420000?m.img:null;
+ return {messageId:String(m.messageId??m.mid??('lobby-'+createdAt+'-'+Math.random().toString(36).slice(2,8))),channel:'lobby',authorId,authorName,text,createdAt,expiresAt:null,mentions:Array.isArray(m.mentions)?m.mentions.map(String):[],kind:String(m.kind||'message'),replyToId:m.replyToId?String(m.replyToId):null,reactions:m.reactions&&typeof m.reactions==='object'?m.reactions:{},pinnedAt:Number(m.pinnedAt)||null,...(image?{img:image}:{}),id:authorId,s:authorName,t:text,ts:createdAt};
 }
 function loadLobbyMessages(){
  try{const saved=JSON.parse(localStorage.getItem(GALMA_LOBBY_CHAT_KEY)||'null');if(Array.isArray(saved))return saved.map(normalizeLobbyMessage).filter(Boolean);}catch(e){}
@@ -4776,7 +4778,8 @@ function drawLobbyMessages(){
   const reply=x.replyToId?lMsgs.find(m=>m.messageId===x.replyToId):null,replyHTML=reply?'<div class="lobby-reply-quote">↳ '+escChat(reply.authorName)+': '+escChat(reply.text.slice(0,130))+'</div>':'';
   const counts=lobbyReactionSummary(x),reactions=Object.entries(counts).map(([emoji,count])=>'<button type="button" class="lobby-reaction" data-chat-action="react" data-message-id="'+escChat(x.messageId)+'" data-code="'+emoji+'">'+emoji+' '+count+'</button>').join('');
   const pinned=state.pinnedMessageId===x.messageId||Boolean(x.pinnedAt);
-  return '<div class="chat-row'+(featured?' chat-row-featured':'')+voice+'" data-message-id="'+escChat(x.messageId)+'"><div class="ava-xs '+ring+' chat-row-ava" '+(p?'onclick="openCard(\''+escChat(p.id)+'\')"':'')+'>'+avaH(p||{avaT:'t',avaV:authorId==='ari'?'А':authorId==='morty'?'М':'?'})+'</div><div class="chat-row-text"><b style="color:'+nickColor+'">'+escChat(x.s)+'</b> '+stamp+'<div class="lobby-message-body">'+replyHTML+lobbyHighlight(x.t,query)+'</div><div class="lobby-message-actions"><button type="button" data-chat-action="reply" data-message-id="'+escChat(x.messageId)+'">↩ Ответить</button><button type="button" data-chat-action="react" data-message-id="'+escChat(x.messageId)+'" data-code="👍">👍</button><button type="button" data-chat-action="react" data-message-id="'+escChat(x.messageId)+'" data-code="❤️">❤️</button><button type="button" data-chat-action="pin" data-message-id="'+escChat(x.messageId)+'">'+(pinned?'Открепить':'Закрепить')+'</button></div><div class="lobby-reactions">'+reactions+'</div></div></div>';
+  const imageHTML=x.img?'<div class="lobby-board-photo"><img src="'+x.img+'" alt="Миниатюра снимка игровой доски" loading="lazy"></div>':'';
+  return '<div class="chat-row'+(featured?' chat-row-featured':'')+voice+'" data-message-id="'+escChat(x.messageId)+'"><div class="ava-xs '+ring+' chat-row-ava" '+(p?'onclick="openCard(\''+escChat(p.id)+'\')"':'')+'>'+avaH(p||{avaT:'t',avaV:authorId==='ari'?'А':authorId==='morty'?'М':'?'})+'</div><div class="chat-row-text"><b style="color:'+nickColor+'">'+escChat(x.s)+'</b> '+stamp+'<div class="lobby-message-body">'+replyHTML+lobbyHighlight(x.t,query)+imageHTML+'</div><div class="lobby-message-actions"><button type="button" data-chat-action="reply" data-message-id="'+escChat(x.messageId)+'">↩ Ответить</button><button type="button" data-chat-action="react" data-message-id="'+escChat(x.messageId)+'" data-code="👍">👍</button><button type="button" data-chat-action="react" data-message-id="'+escChat(x.messageId)+'" data-code="❤️">❤️</button><button type="button" data-chat-action="pin" data-message-id="'+escChat(x.messageId)+'">'+(pinned?'Открепить':'Закрепить')+'</button></div><div class="lobby-reactions">'+reactions+'</div></div></div>';
  }).join('')||'<div style="padding:16px;text-align:center;color:#bda98d;font-size:11px">'+(query?'Ничего не найдено.':'Пока сообщений нет.')+'</div>';
  const pinnedId=state.pinnedMessageId,pinned=pinnedId&&lMsgs.find(m=>m.messageId===pinnedId),bar=$('lobbyPinnedBar');
  if(bar){if(pinned){bar.innerHTML='<b>ЗАКРЕПЛЕНО</b> · '+escChat(pinned.authorName)+': '+escChat(pinned.text.slice(0,150));bar.classList.remove('hidden');}else{bar.classList.add('hidden');bar.innerHTML='';}}
@@ -6170,7 +6173,7 @@ async function captureTablePhoto(){
  const st=ensureTableState(curT);
  if(Number(st.cameraShotAt)){pop('Снимок уже сделан','За одну партию доступен только один снимок доски.',true);updateTableCameraButton();return;}
  st.cameraShotAt=Date.now();updateTableCameraButton();
- const board=brd.map(row=>row.slice()),theme=me.bTheme||'th-classic',size=720,cell=size/8,canvas=document.createElement('canvas');
+ const board=brd.map(row=>row.slice()),theme=me.bTheme||'th-classic',size=420,cell=size/8,canvas=document.createElement('canvas');
  canvas.width=size;canvas.height=size;const ctx=canvas.getContext('2d');
  const colors=theme==='th-sea'?['#d9eef2','#175666']:theme==='th-glam'?['#f7e4ec','#7a2952']:['#ebd5b3','#633b20'];
  const srcFor=v=>theme==='th-glam'?(v===1?'piece-pearl.png':'piece-pink.png'):(theme==='th-classic'?(v===1?'classic-white.png?v=3':'classic-green.png?v=3'):(v===1?'white.webp':'green.webp'));
@@ -6182,10 +6185,12 @@ async function captureTablePhoto(){
   if(val){const img=images[val],pad=cell*.07;if(img){const scale=Math.min((cell-pad*2)/img.width,(cell-pad*2)/img.height),w=img.width*scale,h=img.height*scale;ctx.drawImage(img,vc*cell+(cell-w)/2,vr*cell+(cell-h)/2,w,h);}else{ctx.beginPath();ctx.arc(vc*cell+cell/2,vr*cell+cell/2,cell*.37,0,Math.PI*2);ctx.fillStyle=val===1?'#eee7dc':'#155d35';ctx.fill();ctx.strokeStyle='#d4af37';ctx.lineWidth=5;ctx.stroke();}}
  }
  ctx.strokeStyle='#d4af37';ctx.lineWidth=7;ctx.strokeRect(3.5,3.5,size-7,size-7);
- let data='';try{data=canvas.toDataURL('image/jpeg',.86);}catch(e){}
- if(!data||data.length>1200000){st.cameraShotAt=0;updateTableCameraButton();pop('Не удалось сделать снимок','Изображение не удалось подготовить. Попробуйте ещё раз.',true);return;}
- tMsgs.push({s:me.nick,t:'📷 Снимок игровой доски',h:false,img:data});tMsgs=tMsgs.slice(-200);
- st.tMsgs=tMsgs.slice(-200);drawTChat();saveActiveTableState();updateTableCameraButton();
+ let data='';try{data=canvas.toDataURL('image/jpeg',.68);}catch(e){}
+ if(!data||data.length>420000){st.cameraShotAt=0;updateTableCameraButton();pop('Не удалось сделать снимок','Изображение получилось слишком большим. Попробуйте ещё раз.',true);return;}
+ const photoMessage={messageId:'board-photo-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),channel:'lobby',authorId:String(me.id||'me'),authorName:me.nick,text:'📷 Снимок игровой доски',createdAt:Date.now(),kind:'board-photo',img:data};
+ const published=GalmaClubChatTransport.publish(photoMessage);
+ if(!published){st.cameraShotAt=0;updateTableCameraButton();pop('Снимок не опубликован','Общая гостиная не приняла изображение. Попробуйте ещё раз.',true);return;}
+ saveActiveTableState();updateTableCameraButton();
 }
 function sendT(){const v=$('tInp').value.trim().slice(0,500);if(!v)return;tMsgs.push({s:me.nick,t:v,h:role==='spectator'&&$('spChk').checked});tMsgs=tMsgs.slice(-200);$('tInp').value='';drawTChat();if(role==='spectator'){const st=ensureTableState(curT);st.tMsgs=tMsgs.slice(-200);saveRegularTableSession();}else saveActiveTableState();}
 
