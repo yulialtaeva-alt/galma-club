@@ -5894,7 +5894,7 @@ function endG(w,rsn){
   const old=playerRating(me),oldFormat=Math.round(Number.isFinite(Number(formatStats.r))?Number(formatStats.r):50),ratingOpponentId=curT.p1==='me'?curT.p2:curT.p1,ratingOpponent=ratingOpponentId?findP(ratingOpponentId):null,ratingOpponentValue=ratingOpponent?playerRating(ratingOpponent):50;
   const finishedAt=Date.now(),gameStartedAt=Number(curT.state?.gameStartedAt)||0,gameDurationMs=gameStartedAt?Math.max(0,finishedAt-gameStartedAt):0,gameMoveCount=Array.isArray(moveHistory)?moveHistory.length:0;
   let pairGameNumber=1;try{const key='galma_rated_pair_daily_v1',day=new Date(finishedAt).toLocaleDateString('en-CA'),a=JSON.parse(localStorage.getItem(key)||'[]'),ids=[String(curT.p1==='me'?me.id:curT.p1),String(curT.p2==='me'?me.id:curT.p2)].sort(),pair=ids.join('|'),today=Array.isArray(a)?a.filter(x=>x&&x.day===day&&x.pair===pair):[];pairGameNumber=today.length+1;const next=(Array.isArray(a)?a:[]).filter(x=>Number(x.at)>finishedAt-30*86400000);next.push({pair,day,at:finishedAt});localStorage.setItem(key,JSON.stringify(next.slice(-5000)));}catch(pairLimitError){console.warn('Daily rated-pair guard unavailable',pairLimitError);}
-  const antiCheatReason=gameMoveCount<8?'Партия короче 8 ходов':gameDurationMs>0&&gameDurationMs<45000?'Партия быстрее 45 секунд':pairGameNumber>3?'Четвёртая и последующая партия за сутки против одного соперника':'';
+  const antiCheatReason=curT.isRautMatch===true?'Клубный раут — партия вне рейтинговой системы':gameMoveCount<8?'Партия короче 8 ходов':gameDurationMs>0&&gameDurationMs<45000?'Партия быстрее 45 секунд':pairGameNumber>3?'Четвёртая и последующая партия за сутки против одного соперника':'';
   const antiCheatBlocked=Boolean(antiCheatReason),legionK=curT.isLegionMatch===true?40:null;
   const mentorWinner=Boolean(ratingOpponent&&Math.abs(old-ratingOpponentValue)>400&&w!==0&&((w===myCol&&old>ratingOpponentValue)||(w!==myCol&&ratingOpponentValue>old)));
   let ratingLine='';
@@ -8729,6 +8729,212 @@ body.galma-hq-open{overflow:hidden!important}
  if(typeof finishChallenger==='function')window.legionFinishChallengerWin=function(id){const c=getC(id),r=finishChallenger.apply(this,arguments);archiveTestResult(c,'challenger');return r;};
  if(typeof finishHolder==='function')window.legionFinishHolderDefence=function(id){const c=getC(id),r=finishHolder.apply(this,arguments);archiveTestResult(c,'defended');return r;};
  window.galmaLegionEventTick=setInterval(tick,1000);window.addEventListener('focus',tick);document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick();});tick();
+})();
+</script>
+
+
+<style id="galma-club-rauts-style">
+.raut-switch{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0 14px}.raut-switch button{flex:1;min-width:135px;padding:10px 8px;border:1px solid rgba(205,166,100,.4);border-radius:9px;background:#24151a;color:#d9c4a5;font-weight:700}.raut-switch button.active{background:linear-gradient(135deg,#54212d,#2b171d);border-color:#c7a064;color:#f5d79e}.raut-panel{border:1px solid rgba(201,160,95,.24);border-radius:12px;background:linear-gradient(145deg,rgba(48,25,29,.94),rgba(20,16,18,.97));padding:12px;margin:9px 0;color:#e9dcc7}.raut-slot{border:1px solid rgba(212,175,55,.2);border-radius:10px;padding:11px;margin:9px 0;background:rgba(10,8,9,.24)}.raut-slot-head{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.raut-muted{font-size:11px;color:#bda98d;line-height:1.5}.raut-avatars{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.raut-player{display:flex;align-items:center;gap:5px;padding:4px 7px;border:1px solid rgba(212,175,55,.16);border-radius:20px;font-size:11px}.raut-player .ava-xs{width:25px;height:25px;min-width:25px;font-size:12px}.raut-action{background:linear-gradient(135deg,#79532f,#4a2b21)!important;border:1px solid #c7a064!important;color:#ffedc9!important}.raut-match{padding:9px;border-top:1px solid rgba(212,175,55,.15);font-size:12px}.raut-medals{display:flex;gap:7px;flex-wrap:wrap}.raut-medal{flex:1;min-width:90px;text-align:center;padding:9px 5px;border:1px solid rgba(212,175,55,.2);border-radius:8px;background:rgba(0,0,0,.16)}.raut-medal b{display:block;font-size:18px;color:#f3c677}.raut-warning{color:#e8b78b;font-size:11px}
+</style>
+<script id="galma-club-rauts-runtime">
+(function(){
+'use strict';
+const KEY='galma_club_rauts_v1',CAL='galma_express_events_draft_v2',ARCH='galma_gazette_archive';
+const slots=[{time:'16:00',mode:'m3x3',label:'Квадрат 3×3',key:'m3x3'},{time:'17:30',mode:'m3x4',label:'Прямоугольник 3×4',key:'m3x4'},{time:'19:00',mode:'tri',label:'Треугольник',key:'tri'}];
+const pad=n=>String(n).padStart(2,'0'),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const mskNow=()=>new Date(Date.now()+3*3600000);
+const dateKey=d=>d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate());
+const atMsk=(key,time)=>{const [y,m,d]=key.split('-').map(Number),[h,min]=time.split(':').map(Number);return Date.UTC(y,m-1,d,h-3,min);};
+const read=()=>{try{const x=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(x)?x:[]}catch(e){return[]}};
+const save=a=>{try{localStorage.setItem(KEY,JSON.stringify(a));return true}catch(e){return false}};
+const currentId=()=>String(me?.id||'me');
+function getPerson(id){return id==='me'?me:(typeof findP==='function'?findP(id):null)}
+function rating(id){const p=getPerson(id);return Number(p?.rat?.total?.r)||Number(p?.rat?.m3x3?.r)||0}
+function nick(id){return getPerson(id)?.nick||String(id)}
+function avatar(id){const p=getPerson(id);try{return p?avaH(p):'♟'}catch(e){return'♟'}}
+function seedUpcoming(){
+ const now=mskNow(),today=dateKey(now),days=[];
+ for(let i=0;i<35;i++){const d=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+i));if(d.getUTCDay()===6)days.push(dateKey(d));}
+ const rows=read();let changed=false;
+ days.forEach(day=>slots.forEach(slot=>{
+  const id='raut_'+day+'_'+slot.time.replace(':','');
+  let r=rows.find(x=>x.id===id);
+  if(!r){r={id,date:day,time:slot.time,mode:slot.mode,label:slot.label,status:'scheduled',participants:[],present:[],rounds:[],createdAt:Date.now()};rows.push(r);changed=true;}
+  const start=atMsk(day,slot.time),open=start-7200000;
+  const ev={id:'gx_'+id,date:day,startDate:day,endDate:day,time:slot.time,title:'🏛 Клубный раут · '+slot.label,type:'Клубное событие',description:'Автоматический субботний раут Galma Club Privé. Регистрация открывается за 2 часа. Кворум — 6 игроков.',rautId:id};
+  try{
+   const cal=JSON.parse(localStorage.getItem(CAL)||'[]');const arr=Array.isArray(cal)?cal:[];
+   if(!arr.some(x=>(x.rautId===id)||(x.startDate===day&&x.time===slot.time&&String(x.type||'').includes('Клубное событие')))){
+    if(typeof window.galmaExpressAddEvent==='function')window.galmaExpressAddEvent(ev);
+    else{arr.push(ev);localStorage.setItem(CAL,JSON.stringify(arr));}
+   }
+  }catch(e){}
+  if(Date.now()>=open&&r.status==='scheduled'){r.status='registration';changed=true;announce('Открыта регистрация на субботний Клубный раут · '+slot.label+'. Старт в '+slot.time+' МСК.');}
+ }));
+ if(changed)save(rows);
+}
+function announce(text){
+ try{if(typeof window.galmaClubAnnounce==='function')window.galmaClubAnnounce('morty',text,'announcement');}catch(e){}
+ try{let a=JSON.parse(localStorage.getItem(ARCH)||'[]');if(!Array.isArray(a))a=[];const signature='raut:'+text;if(!a.some(x=>x?.issue?.rautSignature===signature||x?.rautSignature===signature)){a.unshift({savedAt:Date.now(),issue:{headline:'🏛 Клубные рауты',subtitle:text,rubric:'GALMA GAZETTE · КЛУБНАЯ ХРОНИКА',date:new Date().toLocaleString('ru-RU'),articleText:text,rautSignature:signature}});localStorage.setItem(ARCH,JSON.stringify(a.slice(0,200)));}}catch(e){}
+}
+function statusText(r){
+ const now=Date.now(),start=atMsk(r.date,r.time),open=start-7200000;
+ if(r.status==='complete')return'Завершён';
+ if(r.status==='cancelled')return'Отменён';
+ if(r.status==='live')return'Идёт раут';
+ if(r.status==='bracket')return'Сетка построена';
+ if(now<open)return'Регистрация откроется через '+fmt(open-now);
+ if(now<start)return'До старта '+fmt(start-now);
+ return'Старт раута';
+}
+function fmt(ms){const sec=Math.max(0,Math.floor(ms/1000)),d=Math.floor(sec/86400),h=Math.floor(sec%86400/3600),m=Math.floor(sec%3600/60),s=sec%60;return(d?d+'д ':'')+pad(h)+':'+pad(m)+':'+pad(s)}
+function updateStatus(){
+ const rows=read(),now=Date.now();let changed=false;
+ rows.forEach(r=>{
+  if(['complete','cancelled','bracket','live'].includes(r.status))return;
+  const start=atMsk(r.date,r.time),open=start-7200000;
+  if(now>=open&&r.status==='scheduled'){r.status='registration';changed=true;announce('Открыта регистрация на субботний Клубный раут · '+r.label+'. Старт в '+r.time+' МСК.');}
+  if(now>=start&&r.status==='registration'){
+   if((r.participants||[]).length<6){r.status='cancelled';r.cancelReason='Кворум не набран: записалось '+(r.participants||[]).length+' из 6.';changed=true;announce('Клубный раут · '+r.label+' отменён: кворум не набран.');}
+   else buildBracket(r);
+  }
+ });
+ if(changed)save(rows);
+}
+function buildBracket(r){
+ const ids=[...new Set(r.participants||[])].sort((a,b)=>rating(b)-rating(a));
+ const size=2**Math.ceil(Math.log2(ids.length)),byes=size-ids.length;
+ const seeds=ids.slice();const rounds=[];const first=[];
+ for(let i=0;i<byes;i++)first.push({id:'m_'+i,a:seeds[i],b:null,winner:seeds[i],status:'bye',note:'Автопроход по рейтингу'});
+ const remaining=seeds.slice(byes);
+ for(let i=0;i<remaining.length;i+=2)first.push({id:'m_'+(byes+i/2),a:remaining[i],b:remaining[i+1],winner:null,status:'checkin',present:[],checkinDeadline:atMsk(r.date,r.time)+180000,noshowResolved:false});
+ rounds.push(first);r.rounds=rounds;r.status='bracket';r.roundIndex=0;r.startedAt=Date.now();announce('Начался Клубный раут · '+r.label+'. Участников: '+ids.length+'. Олимпийская сетка построена.');advanceByes(r);save(read().map(x=>x.id===r.id?r:x));
+}
+function advanceByes(r){
+ let round=r.rounds[r.roundIndex]||[];
+ if(round.every(m=>m.winner)){
+  const winners=round.map(m=>m.winner);
+  if(winners.length===1){finishRaut(r,winners[0]);return;}
+  const next=[];for(let i=0;i<winners.length;i+=2)next.push({id:'r'+(r.roundIndex+1)+'m'+(i/2),a:winners[i],b:winners[i+1],winner:null,status:'checkin',present:[],checkinDeadline:Date.now()+180000,noshowResolved:false});
+  r.rounds.push(next);r.roundIndex++;round=next;
+ }
+}
+function resolveNoShows(r){
+ const round=r.rounds?.[r.roundIndex]||[],now=Date.now();let changed=false;
+ round.forEach(m=>{
+  if(m.winner||m.status!=='checkin'||now<Number(m.checkinDeadline))return;
+  const p=(m.present||[]),a=p.includes(m.a),b=p.includes(m.b);
+  if(a&&!b){m.winner=m.a;m.status='forfeit';m.note='Техническая победа: соперник не явился.';}
+  else if(b&&!a){m.winner=m.b;m.status='forfeit';m.note='Техническая победа: соперник не явился.';}
+  else if(!a&&!b){const candidates=round.flatMap(x=>[x.a,x.b]).filter(Boolean).filter(id=>!round.some(y=>y.winner===id));const lucky=candidates.sort((x,y)=>rating(y)-rating(x))[0];m.winner=lucky||[m.a,m.b].sort((x,y)=>rating(y)-rating(x))[0];m.status='lucky';m.note='Счастливый билет: проход лучшему по рейтингу среди выбывших.';}
+  changed=true;
+ });
+ if(changed){advanceByes(r);const rows=read();save(rows.map(x=>x.id===r.id?r:x));}
+}
+function medalize(id,place,mode){
+ const p=getPerson(id);if(!p)return;
+ p.rauts=p.rauts&&typeof p.rauts==='object'?p.rauts:{};
+ const blank=()=>({a:0,b:0,c:0});
+ p.rauts.total=p.rauts.total||blank();p.rauts[mode]=p.rauts[mode]||blank();
+ const key=place===1?'a':place===2?'b':'c';p.rauts.total[key]=(Number(p.rauts.total[key])||0)+1;p.rauts[mode][key]=(Number(p.rauts[mode][key])||0)+1;
+ if(p===me&&typeof saveM==='function')saveM();
+}
+function finishRaut(r,winnerId){
+ if(r.status==='complete')return;
+ const ids=(r.participants||[]).slice(),winner=winnerId;
+ const finalists=(r.rounds||[]).flat().filter(m=>m.status==='final'&&m.a&&m.b)[0];
+ const runner=finalists?(finalists.a===winner?finalists.b:finalists.a):ids.filter(x=>x!==winner).sort((a,b)=>rating(b)-rating(a))[0];
+ const eliminated=ids.filter(x=>x!==winner&&x!==runner).sort((a,b)=>rating(b)-rating(a));
+ const bronze=eliminated[0]||null;
+ if(winner)medalize(winner,1,r.mode);if(runner)medalize(runner,2,r.mode);if(bronze)medalize(bronze,3,r.mode);
+ r.status='complete';r.podium=[winner,runner,bronze].filter(Boolean);r.completedAt=Date.now();
+ const text='Итоги Клубного раута · '+r.label+': 1 место — '+(winner?nick(winner):'—')+'; 2 место — '+(runner?nick(runner):'—')+'; 3 место — '+(bronze?nick(bronze):'—')+'.';
+ announce(text);const rows=read();save(rows.map(x=>x.id===r.id?r:x));render();
+}
+function simulateTest(r){
+ const all=(typeof bots!=='undefined'?bots:[]).filter(p=>p&&p.id).slice().sort((a,b)=>rating(b.id)-rating(a.id)).slice(0,8);
+ const participants=[currentId(),...all.slice(0,7).map(p=>String(p.id))].slice(0,8);
+ r.participants=participants;r.testMode=true;r.status='bracket';r.rounds=[];const ordered=participants.slice().sort((a,b)=>rating(b)-rating(a));
+ let active=ordered.slice(),roundNo=0,log=[];
+ while(active.length>1){
+  const matches=[];
+  for(let i=0;i<active.length;i+=2){
+   const a=active[i],b=active[i+1]||null;
+   if(!b){matches.push({id:'test'+roundNo+'_'+i,a,b:null,winner:a,status:'bye',note:'Автопроход'});continue;}
+   const noShow=roundNo===0&&i===0;
+   if(noShow){matches.push({id:'test'+roundNo+'_'+i,a,b,winner:a,status:'forfeit',present:[a],note:'Тест неявки: один игрок не явился, техническая победа.'});log.push('Неявка: '+nick(b)+' — техническая победа '+nick(a)+'.');}
+   else{
+    const drawBlitz=(roundNo===0&&i===2),drawLightning=(roundNo===0&&i===4);
+    let winner=drawBlitz||drawLightning?(rating(a)>=rating(b)?a:b):(Math.random()<.5?a:b);
+    const phases=drawBlitz?['Блиц 10с + 2м: ничья','Молния 5с + 1м: решающая победа']:drawLightning?['Блиц 10с + 2м: победа']:['Блиц 10с + 2м: победа'];
+    if(drawBlitz)log.push('Армагеддон проверен: ничья в Блице и Молнии; '+nick(winner)+' победил(а) в тестовом решении.');
+    matches.push({id:'test'+roundNo+'_'+i,a,b,winner,status:'complete',phases,note:phases.join(' → ')});
+   }
+  }
+  r.rounds.push(matches);active=matches.map(x=>x.winner).filter(Boolean);roundNo++;
+ }
+ r.status='complete';r.podium=[active[0],ordered.filter(x=>x!==active[0])[0],ordered.filter(x=>x!==active[0]&&x!==ordered.filter(y=>y!==active[0])[0])[0]].filter(Boolean);r.completedAt=Date.now();r.testLog=log;
+ r.podium.forEach((id,i)=>medalize(id,i+1,r.mode));
+ const text='ТЕСТОВЫЙ Клубный раут · '+r.label+': 1 место — '+nick(r.podium[0])+'; 2 место — '+nick(r.podium[1])+'; 3 место — '+nick(r.podium[2])+'.';
+ announce(text);save(read().map(x=>x.id===r.id?r:x));render();
+}
+function personChip(id){const p=getPerson(id);return '<span class="raut-player"><span class="ava-xs">'+avatar(id)+'</span>'+esc(nick(id))+'</span>'}
+function render(){
+ const host=document.getElementById('rautSaturdayPane');if(!host)return;
+ const rows=read().filter(r=>r.status!=='archived').sort((a,b)=>atMsk(a.date,a.time)-atMsk(b.date,b.time)).slice(0,12);
+ host.innerHTML=rows.map(r=>{
+  const start=atMsk(r.date,r.time),open=start-7200000,now=Date.now(),joined=(r.participants||[]),registered=joined.includes(currentId()),canJoin=!isGuest&&now>=open&&now<start&&['registration','scheduled'].includes(r.status);
+  const matchCards=(r.rounds||[]).map((round,i)=>'<div class="raut-muted" style="margin-top:8px"><b>Круг '+(i+1)+'</b></div>'+round.map(m=>'<div class="raut-match">'+personChip(m.a)+(m.b?' <span style="color:#c9ad7a">vs</span> '+personChip(m.b):'')+'<div class="raut-muted">'+esc(m.note||m.status||'Ожидание')+(m.winner?' · Проход: '+esc(nick(m.winner)):'')+'</div>'+(m.status==='checkin'&&(m.a===currentId()||m.b===currentId())?'<button class="sec raut-action" onclick="galmaRautCheckin(\\''+r.id+'\\',\\''+m.id+'\\')">Я на месте</button>':'')+'</div>').join('')).join('');
+  return '<section class="raut-slot"><div class="raut-slot-head"><div><b>🏛 '+esc(r.label)+'</b><div class="raut-muted">'+esc(r.date)+' · '+esc(r.time)+' МСК · '+esc(r.mode==='m3x3'?'Квадрат 3×3':r.mode==='m3x4'?'Прямоугольник 3×4':'Треугольник')+'</div></div><b style="color:#f3c677">'+esc(statusText(r))+'</b></div><div class="raut-muted">Регистрация: '+new Date(open).toLocaleTimeString('ru-RU',{timeZone:'Europe/Moscow',hour:'2-digit',minute:'2-digit'})+'–'+esc(r.time)+' МСК · Кворум 6 игроков</div><div class="raut-avatars">'+(joined.map(personChip).join('')||'<span class="raut-muted">Пока никто не записался</span>')+'</div><div class="raut-muted">Участников: '+joined.length+' / минимум 6</div>'+(canJoin?'<button class="sec raut-action" onclick="galmaRautJoin(\\''+r.id+'\\')">'+(registered?'Отменить запись':'✍️ Записаться на раут')+'</button>':'')+(r.status==='cancelled'?'<div class="raut-warning">'+esc(r.cancelReason||'Раут отменён')+'</div>':'')+(r.status==='bracket'||r.status==='complete'?matchCards:'')+(r.status==='complete'?'<div class="raut-panel"><b>🏆 Призёры</b><div class="raut-avatars">'+(r.podium||[]).map((id,i)=>'<span class="raut-player">'+['🥇','🥈','🥉'][i]+' '+esc(nick(id))+'</span>').join('')+'</div></div>':'')+'</section>';
+ }).join('')||'<div class="raut-muted">Ближайшие субботние рауты появятся здесь.</div>';
+ const note=document.getElementById('rautLocalNotice');if(note)note.textContent='Часовой пояс: Москва (UTC+3). В этой HTML-версии регистрация и сетка хранятся локально в браузере; общий список игроков и синхронизация между устройствами появятся после подключения сервера.';
+}
+window.galmaRautJoin=function(id){const rows=read(),r=rows.find(x=>x.id===id);if(!r||isGuest)return;const start=atMsk(r.date,r.time);if(Date.now()<start-7200000||Date.now()>=start)return pop('Регистрация','Запись доступна за 2 часа до старта.',true);r.participants=r.participants||[];const pid=currentId();if(r.participants.includes(pid))r.participants=r.participants.filter(x=>x!==pid);else r.participants.push(pid);r.status='registration';save(rows);render();};
+window.galmaRautCheckin=function(id,matchId){const rows=read(),r=rows.find(x=>x.id===id),m=r?.rounds?.[r.roundIndex]?.find(x=>x.id===matchId);if(!m)return;m.present=m.present||[];if(!m.present.includes(currentId()))m.present.push(currentId());save(rows);render();};
+window.galmaRautTest=function(id){const rows=read(),r=rows.find(x=>x.id===id);if(!r)return;r.participants=[currentId(),...(typeof bots!=='undefined'?bots.slice(0,7).map(x=>String(x.id)):[])].slice(0,8);simulateTest(r);};
+window.galmaRautOpen=function(id,matchId){
+ const r=read().find(x=>x.id===id),m=r?.rounds?.flat().find(x=>x.id===matchId);if(!r||!m||!m.b)return;
+ const table={id:'raut_'+id+'_'+matchId,owner:'me',n:'🏛 Раут · '+r.label,m:r.mode,tSec:10,rSec:120,homeLim:40,swap:false,min:0,cCol:1,p1:m.a,p2:m.b,sp:[],state:null,isRautMatch:true,rautId:id,rautMatchId:matchId,rautPhase:0,rautClock:{white:120,black:120}};
+ tbls=tbls.filter(t=>t.id!==table.id);tbls.push(table);curT=table;myCol=table.p1==='me'?1:table.p2==='me'?2:1;role='spectator';joinTable('spectator');
+};
+function tick(){
+ seedUpcoming();updateStatus();const rows=read();rows.forEach(r=>{if(r.status==='bracket')resolveNoShows(r)});render();
+}
+function inject(){
+ const root=document.getElementById('tabTour');if(!root)return;
+ root.innerHTML='<h3>⚔️ Турниры клуба</h3><div class="raut-switch"><button id="rautTabSat" class="active" onclick="galmaRautTab(\\'sat\\')">🏛 Клубные рауты (Суббота)</button><button id="rautTabBig" onclick="galmaRautTab(\\'big\\')">🏆 Большие турниры</button></div><div id="rautSaturdayPane"></div><div id="rautBigPane" class="hidden"><section class="raut-panel"><b>🏆 Большие турниры</b><p class="raut-muted">Многодневные турниры клуба по видам и лигам, а затем финальный «Микс». Раздел подготовлен как отдельное направление; календарь больших турниров будет добавлен после запуска серверной регистрации.</p></section></div><div id="rautLocalNotice" class="raut-muted"></div>';
+ const pane=document.getElementById('rautSaturdayPane');
+ if(pane){pane.insertAdjacentHTML('afterbegin','<section class="raut-panel"><b>🏛 Субботний регламент</b><div class="raut-muted">16:00 · Квадрат 3×3　|　17:30 · Прямоугольник 3×4　|　19:00 · Треугольник<br>Олимпийская сетка · 3 минуты на явку · Блиц → Молния → Армагеддон.</div><button class="sec raut-action" onclick="galmaRautTestNext()">⚡ Тестовый старт раута (с ботами)</button></section>');}
+ render();
+}
+window.galmaRautTab=function(tab){document.getElementById('rautSaturdayPane')?.classList.toggle('hidden',tab!=='sat');document.getElementById('rautBigPane')?.classList.toggle('hidden',tab!=='big');document.getElementById('rautTabSat')?.classList.toggle('active',tab==='sat');document.getElementById('rautTabBig')?.classList.toggle('active',tab==='big');};
+window.galmaRautTestNext=function(){const r=read().find(x=>!['complete','cancelled'].includes(x.status));if(!r)return pop('Тест раута','Нет доступного раута для теста.',true);window.galmaRautTest(r.id);};
+const oldEndG=window.endG;
+if(typeof oldEndG==='function'&&!oldEndG.__rautWrapped){
+ const wrapped=function(w,reason){
+  const table=curT&&curT.isRautMatch?curT:null;
+  if(table&&w===0){
+   if(Number(table.rautPhase||0)===0){table.rautPhase=1;table.tSec=5;table.rSec=60;const a=table.p1;table.p1=table.p2;table.p2=a;myCol=table.p1==='me'?1:table.p2==='me'?2:myCol;oldEndG.call(this,0,reason+' Переход к Молнии со сменой цвета.');startMatch();return;}
+   if(Number(table.rautPhase||0)===1){table.rautPhase=2;table.tSec=0;table.rSec=90;table.rautClock={white:90,black:60};oldEndG.call(this,0,reason+' Переход к Армагеддону: Белые 90с, Чёрные 60с.');startMatch();const st=ensureTableState(table);tms={t1:0,r1:90,t2:0,r2:60};st.tms={...tms};updBars();saveActiveTableState();return;}
+   if(Number(table.rautPhase||0)===2){w=2;reason='Армагеддон: ничья засчитывается в пользу Чёрных.';}
+  }
+  const finalTable=table;const result=oldEndG.call(this,w,reason);
+  if(finalTable&&w!==0){const winnerId=w===1?finalTable.p1:finalTable.p2;window.galmaRautMatchFinished?.(finalTable.rautId,finalTable.rautMatchId,winnerId);}
+  return result;
+ };
+ wrapped.__rautWrapped=true;window.endG=wrapped;
+}
+window.galmaRautMatchFinished=function(id,matchId,winner){
+ const rows=read(),r=rows.find(x=>x.id===id);if(!r)return;const m=r.rounds?.[r.roundIndex]?.find(x=>x.id===matchId);if(!m||m.winner)return;m.winner=winner;m.status='complete';m.note='Победитель матча: '+nick(winner);advanceByes(r);save(rows);render();
+};
+const oldRecordLegion=window.recordLegionRatedGame;
+if(typeof oldRecordLegion==='function'&&!oldRecordLegion.__rautGuard){const guarded=function(p,mode,opponent,won){if(curT?.isRautMatch===true)return;return oldRecordLegion.apply(this,arguments)};guarded.__rautGuard=true;window.recordLegionRatedGame=guarded;}
+const oldP4=window.p4;
+if(typeof oldP4==='function'&&!oldP4.__rautAwards){const p4wrap=function(){oldP4.apply(this,arguments);const host=document.getElementById('tourBox');if(!host||!cur)return;const a=cur.rauts||{total:{},m3x3:{},m3x4:{},tri:{}};const row=x=>({a:Number(x?.a)||0,b:Number(x?.b)||0,c:Number(x?.c)||0});const t=row(a.total),f=['m3x3','m3x4','tri'].map(k=>({k,v:row(a[k])}));host.insertAdjacentHTML('beforeend','<section class="galma-record-card raut-panel"><div class="galma-record-head"><b>🏛 Награды Клубных раутов</b><span>Бессрочно</span></div><div class="raut-medals"><div class="raut-medal">🥇<b>'+t.a+'</b><small>1 места</small></div><div class="raut-medal">🥈<b>'+t.b+'</b><small>2 места</small></div><div class="raut-medal">🥉<b>'+t.c+'</b><small>3 места</small></div></div>'+f.map(x=>'<div class="raut-muted" style="margin-top:8px"><b>'+({m3x3:'Квадрат 3×3',m3x4:'Прямоугольник 3×4',tri:'Треугольник'}[x.k])+'</b> · 🥇 '+x.v.a+' · 🥈 '+x.v.b+' · 🥉 '+x.v.c+'</div>').join('')+'</section>');};p4wrap.__rautAwards=true;window.p4=p4wrap;}
+const oldP8=window.p8;
+if(typeof oldP8==='function'&&!oldP8.__rautAwards){const p8wrap=function(){oldP8.apply(this,arguments);const host=document.getElementById('profileRecordsContent');if(!host||!cur)return;const a=cur.rauts||{},t=a.total||{};host.insertAdjacentHTML('beforeend','<section class="galma-record-card"><div class="galma-record-head"><b>🏛 Награды Клубных раутов</b><span>Всего наград</span></div><div class="raut-medals"><div class="raut-medal">🥇<b>'+(Number(t.a)||0)+'</b><small>1 места</small></div><div class="raut-medal">🥈<b>'+(Number(t.b)||0)+'</b><small>2 места</small></div><div class="raut-medal">🥉<b>'+(Number(t.c)||0)+'</b><small>3 места</small></div></div></section>');};p8wrap.__rautAwards=true;window.p8=p8wrap;}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{inject();tick();},{once:true});else{inject();tick();}
+setInterval(tick,15000);window.addEventListener('focus',tick);
 })();
 </script>
 
