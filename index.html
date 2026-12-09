@@ -3374,6 +3374,23 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
 }
 </style>
 
+
+<style id="galma-result-club-style">
+#mRes .modal-win{width:min(92vw,430px)!important;max-width:430px!important;padding:15px 16px 16px!important;border:1px solid rgba(190,145,103,.42)!important;border-radius:17px!important;background:linear-gradient(155deg,rgba(48,19,27,.98),rgba(17,10,13,.99) 62%,rgba(8,7,8,.99))!important;box-shadow:0 18px 55px rgba(0,0,0,.72),inset 0 1px 0 rgba(245,218,185,.08)!important;color:#eadbc8!important}
+#mRes .modal-head{border-bottom:1px solid rgba(190,145,103,.22)!important;padding-bottom:9px!important;margin-bottom:8px!important}
+#mRes .modal-head h3{font:600 17px Georgia,serif!important;letter-spacing:.025em!important;color:#ead5bb!important}
+#mRes .close-x{color:#c8ae91!important}
+#mRes #resB{color:#e4d4c1!important;font-size:12px!important;line-height:1.55!important}
+.galma-result-voice{display:flex;align-items:center;gap:9px;text-align:left;padding:8px 11px;margin:2px 0 11px;border:1px solid rgba(190,145,103,.22);border-radius:11px;background:linear-gradient(100deg,rgba(74,27,39,.52),rgba(15,9,12,.5));color:#dfcdb7}
+.galma-result-voice b{font:600 11px Georgia,serif;letter-spacing:.07em;color:#d6b78e;flex:0 0 auto}
+.galma-result-voice.is-ari b{color:#dca39b}
+.galma-result-voice span{font-size:11px}
+.galma-result-score{margin-top:11px;padding:10px 8px;border-top:1px solid rgba(190,145,103,.25);border-bottom:1px solid rgba(190,145,103,.18);color:#ead5bb;font-weight:650}
+.galma-result-rating{margin-top:10px;padding:9px 10px;border:1px solid rgba(190,145,103,.24);border-radius:11px;background:rgba(8,7,8,.46);text-align:left;color:#e4d4c1;font-size:11px;line-height:1.75}
+.galma-result-kicker{margin-bottom:5px;color:#bda58a;font:9px Georgia,serif;letter-spacing:.13em}
+.galma-result-note{margin-top:5px;color:#c5ad91;font-size:10px}
+#mRes #resB button{border-radius:10px!important;background:linear-gradient(180deg,#542633,#2b111a)!important;border:1px solid rgba(190,145,103,.45)!important;color:#f0dfca!important;box-shadow:none!important}
+</style>
 </head>
 <body>
 <!-- СТАРТОВАЯ ЗАСТАВКА -->
@@ -5960,45 +5977,46 @@ function endG(w,rsn){
   const antiCheatBlocked=Boolean(antiCheatReason),legionK=curT.isLegionMatch===true?40:null;
   const mentorWinner=Boolean(ratingOpponent&&Math.abs(old-ratingOpponentValue)>400&&w!==0&&((w===myCol&&old>ratingOpponentValue)||(w!==myCol&&ratingOpponentValue>old)));
   let ratingLine='';
+  let formatDelta=0,opponentFormatDelta=0,oldFormatAfter=oldFormat,opponentFormatAfter=0;
+  const formatLabel={m3x3:'3×3',m3x4:'3×4',tri:'Треугольник'}[curT.m]||curT.m;
+  const opponentIdForResult=curT.p1==='me'?curT.p2:curT.p1;
+  const opponentForResult=opponentIdForResult?findP(opponentIdForResult):null;
   if(role==='player'&&curT.isRautMatch!==true){
-    const opponentId=curT.p1==='me'?curT.p2:curT.p1,opponent=opponentId?findP(opponentId):null;
-    const opponentRating=opponent?playerRating(opponent):50;
-    const opponentFormatValue=opponent?Number(opponent.rat?.[curT.m]?.r):50,opponentFormatRating=Math.round(Number.isFinite(opponentFormatValue)?opponentFormatValue:50);
+    const opponentFormatValue=opponentForResult?Number(opponentForResult.rat?.[curT.m]?.r):50;
+    const opponentFormatRating=Math.round(Number.isFinite(opponentFormatValue)?opponentFormatValue:50);
     const actual=w===0?0.5:(w===myCol?1:0);
-    const played=Number(totalStats.w||0)+Number(totalStats.l||0)+Number(totalStats.d||0);
     const formatPlayed=Number(formatStats.w||0)+Number(formatStats.l||0)+Number(formatStats.d||0);
-    const k=legionK|| (played<20?32:20),formatK=legionK||(formatPlayed<20?32:20);
-    let totalDelta=antiCheatBlocked?0:Math.round(k*(actual-1/(1+Math.pow(10,(opponentRating-old)/400))));
-    let formatDelta=antiCheatBlocked?0:Math.round(formatK*(actual-1/(1+Math.pow(10,(opponentFormatRating-oldFormat)/400))));
-    if(!antiCheatBlocked&&mentorWinner&&w===myCol){totalDelta=Math.max(2,totalDelta);formatDelta=Math.max(2,formatDelta);}
-    totalStats.r=Math.max(0,old+totalDelta);
+    const formatK=legionK||(formatPlayed<20?32:20);
+    formatDelta=antiCheatBlocked?0:Math.round(formatK*(actual-1/(1+Math.pow(10,(opponentFormatRating-oldFormat)/400))));
+    if(!antiCheatBlocked&&mentorWinner&&w===myCol)formatDelta=Math.max(2,formatDelta);
     formatStats.r=Math.max(0,oldFormat+formatDelta);
-    if(w===0){totalStats.d++;formatStats.d++;}
-    else if(w===myCol){totalStats.w++;formatStats.w++;}
-    else{totalStats.l++;formatStats.l++;}
-    let opponentRatingLine='';
-    if(opponent&&opponent.rat){
-      if(!opponent.rat.total)opponent.rat.total={r:50,w:0,l:0,d:0};
-      if(!opponent.rat[curT.m])opponent.rat[curT.m]={r:50,w:0,l:0,d:0};
-      const oppTotal=opponent.rat.total,oppFormat=opponent.rat[curT.m];
-      const oppOld=Math.round(Number.isFinite(Number(oppTotal.r))?Number(oppTotal.r):50);
+    oldFormatAfter=formatStats.r;
+    if(w===0){formatStats.d++;}
+    else if(w===myCol){formatStats.w++;}
+    else{formatStats.l++;}
+    if(opponentForResult&&opponentForResult.rat){
+      if(!opponentForResult.rat[curT.m])opponentForResult.rat[curT.m]={r:50,w:0,l:0,d:0};
+      const oppFormat=opponentForResult.rat[curT.m];
       const oppOldFormat=Math.round(Number.isFinite(Number(oppFormat.r))?Number(oppFormat.r):50);
-      const oppPlayed=Number(oppTotal.w||0)+Number(oppTotal.l||0)+Number(oppTotal.d||0);
       const oppFormatPlayed=Number(oppFormat.w||0)+Number(oppFormat.l||0)+Number(oppFormat.d||0);
-      const oppK=legionK||(oppPlayed<20?32:20),oppFormatK=legionK||(oppFormatPlayed<20?32:20);
+      const oppFormatK=legionK||(oppFormatPlayed<20?32:20);
       const oppActual=1-actual;
-      let oppTotalDelta=antiCheatBlocked?0:Math.round(oppK*(oppActual-1/(1+Math.pow(10,(oppOld-old)/400))));
-      let oppFormatDelta=antiCheatBlocked?0:Math.round(oppFormatK*(oppActual-1/(1+Math.pow(10,(oppOldFormat-oldFormat)/400))));
-      if(!antiCheatBlocked&&mentorWinner&&w!==myCol){oppTotalDelta=Math.max(2,oppTotalDelta);oppFormatDelta=Math.max(2,oppFormatDelta);}
-      oppTotal.r=Math.max(0,oppOld+oppTotalDelta);oppFormat.r=Math.max(0,oppOldFormat+oppFormatDelta);
-      if(w===0){oppTotal.d++;oppFormat.d++;}
-      else if(w===myCol){oppTotal.l++;oppFormat.l++;}
-      else{oppTotal.w++;oppFormat.w++;}
-      opponentRatingLine=`<br><br>${escChat(opponent.nick)} — общий Elo: <b>${oppOld} ➔ ${oppTotal.r}</b> (${oppTotalDelta>=0?'+':''}${oppTotalDelta})<br>${escChat(opponent.nick)} — Elo ${({m3x3:'3×3',m3x4:'3×4',tri:'Треугольник'}[curT.m]||curT.m)}: <b>${oppOldFormat} ➔ ${oppFormat.r}</b> (${oppFormatDelta>=0?'+':''}${oppFormatDelta})`;
+      opponentFormatDelta=antiCheatBlocked?0:Math.round(oppFormatK*(oppActual-1/(1+Math.pow(10,(oppOldFormat-oldFormat)/400))));
+      if(!antiCheatBlocked&&mentorWinner&&w!==myCol)opponentFormatDelta=Math.max(2,opponentFormatDelta);
+      oppFormat.r=Math.max(0,oppOldFormat+opponentFormatDelta);
+      opponentFormatAfter=oppFormat.r;
+      if(w===0){oppFormat.d++;}
+      else if(w===myCol){oppFormat.l++;}
+      else{oppFormat.w++;}
     }
-    saveM();updateHdr();const df=totalStats.r-old,fd=formatStats.r-oldFormat;
-    const formatLabel={m3x3:'3×3',m3x4:'3×4',tri:'Треугольник'}[curT.m]||curT.m;
-    ratingLine=`<br><br>${escChat(me.nick)} — общий Elo: <b>${old} ➔ ${totalStats.r}</b> (${df>=0?'+':''}${df})<br>${escChat(me.nick)} — Elo ${formatLabel}: <b>${oldFormat} ➔ ${formatStats.r}</b> (${fd>=0?'+':''}${fd})${opponentRatingLine}${antiCheatBlocked?'<br><br><span style="color:#e7b17b">🛡️ Античит: рейтинг и квалификация не изменены. Причина: '+escChat(antiCheatReason)+'.</span>':''}${mentorWinner&&!antiCheatBlocked?'<br><br><span style="color:#e7cf91">🎓 Наставнический зачёт: победителю начислен минимум +2 Elo.</span>':''}`;
+    saveM();updateHdr();
+    const mySign=formatDelta>=0?'+':'';
+    const oppSign=opponentFormatDelta>=0?'+':'';
+    const myRatingLine=`${escChat(me.nick)} — ${formatLabel}: <b>${oldFormat} → ${oldFormatAfter}</b> <span style="color:${formatDelta>=0?'#a9c9a0':'#d99a91'}">(${mySign}${formatDelta})</span>`;
+    const oppRatingLine=opponentForResult?`<br>${escChat(opponentForResult.nick)} — ${formatLabel}: <b>${Math.max(0,opponentFormatAfter-opponentFormatDelta)} → ${opponentFormatAfter}</b> <span style="color:${opponentFormatDelta>=0?'#a9c9a0':'#d99a91'}">(${oppSign}${opponentFormatDelta})</span>`:'';
+    ratingLine=`<div class="galma-result-rating"><div class="galma-result-kicker">ИЗМЕНЕНИЕ РЕЙТИНГА · ${formatLabel}</div>${myRatingLine}${oppRatingLine}${antiCheatBlocked?'<div class="galma-result-note">🛡️ Рейтинг формата не изменён: '+escChat(antiCheatReason)+'.</div>':''}${mentorWinner&&!antiCheatBlocked?'<div class="galma-result-note">Наставнический зачёт учтён.</div>':''}</div>`;
+  }else if(curT.isRautMatch===true){
+    ratingLine='<div class="galma-result-note">Клубный раут: рейтинговые очки не начисляются.</div>';
   }
   const winnerId=w===0?null:(w===1?curT.p1:curT.p2);
   const loserId=w===0?null:(w===1?curT.p2:curT.p1);
@@ -6023,7 +6041,8 @@ function endG(w,rsn){
   const drawP1=w===0?findP(curT.p1):null,drawP2=w===0?findP(curT.p2):null;
   const drawPlayerHtml=p=>p?`<div class=\"draw-player\" style=\"display:flex;flex-direction:column;align-items:center;gap:4px\"><div class=\"ava-sm ${publicRatingStyle(p,'total').c}\" style=\"width:58px;height:58px;font-size:26px;cursor:pointer\" onclick=\"openCard('${p.id}')\">${avaH(p)}</div><b onclick=\"openCard('${p.id}')\" style=\"cursor:pointer;color:#f3c677\">${escChat(p.nick)}</b></div>`:`<div class=\"draw-player\" style=\"opacity:.6\">Игрок недоступен</div>`;
   const drawHtml=w===0?`<div style=\"display:flex;justify-content:center;align-items:center;gap:10px;margin:10px 0\">${drawPlayerHtml(drawP1)}<span style=\"font-size:22px\">🤝</span>${drawPlayerHtml(drawP2)}</div><div style=\"font-weight:700;margin-bottom:8px\">🤝 Ничья — оба игрока!</div>`:'';
-  $('resB').innerHTML=`${drawHtml}${winner?`<div style="display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:10px"><div class="ava-big ${publicRatingStyle(winner,'total').c}" onclick="openCard('${winner.id}')" style="width:116px;height:116px;font-size:48px;border-width:3px;cursor:pointer">${avaH(winner)}</div><b onclick="openCard('${winner.id}')" style="font-size:17px;color:#f3c677;cursor:pointer">${escChat(winner.nick)}</b><div>Поздравляем с победой!</div></div>`:''}${loser?`<div style="display:flex;align-items:center;justify-content:center;gap:8px;margin:8px 0;opacity:.65;filter:grayscale(1)"><div class="ava-sm" onclick="openCard('${loser.id}')" style="width:54px;height:54px;font-size:24px;cursor:pointer">${avaH(loser)}</div><span onclick="openCard('${loser.id}')" style="cursor:pointer">${escChat(loser.nick)}</span></div>`:''}${escChat(rsn)}<div style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(212,175,55,.25);color:#f3c677;font-weight:700">${scoreHtml}</div>${ratingLine}${actionHtml}`;
+  const resultVoice=curT.m==='m3x3'||curT.m==='m3x4'?(w===0?'Ари: Ничья. На этот раз никто не уступил.':w===myCol?'Ари: Красиво сыграно. Но не расслабляйся — следующий стол уже ждёт.':'Ари: Сегодня очко ушло сопернику. Реванш никто не отменял.'):(w===0?'Морти: Зафиксирована ничья. Результат внесён в протокол.':w===myCol?'Морти: Победа зафиксирована. Результат внесён в протокол.':'Морти: Поражение зафиксировано. Можно запросить следующую партию.');
+  $('resB').innerHTML=`<div class="galma-result-voice ${curT.m==='m3x3'||curT.m==='m3x4'?'is-ari':'is-morty'}"><b>${curT.m==='m3x3'||curT.m==='m3x4'?'Ари':'Морти'}</b><span>${resultVoice.replace(/^(Ари|Морти): /,'')}</span></div>${drawHtml}${winner?`<div style="display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:10px"><div class="ava-big ${publicRatingStyle(winner,'total').c}" onclick="openCard('${winner.id}')" style="width:116px;height:116px;font-size:48px;border-width:3px;cursor:pointer">${avaH(winner)}</div><b onclick="openCard('${winner.id}')" style="font-size:17px;color:#f3c677;cursor:pointer">${escChat(winner.nick)}</b><div>Поздравляем с победой!</div></div>`:''}${loser?`<div style="display:flex;align-items:center;justify-content:center;gap:8px;margin:8px 0;opacity:.65;filter:grayscale(1)"><div class="ava-sm" onclick="openCard('${loser.id}')" style="width:54px;height:54px;font-size:24px;cursor:pointer">${avaH(loser)}</div><span onclick="openCard('${loser.id}')" style="cursor:pointer">${escChat(loser.nick)}</span></div>`:''}${escChat(rsn)}<div class="galma-result-score">${scoreHtml}</div>${ratingLine}${actionHtml}`;
   tMsgs.push({s:'Система',t:scoreText});drawTChat();
   // После завершения партии очищаем доску и возвращаем обе шкалы к полному запасу.
   // Интервал уже остановлен выше, поэтому время остаётся полным и не уменьшается.
