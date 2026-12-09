@@ -3264,6 +3264,13 @@ body, #mainWrap {
 @media(max-width:380px){#mLabPreview #labPreviewContent .obs-player-avatar{width:56px!important;height:56px!important;min-width:56px!important;min-height:56px!important;flex-basis:56px!important}#mLabPreview #labPreviewContent .obs-viewer .ava-xs{width:46px!important;height:46px!important;min-width:46px!important;min-height:46px!important;flex-basis:46px!important}}
 </style>
 
+<style id="avatar-bank-fixes">
+#mAvatarBank{position:fixed!important;inset:0!important;z-index:3000!important}
+#mAvatarBank .modal-win{position:relative;z-index:1}
+#presetGrid .preset-item{outline:2px solid transparent;outline-offset:2px;transition:outline-color .12s ease,filter .12s ease}
+#presetGrid .preset-item.selected{outline-color:#f3c677;filter:brightness(1.08);box-shadow:0 0 0 2px rgba(243,198,119,.24),0 4px 14px #000b}
+#presetGrid .preset-item img{display:block}
+</style>
 </head>
 <body>
 <!-- СТАРТОВАЯ ЗАСТАВКА -->
@@ -3667,7 +3674,7 @@ body, #mainWrap {
 
 <div id="pane7" class="hidden"><div id="personalChatsList"></div></div><div id="pane8" class="hidden"><div id="profileRecordsContent"></div></div>
 </div></div></div>
-<div id="mAvatarBank" class="modal-bg hidden" style="z-index:1450"><div class="modal-win" style="height:86vh;max-height:86vh"><div class="modal-head"><div><h3 style="margin:0">Банк аватарок</h3><div style="font-size:10px;color:#c9ad7a;margin-top:3px">Выберите портрет или загрузите своё фото</div></div><button class="close-x" onclick="hide(&quot;mAvatarBank&quot;)">✕</button></div><div id="avatarBankNotice" style="font-size:11px;color:#d1bfa7;margin-bottom:7px">Аватар можно менять один раз в 7 дней.</div><div class="modal-scroll"><div class="preset-grid open" id="presetGrid"></div><div style="font-size:10px;color:#bda98d;margin:12px 0 5px">Или загрузите своё фото</div><input type="file" accept="image/*" style="font-size:12px;padding:4px" onchange="upAva(event)"></div></div></div>
+<div id="mAvatarBank" class="modal-bg hidden" style="z-index:3000"><div class="modal-win" style="height:86vh;max-height:86vh"><div class="modal-head"><h3 style="margin:0">Банк аватарок</h3><button class="close-x" onclick="hide(&quot;mAvatarBank&quot;)">✕</button></div><div id="avatarBankNotice" style="font-size:11px;color:#d1bfa7;margin-bottom:7px">Выберите портрет и нажмите «Сохранить».</div><div class="modal-scroll"><div class="preset-grid open" id="presetGrid"></div></div><button id="avatarBankSave" type="button" style="width:100%;margin-top:8px" onclick="saveAvatarSelection()" disabled>Сохранить</button></div></div>
 <div id="mLobbyChat" class="chat-overlay hidden" style="z-index:1140"><div class="modal-head"><h3 style="margin:0">Общий чат зала</h3><button class="close-x" onclick="hide('mLobbyChat')">✕</button></div><div id="lLog" class="modal-scroll" style="background:rgba(0,0,0,.55);padding:8px;border-radius:8px;margin-bottom:8px;font-size:12px"></div><div class="emoji-composer"><div class="emoji-input-row"><input id="lInp" placeholder="Написать в зал..." style="margin:0"><button type="button" class="emoji-toggle" onclick="toggleEmoji('lEmoji')" aria-label="Смайлики">😊</button><button onclick="sendL()">Отпр</button></div><div id="lEmoji" class="emoji-picker hidden"></div></div></div>
 <div id="mPeek" class="modal-bg hidden"><div class="modal-win" style="height:80vh"><div class="modal-head"><h3 style="margin:0">👁️ Кто в зале</h3><button class="close-x" onclick="hide('mPeek')">✕</button></div><div id="peekBox" class="modal-scroll"></div></div></div>
 <div id="mDraw" class="modal-bg hidden" style="z-index:1070"><div class="modal-win" style="height:auto;text-align:center"><h3 style="margin:0 0 8px">Предложение ничьей</h3><p id="drawTxt" style="font-size:13px"></p><div style="display:flex;gap:8px"><button style="flex:1" onclick="ansDraw(true)">Согласиться</button><button class="sec" style="flex:1" onclick="ansDraw(false)">Отказаться</button></div></div></div>
@@ -4698,7 +4705,29 @@ function openBoardsModal(){
   }).join('');
   show('mBoards');
 }
-function openAvatarBank(){const bank=$('mAvatarBank'),grid=$('presetGrid');if(!bank||!grid)return;grid.classList.add('open');bank.classList.remove('hidden');}
+function openAvatarBank(){
+ const bank=$('mAvatarBank'),grid=$('presetGrid');if(!bank||!grid)return;
+ if(bank.parentElement!==document.body)document.body.appendChild(bank);
+ bank.style.zIndex='3000';grid.classList.add('open');bank.classList.remove('hidden');
+ const current=dAva||{avaT:me.avaT,avaV:me.avaV};
+ grid.querySelectorAll('.preset-item').forEach(el=>el.classList.toggle('selected',el.dataset.file===String(current.avaV||'')));
+ const save=$('avatarBankSave');if(save)save.disabled=!dAva;
+}
+function selectPresetAvatar(file,el){
+ dAva={avaT:'i',avaV:file};
+ $('presetGrid').querySelectorAll('.preset-item').forEach(item=>item.classList.toggle('selected',item===el));
+ const save=$('avatarBankSave');if(save)save.disabled=false;
+ const notice=$('avatarBankNotice');if(notice)notice.textContent='Портрет выбран. Нажмите «Сохранить», чтобы применить его.';
+}
+function saveAvatarSelection(){
+ if(!dAva)return pop('Аватарка','Сначала выберите портрет.',true);
+ const now=Date.now();
+ if(me.tAva&&now-me.tAva<DAY7)return pop('Ограничение',`Сменить аватарку можно через ${Math.ceil((DAY7-(now-me.tAva))/864e5)} дн.`,true);
+ me.avaT=dAva.avaT;me.avaV=dAva.avaV;me.tAva=now;dAva=null;
+ saveM();hide('mAvatarBank');p1();
+ const notice=$('avatarBankNotice');if(notice)notice.textContent='Выберите портрет и нажмите «Сохранить».';
+ pop('Сохранено','Новая аватарка установлена.',false);
+}
 function p1(){
   const isMe=cur.id==='me',g=publicRatingStyle(cur,'total'),av=dAva||{avaT:cur.avaT,avaV:cur.avaV},thObj=boardThemes.find(x=>x.k===(dTheme||me.bTheme))||boardThemes.at(0);
   renderPlayerGifts();
@@ -4707,7 +4736,10 @@ function p1(){
   if(isMe&&isGuest){$('cView').innerHTML='<div style="text-align:center;line-height:1.7">Вы находитесь в клубе под маской гостя.<br>Ваш никнейм: <b>'+escChat(me.nick)+'</b><br>Гостевая история не сохраняется.<br><button class="sec" style="width:100%;margin-top:10px" onclick="logoutAccount()">Снять маску и выйти</button></div>';return;}
   if(!isMe){$('cView').innerHTML=`<div>👤 Имя: <b>${escChat(cur.name)}</b></div>${cur.city?`<div>🏙️ Город: <b>${escChat(cur.city)}</b></div>`:''}${cur.sex?`<div>⚧ Пол: <b>${escChat(cur.sex)}</b></div>`:''}${cur.year?`<div>🎂 Год: <b>${escChat(cur.year)}</b></div>`:''}<div>📅 Регистрация: <b>${escChat(cur.reg)}</b></div>`}
   else{
-    $('presetGrid').innerHTML=['01_ermine_queen.png','03_fox_femme_fedora (фон удален).webp','04_meerkat_surprised (фон удален).webp','05_fox_lady_wine (фон удален).webp','09_hippo_queen (фон удален).webp','10_chameleon_monocle (фон удален).webp','IMG_2371-2-_фон-удален_.webp','IMG_2371-3-_фон-удален_.webp','IMG_2371-_фон-удален_.webp','IMG_2434 (фон удален).webp','IMG_2434 2 (фон удален).webp','IMG_2434 3 (фон удален).webp','warthog_gentleman.webp'].map(file=>`<button type="button" class="preset-item preset-portrait" aria-label="Выбрать аватар" onclick="dAva={avaT:'i',avaV:'${file}'};p1()"><img loading="lazy" src="${encodeURI('assets/'+file)}" alt=""></button>`).join('');
+    if(!$('presetGrid').dataset.ready){
+      $('presetGrid').innerHTML=['01_ermine_queen.png','03_fox_femme_fedora (фон удален).webp','04_meerkat_surprised (фон удален).webp','05_fox_lady_wine (фон удален).webp','09_hippo_queen (фон удален).webp','10_chameleon_monocle (фон удален).webp','IMG_2371-2-_фон-удален_.webp','IMG_2371-3-_фон-удален_.webp','IMG_2371-_фон-удален_.webp','IMG_2434 (фон удален).webp','IMG_2434 2 (фон удален).webp','IMG_2434 3 (фон удален).webp','warthog_gentleman.webp'].map(file=>`<button type="button" class="preset-item preset-portrait" data-file="${file}" aria-label="Выбрать аватар" onclick="selectPresetAvatar('${file}',this)"><img loading="eager" decoding="async" src="${encodeURI('assets/'+file)}" alt=""></button>`).join('');
+      $('presetGrid').dataset.ready='1';
+    }
     const dirty=Boolean(dAva||dTheme);
     $('cEdit').innerHTML=`<div style="font-size:11px;color:#d1bfa7;margin-bottom:6px">📅 Регистрация: <b>${escChat(me.reg)}</b></div>
     <button class="sec" style="width:100%;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center" onclick="openBoardsModal()"><span>🎨 Стиль доски: <b>${escChat(thObj.t)}</b></span><span>Образцы ↗</span></button>
