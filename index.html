@@ -3716,7 +3716,7 @@ img[alt="Аватар"]{border-radius:50%!important;clip-path:circle(50% at 50% 
 <div id="pane7" class="hidden"><div id="personalChatsList"></div></div><div id="pane8" class="hidden"><div id="profileRecordsContent"></div></div>
 </div></div></div>
 <div id="mAvatarBank" class="modal-bg hidden" style="z-index:3000"><div class="modal-win" style="height:86vh;max-height:86vh"><div class="modal-head"><h3 style="margin:0">Банк аватарок</h3><button class="close-x" onclick="hide(&quot;mAvatarBank&quot;)">✕</button></div><div id="avatarBankNotice" style="font-size:11px;color:#d1bfa7;margin-bottom:7px">Выберите портрет и нажмите «Сохранить».</div><div class="modal-scroll"><div class="preset-grid open" id="presetGrid"></div></div><button id="avatarBankSave" type="button" style="width:100%;margin-top:8px" onclick="saveAvatarSelection()" disabled>Сохранить</button></div></div>
-<div id="mLobbyChat" class="chat-overlay hidden" style="z-index:1140"><div class="modal-head"><div><h3 style="margin:0;color:#f0d7b0">Клубная гостиная</h3><div style="font:9px Georgia,serif;letter-spacing:.16em;color:#b99662;margin-top:3px">GALMA CLUB PRIVÉ</div></div><button class="close-x" onclick="hide('mLobbyChat')">✕</button></div><div class="lounge-subtitle">МЕСТО ДЛЯ РАЗГОВОРОВ, ВЫЗОВОВ И КЛУБНЫХ НОВОСТЕЙ</div><div class="lobby-tools"><input id="lobbySearch" type="search" placeholder="Поиск по переписке…" oninput="drawLobbyMessages()" aria-label="Поиск по переписке"><button type="button" id="lobbySearchClear" onclick="clearLobbySearch()">Сбросить</button></div><div id="lobbyPinnedBar" class="lobby-pinned-bar hidden"></div><div id="lLog" class="modal-scroll" style="padding:8px;border-radius:8px;margin-bottom:8px;font-size:12px"></div><div id="lobbyReplyPreview" class="lobby-reply-preview hidden"></div><div class="emoji-composer"><div class="emoji-input-row"><input id="lInp" placeholder="Написать в гостиную..." style="margin:0" oninput="updateLobbyMentionPicker()" onkeydown="handleLobbyMentionKey(event)"><button type="button" class="emoji-toggle" onclick="toggleEmoji('lEmoji')" aria-label="Смайлики">😊</button><button onclick="sendL()">Отправить</button></div><div id="lMentionPicker" class="lobby-mention-picker hidden"></div><div id="lEmoji" class="emoji-picker hidden"></div></div></div>
+<div id="mLobbyChat" class="chat-overlay hidden" style="z-index:1140"><div class="modal-head"><div><h3 style="margin:0;color:#f0d7b0">Клубная гостиная</h3><div style="font:9px Georgia,serif;letter-spacing:.16em;color:#b99662;margin-top:3px">GALMA CLUB PRIVÉ</div></div><button class="close-x" onclick="hide('mLobbyChat')">✕</button></div><div class="lounge-subtitle">МЕСТО ДЛЯ РАЗГОВОРОВ, ВЫЗОВОВ И КЛУБНЫХ НОВОСТЕЙ</div><div style="margin:-3px 0 7px;text-align:center;color:#8f7c68;font-size:9px">Ответы, реакции и закрепления пока сохраняются на этом устройстве</div><div class="lobby-tools"><input id="lobbySearch" type="search" placeholder="Поиск по переписке…" oninput="drawLobbyMessages()" aria-label="Поиск по переписке"><button type="button" id="lobbySearchClear" onclick="clearLobbySearch()">Сбросить</button></div><div id="lobbyPinnedBar" class="lobby-pinned-bar hidden"></div><div id="lLog" class="modal-scroll" style="padding:8px;border-radius:8px;margin-bottom:8px;font-size:12px"></div><div id="lobbyReplyPreview" class="lobby-reply-preview hidden"></div><div class="emoji-composer"><div class="emoji-input-row"><input id="lInp" placeholder="Написать в гостиную..." style="margin:0" oninput="updateLobbyMentionPicker()" onkeydown="handleLobbyMentionKey(event)"><button type="button" class="emoji-toggle" onclick="toggleEmoji('lEmoji')" aria-label="Смайлики">😊</button><button onclick="sendL()">Отправить</button></div><div id="lMentionPicker" class="lobby-mention-picker hidden"></div><div id="lEmoji" class="emoji-picker hidden"></div></div></div>
 <div id="mPeek" class="modal-bg hidden"><div class="modal-win" style="height:80vh"><div class="modal-head"><h3 style="margin:0">👁️ Кто в зале</h3><button class="close-x" onclick="hide('mPeek')">✕</button></div><div id="peekBox" class="modal-scroll"></div></div></div>
 <div id="mDraw" class="modal-bg hidden" style="z-index:1070"><div class="modal-win" style="height:auto;text-align:center"><h3 style="margin:0 0 8px">Предложение ничьей</h3><p id="drawTxt" style="font-size:13px"></p><div style="display:flex;gap:8px"><button style="flex:1" onclick="ansDraw(true)">Согласиться</button><button class="sec" style="flex:1" onclick="ansDraw(false)">Отказаться</button></div></div></div>
 <div id="mDrawSent" class="modal-bg hidden" style="z-index:1075"><div class="modal-win" style="height:auto;text-align:center"><h3 style="margin:0 0 8px">🤝 Вы предложили ничью</h3><p style="font-size:13px;color:#d1bfa7">В этом тестовом режиме соперник — демонстрационный бот. Выбери, как он ответит:</p><div style="display:flex;gap:8px"><button style="flex:1" onclick="simulateDrawAnswer(true)">Согласиться</button><button class="sec" style="flex:1" onclick="simulateDrawAnswer(false)">Отказаться</button></div></div></div>
@@ -4710,26 +4710,25 @@ function lobbyInteractionState(){
 }
 function saveLobbyInteractionState(state){try{localStorage.setItem('galma_lobby_interactions_v1',JSON.stringify(state));}catch(e){}}
 function lobbyReactionSummary(message){
- const state=lobbyInteractionState(),saved=state.reactions&&state.reactions[message.messageId]||{},server=message.reactions&&typeof message.reactions==='object'?message.reactions:{},out={};
- [ '👍','❤️','😂','👏' ].forEach(code=>{const n=Number(saved[code]??server[code]?.count??0);if(n>0)out[code]=n;});
+ const state=lobbyInteractionState(),reactors=state.reactors&&state.reactors[message.messageId]||{},server=message.reactions&&typeof message.reactions==='object'?message.reactions:{},out={};
+ Object.keys(reactors).forEach(key=>{const code=key.split('|')[0];out[code]=(out[code]||0)+1;});
+ Object.entries(server).forEach(([code,data])=>{if(out[code]===undefined){const count=Number(data&&data.count)||0;if(count>0)out[code]=count;}});
  return out;
 }
 function toggleLobbyReaction(messageId,code){
  const message=lMsgs.find(m=>m.messageId===String(messageId));if(!message)return;
- const state=lobbyInteractionState();state.reactions=state.reactions||{};state.reactions[message.messageId]=state.reactions[message.messageId]||{};
- const mine=String(me&&me.id||'me'),key=code+'|'+mine,active=!(state.reactions[message.messageId][key]);
- if(active)state.reactions[message.messageId][key]=1;else delete state.reactions[message.messageId][key];
- const counts={};Object.keys(state.reactions[message.messageId]).forEach(k=>{const emoji=k.split('|')[0];counts[emoji]=(counts[emoji]||0)+1;});
- state.reactions[message.messageId]=Object.fromEntries(Object.entries(counts).map(([emoji,count])=>[emoji,count]));
+ const state=lobbyInteractionState();state.reactors=state.reactors||{};state.reactors[message.messageId]=state.reactors[message.messageId]||{};
+ const mine=String(me&&me.id||'me'),key=code+'|'+mine,active=!state.reactors[message.messageId][key];
+ if(active)state.reactors[message.messageId][key]=1;else delete state.reactors[message.messageId][key];
  saveLobbyInteractionState(state);
- GalmaClubChatTransport.setReaction({messageId:message.messageId,reactionCode:code,active}).catch(()=>{});
+ Promise.resolve(GalmaClubChatTransport.setReaction({messageId:message.messageId,reactionCode:code,active})).catch(()=>{});
  drawLobbyMessages();
 }
 function toggleLobbyPin(messageId){
  const message=lMsgs.find(m=>m.messageId===String(messageId));if(!message)return;
  const state=lobbyInteractionState(),was=state.pinnedMessageId===message.messageId;
  state.pinnedMessageId=was?null:message.messageId;saveLobbyInteractionState(state);
- GalmaClubChatTransport.setPinned({messageId:message.messageId,pinned:!was}).catch(()=>{});
+ Promise.resolve(GalmaClubChatTransport.setPinned({messageId:message.messageId,pinned:!was})).catch(()=>{});
  drawLobbyMessages();
 }
 function lobbyHighlight(text,query){
