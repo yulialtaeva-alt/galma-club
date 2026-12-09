@@ -359,7 +359,7 @@ body::before{content:"";position:fixed;inset:-1px;z-index:-1;pointer-events:none
 #mGuestRules .modal-win{background:radial-gradient(ellipse at 50% 0%,rgba(92,63,35,.36),transparent 48%),linear-gradient(155deg,#1b1714,#090807 72%)!important;border:1px solid rgba(207,165,91,.65)!important;box-shadow:0 18px 55px rgba(0,0,0,.78),inset 0 1px 0 rgba(255,226,164,.12)!important}
 #mGuestRules .modal-win p{color:#d9cbb7!important}
 #mGuestRules .modal-win button:first-of-type{background:linear-gradient(180deg,#e4c27c,#a97837)!important;border:1px solid #e7ca8e!important;color:#21160c!important}
-.ava-sm img,.ava-xs img,.ava-big img{object-fit:contain!important;padding:2px}.ava-sm img.galma-premium-avatar,.ava-xs img.galma-premium-avatar,.ava-big img.galma-premium-avatar{object-fit:cover!important;object-position:center top!important;background:#000!important;padding:0!important}
+.ava-sm img,.ava-xs img,.ava-big img{object-fit:contain!important;padding:2px}.ava-sm img.galma-premium-avatar,.ava-xs img.galma-premium-avatar,.ava-big img.galma-premium-avatar{object-fit:contain!important;object-position:center center!important;background:#100b08!important;padding:2px!important;transform:none!important}
 </style>
 
 <!-- CSS SECTION 12: Анимация перемещаемой шашки -->
@@ -3273,6 +3273,15 @@ body, #mainWrap {
 </style>
 
 
+<style id="galma-lobby-chat-privé">
+.lobby-mention-picker{display:flex;flex-direction:column;gap:3px;padding:5px;margin:4px 0;background:#1a0d11;border:1px solid rgba(201,164,103,.42);border-radius:8px;box-shadow:0 6px 18px #0008}
+.lobby-mention-picker.hidden{display:none!important}
+.lobby-mention-option{width:100%;padding:7px 9px;text-align:left;background:rgba(92,30,43,.38);border:1px solid rgba(201,164,103,.2);color:#f0d7b0;font-size:12px}
+.lobby-mention{color:#f0c77d;font-weight:800;background:rgba(113,44,55,.28);border-radius:3px;padding:0 2px}
+.chat-row-ari .chat-row-text>b{color:#dca39b}
+.chat-row-morty .chat-row-text>b{color:#d8b979}
+.chat-row-time{display:inline-block;margin-left:5px;color:#8f7c68;font-size:9px;white-space:nowrap}
+</style>
 </head>
 <body>
 <!-- СТАРТОВАЯ ЗАСТАВКА -->
@@ -3677,7 +3686,7 @@ body, #mainWrap {
 <div id="pane7" class="hidden"><div id="personalChatsList"></div></div><div id="pane8" class="hidden"><div id="profileRecordsContent"></div></div>
 </div></div></div>
 <div id="mAvatarBank" class="modal-bg hidden" style="z-index:3000"><div class="modal-win" style="height:86vh;max-height:86vh"><div class="modal-head"><h3 style="margin:0">Банк аватарок</h3><button class="close-x" onclick="hide(&quot;mAvatarBank&quot;)">✕</button></div><div id="avatarBankNotice" style="font-size:11px;color:#d1bfa7;margin-bottom:7px">Выберите портрет и нажмите «Сохранить».</div><div class="modal-scroll"><div class="preset-grid open" id="presetGrid"></div></div><button id="avatarBankSave" type="button" style="width:100%;margin-top:8px" onclick="saveAvatarSelection()" disabled>Сохранить</button></div></div>
-<div id="mLobbyChat" class="chat-overlay hidden" style="z-index:1140"><div class="modal-head"><h3 style="margin:0">Общий чат зала</h3><button class="close-x" onclick="hide('mLobbyChat')">✕</button></div><div id="lLog" class="modal-scroll" style="background:rgba(0,0,0,.55);padding:8px;border-radius:8px;margin-bottom:8px;font-size:12px"></div><div class="emoji-composer"><div class="emoji-input-row"><input id="lInp" placeholder="Написать в зал..." style="margin:0"><button type="button" class="emoji-toggle" onclick="toggleEmoji('lEmoji')" aria-label="Смайлики">😊</button><button onclick="sendL()">Отпр</button></div><div id="lEmoji" class="emoji-picker hidden"></div></div></div>
+<div id="mLobbyChat" class="chat-overlay hidden" style="z-index:1140"><div class="modal-head"><h3 style="margin:0">Клубная гостиная</h3><button class="close-x" onclick="hide('mLobbyChat')">✕</button></div><div id="lLog" class="modal-scroll" style="background:rgba(0,0,0,.55);padding:8px;border-radius:8px;margin-bottom:8px;font-size:12px"></div><div class="emoji-composer"><div class="emoji-input-row"><input id="lInp" placeholder="Написать в гостиную..." style="margin:0" oninput="updateLobbyMentionPicker()" onkeydown="handleLobbyMentionKey(event)"><button type="button" class="emoji-toggle" onclick="toggleEmoji('lEmoji')" aria-label="Смайлики">😊</button><button onclick="sendL()">Отпр</button></div><div id="lMentionPicker" class="lobby-mention-picker hidden"></div><div id="lEmoji" class="emoji-picker hidden"></div></div></div>
 <div id="mPeek" class="modal-bg hidden"><div class="modal-win" style="height:80vh"><div class="modal-head"><h3 style="margin:0">👁️ Кто в зале</h3><button class="close-x" onclick="hide('mPeek')">✕</button></div><div id="peekBox" class="modal-scroll"></div></div></div>
 <div id="mDraw" class="modal-bg hidden" style="z-index:1070"><div class="modal-win" style="height:auto;text-align:center"><h3 style="margin:0 0 8px">Предложение ничьей</h3><p id="drawTxt" style="font-size:13px"></p><div style="display:flex;gap:8px"><button style="flex:1" onclick="ansDraw(true)">Согласиться</button><button class="sec" style="flex:1" onclick="ansDraw(false)">Отказаться</button></div></div></div>
 <div id="mDrawSent" class="modal-bg hidden" style="z-index:1075"><div class="modal-win" style="height:auto;text-align:center"><h3 style="margin:0 0 8px">🤝 Вы предложили ничью</h3><p style="font-size:13px;color:#d1bfa7">В этом тестовом режиме соперник — демонстрационный бот. Выбери, как он ответит:</p><div style="display:flex;gap:8px"><button style="flex:1" onclick="simulateDrawAnswer(true)">Согласиться</button><button class="sec" style="flex:1" onclick="simulateDrawAnswer(false)">Отказаться</button></div></div></div>
@@ -4061,11 +4070,73 @@ function showNextLeagueReward(){
  $('leagueRewardText').innerHTML=a.kind==='promotion'?'В формате <b>'+modeName+'</b> вы достигли рейтинга <b>'+a.rating+'</b> и перешли в <b>'+a.name+'</b>. Поздравляем!':'В формате <b>'+modeName+'</b> вы достигли ступени <b>'+a.name+'</b> в лиге <b>'+a.league+'</b> — рейтинг <b>'+a.rating+'</b>. Так держать!';
  $('mLeagueReward').classList.remove('hidden');
 }
-function lobbyDayKey(date=new Date()){return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');}
-function loadLobbyMessages(){const key=lobbyDayKey();try{const raw=JSON.parse(localStorage.getItem('galma_lobby_chat_daily')||'null');if(raw&&raw.day===key&&Array.isArray(raw.messages))return raw.messages.slice(-200);}catch(e){}return [{id:'morty',s:'Морти',t:'Добро пожаловать в клуб Гальма!'}];}
-let lobbyChatDay=lobbyDayKey();let lMsgs=loadLobbyMessages();
-function syncLobbyChatDay(){const key=lobbyDayKey();if(key===lobbyChatDay)return false;lobbyChatDay=key;lMsgs=[{id:'morty',s:'Морти',t:'Новый день — новый разговор. Добро пожаловать!'}];try{localStorage.setItem('galma_lobby_chat_daily',JSON.stringify({day:key,messages:lMsgs}));}catch(e){}return true;}
-function saveLobbyMessages(){try{localStorage.setItem('galma_lobby_chat_daily',JSON.stringify({day:lobbyChatDay,messages:lMsgs.slice(-200)}));}catch(e){}}
+const GALMA_LOBBY_CHAT_KEY='galma_lobby_chat_v2';
+function normalizeLobbyMessage(m){
+ if(!m||typeof m!=='object')return null;
+ const authorId=String(m.authorId??m.id??'unknown'),authorName=String(m.authorName??m.s??(authorId==='ari'?'Ари':authorId==='morty'?'Морти':'Игрок')),text=String(m.text??m.t??'').slice(0,500),createdAt=Number(m.createdAt??m.ts)||Date.now();
+ return {messageId:String(m.messageId??m.mid??('lobby-'+createdAt+'-'+Math.random().toString(36).slice(2,8))),channel:'lobby',authorId,authorName,text,createdAt,expiresAt:null,mentions:Array.isArray(m.mentions)?m.mentions.map(String):[],kind:String(m.kind||'message'),id:authorId,s:authorName,t:text,ts:createdAt};
+}
+function loadLobbyMessages(){
+ try{const saved=JSON.parse(localStorage.getItem(GALMA_LOBBY_CHAT_KEY)||'null');if(Array.isArray(saved))return saved.map(normalizeLobbyMessage).filter(Boolean);}catch(e){}
+ try{const legacy=JSON.parse(localStorage.getItem('galma_lobby_chat_daily')||'null');if(legacy&&Array.isArray(legacy.messages))return legacy.messages.map(normalizeLobbyMessage).filter(Boolean);}catch(e){}
+ return [normalizeLobbyMessage({messageId:'galma-welcome',authorId:'morty',authorName:'Морти',text:'Добро пожаловать в клуб Гальма!',kind:'announcement'})];
+}
+let lMsgs=loadLobbyMessages();
+function syncLobbyChatDay(){return false;}
+function saveLobbyMessages(){try{localStorage.setItem(GALMA_LOBBY_CHAT_KEY,JSON.stringify(lMsgs));}catch(e){}}
+if(!localStorage.getItem(GALMA_LOBBY_CHAT_KEY))saveLobbyMessages();
+function lobbyMentionCandidates(){
+ const rows=[me,...(Array.isArray(bots)?bots:[]),...registryRows().map(x=>({id:x.id||x.uid||x.playerId,nick:x.nick||x.username||x.login}))],seen=new Set(),out=[];
+ rows.forEach(p=>{const id=String(p&&p.id||''),nick=String(p&&p.nick||'').trim(),key=nick.toLocaleLowerCase('ru-RU');if(!id||!nick||seen.has(key))return;seen.add(key);out.push({id,nick});});return out;
+}
+function extractLobbyMentionIds(text){
+ const tokens=String(text||'').match(/@[\wА-Яа-яЁё-]{1,24}/gu)||[],ids=[],candidates=lobbyMentionCandidates();
+ tokens.forEach(token=>{const nick=token.slice(1).toLocaleLowerCase('ru-RU'),p=candidates.find(x=>x.nick.toLocaleLowerCase('ru-RU')===nick);if(p&&!ids.includes(p.id))ids.push(p.id);});return ids;
+}
+function renderLobbyMessageText(text){
+ const safe=escChat(String(text||''));
+ return safe.replace(/@[\wА-Яа-яЁё-]{1,24}/gu,token=>lobbyMentionCandidates().some(p=>p.nick.toLocaleLowerCase('ru-RU')===token.slice(1).toLocaleLowerCase('ru-RU'))?'<span class="lobby-mention">'+token+'</span>':token);
+}
+function updateLobbyMentionPicker(){
+ const input=$('lInp'),panel=$('lMentionPicker');if(!input||!panel)return;
+ const match=input.value.slice(0,input.selectionStart).match(/(?:^|\s)@([\wА-Яа-яЁё-]*)$/u);panel.innerHTML='';
+ if(!match){panel.classList.add('hidden');return;}
+ const query=String(match[1]||'').toLocaleLowerCase('ru-RU'),candidates=lobbyMentionCandidates().filter(p=>p.nick.toLocaleLowerCase('ru-RU').startsWith(query)).slice(0,7);
+ if(!candidates.length){panel.classList.add('hidden');return;}
+ candidates.forEach(p=>{const item=document.createElement('button');item.type='button';item.className='lobby-mention-option';item.textContent='@'+p.nick;item.addEventListener('click',()=>chooseLobbyMention(p.nick));panel.appendChild(item);});
+ panel.classList.remove('hidden');
+}
+function chooseLobbyMention(nick){
+ const input=$('lInp'),panel=$('lMentionPicker');if(!input)return;
+ const before=input.value.slice(0,input.selectionStart),after=input.value.slice(input.selectionStart);
+ input.value=before.replace(/@[\wА-Яа-яЁё-]*$/u,'@'+nick+' ')+after;input.focus();if(panel)panel.classList.add('hidden');
+}
+function handleLobbyMentionKey(event){
+ const panel=$('lMentionPicker');if(!panel||panel.classList.contains('hidden'))return;
+ if(event.key==='Escape'){panel.classList.add('hidden');event.preventDefault();}
+ else if(event.key==='Enter'){const first=panel.querySelector('.lobby-mention-option');if(first){event.preventDefault();event.stopImmediatePropagation();first.click();}}
+}
+function publishLobbyMessage(message){
+ const normalized=normalizeLobbyMessage(message);if(!normalized)return null;
+ if(!normalized.mentions.length)normalized.mentions=extractLobbyMentionIds(normalized.text);
+ lMsgs.push(normalized);saveLobbyMessages();drawHall();return normalized;
+}
+window.galmaClubAnnounce=function(author,text,kind='announcement'){
+ const authorId=String(author||'morty').toLowerCase()==='ari'?'ari':'morty';
+ return publishLobbyMessage({messageId:'notice-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),channel:'lobby',authorId,authorName:authorId==='ari'?'Ари':'Морти',text,createdAt:Date.now(),kind});
+};
+window.galmaReceiveClubMessage=function(message){
+ const normalized=normalizeLobbyMessage(message);if(!normalized)return;
+ if(lMsgs.some(x=>x.messageId===normalized.messageId))return;
+ if(!normalized.mentions.length)normalized.mentions=extractLobbyMentionIds(normalized.text);
+ lMsgs.push(normalized);saveLobbyMessages();drawHall();
+ const myId=String(me&&me.id||'me'),myNick=String(me&&me.nick||'').toLocaleLowerCase('ru-RU');
+ if(normalized.mentions.includes(myId)||normalized.text.toLocaleLowerCase('ru-RU').includes('@'+myNick))updateLobbyUnreadBadge();
+};
+window.addEventListener('storage',event=>{
+ if(event.key!==GALMA_LOBBY_CHAT_KEY||!event.newValue)return;
+ try{const rows=JSON.parse(event.newValue);if(Array.isArray(rows)){lMsgs=rows.map(normalizeLobbyMessage).filter(Boolean);drawHall();}}catch(e){}
+});
 const PROFILE_RESET_MS=30*86400000,PROFILE_RELEASE_MS=60*86400000;
 let profileReturnNotice=false;
 function resetProfileForInactivity(profile,now=Date.now()){
@@ -4514,7 +4585,9 @@ function drawHall(){
     const p=x.id?findP(x.id):null;
     const featured=['ari','morty'].includes(String(x.id||'').trim().toLowerCase())||['ари','морти'].includes(String(x.s||'').trim().toLowerCase());
     const ring=p?publicRatingStyle(p,'total').c:'ring-yellow';
-    return `<div class="chat-row${featured?' chat-row-featured':''}"><div class="ava-xs ${ring} chat-row-ava" onclick="${p?`openCard('${p.id}')`:''}">${avaH(p)}</div><div class="chat-row-text"><b>${escChat(x.s)}:</b> ${largeChatEmoji(x.t)}</div></div>`;
+    const voice=String(x.id||'').toLowerCase()==='ari'?' chat-row-ari':String(x.id||'').toLowerCase()==='morty'?' chat-row-morty':'';
+    const stamp=Number(x.ts)?'<small class="chat-row-time">'+new Date(Number(x.ts)).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+'</small>':'';
+    return `<div class="chat-row${featured?' chat-row-featured':''}${voice}"><div class="ava-xs ${ring} chat-row-ava" onclick="${p?`openCard('${p.id}')`:''}">${avaH(p)}</div><div class="chat-row-text"><b>${escChat(x.s)}:</b> ${renderLobbyMessageText(x.t)} ${stamp}</div></div>`;
   }).join('');
   $('lLog').scrollTop=$('lLog').scrollHeight;
   const leagueCompare=(a,b)=>{const A=tableRank(a),B=tableRank(b),la=leagueForRating(A.avg).rank,lb=leagueForRating(B.avg).rank;return la-lb||B.avg-A.avg||B.best-A.best||a.id-b.id;};
@@ -4575,7 +4648,11 @@ function updateHallFilters(){
 function resetHallFilters(){hallFreeOnly=false;hallLeagueFilter='all';hallTypeFilter='all';drawHall();}
 
 
-function sendL(){syncLobbyChatDay();const v=$('lInp').value.trim().slice(0,500);if(!v)return;lMsgs.push({id:'me',s:me.nick,t:v});lMsgs=lMsgs.slice(-200);saveLobbyMessages();$('lInp').value='';drawHall()}
+function sendL(){
+ const input=$('lInp'),v=String(input&&input.value||'').trim().slice(0,500);if(!v)return;
+ publishLobbyMessage({messageId:'lobby-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),channel:'lobby',authorId:String(me.id||'me'),authorName:me.nick,text:v,createdAt:Date.now(),kind:'message',mentions:extractLobbyMentionIds(v)});
+ input.value='';const picker=$('lMentionPicker');if(picker)picker.classList.add('hidden');
+}
 function openCreate(){
   if(tbls.some(t=>t.owner==='me'))return pop('Внимание','У вас уже есть созданный стол!',true);
   $('crMin').disabled=Boolean(isGuest);if(isGuest)$('crMin').value='0';
@@ -5409,8 +5486,7 @@ const GalmaReactionTransport={
 };
 let reactionPaletteOpen=false;
 function reactionTurnKey(){
-  const side=Number(myCol)===2?2:1;
-  return String(side===1?m1:m2);
+  return [Number(turn)||0,Number(m1)||0,Number(m2)||0].join(':');
 }
 function syncMissclickButton(){
   const st=curT?ensureTableState(curT):null,key=String(me&&me.id||'me');
