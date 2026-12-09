@@ -6367,7 +6367,9 @@ initEmojiPickers();
       .replace(/^(СЕГОДНЯ · ГЛАВНЫЙ МАТЧ ДНЯ:.*)$/gim,'<span class="gazette-match-day">$1</span>')
       .replace(/^(РЕШЕНИЕ ПО ВЫЗОВУ:.*)$/gim,'<span class="gazette-legion-decision">$1</span>')
       .replace(/^(НОВЫЙ ПРЕТЕНДЕНТ:.*)$/gim,'<span class="gazette-legion-qualification">$1</span>')
-      .replace(/^(ВАЖНО · МАТЧ НАЗНАЧЕН:.*)$/gim,'<span class="gazette-match-scheduled">$1</span>')\n      .replace(/^(Итог защитного матча:.*)$/gim,'<span class="gazette-legion-result">$1</span>')
+      .replace(/^(ВАЖНО · МАТЧ НАЗНАЧЕН:.*)$/gim,'<span class="gazette-match-scheduled">$1</span>')
+      .replace(/^(✦ ✦ ✦ ПРАЗДНИЧНАЯ ПОЛОСА.*)$/gim,'<span class="gazette-throne-celebration">$1</span>')
+      .replace(/^(Итог защитного матча:.*)$/gim,'<span class="gazette-legion-result">$1</span>')
       .replace(/\[\[club:([a-z]+)\|([^\]]{1,80})\]\]/giu,(token,key,label)=>`<a href="#" class="gazette-inline-link" data-gz-club="${esc(key.toLowerCase())}" onclick="return openGazetteClubLink(this)">${label}</a>`)
       .replace(/\[\[player:([^\]|]{1,32})(?:\|([a-z]+))?\]\]/giu,(token,nick,tab)=>`<a href="#" class="gazette-inline-link gazette-player-link" data-gz-player="${esc(nick)}" data-gz-player-tab="${esc((tab||'profile').toLowerCase())}" onclick="return openGazettePlayerLink(this)">${esc(nick)}</a>`)
       .replace(/\n/g,'<br>')
@@ -8248,10 +8250,12 @@ body.galma-hq-open{overflow:hidden!important}
  }
  function gazette(line){
    try{
-     const key='galma_gazette_live',d=JSON.parse(localStorage.getItem(key)||'{}')||{};
-     const stamp=new Date().toLocaleString('ru-RU');
-     d.headline=d.headline||'Хроника Высших лиг';d.subtitle=d.subtitle||'События и решения Легионов';d.rubric=d.rubric||'GALMA GAZETTE · ЛЕТОПИСЬ КЛУБА';d.date=stamp;
-     d.articleText=String(d.articleText||'')+'\n\n=== СТРАНИЦА ===\n\n'+stamp+'\n⚔️ ХРОНИКА ЛЕГИОНОВ\n'+line;
+     const key='galma_gazette_live',weekKey='galma_gazette_week_started_v1',archiveKey='galma_gazette_archive';let d=JSON.parse(localStorage.getItem(key)||'{}')||{};const now=Date.now(),stamp=new Date(now).toLocaleString('ru-RU');let weekStart=Number(localStorage.getItem(weekKey))||now;
+     if(now-weekStart>=7*86400000){const archive=JSON.parse(localStorage.getItem(archiveKey)||'[]');if(Array.isArray(archive)&&String(d.articleText||'').trim()){archive.unshift({savedAt:weekStart+7*86400000,issue:JSON.parse(JSON.stringify(d))});localStorage.setItem(archiveKey,JSON.stringify(archive.slice(0,104)));}d.articleText='';d.headline='Хроника недели';d.subtitle='События и решения клуба';d.rubric='GALMA GAZETTE · НЕДЕЛЬНЫЙ ВЫПУСК';weekStart=now;localStorage.setItem(weekKey,String(weekStart));}
+     else if(!localStorage.getItem(weekKey))localStorage.setItem(weekKey,String(weekStart));
+     const throneVictory=/занял(?:а)? кресло|кресло .*передано претенденту/i.test(String(line));if(throneVictory){d.headline='НОВЫЙ ОБЛАДАТЕЛЬ КРЕСЛА';d.subtitle='Праздничный выпуск · триумф в Galma Club Privé';d.rubric='✦ ПРАЗДНИЧНЫЙ ВЫПУСК · GALMA CLUB PRIVÉ';}
+     d.headline=d.headline||'Хроника недели';d.subtitle=d.subtitle||'События и решения клуба';d.rubric=d.rubric||'GALMA GAZETTE · НЕДЕЛЬНЫЙ ВЫПУСК';d.date=stamp;
+     const entry=(throneVictory?'✦ ✦ ✦ ПРАЗДНИЧНАЯ ПОЛОСА · НОВЫЙ ОБЛАДАТЕЛЬ КРЕСЛА ✦ ✦ ✦\n':'')+stamp+'\n⚔️ ХРОНИКА КЛУБА\n'+line;d.articleText=String(d.articleText||'')+'\n\n=== СТРАНИЦА ===\n\n'+entry;
      localStorage.setItem(key,JSON.stringify(d));
      if(typeof window.galmaRefreshGazette==='function')window.galmaRefreshGazette();
      const area=$('gzArticleText');if(area&&!$('mGazetteEdit')?.classList.contains('hidden')){area.value=d.articleText;area.dispatchEvent(new Event('input',{bubbles:true}));}
@@ -8444,9 +8448,9 @@ body.galma-hq-open{overflow:hidden!important}
    let root=document.getElementById('galmaFallingConfetti');
    if(!root){
      root=document.createElement('div');root.id='galmaFallingConfetti';
-     root.style.cssText='position:fixed;inset:0;z-index:61000;pointer-events:none;overflow:hidden;opacity:0;transition:opacity .25s ease;background:radial-gradient(ellipse at 50% 52%,rgba(255,190,82,.18),transparent 62%)';
+     root.style.cssText='position:fixed;inset:0;z-index:61000;pointer-events:none;overflow:hidden;opacity:0;transition:opacity .25s ease';
      const img=document.createElement('img');img.alt='';img.src=ASSET;
-     img.style.cssText='position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;object-fit:cover;object-position:center;filter:brightness(1.18) contrast(1.22) saturate(1.55);mix-blend-mode:screen';
+     img.style.cssText='position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:100vw;height:100dvh;max-width:100vw;max-height:100vh;object-fit:contain;object-position:center';
      root.appendChild(img);document.body.appendChild(root);
    }
    const img=root.querySelector('img');
@@ -8464,7 +8468,7 @@ body.galma-hq-open{overflow:hidden!important}
 </script>
 
 <style id="galma-avatar-contain-fix">.ava-sm img.galma-premium-avatar,.ava-big img.galma-premium-avatar,.preset-item img.galma-premium-avatar{object-fit:contain!important;padding:4px;box-sizing:border-box;background:#100b08;border-radius:50%}</style>
-<style id="galma-legion-gazette-article-styles">.gazette-legion-kicker{display:block;margin:4px 0 8px;padding:7px 10px;border-top:1px solid #b78a43;border-bottom:1px solid #b78a43;color:#9a6a2c;font:700 11px Georgia,serif;letter-spacing:.13em;text-align:center}.gazette-match-day{display:block;padding:12px 13px;border:2px solid #9c672a;border-radius:8px;background:linear-gradient(135deg,#3b1117,#1b0c0a);color:#ffe0a0;font-weight:800;font-size:1.08em;text-align:center;box-shadow:inset 0 0 0 1px #e6c27a44,0 3px 12px #0004}.gazette-legion-decision{display:block;padding:9px 11px;border-left:4px solid #b58b45;background:#3a2818;color:#ffe4b2;font-weight:700}.gazette-legion-qualification{display:block;padding:9px 11px;border-left:4px solid #54836b;background:#20372b;color:#e3f2d8;font-weight:700}.gazette-legion-result{display:block;padding:9px 11px;border:1px solid #b58b45;border-radius:7px;background:#302114;color:#ffe2a0;font-weight:800}.gazette-match-scheduled{display:block;margin:12px 0;padding:16px 14px;border:2px solid #e0ad55;border-left:6px solid #f2c76c;border-radius:9px;background:linear-gradient(120deg,#56131c,#25100d 75%);color:#fff0c7;font-size:1.12em;font-weight:900;line-height:1.55;text-align:left;text-shadow:0 1px 8px #e6a83d55;box-shadow:0 0 0 2px #d7a54a22,inset 0 0 22px #a34a2633,0 5px 18px #0008}</style>
+<style id="galma-legion-gazette-article-styles">.gazette-legion-kicker{display:block;margin:4px 0 8px;padding:7px 10px;border-top:1px solid #b78a43;border-bottom:1px solid #b78a43;color:#9a6a2c;font:700 11px Georgia,serif;letter-spacing:.13em;text-align:center}.gazette-match-day{display:block;padding:12px 13px;border:2px solid #9c672a;border-radius:8px;background:linear-gradient(135deg,#3b1117,#1b0c0a);color:#ffe0a0;font-weight:800;font-size:1.08em;text-align:center;box-shadow:inset 0 0 0 1px #e6c27a44,0 3px 12px #0004}.gazette-legion-decision{display:block;padding:9px 11px;border-left:4px solid #b58b45;background:#3a2818;color:#ffe4b2;font-weight:700}.gazette-legion-qualification{display:block;padding:9px 11px;border-left:4px solid #54836b;background:#20372b;color:#e3f2d8;font-weight:700}.gazette-legion-result{display:block;padding:9px 11px;border:1px solid #b58b45;border-radius:7px;background:#302114;color:#ffe2a0;font-weight:800}.gazette-match-scheduled{display:block;margin:12px 0;padding:16px 14px;border:2px solid #e0ad55;border-left:6px solid #f2c76c;border-radius:9px;background:linear-gradient(120deg,#56131c,#25100d 75%);color:#fff0c7;font-size:1.12em;font-weight:900;line-height:1.55;text-align:left;text-shadow:0 1px 8px #e6a83d55;box-shadow:0 0 0 2px #d7a54a22,inset 0 0 22px #a34a2633,0 5px 18px #0008}.gazette-throne-celebration{display:block;margin:14px 0;padding:14px 12px;border:2px double #e8c16f;border-radius:8px;background:linear-gradient(135deg,#6a1725,#28100f 72%);color:#ffe6a8;font:900 1.05em Georgia,serif;letter-spacing:.08em;text-align:center;box-shadow:inset 0 0 18px #d59a4933,0 4px 18px #0008}</style>
 
 <style id="galma-legion-event-v2-css">
 #legionHallMatch{margin:10px auto 13px!important;width:100%;max-width:760px}
