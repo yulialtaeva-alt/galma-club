@@ -3657,7 +3657,7 @@ body, #mainWrap {
 <div class="modal-scroll">
 <div id="pane1"><div style="display:flex;flex-direction:column;align-items:center;margin-bottom:8px"><div id="cAvaBox" class="ava-big ring-yellow">👑</div><div id="cLeague" style="font-size:11px;color:#d1bfa7;margin-top:4px"></div><div id="cNickBig" style="font-size:19px;font-weight:700;color:#f3c677"></div></div>
 <div id="giftsBox" style="margin-top:12px"></div>
-<div id="cAvaEdit" class="box hidden" style="padding:8px"><div style="font-size:11px;color:#d1bfa7;margin-bottom:7px">Аватар можно менять один раз в 7 дней.</div><button type="button" class="sec" style="width:100%;margin-bottom:8px" onclick="openAvatarBank()">Открыть банк аватарок ↗</button></div>
+<div id="cAvaEdit" class="box hidden" style="padding:8px"><div style="font-size:11px;color:#d1bfa7;margin-bottom:7px">Аватар можно менять один раз в 7 дней.</div><button type="button" class="sec" style="width:100%;margin-bottom:8px" onclick="openAvatarBank()">Открыть банк аватарок ↗</button><label class="sec" style="display:block;width:100%;text-align:center;box-sizing:border-box;cursor:pointer">Загрузить свою аватарку<input type="file" accept="image/*" style="display:block;width:100%;font-size:12px;margin-top:6px" onchange="upAva(event)"></label></div>
 <div id="cView" style="font-size:13px;line-height:1.8"></div><div id="cEdit" class="hidden"></div>
 <div id="cOtherBtns" class="hidden" style="display:flex;gap:8px;margin-top:10px"><button style="flex:1" onclick="openProfilePM()">✉️ Написать</button><button class="sec" style="flex:1" onclick="addContact(cur.id)">➕ В контакты</button></div></div>
 <div id="pane2" class="hidden"><div class="sub-tabs" id="sub2"></div><div id="ratBox" class="box" style="text-align:center;font-size:13px"></div><div id="hideWrap" class="hidden"><button class="sec" style="width:100%" onclick="togHide()">Скрыть / Показать статистику</button></div></div>
@@ -3791,6 +3791,12 @@ let tbls=defTables();
     tables.push(t);
   }
   tbls=tables;
+})();
+// Распределяем доступные портреты между ботами; остальные сохраняют свои эмодзи.
+(function assignBotPortraits(){
+  const portraits=['03_fox_femme_fedora (фон удален).webp','04_meerkat_surprised (фон удален).webp','05_fox_lady_wine (фон удален).webp','09_hippo_queen (фон удален).webp','10_chameleon_monocle (фон удален).webp','IMG_2371-2-_фон-удален_.webp','IMG_2371-3-_фон-удален_.webp','IMG_2371-_фон-удален_.webp','IMG_2434 (фон удален).webp','IMG_2434 2 (фон удален).webp','IMG_2434 3 (фон удален).webp','01_ermine_queen.png','warthog_gentleman.webp'];
+  const candidates=bots.filter(p=>p&&p.avaT!=='i');
+  portraits.forEach((file,index)=>{if(candidates[index]){candidates[index].avaT='i';candidates[index].avaV=file;}});
 })();
 const GALMA_LEAGUE_RULES=[
  {rank:3,key:'third',name:'Третья лига',color:'ring-yellow',stages:[{key:'thirdBronze',name:'Бронза',rating:200,icon:'🥉'},{key:'thirdSilver',name:'Серебро',rating:300,icon:'🥈'},{key:'thirdGold',name:'Золото',rating:400,icon:'🥇'}],promotion:{key:'secondLeague',rating:450,name:'Вторая лига'}},
@@ -4692,7 +4698,7 @@ function openBoardsModal(){
   }).join('');
   show('mBoards');
 }
-function openAvatarBank(){if(!cur||cur.id!=='me'||isGuest)return;$('presetGrid').classList.add('open');show('mAvatarBank');}
+function openAvatarBank(){const bank=$('mAvatarBank'),grid=$('presetGrid');if(!bank||!grid)return;grid.classList.add('open');bank.classList.remove('hidden');}
 function p1(){
   const isMe=cur.id==='me',g=publicRatingStyle(cur,'total'),av=dAva||{avaT:cur.avaT,avaV:cur.avaV},thObj=boardThemes.find(x=>x.k===(dTheme||me.bTheme))||boardThemes.at(0);
   renderPlayerGifts();
