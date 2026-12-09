@@ -3272,20 +3272,7 @@ body, #mainWrap {
 #presetGrid .preset-item img{display:block}
 </style>
 
-<style id="galma-profile-avatar-upsize">
-/* Увеличение портрета только в карточке игрока */
-#cAvaBox{
- width:168px!important;height:168px!important;min-width:168px!important;min-height:168px!important;
- flex:0 0 168px!important;box-sizing:border-box!important;overflow:hidden!important;
-}
-#cAvaBox>img{
- display:block!important;width:100%!important;height:100%!important;
- object-fit:cover!important;object-position:center 46%!important;
- padding:0!important;border-radius:50%!important;box-sizing:border-box!important;
- transform:scale(1.16);transform-origin:center 46%;
-}
-/* Стикерные светлые кромки уходят за край круглой рамки при увеличении портрета. */
-</style>
+
 </head>
 <body>
 <!-- СТАРТОВАЯ ЗАСТАВКА -->
@@ -4846,9 +4833,9 @@ function sendSavedGameLink(recordId,friendId){
 function openPM(pid,nick){
   if(!pid)return pop('Не удалось открыть переписку','Не определён контакт для личного чата.',true);
   pmPeerId=String(pid);if(!me.pm||typeof me.pm!=='object'||Array.isArray(me.pm))me.pm={};const peer=findP(pmPeerId);nick=peer?.nick||nick||'Игрок';$('pmH').innerText='Чат: '+nick;
-  const list=(Reflect.get(me.pm,pmPeerId)||new Array()).filter(m=>m&&Number.isFinite(Number(m.ts)));
+  const cutoff=Date.now()-30*24*60*60*1000;const list=(Reflect.get(me.pm,pmPeerId)||new Array()).filter(m=>m&&Number.isFinite(Number(m.ts))&&Number(m.ts)>=cutoff);
   Reflect.set(me.pm,pmPeerId,list);saveM();
-  $('pmRead').innerHTML=list.length?list.map(m=>{const raw=String(m.t||'');if(raw.startsWith('GALMA_RECORD:')){let rec=null;try{rec=JSON.parse(raw.slice(13))}catch(e){}return rec?'<div style="margin-bottom:8px;padding:9px;border:1px solid rgba(212,175,55,.3);border-radius:8px;background:rgba(12,9,7,.42)"><b style="color:#f3c677">🔭 '+escChat(m.s)+' отправил запись</b><div style="font-size:11px;color:#e6d5bd;margin:4px 0">'+escChat(rec.title||'Партия')+'</div><button class="sec" style="width:100%" onclick="openSharedGameRecord(\''+String(rec.id).replace(/[^a-zA-Z0-9_-]/g,'')+'\')">Открыть в Обсерватории ↗</button></div>':''}return '<div style="margin-bottom:6px"><b style="color:#f3c677">'+escChat(m.s)+':</b> '+largeChatEmoji(raw)+' <span style="font-size:10px;color:#8c7a6b">'+new Date(m.ts).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+'</span></div>'}).join(''):'<div style="color:#d1bfa7">Сообщений за последние 2 дня нет</div>'; $('pmRead').scrollTop=$('pmRead').scrollHeight;
+  $('pmRead').innerHTML=list.length?list.map(m=>{const raw=String(m.t||'');if(raw.startsWith('GALMA_RECORD:')){let rec=null;try{rec=JSON.parse(raw.slice(13))}catch(e){}return rec?'<div style="margin-bottom:8px;padding:9px;border:1px solid rgba(212,175,55,.3);border-radius:8px;background:rgba(12,9,7,.42)"><b style="color:#f3c677">🔭 '+escChat(m.s)+' отправил запись</b><div style="font-size:11px;color:#e6d5bd;margin:4px 0">'+escChat(rec.title||'Партия')+'</div><button class="sec" style="width:100%" onclick="openSharedGameRecord(\''+String(rec.id).replace(/[^a-zA-Z0-9_-]/g,'')+'\')">Открыть в Обсерватории ↗</button></div>':''}return '<div style="margin-bottom:6px"><b style="color:#f3c677">'+escChat(m.s)+':</b> '+largeChatEmoji(raw)+' <span style="font-size:10px;color:#8c7a6b">'+new Date(m.ts).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+'</span></div>'}).join(''):'<div style="color:#d1bfa7">Сообщений за последние 30 дней нет</div>'; $('pmRead').scrollTop=$('pmRead').scrollHeight;
   const modal=$('mPM');if(modal)modal.style.zIndex='1360';
   if($('pmEnvelopeWrap'))$('pmEnvelopeWrap').classList.add('hidden');
   show('mPM');
@@ -4865,7 +4852,7 @@ function openSharedGameRecord(id){
 function sendPM(){
   const v=$('pmIn').value.trim();if(!v)return;
   const list=Reflect.get(me.pm,pmPeerId)||new Array();
-  list.push({s:me.nick,t:v.slice(0,500),ts:Date.now()});Reflect.set(me.pm,pmPeerId,list.slice(-100));$('pmIn').value='';saveM();
+  const cutoff=Date.now()-30*24*60*60*1000;const recent=list.filter(m=>m&&Number(m.ts)>=cutoff);recent.push({s:me.nick,t:v.slice(0,500),ts:Date.now()});Reflect.set(me.pm,pmPeerId,recent);$('pmIn').value='';saveM();
   openPM(pmPeerId,$('pmH').innerText.replace('Чат: ',''));
 }
 function saveM(){if(!isGuest)localStorage.setItem('g_full3',JSON.stringify(me));updateHdr()}
@@ -5454,8 +5441,10 @@ function sendBoardReaction(src){
 }
 function useMissclickSticker(){sendBoardReaction('missclick_oi.webp');}
 function toggleStickerPalette(){
-  if(role!=='player'||!gameLive)return;
-  reactionPaletteOpen=!reactionPaletteOpen;syncMissclickButton();
+  if(role!=='player'||!gameLive||!curT)return;
+  buildStickerPalette();
+  reactionPaletteOpen=!reactionPaletteOpen;
+  syncMissclickButton();
 }
 function chooseBoardSticker(src){sendBoardReaction(src);}
 function buildStickerPalette(){
