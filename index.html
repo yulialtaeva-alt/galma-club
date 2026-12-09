@@ -8845,7 +8845,7 @@ function finishRaut(r,winnerId){
  const finalists=(r.rounds||[]).flat().filter(m=>m.status==='final'&&m.a&&m.b)[0];
  const runner=finalists?(finalists.a===winner?finalists.b:finalists.a):ids.filter(x=>x!==winner).sort((a,b)=>rating(b)-rating(a))[0];
  const eliminated=ids.filter(x=>x!==winner&&x!==runner).sort((a,b)=>rating(b)-rating(a));
- const bronze=eliminated[0]||null;
+ const semiRound=(r.rounds||[]).length>1?(r.rounds||[])[(r.rounds||[]).length-2]:[];const semiLosers=semiRound.map(m=>m.winner?(m.a===m.winner?m.b:m.a):null).filter(Boolean).sort((a,b)=>rating(b)-rating(a));const bronze=semiLosers[0]||eliminated[0]||null;
  if(winner)medalize(winner,1,r.mode);if(runner)medalize(runner,2,r.mode);if(bronze)medalize(bronze,3,r.mode);
  r.status='complete';r.podium=[winner,runner,bronze].filter(Boolean);r.completedAt=Date.now();
  const text='Итоги Клубного раута · '+r.label+': 1 место — '+(winner?nick(winner):'—')+'; 2 место — '+(runner?nick(runner):'—')+'; 3 место — '+(bronze?nick(bronze):'—')+'.';
