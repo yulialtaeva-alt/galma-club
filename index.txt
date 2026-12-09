@@ -6073,6 +6073,11 @@ initEmojiPickers();
   }
   function renderGazetteText(text){
     return esc(text)
+      .replace(/^⚔️ ХРОНИКА ЛЕГИОНОВ$/gim,'<span class="gazette-legion-kicker">⚔️ ХРОНИКА ЛЕГИОНОВ</span>')
+      .replace(/^(СЕГОДНЯ · ГЛАВНЫЙ МАТЧ ДНЯ:.*)$/gim,'<span class="gazette-match-day">$1</span>')
+      .replace(/^(РЕШЕНИЕ ПО ВЫЗОВУ:.*)$/gim,'<span class="gazette-legion-decision">$1</span>')
+      .replace(/^(НОВЫЙ ПРЕТЕНДЕНТ:.*)$/gim,'<span class="gazette-legion-qualification">$1</span>')
+      .replace(/^(Итог защитного матча:.*)$/gim,'<span class="gazette-legion-result">$1</span>')
       .replace(/\[\[club:([a-z]+)\|([^\]]{1,80})\]\]/giu,(token,key,label)=>`<a href="#" class="gazette-inline-link" data-gz-club="${esc(key.toLowerCase())}" onclick="return openGazetteClubLink(this)">${label}</a>`)
       .replace(/\[\[player:([^\]|]{1,32})(?:\|([a-z]+))?\]\]/giu,(token,nick,tab)=>`<a href="#" class="gazette-inline-link gazette-player-link" data-gz-player="${esc(nick)}" data-gz-player-tab="${esc((tab||'profile').toLowerCase())}" onclick="return openGazettePlayerLink(this)">${esc(nick)}</a>`)
       .replace(/\n/g,'<br>')
@@ -7956,7 +7961,7 @@ body.galma-hq-open{overflow:hidden!important}
      const key='galma_gazette_live',d=JSON.parse(localStorage.getItem(key)||'{}')||{};
      const stamp=new Date().toLocaleString('ru-RU');
      d.headline=d.headline||'Хроника Высших лиг';d.subtitle=d.subtitle||'События и решения Легионов';d.rubric=d.rubric||'GALMA GAZETTE · ЛЕТОПИСЬ КЛУБА';d.date=stamp;
-     d.articleText=String(d.articleText||'')+'\n\n=== СТРАНИЦА ===\n\n'+stamp+'\n'+line;
+     d.articleText=String(d.articleText||'')+'\n\n=== СТРАНИЦА ===\n\n'+stamp+'\n⚔️ ХРОНИКА ЛЕГИОНОВ\n'+line;
      localStorage.setItem(key,JSON.stringify(d));
      if(typeof window.galmaRefreshGazette==='function')window.galmaRefreshGazette();
      const area=$('gzArticleText');if(area&&!$('mGazetteEdit')?.classList.contains('hidden')){area.value=d.articleText;area.dispatchEvent(new Event('input',{bubbles:true}));}
@@ -8169,5 +8174,6 @@ body.galma-hq-open{overflow:hidden!important}
 </script>
 
 <style id="galma-avatar-contain-fix">.ava-sm img.galma-premium-avatar,.ava-big img.galma-premium-avatar,.preset-item img.galma-premium-avatar{object-fit:contain!important;padding:4px;box-sizing:border-box;background:#100b08;border-radius:50%}</style>
+<style id="galma-legion-gazette-article-styles">.gazette-legion-kicker{display:block;margin:4px 0 8px;padding:7px 10px;border-top:1px solid #b78a43;border-bottom:1px solid #b78a43;color:#9a6a2c;font:700 11px Georgia,serif;letter-spacing:.13em;text-align:center}.gazette-match-day{display:block;padding:12px 13px;border:2px solid #9c672a;border-radius:8px;background:linear-gradient(135deg,#3b1117,#1b0c0a);color:#ffe0a0;font-weight:800;font-size:1.08em;text-align:center;box-shadow:inset 0 0 0 1px #e6c27a44,0 3px 12px #0004}.gazette-legion-decision{display:block;padding:9px 11px;border-left:4px solid #b58b45;background:#3a2818;color:#ffe4b2;font-weight:700}.gazette-legion-qualification{display:block;padding:9px 11px;border-left:4px solid #54836b;background:#20372b;color:#e3f2d8;font-weight:700}.gazette-legion-result{display:block;padding:9px 11px;border:1px solid #b58b45;border-radius:7px;background:#302114;color:#ffe2a0;font-weight:800}</style>
 </body>
 </html>
