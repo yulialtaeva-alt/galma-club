@@ -3337,6 +3337,43 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
 #tabLounge.lounge-tab.hidden{display:none!important}#tabLounge .modal-head{flex:0 0 auto}#tabLounge #lLog{flex:1 1 auto!important;min-height:0!important;max-height:none!important;overflow-y:auto!important}
 @media(max-width:420px){#top20Grid .top20-row{grid-template-columns:23px 48px minmax(0,1fr) auto!important;gap:7px!important}#top20Grid .top20-avatar{width:45px!important;height:45px!important;min-width:45px!important}.top20-actions{grid-column:3/5;justify-content:flex-end;margin-top:-2px}}
 </style>
+
+<style id="galma-unified-avatar-crop">
+/* Единый вид портретов во всех окнах: чёрное поле, заполненный круг, нижнее выравнивание. */
+.ava-sm,.ava-xs,.ava-big,.top20-avatar,.legion-holder-ava,.legion-applicant-ava{
+  background:#000!important;
+  overflow:hidden!important;
+}
+.ava-sm img,.ava-xs img,.ava-big img,
+.top20-avatar img,.legion-holder-ava img,.legion-applicant-ava img,
+.galma-premium-avatar{
+  display:block!important;
+  width:100%!important;height:100%!important;
+  max-width:none!important;max-height:none!important;
+  box-sizing:border-box!important;
+  object-fit:cover!important;
+  object-position:center bottom!important;
+  padding:0!important;
+  border-radius:50%!important;
+  clip-path:circle(50% at 50% 50%)!important;
+  background:#000!important;
+  transform:scale(1.12)!important;
+  transform-origin:center bottom!important;
+}
+/* В профиле внешний круг крупнее миниатюры: портрет обязан заполнять весь круг. */
+#mCard #cAvaBox.ava-big img{
+  width:100%!important;height:100%!important;
+  object-fit:cover!important;object-position:center bottom!important;
+  padding:0!important;transform:scale(1.12)!important;
+}
+/* В ТОП-20 не оставляем маленький портрет внутри большого пустого круга. */
+#top20Grid .top20-avatar img{
+  width:100%!important;height:100%!important;
+  object-fit:cover!important;object-position:center bottom!important;
+  padding:0!important;transform:scale(1.12)!important;
+}
+</style>
+
 </head>
 <body>
 <!-- СТАРТОВАЯ ЗАСТАВКА -->
