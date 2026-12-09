@@ -3391,6 +3391,24 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
 .galma-result-note{margin-top:5px;color:#c5ad91;font-size:10px}
 #mRes #resB button{border-radius:10px!important;background:linear-gradient(180deg,#542633,#2b111a)!important;border:1px solid rgba(190,145,103,.45)!important;color:#f0dfca!important;box-shadow:none!important}
 </style>
+
+<style id="galma-tournament-tab-club-polish">
+#tabTour{background:linear-gradient(180deg,rgba(28,12,17,.96),rgba(10,8,10,.97))!important;border:1px solid rgba(174,132,99,.22)!important;border-radius:17px!important;box-shadow:0 12px 32px rgba(0,0,0,.35),inset 0 1px 0 rgba(241,218,190,.035)!important;padding:12px!important;color:#e8d8c4!important}
+#tabTour .raut-page-head{position:relative;text-align:center;padding:15px 12px 13px;margin:0 0 12px;border:1px solid rgba(174,132,99,.22);border-radius:14px;background:linear-gradient(120deg,rgba(65,25,37,.7),rgba(17,11,14,.78));overflow:hidden}
+#tabTour .raut-page-kicker{font:9px Georgia,serif;letter-spacing:.2em;color:#bda184}
+#tabTour .raut-page-head h3{margin:5px 0 3px!important;font:600 21px Georgia,serif!important;letter-spacing:.025em;color:#ead7bd!important}
+#tabTour .raut-page-head p{margin:0;color:#bca990;font-size:11px;letter-spacing:.015em}
+#tabTour .raut-switch{gap:8px;margin:0 0 13px}
+#tabTour .raut-switch button{min-width:0;padding:10px 9px;border:1px solid rgba(174,132,99,.3);border-radius:12px;background:linear-gradient(160deg,rgba(39,20,26,.95),rgba(17,12,15,.98));color:#cbb99f;font:600 11px Georgia,serif;box-shadow:inset 0 1px 0 rgba(241,218,190,.035);transition:background .18s,border-color .18s}
+#tabTour .raut-switch button.active{background:linear-gradient(145deg,rgba(91,39,52,.9),rgba(39,19,27,.98));border-color:rgba(191,151,113,.58);color:#ead8c0;box-shadow:inset 0 1px 0 rgba(241,218,190,.08),0 4px 12px rgba(0,0,0,.2)}
+#tabTour .raut-panel{border:1px solid rgba(174,132,99,.22);border-radius:14px;background:linear-gradient(145deg,rgba(43,23,29,.78),rgba(16,12,14,.94));padding:13px;margin:9px 0;color:#e8d8c4;box-shadow:inset 0 1px 0 rgba(241,218,190,.025)}
+#tabTour .raut-slot{border:1px solid rgba(174,132,99,.17);border-radius:12px;background:rgba(7,6,8,.34)}
+#tabTour .raut-rules-toggle{border:1px solid rgba(174,132,99,.28);border-radius:11px;background:linear-gradient(100deg,rgba(54,28,36,.62),rgba(16,12,14,.8));color:#d9c3a5;font-weight:600}
+#tabTour .raut-action{background:linear-gradient(135deg,#59313a,#2c1a20)!important;border:1px solid rgba(174,132,99,.48)!important;color:#ead8c0!important;border-radius:11px!important;box-shadow:none!important}
+#tabTour .raut-medal{border:1px solid rgba(174,132,99,.2);border-radius:11px;background:rgba(8,7,8,.34)}
+#tabTour .raut-medal b{color:#d8b98d}
+@media(max-width:420px){#tabTour .raut-switch{flex-direction:column}#tabTour .raut-switch button{width:100%}}
+</style>
 </head>
 <body>
 <!-- СТАРТОВАЯ ЗАСТАВКА -->
@@ -9003,7 +9021,7 @@ function tick(){
 }
 function inject(){
  const root=document.getElementById('tabTour');if(!root)return;
- root.innerHTML='<h3>⚔️ Турниры клуба</h3><div class="raut-switch"><button id="rautTabSat" class="active" onclick="galmaRautTab(&quot;sat&quot;)">🏛 Клубные рауты (Суббота)</button><button id="rautTabBig" onclick="galmaRautTab(&quot;big&quot;)">🏆 Большие турниры</button></div><div id="rautSaturdayPane"></div><div id="rautBigPane" class="hidden"><section class="raut-panel"><b>🏆 Большие турниры</b><p class="raut-muted">Многодневные турниры клуба по видам и лигам, а затем финальный «Микс». Раздел подготовлен как отдельное направление; календарь больших турниров будет добавлен после запуска серверной регистрации.</p></section></div><div id="rautLocalNotice" class="raut-muted"></div>';
+ root.innerHTML='<header class="raut-page-head"><div class="raut-page-kicker">GALMA CLUB PRIVÉ</div><h3>Клубные турниры</h3><p>Соревнования, рауты и большие клубные встречи</p></header><div class="raut-switch"><button id="rautTabSat" class="active" onclick="galmaRautTab(&quot;sat&quot;)">🏛 Клубные рауты · суббота</button><button id="rautTabBig" onclick="galmaRautTab(&quot;big&quot;)">🏆 Большие турниры</button></div><div id="rautSaturdayPane"></div><div id="rautBigPane" class="hidden"><section class="raut-panel"><b>🏆 Большие турниры</b><p class="raut-muted">Многодневные турниры клуба по видам и лигам, а затем финальный «Микс». Раздел подготовлен как отдельное направление; календарь больших турниров будет добавлен после запуска серверной регистрации.</p></section></div><div id="rautLocalNotice" class="raut-muted"></div>';
  const pane=document.getElementById('rautSaturdayPane');
  if(pane){pane.insertAdjacentHTML('afterbegin','<section class="raut-panel"><b>🏛 Субботние клубные рауты</b><div class="raut-muted">Три формата · олимпийская сетка · общий зачёт и награды.</div><button type="button" class="raut-rules-toggle" onclick="galmaRautToggleRules()">📜 Регламент раутов · открыть</button><div id="rautRulesBody" class="raut-rules-body" hidden><h4>1. Расписание</h4><p>18:00 — Квадрат 3×3 · 19:00 — Прямоугольник 3×4 · 20:00 — Треугольник (время московское).</p><h4>2. Запись и кворум</h4><p>Регистрация открывается за 2 часа до старта. Минимум — 6 участников. До открытия кнопка записи видна, но неактивна; после записи можно отменить участие до начала раута.</p><h4>3. Сетка и явка</h4><p>Олимпийская сетка строится по рейтингу. На явку даётся 3 минуты. Игроки отмечаются кнопкой «Я на месте»; после отметки открывается игровой стол.</p><h4>4. Неявка</h4><p>Если явился только один игрок — ему присуждается техническая победа. Если не явились оба, проход определяется по рейтингу среди выбывших участников текущего круга.</p><h4>5. Ничья и решающая партия</h4><p>Последовательность разрешения ничьей: Блиц → Молния → Армагеддон. Армагеддон — решающая стадия, если предыдущие этапы не определили победителя.</p><h4>6. Итоги и награды</h4><p>Фиксируются места с 1-го по 3-е, медали накапливаются в профиле. Анонсы и итоги публикуются в Galma Gazette, дата раута отмечается в Galma Express.</p><div class="raut-muted">В HTML-версии запись и сетка пока локальны на устройстве. Общая регистрация и синхронизация участников заработают после подключения сервера.</div></div><button class="sec raut-action" style="margin-top:9px" onclick="galmaRautTestNext()">⚡ Тестовый старт раута (с ботами)</button></section>');}
  render();
