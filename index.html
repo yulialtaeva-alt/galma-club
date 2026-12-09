@@ -6531,14 +6531,11 @@ initEmojiPickers();
     hide('mGazette');
   };
   window.openArchivedGazette=function(index){
-    const item=readArchive().slice().sort((a,b)=>(Number(b.savedAt)||0)-(Number(a.savedAt)||0))[Number(index)];if(!item)return;
-    const d=clean(item.issue||item),reading=document.getElementById('gazetteReadingContent');
-    if(reading){
-      if(!archivedReading)latestReadingMarkup=reading.innerHTML;
-      archivedReading=true;
-      reading.innerHTML=`<article class="gazette-reading-article"><div class="gazette-reading-rubric">${esc(d.rubric)}</div><div class="gazette-reading-date">${esc(d.date)}</div><h2>${esc(d.headline)}</h2><h3>${esc(d.subtitle)}</h3>${renderGazettePages(d.articleText)}<button type="button" style="width:100%;margin-top:14px" onclick="closeGazetteReading();openGazetteArchive()">← Вернуться в архив</button></article>`;
-    }
-    hide('mGazetteArchive');show('mGazette');
+    const all=readArchive().slice().sort((a,b)=>(Number(b.savedAt)||0)-(Number(a.savedAt)||0)),item=all[Number(index)];if(!item)return;
+    const d=clean(item.issue||item),reading=document.getElementById('gazetteReadingContent'),modal=document.getElementById('mGazette');if(!reading||!modal){if(typeof pop==='function')pop('Архив газеты','Не удалось открыть окно чтения выпуска.',true);return;}
+    if(!archivedReading)latestReadingMarkup=reading.innerHTML;archivedReading=true;
+    reading.innerHTML=`<article class="gazette-reading-article"><div class="gazette-reading-rubric">${esc(d.rubric)}</div><div class="gazette-reading-date">${esc(d.date)}</div><h2>${esc(d.headline)}</h2><h3>${esc(d.subtitle)}</h3>${renderGazettePages(d.articleText)}<button type="button" style="width:100%;margin-top:14px" onclick="closeGazetteReading();openGazetteArchive()">← Вернуться в архив</button></article>`;
+    hide('mGazetteArchive');modal.style.zIndex='1250';modal.classList.remove('hidden');const scroll=reading.closest('.modal-scroll');if(scroll)scroll.scrollTop=0;
     const editAction=document.getElementById('gazetteEditFromReading');if(editAction)editAction.hidden=true;
   };
   window.closeGazetteEditor=function(){
