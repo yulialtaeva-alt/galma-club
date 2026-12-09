@@ -3317,6 +3317,26 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
 .lobby-search-hit{background:rgba(211,160,79,.24);color:#ffe0a2;border-radius:2px}
 
 </style>
+<style id="galma-top20-and-lounge-tabs">
+#mTop .top20-window{display:flex!important;flex-direction:column!important;width:min(96vw,520px)!important;height:min(88dvh,820px)!important;max-height:88dvh!important;min-height:0!important;overflow:hidden!important;padding:12px!important}
+#mTop .top20-head{flex:0 0 auto!important;align-items:center!important;padding-bottom:11px!important;border-bottom:1px solid rgba(201,164,103,.3)}
+.top20-kicker{font:9px Georgia,serif;letter-spacing:.2em;color:#b99662;margin-bottom:3px}
+.top20-subtitle{font-size:10px;color:#bda98d;margin-top:3px;letter-spacing:.04em}
+#top20Grid{flex:1 1 auto!important;min-height:0!important;max-height:none!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain;padding:8px 3px 14px!important}
+#top20Grid .top20-row{display:grid!important;grid-template-columns:28px 54px minmax(0,1fr) auto auto!important;align-items:center!important;gap:9px!important;min-height:68px!important;padding:7px 6px!important;margin:0!important;border-bottom:1px solid rgba(201,164,103,.16)!important;background:linear-gradient(90deg,rgba(91,35,43,.2),rgba(20,12,9,.12))!important;border-radius:7px}
+.top20-rank{font:600 15px Georgia,serif;color:#d7bd8c;text-align:center}
+#top20Grid .top20-avatar{width:50px!important;height:50px!important;min-width:50px!important;display:flex!important;align-items:center!important;justify-content:center!important;border-radius:50%!important;overflow:hidden!important}
+#top20Grid .top20-avatar img{width:100%!important;height:100%!important;object-fit:contain!important}
+.top20-player{display:flex;flex-direction:column;min-width:0;gap:3px}
+.top20-player>b{font-size:12px;color:#f3c677;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top20-player>span{font-size:9px;color:#9f8a70}
+.top20-rating{font:600 13px Georgia,serif;color:#f0d7b0;font-variant-numeric:tabular-nums}
+.top20-actions{display:flex;gap:4px}.top20-actions button{min-width:29px!important;padding:4px!important}
+.top20-empty{text-align:center;color:#bda98d;padding:24px 8px;font-size:12px}
+#tabLounge.lounge-tab{position:relative!important;inset:auto!important;transform:none!important;width:100%!important;max-width:none!important;height:min(78dvh,850px)!important;min-height:420px!important;max-height:calc(100dvh - 100px)!important;margin:0!important;padding:12px!important;border:1px solid rgba(201,164,103,.38)!important;border-radius:12px!important;background:#1a110b!important;box-shadow:0 8px 26px rgba(0,0,0,.32)!important;display:flex;flex-direction:column;overflow:hidden}
+#tabLounge.lounge-tab.hidden{display:none!important}#tabLounge .modal-head{flex:0 0 auto}#tabLounge #lLog{flex:1 1 auto!important;min-height:0!important;max-height:none!important;overflow-y:auto!important}
+@media(max-width:420px){#top20Grid .top20-row{grid-template-columns:23px 48px minmax(0,1fr) auto!important;gap:7px!important}#top20Grid .top20-avatar{width:45px!important;height:45px!important;min-width:45px!important}.top20-actions{grid-column:3/5;justify-content:flex-end;margin-top:-2px}}
+</style>
 </head>
 <body>
 <!-- СТАРТОВАЯ ЗАСТАВКА -->
@@ -3337,6 +3357,7 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
   <button class="nav-btn" id="navLab" onclick="toggleMenu(false);openLabCreate()"><img src="IMG_2315.webp" alt="" style="width:24px;height:24px;object-fit:contain;vertical-align:middle;margin-right:7px">Обсерватория</button>
   <button class="nav-btn" id="navTop" onclick="toggleMenu(false);drawTop();show('mTop')">🏆 Зал славы</button>
   <button class="nav-btn" id="navTour" onclick="goTab('tour')">⚔️ Турниры</button>
+  <button class="nav-btn" id="navLounge" onclick="goTab('lounge')">💬 Клубная гостиная</button>
   <button class="nav-btn" id="navChamp" onclick="goTab('champ')">👑 Чемпионаты</button>
   <button class="nav-btn galma-admin-door-entry" onclick="toggleMenu(false);openAdminDoor()">🚪 Штаб злых гениев</button>
   <button class="nav-btn" onclick="toggleMenu(false);openClubLegends()">✦ Легенды клуба</button>
@@ -3451,6 +3472,7 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
     <!-- ВКЛАДКИ ТУРНИРЫ И ЧЕМПИОНАТЫ -->
     <div id="tabTour" class="box hidden"><h3>⚔️ Турниры клуба</h3><p style="font-size:13px;color:#d1bfa7">Расписание ближайших турниров (3×3, 3×4, Треугольник).</p></div>
     <div id="tabChamp" class="box hidden"><h3>👑 Чемпионаты</h3><p style="font-size:13px;color:#d1bfa7">Сезонные чемпионаты и борьба за корону Гальмы.</p></div>
+    <div id="tabLounge" class="lounge-tab hidden"><div class="modal-head"><div><h3 style="margin:0;color:#f0d7b0">Клубная гостиная</h3><div style="font:9px Georgia,serif;letter-spacing:.16em;color:#b99662;margin-top:3px">GALMA CLUB PRIVÉ</div></div><button class="close-x" onclick="goTab('hall')">✕</button></div><div class="lounge-subtitle">МЕСТО ДЛЯ РАЗГОВОРОВ, ВЫЗОВОВ И КЛУБНЫХ НОВОСТЕЙ</div><div style="margin:-3px 0 7px;text-align:center;color:#8f7c68;font-size:9px">Ответы, реакции и закрепления — локально · поиск — по загруженной истории · «печатает…» появится после подключения сервера</div><div class="lobby-tools"><input id="lobbySearch" type="search" placeholder="Поиск по переписке…" oninput="drawLobbyMessages()" aria-label="Поиск по переписке"><button type="button" id="lobbySearchClear" onclick="clearLobbySearch()">Сбросить</button></div><div id="lobbyPinnedBar" class="lobby-pinned-bar hidden"></div><div id="lLog" class="modal-scroll" style="padding:8px;border-radius:8px;margin-bottom:8px;font-size:12px"></div><div id="lobbyReplyPreview" class="lobby-reply-preview hidden"></div><div id="lobbyTypingIndicator" class="lobby-typing-indicator" aria-live="polite"></div><div class="emoji-composer"><div class="emoji-input-row"><input id="lInp" placeholder="Написать в гостиную..." style="margin:0" oninput="updateLobbyMentionPicker();updateLobbyTyping(true)" onblur="updateLobbyTyping(false)" onkeydown="handleLobbyMentionKey(event)"><button type="button" class="emoji-toggle" onclick="toggleEmoji('lEmoji')" aria-label="Смайлики">😊</button><button onclick="sendL()">Отправить</button></div><div id="lMentionPicker" class="lobby-mention-picker hidden"></div><div id="lEmoji" class="emoji-picker hidden"></div></div></div>
   </div>
   <!-- ИГРОВОЙ СТОЛ (ПАРТИЯ) -->
   <div id="vGame" class="hidden">
@@ -3663,7 +3685,7 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
   </div>
 </div></div></div>
 <!-- МОДАЛЬНЫЕ ОКНА -->
-<div id="mTop" class="modal-bg hidden"><div class="modal-win" style="height:82vh"><div class="modal-head"><h3 style="margin:0">🏆 Рейтинг клуба · 20 лучших игроков</h3><button class="close-x" onclick="hide('mTop')">✕</button></div><div class="sub-tabs" id="topSubTabs"></div><div id="top20Grid" class="modal-scroll"></div></div></div>
+<div id="mTop" class="modal-bg hidden"><div class="modal-win top20-window"><div class="modal-head top20-head"><div><div class="top20-kicker">GALMA CLUB PRIVÉ</div><h3 style="margin:0">🏆 ТОП-20 КЛУБА</h3><div class="top20-subtitle">Двадцать сильнейших игроков клуба</div></div><button class="close-x" onclick="hide('mTop')" aria-label="Закрыть">✕</button></div><div class="sub-tabs" id="topSubTabs"></div><div id="top20Grid" class="modal-scroll"></div></div></div>
 
 <div id="mCreate" class="modal-bg hidden"><div class="modal-win" style="height:auto"><div class="modal-head"><h3 style="margin:0">Создать стол</h3><button class="close-x" onclick="hide('mCreate')">✕</button></div>
 <div class="galma-create-type"><label class="fld-lbl" for="crGameType">Режим</label><select id="crGameType" onchange="syncCreateGameType()"><option value="match">⚔️ Партия</option><option value="observatory">🔭 Обсерватория</option><option value="gambit">✦ Золотой гамбит</option></select><div id="crGambitIntro" class="hidden"><p>Индивидуальное испытание на рекорд. Белые шашки — неподвижные преграды, изумрудные — ваши.</p><label><input type="checkbox" id="crGambitHidden" style="width:auto"> Скрыть испытание из зала</label><button type="button" style="width:100%;margin-top:8px" onclick="startGoldGambit()">✦ Начать испытание</button></div></div><label class="fld-lbl">Режим расстановки фишек</label>
@@ -3721,7 +3743,6 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
 <div id="pane7" class="hidden"><div id="personalChatsList"></div></div><div id="pane8" class="hidden"><div id="profileRecordsContent"></div></div>
 </div></div></div>
 <div id="mAvatarBank" class="modal-bg hidden" style="z-index:3000"><div class="modal-win" style="height:86vh;max-height:86vh"><div class="modal-head"><h3 style="margin:0">Банк аватарок</h3><button class="close-x" onclick="hide(&quot;mAvatarBank&quot;)">✕</button></div><div id="avatarBankNotice" style="font-size:11px;color:#d1bfa7;margin-bottom:7px">Выберите портрет и нажмите «Сохранить».</div><div class="modal-scroll"><div class="preset-grid open" id="presetGrid"></div></div><button id="avatarBankSave" type="button" style="width:100%;margin-top:8px" onclick="saveAvatarSelection()" disabled>Сохранить</button></div></div>
-<div id="mLobbyChat" class="chat-overlay hidden" style="z-index:1140"><div class="modal-head"><div><h3 style="margin:0;color:#f0d7b0">Клубная гостиная</h3><div style="font:9px Georgia,serif;letter-spacing:.16em;color:#b99662;margin-top:3px">GALMA CLUB PRIVÉ</div></div><button class="close-x" onclick="hide('mLobbyChat')">✕</button></div><div class="lounge-subtitle">МЕСТО ДЛЯ РАЗГОВОРОВ, ВЫЗОВОВ И КЛУБНЫХ НОВОСТЕЙ</div><div style="margin:-3px 0 7px;text-align:center;color:#8f7c68;font-size:9px">Ответы, реакции и закрепления — локально · поиск — по загруженной истории · «печатает…» появится после подключения сервера</div><div class="lobby-tools"><input id="lobbySearch" type="search" placeholder="Поиск по переписке…" oninput="drawLobbyMessages()" aria-label="Поиск по переписке"><button type="button" id="lobbySearchClear" onclick="clearLobbySearch()">Сбросить</button></div><div id="lobbyPinnedBar" class="lobby-pinned-bar hidden"></div><div id="lLog" class="modal-scroll" style="padding:8px;border-radius:8px;margin-bottom:8px;font-size:12px"></div><div id="lobbyReplyPreview" class="lobby-reply-preview hidden"></div><div id="lobbyTypingIndicator" class="lobby-typing-indicator" aria-live="polite"></div><div class="emoji-composer"><div class="emoji-input-row"><input id="lInp" placeholder="Написать в гостиную..." style="margin:0" oninput="updateLobbyMentionPicker();updateLobbyTyping(true)" onblur="updateLobbyTyping(false)" onkeydown="handleLobbyMentionKey(event)"><button type="button" class="emoji-toggle" onclick="toggleEmoji('lEmoji')" aria-label="Смайлики">😊</button><button onclick="sendL()">Отправить</button></div><div id="lMentionPicker" class="lobby-mention-picker hidden"></div><div id="lEmoji" class="emoji-picker hidden"></div></div></div>
 <div id="mPeek" class="modal-bg hidden"><div class="modal-win" style="height:80vh"><div class="modal-head"><h3 style="margin:0">👁️ Кто в зале</h3><button class="close-x" onclick="hide('mPeek')">✕</button></div><div id="peekBox" class="modal-scroll"></div></div></div>
 <div id="mDraw" class="modal-bg hidden" style="z-index:1070"><div class="modal-win" style="height:auto;text-align:center"><h3 style="margin:0 0 8px">Предложение ничьей</h3><p id="drawTxt" style="font-size:13px"></p><div style="display:flex;gap:8px"><button style="flex:1" onclick="ansDraw(true)">Согласиться</button><button class="sec" style="flex:1" onclick="ansDraw(false)">Отказаться</button></div></div></div>
 <div id="mDrawSent" class="modal-bg hidden" style="z-index:1075"><div class="modal-win" style="height:auto;text-align:center"><h3 style="margin:0 0 8px">🤝 Вы предложили ничью</h3><p style="font-size:13px;color:#d1bfa7">В этом тестовом режиме соперник — демонстрационный бот. Выбери, как он ответит:</p><div style="display:flex;gap:8px"><button style="flex:1" onclick="simulateDrawAnswer(true)">Согласиться</button><button class="sec" style="flex:1" onclick="simulateDrawAnswer(false)">Отказаться</button></div></div></div>
@@ -4553,11 +4574,12 @@ function logoutAccount(){
   hide('mCard');hide('vClub');show('vAuth');setAuthMode('log');$('inNick').value=me.nick;
 }
 function goTab(t){
-  toggleMenu(false);new Array('tabHall','tabTour','tabChamp').forEach(x=>hide(x));
-  new Array('navHall','navTour','navChamp').forEach(x=>$(x).classList.remove('active'));
+  toggleMenu(false);new Array('tabHall','tabTour','tabChamp','tabLounge').forEach(x=>hide(x));
+  new Array('navHall','navTour','navChamp','navLounge').forEach(x=>{const el=$(x);if(el)el.classList.remove('active')});
   if(t==='hall'){show('tabHall');$('navHall').classList.add('active');drawHall()}
   if(t==='tour'){show('tabTour');$('navTour').classList.add('active')}
   if(t==='champ'){show('tabChamp');$('navChamp').classList.add('active')}
+  if(t==='lounge'){show('tabLounge');$('navLounge')?.classList.add('active');try{localStorage.setItem(lobbySeenStorageKey(),String(lMsgs.length))}catch(e){}updateLobbyUnreadBadge();drawLobbyMessages()}
 }
 function hasPendingLegionChallenge(){
  try{
@@ -4646,9 +4668,7 @@ function updateLobbyUnreadBadge(){
   badge.textContent=count>10?'10+':String(count);badge.classList.remove('hidden');
 }
 function openLobbyChat(){
-  syncLobbyChatDay();drawHall();
-  try{localStorage.setItem(lobbySeenStorageKey(),String(lMsgs.length));}catch(e){}
-  updateLobbyUnreadBadge();show('mLobbyChat');
+  syncLobbyChatDay();drawHall();goTab('lounge');
 }
 function hallLeagueKey(rating){
   const r=Number(rating)||0;
@@ -4845,7 +4865,7 @@ function openPrev(id){
 function drawTop(){
   $('topSubTabs').innerHTML='';
   const all=(isGuest?bots:new Array(me,...bots)).filter(p=>!p.hide).sort((a,b)=>playerRating(b)-playerRating(a)).slice(0,20);
-  $('top20Grid').innerHTML=all.map((p,i)=>{const rV=playerRating(p),g=publicRatingStyle(p,'total').c;return `<div class="top-grid"><b>${i===0?'👑 1':i===1?'🥈 2':i===2?'🥉 3':i+1}</b><div class="ava-sm ${g}" onclick="openCard('${p.id}')" style="cursor:pointer">${avaH(p)}</div><b style="color:#f3c677;overflow:hidden;text-overflow:ellipsis">${escChat(p.nick)}${me.contacts.includes(p.id)?'<span class="contact-mark" title="В контактах">♟</span>':''}</b><b>${rV}</b><div><button class="sec" style="padding:4px 6px" onclick="openCard('${p.id}')">🪪</button>${p.id!=='me'?` <button class="sec" style="padding:4px 6px" onclick="addContact('${p.id}')">➕</button>`:''}</div></div>`}).join('');
+  $('top20Grid').innerHTML=all.map((p,i)=>{const rV=playerRating(p),g=publicRatingStyle(p,'total').c;return `<div class="top-grid top20-row"><div class="top20-rank">${i===0?'👑':i===1?'🥈':i===2?'🥉':String(i+1).padStart(2,'0')}</div><div class="top20-avatar ava-md ${g}" onclick="openCard('${p.id}')" role="button" tabindex="0" aria-label="Открыть профиль ${escChat(p.nick)}" style="cursor:pointer">${avaH(p)}</div><div class="top20-player"><b>${escChat(p.nick)}${me.contacts.includes(p.id)?'<span class="contact-mark" title="В контактах">♟</span>':''}</b><span>${i===0?'Лидер клуба':i===1?'Вице-лидер':i===2?'Третье место':'Участник рейтинга'}</span></div><b class="top20-rating">${rV}</b><div class="top20-actions"><button class="sec" aria-label="Профиль" onclick="openCard('${p.id}')">🪪</button>${p.id!=='me'? ` <button class="sec" aria-label="Добавить в контакты" onclick="addContact('${p.id}')">➕</button>`:''}</div></div>`}).join('')||'<div class="top20-empty">Рейтинг пока формируется.</div>';
 }
 function addContact(id){if(id==null||String(id)==='')return;if(me.contacts.some(cid=>String(cid)===String(id)))return pop('Контакты','Игрок уже в контактах.',false);if(me.contacts.length>=10)return pop('Лимит контактов','У вас уже 10 игроков в контактах. Удалите одного из списка контактов, чтобы добавить нового.',true);me.contacts.push(String(id));saveM();p1();drawHall();if(typeof window.openLabPeekHall==='function'&&$('mPeek')&&!$('mPeek').classList.contains('hidden'))window.openLabPeekHall();pop('Готово','Игрок добавлен в контакты.',false)}
 function removeContact(id){me.contacts=me.contacts.filter(x=>x!==id);saveM();p5();drawHall();pop('Контакты','Игрок удалён из контактов.',false)}
@@ -6161,8 +6181,8 @@ function quitT(){
 
 
 function tableCameraEligible(){
- // Снимок доски доступен любому авторизованному зрителю активной партии.
- return Boolean(me);
+ // Фотоаппарат — привилегия участников Суперлиги и лиг выше.
+ return Boolean(me&&!isGuest&&playerRating(me)>=1000);
 }
 function updateTableCameraButton(){
  const b=$('btnTableCamera');if(!b)return;
