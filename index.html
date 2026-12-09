@@ -5305,8 +5305,8 @@ function updBars(){
   $('botAva').classList.toggle('active-avatar',Boolean(gameLive&&turn===bottomTurn));
   $('botTurnT').innerText=bT+'с';$('botRoundT').innerText=bR+'с';
   $('topTurnT').innerText=tT+'с';$('topRoundT').innerText=tR+'с';
-  $('botTurnBar').style.width=(bT/curT.tSec*100)+'%';$('botRoundBar').style.width=(bR/curT.rSec*100)+'%';
-  $('topTurnBar').style.width=(tT/curT.tSec*100)+'%';$('topRoundBar').style.width=(tR/curT.rSec*100)+'%';
+  $('botTurnBar').style.width=(bT/Math.max(1,curT.tSec))*100+'%';$('botRoundBar').style.width=(bR/Math.max(1,curT.rSec))*100+'%';
+  $('topTurnBar').style.width=(tT/Math.max(1,curT.tSec))*100+'%';$('topRoundBar').style.width=(tR/Math.max(1,curT.rSec))*100+'%';
   $('myMoveBig').innerText=vSide===1?m1:m2;
   const myM=myCol===1?m1:m2;
   $('btnSurr').classList.toggle('hidden',role!=='player'||!gameLive||myM<7);
@@ -5898,7 +5898,7 @@ function endG(w,rsn){
   const antiCheatBlocked=Boolean(antiCheatReason),legionK=curT.isLegionMatch===true?40:null;
   const mentorWinner=Boolean(ratingOpponent&&Math.abs(old-ratingOpponentValue)>400&&w!==0&&((w===myCol&&old>ratingOpponentValue)||(w!==myCol&&ratingOpponentValue>old)));
   let ratingLine='';
-  if(role==='player'){
+  if(role==='player'&&curT.isRautMatch!==true){
     const opponentId=curT.p1==='me'?curT.p2:curT.p1,opponent=opponentId?findP(opponentId):null;
     const opponentRating=opponent?playerRating(opponent):50;
     const opponentFormatValue=opponent?Number(opponent.rat?.[curT.m]?.r):50,opponentFormatRating=Math.round(Number.isFinite(opponentFormatValue)?opponentFormatValue:50);
@@ -8826,10 +8826,10 @@ function resolveNoShows(r){
   const p=(m.present||[]),a=p.includes(m.a),b=p.includes(m.b);
   if(a&&!b){m.winner=m.a;m.status='forfeit';m.note='Техническая победа: соперник не явился.';}
   else if(b&&!a){m.winner=m.b;m.status='forfeit';m.note='Техническая победа: соперник не явился.';}
-  else if(!a&&!b){const candidates=round.flatMap(x=>[x.a,x.b]).filter(Boolean).filter(id=>!round.some(y=>y.winner===id));const lucky=candidates.sort((x,y)=>rating(y)-rating(x))[0];m.winner=lucky||[m.a,m.b].sort((x,y)=>rating(y)-rating(x))[0];m.status='lucky';m.note='Счастливый билет: проход лучшему по рейтингу среди выбывших.';}
+  else if(!a&&!b){m.status='pendingLucky';m.note='Оба игрока не явились. Ожидается определение лучшего по рейтингу среди выбывших текущего круга.';}
   changed=true;
  });
- if(changed){advanceByes(r);const rows=read();save(rows.map(x=>x.id===r.id?r:x));}
+ const pending=round.filter(m=>m.status==='pendingLucky'&&!m.winner);if(pending.length&&round.every(m=>m.winner||m.status==='pendingLucky')){const losers=round.filter(m=>m.winner&&m.status!=='bye'&&m.status!=='pendingLucky').map(m=>m.a===m.winner?m.b:m.a).filter(Boolean).sort((a,b)=>rating(b)-rating(a));const lucky=losers[0]||pending.flatMap(m=>[m.a,m.b]).filter(Boolean).sort((a,b)=>rating(b)-rating(a))[0];pending.forEach(m=>{m.winner=lucky;m.status='lucky';m.note='Счастливый билет: проход лучшему по рейтингу среди выбывших текущего круга.';});changed=true;}if(changed){advanceByes(r);const rows=read();save(rows.map(x=>x.id===r.id?r:x));}
 }
 function medalize(id,place,mode){
  const p=getPerson(id);if(!p)return;
@@ -8895,7 +8895,7 @@ window.galmaRautTest=function(id){const rows=read(),r=rows.find(x=>x.id===id);if
 window.galmaRautOpen=function(id,matchId){
  const r=read().find(x=>x.id===id),m=r?.rounds?.flat().find(x=>x.id===matchId);if(!r||!m||!m.b)return;
  const table={id:'raut_'+id+'_'+matchId,owner:'me',n:'🏛 Раут · '+r.label,m:r.mode,tSec:10,rSec:120,homeLim:40,swap:false,min:0,cCol:1,p1:m.a,p2:m.b,sp:[],state:null,isRautMatch:true,rautId:id,rautMatchId:matchId,rautPhase:0,rautClock:{white:120,black:120}};
- tbls=tbls.filter(t=>t.id!==table.id);tbls.push(table);curT=table;myCol=table.p1==='me'?1:table.p2==='me'?2:1;vSide=myCol;role='spectator';joinTable('spectator');
+ tbls=tbls.filter(t=>t.id!==table.id);tbls.push(table);curT=table;myCol=table.p1==='me'?1:table.p2==='me'?2:1;vSide=myCol;role='spectator';joinTable(table.p1==='me'||table.p2==='me'?'player':'spectator');
 };
 function tick(){
  seedUpcoming();updateStatus();const rows=read();rows.forEach(r=>{if(r.status==='bracket')resolveNoShows(r)});render();
