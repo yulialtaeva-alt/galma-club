@@ -5982,6 +5982,27 @@ function endG(w,rsn){
   const opponentIdForResult=curT.p1==='me'?curT.p2:curT.p1;
   const opponentForResult=opponentIdForResult?findP(opponentIdForResult):null;
   if(role==='player'&&curT.isRautMatch!==true){
+    // Общий Elo продолжает рассчитываться и сохраняться в профиле, но в карточке результата не показывается.
+    const totalPlayed=Number(totalStats.w||0)+Number(totalStats.l||0)+Number(totalStats.d||0);
+    const totalK=legionK||(totalPlayed<20?32:20);
+    const overallActual=w===0?0.5:(w===myCol?1:0);
+    const overallOpponent=ratingOpponent?playerRating(ratingOpponent):50;
+    let overallDelta=antiCheatBlocked?0:Math.round(totalK*(overallActual-1/(1+Math.pow(10,(overallOpponent-old)/400))));
+    if(!antiCheatBlocked&&mentorWinner&&w===myCol)overallDelta=Math.max(2,overallDelta);
+    totalStats.r=Math.max(0,old+overallDelta);
+    if(w===0)totalStats.d++;else if(w===myCol)totalStats.w++;else totalStats.l++;
+    if(ratingOpponent&&ratingOpponent.rat){
+      if(!ratingOpponent.rat.total)ratingOpponent.rat.total={r:50,w:0,l:0,d:0};
+      const opponentTotal=ratingOpponent.rat.total;
+      const opponentOldTotal=Math.round(Number.isFinite(Number(opponentTotal.r))?Number(opponentTotal.r):50);
+      const opponentTotalPlayed=Number(opponentTotal.w||0)+Number(opponentTotal.l||0)+Number(opponentTotal.d||0);
+      const opponentTotalK=legionK||(opponentTotalPlayed<20?32:20);
+      const opponentActual=1-overallActual;
+      let opponentTotalDelta=antiCheatBlocked?0:Math.round(opponentTotalK*(opponentActual-1/(1+Math.pow(10,(opponentOldTotal-old)/400))));
+      if(!antiCheatBlocked&&mentorWinner&&w!==myCol)opponentTotalDelta=Math.max(2,opponentTotalDelta);
+      opponentTotal.r=Math.max(0,opponentOldTotal+opponentTotalDelta);
+      if(w===0)opponentTotal.d++;else if(w===myCol)opponentTotal.l++;else opponentTotal.w++;
+    }
     const opponentFormatValue=opponentForResult?Number(opponentForResult.rat?.[curT.m]?.r):50;
     const opponentFormatRating=Math.round(Number.isFinite(opponentFormatValue)?opponentFormatValue:50);
     const actual=w===0?0.5:(w===myCol?1:0);
