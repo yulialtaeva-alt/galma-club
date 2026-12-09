@@ -3339,38 +3339,38 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
 </style>
 
 <style id="galma-unified-avatar-crop">
-/* Единый вид портретов во всех окнах: чёрное поле, заполненный круг, нижнее выравнивание. */
+/* Портрет выглядит как человек в круглом окошке: без увеличения и без обрезки лица/плеч. */
 .ava-sm,.ava-xs,.ava-big,.top20-avatar,.legion-holder-ava,.legion-applicant-ava{
+  position:relative!important;
   background:#000!important;
   overflow:hidden!important;
+  border-radius:50%!important;
 }
 .ava-sm img,.ava-xs img,.ava-big img,
 .top20-avatar img,.legion-holder-ava img,.legion-applicant-ava img,
 .galma-premium-avatar{
   display:block!important;
   width:100%!important;height:100%!important;
-  max-width:none!important;max-height:none!important;
+  max-width:100%!important;max-height:100%!important;
   box-sizing:border-box!important;
-  object-fit:cover!important;
+  object-fit:contain!important;
   object-position:center bottom!important;
   padding:0!important;
-  border-radius:50%!important;
-  clip-path:circle(50% at 50% 50%)!important;
-  background:#000!important;
-  transform:scale(1.12)!important;
+  margin:0!important;
+  border-radius:0!important;
+  clip-path:none!important;
+  background:transparent!important;
+  transform:none!important;
   transform-origin:center bottom!important;
 }
-/* В профиле внешний круг крупнее миниатюры: портрет обязан заполнять весь круг. */
-#mCard #cAvaBox.ava-big img{
-  width:100%!important;height:100%!important;
-  object-fit:cover!important;object-position:center bottom!important;
-  padding:0!important;transform:scale(1.12)!important;
-}
-/* В ТОП-20 не оставляем маленький портрет внутри большого пустого круга. */
+/* В профильной карточке и ТОП-20 картинка занимает круг целиком по размеру,
+   сохраняя исходные пропорции; обрезается только то, что выходит за нижнюю кромку круга. */
+#mCard #cAvaBox.ava-big img,
 #top20Grid .top20-avatar img{
   width:100%!important;height:100%!important;
-  object-fit:cover!important;object-position:center bottom!important;
-  padding:0!important;transform:scale(1.12)!important;
+  max-width:100%!important;max-height:100%!important;
+  object-fit:contain!important;object-position:center bottom!important;
+  padding:0!important;margin:0!important;transform:none!important;
 }
 </style>
 
