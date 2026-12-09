@@ -6435,21 +6435,23 @@ initEmojiPickers();
     return `<div class="gazette-content-plane" style="--photo-scale:${d.photoScale};--photo-width:${d.photoWidth}%"><div class="${innerClass}">${photo}${copy}</div></div>${readButton}`;
   }
   function render(){
-    const d=clean(load());
-    const banner=document.getElementById('gazetteBannerContent');
-    if(banner)banner.innerHTML=markup(d,false);
-    const reading=document.getElementById('gazetteReadingContent');
-    const canEdit=typeof isGuest!=='undefined'&&!isGuest&&typeof me!=='undefined'&&typeof isReservedAdminNick==='function'&&isReservedAdminNick(me.nick);
-    if(reading)reading.innerHTML=`<article class="gazette-reading-article">
-      <div class="gazette-reading-rubric">${esc(d.rubric)}</div>
-      <div class="gazette-reading-date">${esc(d.date)}</div>
-      <h2>${esc(d.headline)}</h2>
-      <h3>${esc(d.subtitle)}</h3>
-      ${renderGazettePages(d.articleText)}
-      ${canEdit?'<button type="button" style="width:100%;margin-top:14px" onclick="hide(\'mGazette\');openGazetteEditor()">✍️ Редактировать выпуск</button>':''}
-    </article>`;
-    const editAction=document.getElementById('gazetteEditFromReading');
-    if(editAction)editAction.hidden=true;
+    const banner=document.getElementById('gazetteBannerContent'),reading=document.getElementById('gazetteReadingContent');
+    try{
+      const d=clean(load());
+      if(banner)banner.innerHTML=markup(d,false);
+      const canEdit=typeof isGuest!=='undefined'&&!isGuest&&typeof me!=='undefined'&&typeof isReservedAdminNick==='function'&&isReservedAdminNick(me.nick);
+      if(reading)reading.innerHTML=`<article class="gazette-reading-article">
+        <div class="gazette-reading-rubric">${esc(d.rubric)}</div><div class="gazette-reading-date">${esc(d.date)}</div>
+        <h2>${esc(d.headline)}</h2><h3>${esc(d.subtitle)}</h3>${renderGazettePages(d.articleText)}
+        ${canEdit?'<button type="button" style="width:100%;margin-top:14px" onclick="hide(\\'mGazette\\');openGazetteEditor()">✍️ Редактировать выпуск</button>':''}
+      </article>`;
+      const editAction=document.getElementById('gazetteEditFromReading');if(editAction)editAction.hidden=true;
+    }catch(error){
+      const title='Galma Gazette · Хроника клуба',body='Новости клуба и важные события Galma Club Privé.';
+      if(banner)banner.innerHTML='<div class="gazette-content-plane"><div class="gazette-content-inner"><div class="gazette-photo-frame"><img src="./gazette_photo.webp" alt="Фото выпуска" style="width:100%;height:100%;object-fit:cover"></div><div class="gazette-copy"><div class="gazette-rubric">GALMA CLUB PRIVÉ</div><div class="gazette-headline">'+title+'</div><div class="gazette-sub">'+body+'</div></div></div></div>';
+      if(reading)reading.innerHTML='<article class="gazette-reading-article"><h2>'+title+'</h2><p>'+body+'</p><p>Основной выпуск временно не удалось отобразить. Содержимое публикаций сохранено.</p></article>';
+      console.error('Galma Gazette render error',error);
+    }
   }
   window.galmaRefreshGazette=function(){render();};
   function setField(id,key){
