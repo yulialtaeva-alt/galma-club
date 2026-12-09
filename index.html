@@ -3294,9 +3294,7 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
 .chat-row-ari .chat-row-text>b{color:#dca39b!important}
 .chat-row-morty .chat-row-text>b{color:#d8b979!important}
 .chat-row-time{display:inline-block;margin-left:5px;color:#8f7c68;font-size:9px;white-space:nowrap}
-.chat-row-ari .chat-row-text:before,.chat-row-morty .chat-row-text:before{display:block;margin-bottom:2px;font:9px Georgia,serif;letter-spacing:.1em;opacity:.72}
-.chat-row-ari .chat-row-text:before{content:"С ХАРАКТЕРОМ";color:#dca39b}
-.chat-row-morty .chat-row-text:before{content:"ПО ДЕЛУ";color:#d8b979}
+.chat-row-ari .chat-row-text:before{display:block;margin-bottom:2px;font:9px Georgia,serif;letter-spacing:.1em;opacity:.72;content:"С ХАРАКТЕРОМ";color:#dca39b}
 .lounge-subtitle{margin:-5px 0 8px;padding:0 2px;color:#bda98d;font:10px Georgia,serif;letter-spacing:.09em;text-align:center}
 #lInp{background:rgba(8,5,7,.88)!important;border-color:rgba(201,164,103,.36)!important;color:#f1dfc2!important}
 #mLobbyChat .emoji-toggle{background:linear-gradient(180deg,#421522,#1a080f)!important;border-color:rgba(201,164,103,.5)!important;color:#f0d7b0!important}
@@ -4772,9 +4770,9 @@ function drawLobbyMessages(){
  const query=String($('lobbySearch')?.value||'').trim().toLocaleLowerCase('ru-RU'),state=lobbyInteractionState();
  const filtered=lMsgs.filter(m=>!query||(m.text+' '+m.authorName).toLocaleLowerCase('ru-RU').includes(query));
  log.innerHTML=filtered.map(x=>{
-  const p=x.id?findP(x.id):null,authorId=String(x.id||'').toLowerCase(),featured=['ari','morty'].includes(authorId),ring=p?publicRatingStyle(p,'total').c:'ring-yellow';
-  const voice=authorId==='ari'?' chat-row-ari':authorId==='morty'?' chat-row-morty':'',stamp=Number(x.ts)?'<small class="chat-row-time">'+new Date(Number(x.ts)).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+'</small>':'';
-  const nickPalette=['#e6b56f','#b8c98d','#c69bd4','#83c5c8','#e59a9a','#9db7e5','#d7b18c','#b6a4d8','#9fc6a8','#d4c17e'];let nickHash=0;for(const ch of String(x.id||x.s||''))nickHash=(nickHash*31+ch.charCodeAt(0))>>>0;const nickColor=authorId==='ari'?'#dca39b':authorId==='morty'?'#d8b979':nickPalette[nickHash%nickPalette.length];
+  const p=x.id?findP(x.id):null,authorId=String(x.id||'').toLowerCase(),authorName=String(x.s||x.authorName||'').trim().toLocaleLowerCase('ru-RU'),isAri=authorId==='ari'||authorName==='ари',isMorty=authorId==='morty'||authorName==='морти',featured=isAri||isMorty,ring=p?publicRatingStyle(p,'total').c:'ring-yellow';
+  const voice=isAri?' chat-row-ari':isMorty?' chat-row-morty':'',stamp=Number(x.ts)?'<small class="chat-row-time">'+new Date(Number(x.ts)).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+'</small>':'';
+  const nickPalette=['#e6b56f','#b8c98d','#c69bd4','#83c5c8','#e59a9a','#9db7e5','#d7b18c','#b6a4d8','#9fc6a8','#d4c17e'];let nickHash=0;for(const ch of String(x.id||x.s||''))nickHash=(nickHash*31+ch.charCodeAt(0))>>>0;const nickColor=isAri?'#dca39b':isMorty?'#d8b979':nickPalette[nickHash%nickPalette.length];
   const reply=x.replyToId?lMsgs.find(m=>m.messageId===x.replyToId):null,replyHTML=reply?'<div class="lobby-reply-quote">↳ '+escChat(reply.authorName)+': '+escChat(reply.text.slice(0,130))+'</div>':'';
   const counts=lobbyReactionSummary(x),reactions=Object.entries(counts).map(([emoji,count])=>'<button type="button" class="lobby-reaction" data-chat-action="react" data-message-id="'+escChat(x.messageId)+'" data-code="'+emoji+'">'+emoji+' '+count+'</button>').join('');
   const pinned=state.pinnedMessageId===x.messageId||Boolean(x.pinnedAt);
@@ -8677,10 +8675,13 @@ body.galma-hq-open{overflow:hidden!important}
  const oldOpen=window.openLegionChallenges;
  if(typeof oldOpen==='function')window.openLegionChallenges=function(){oldOpen.apply(this,arguments);injectTestPanel();};
  function ensureAriBot(){
-   if(bots.some(p=>String(p.id)==='ari'))return bots.find(p=>String(p.id)==='ari');
-   const p={id:'ari',nick:'Ари',name:'Ари',city:'',reg:'09.12.2026',sex:'',year:'',avaT:'e',avaV:'👑',hide:false,rat:{total:{r:2050,w:0,l:0,d:0},m3x3:{r:2050,w:0,l:0,d:0},m3x4:{r:2050,w:0,l:0,d:0},tri:{r:2050,w:0,l:0,d:0}},ch:{total:[],m3x3:[],m3x4:[],tri:[]},tr:{total:{a:0,b:0,c:0},m3x3:{a:0,b:0,c:0},m3x4:{a:0,b:0,c:0},tri:{a:0,b:0,c:0}}};
-   bots.push(p);return p;
+   let p=bots.find(x=>String(x.id)==='ari');
+   if(!p){p={id:'ari',nick:'Ари',name:'Ари',city:'',reg:'09.12.2026',sex:'',year:'',avaT:'e',avaV:'👑',hide:false,rat:{total:{r:1200,w:0,l:0,d:0},m3x3:{r:1200,w:0,l:0,d:0},m3x4:{r:1200,w:0,l:0,d:0},tri:{r:1200,w:0,l:0,d:0}},ch:{total:[],m3x3:[],m3x4:[],tri:[]},tr:{total:{a:0,b:0,c:0},m3x3:{a:0,b:0,c:0},m3x4:{a:0,b:0,c:0},tri:{a:0,b:0,c:0}}};bots.push(p);}
+   if(!p.rat||typeof p.rat!=='object')p.rat={};
+   ['total','m3x3','m3x4','tri'].forEach(mode=>{p.rat[mode]=p.rat[mode]||{w:0,l:0,d:0};p.rat[mode].r=1200;});
+   return p;
  }
+ ensureAriBot();
  function testPanel(){
    if(!isAdmin())return '';
    ensureAriBot();const active=activeTest(),last=lastTest();
