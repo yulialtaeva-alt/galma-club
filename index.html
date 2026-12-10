@@ -3778,7 +3778,7 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
 <div id="mPrev" class="modal-bg hidden"><div class="modal-win" style="height:auto"><div class="modal-head"><h3 id="prTitle" style="margin:0">Стол</h3><button class="close-x" onclick="hide('mPrev')">✕</button></div>
 <div id="prBody" style="font-size:13px;line-height:1.6;margin-bottom:8px"></div>
 <button class="sec" style="width:100%;margin-bottom:8px" onclick="show('mConv')">📋 Конвенции стола</button>
-<div style="display:flex;gap:8px"><button id="btnSit" style="flex:1" onclick="joinTable('player')">Сесть играть</button><button class="sec" style="flex:1" onclick="joinTable('spectator')">Зритель 👁️</button></div></div></div>
+<div style="display:flex;gap:8px"><button id="btnSit" style="flex:1" onclick="joinPreviewTable('player')">Сесть играть</button><button class="sec" style="flex:1" onclick="joinPreviewTable('spectator')">Зритель 👁️</button></div></div></div>
 
 <div id="mBoards" class="modal-bg hidden" style="z-index:1120"><div class="modal-win" style="height:auto">
   <div class="modal-head"><h3 style="margin:0">🎨 Выбор стиля доски</h3><button class="close-x" onclick="hide('mBoards')">✕</button></div>
@@ -4918,9 +4918,16 @@ function toggleGameTableSettings(){
   }else{panel.classList.add('hidden');button.setAttribute('aria-expanded','false');button.innerText='📋 Конвенции';}
 }
 
+let previewTableId=null;
+function joinPreviewTable(newRole){
+  const target=tbls.find(t=>String(t.id)===String(previewTableId));if(!target)return hide('mPrev');
+  if(gameLive&&activeTableId&&activeTableId!==target.id&&role==='player')return pop('Партия ещё идёт','Сначала завершите текущую партию или выйдите из неё.',true);
+  curT=target;hide('mPrev');joinTable(newRole);
+}
 function openPrev(id){
   if(curT&&$('vGame')&&!$('vGame').classList.contains('hidden'))saveActiveTableState();
-  curT=tbls.find(x=>x.id===id);if(!curT)return;
+  const previousTable=curT,previousCol=myCol,target=tbls.find(x=>x.id===id);if(!target)return;
+  previewTableId=target.id;curT=target;
   const p1=curT.p1?(curT.p1==='me'?me:findP(curT.p1)):null,p2=curT.p2?(curT.p2==='me'?me:findP(curT.p2)):null,full=Boolean(p1&&p2);
   myCol=!curT.p1?1:!curT.p2?2:curT.cCol;
   const spNames=(curT.sp||[]).map(sid=>{const spP=sid==='me'?me:findP(sid);return spP?`<span style="display:inline-flex;align-items:center;gap:4px;margin:2px 5px"><span class="ava-xs" onclick="event.stopPropagation();openCard('${spP.id}')" style="cursor:pointer">${avaH(spP)}</span><span onclick="event.stopPropagation();openCard('${spP.id}')" style="cursor:pointer">${escChat(spP.nick)}</span></span>`:escChat(sid)});
@@ -4929,6 +4936,7 @@ function openPrev(id){
   $('prBody').innerHTML=`${previewPlayer(p1,'white')}<br>${previewPlayer(p2,'black')}<br>👁️ Зрители (${spNames.length}): <b>${spNames.length?spNames.join(', '):'никого'}</b>`;
   $('convBody').innerHTML=`<b>Вид:</b> ${curT.n}<br><b>Время:</b> ${curT.tSec}с на ход + ${curT.rSec/60}м раунд<br><b>Покидание дома:</b> до ${curT.homeLim||40} хода<br><b>Смена цвета:</b> ${curT.swap?'Да':'Нет'}<br><b>Мин. рейтинг:</b> ${curT.min}`;
   const btn=$('btnSit');if(full){btn.classList.add('hidden')}else{btn.classList.remove('hidden');btn.disabled=false;btn.title=playerRating(me)<curT.min?'Для этого стола нужен более высокий рейтинг':''}
+  curT=previousTable;myCol=previousCol;
   show('mPrev');
 }
 function drawTop(){
