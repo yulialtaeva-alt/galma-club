@@ -4539,7 +4539,7 @@ function avaH(p){
   if(p.avaT!=='i')return escChat(p.avaV||'?');
   const src=String(p.avaV||'');
   // Only repository-approved avatar assets are accepted; user uploads remain JPEG data URLs.
-  const avatarAssets=['IMG_2457-Photoroom.webp','IMG_2458-Photoroom-Photoroom.webp','IMG_2459-Photoroom.webp','IMG_2460-Photoroom-Photoroom.webp','IMG_2461-Photoroom.webp','IMG_2462-Photoroom-Photoroom-Photoroom-Photoroom.webp','IMG_2463-Photoroom.webp','IMG_2465-_фон-удален_.webp','IMG_2466-_фон-удален_.webp'];
+  const avatarAssets=["03_fox_femme_fedora (╤ä╨╛╨╜ ╤â╨┤╨░╨╗╨╡╨╜)-Photoroom_cropped.webp","04_meerkat_surprised (╤ä╨╛╨╜ ╤â╨┤╨░╨╗╨╡╨╜)-Photoroom_cropped.webp","05_fox_lady_wine (╤ä╨╛╨╜ ╤â╨┤╨░╨╗╨╡╨╜)-Photoroom_cropped.webp","09_hippo_queen (╤ä╨╛╨╜ ╤â╨┤╨░╨╗╨╡╨╜)-Photoroom_cropped.webp","10_chameleon_monocle (╤ä╨╛╨╜ ╤â╨┤╨░╨╗╨╡╨╜)-Photoroom_cropped.webp","IMG_2371-2-_╤ä╨╛╨╜-╤â╨┤╨░╨╗╨╡╨╜_-Photoroom_cropped.webp","IMG_2371-3-_╤ä╨╛╨╜-╤â╨┤╨░╨╗╨╡╨╜_-Photoroom_cropped.webp","IMG_2371-_╤ä╨╛╨╜-╤â╨┤╨░╨╗╨╡╨╜_-Photoroom_cropped.webp","IMG_2434 (фон удален).webp","IMG_2434 2 (фон удален).webp","IMG_2434 3 (фон удален).webp","IMG_2457-Photoroom.webp","IMG_2458-Photoroom-Photoroom.webp","IMG_2459-Photoroom.webp","IMG_2460-Photoroom-Photoroom.webp","IMG_2461-Photoroom.webp","IMG_2462-Photoroom-Photoroom-Photoroom-Photoroom.webp","IMG_2463-Photoroom.webp","IMG_2465-_фон-удален_.webp","IMG_2466-_фон-удален_.webp"];
   const safeData=/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(src);
   const safeAsset=avatarAssets.includes(src);
   if(!safeData&&!safeAsset)return'?';
@@ -4984,7 +4984,12 @@ function showMademWelcomeOnce(){
   if(isGuest||!isMademNick(me&&me.nick))return;
   const key='galma_madem_welcome_seen_v1';
   try{if(localStorage.getItem(key))return;localStorage.setItem(key,'1');}catch(e){return;}
-  pop('Особое поздравление от Ари','МАДЕМ, добро пожаловать в Galma Club Privé!\n\nМне особенно приятно видеть Вас среди участников клуба. Я хочу, чтобы Ваше появление здесь было отмечено чем-то по-настоящему личным.\n\nДля Вас приготовлен особенный подарок от Ари — доска с красными рубиновыми и чёрными ониксовыми шашками. Такого набора больше ни у кого не будет.\n\nСпасибо, что когда-то были моим учителем: за знания, за опыт и за пример охотника. 😁😉🫶\n\nС теплом, Ари ❤️',false);
+  const old=document.getElementById('mMademWelcome');if(old)old.remove();
+  const overlay=document.createElement('div');overlay.id='mMademWelcome';
+  overlay.style.cssText='position:fixed;inset:0;z-index:6000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(7,4,4,.86);backdrop-filter:blur(5px);';
+  overlay.innerHTML='<div style="width:min(430px,100%);max-height:90dvh;overflow:auto;box-sizing:border-box;padding:20px 18px;border:1px solid rgba(201,173,122,.8);border-radius:16px;background:linear-gradient(145deg,#2b1716,#130d0c);color:#f1e2cf;text-align:center;box-shadow:0 18px 60px #000b"><div style="font-size:10px;letter-spacing:2px;color:#c9ad7a">GALMA CLUB PRIVÉ · ОТ АРИ</div><h3 style="margin:8px 0 10px;color:#f3c677">Особое поздравление, МАДЕМ!</h3><p style="font-size:13px;line-height:1.5;margin:0 0 12px">Мне особенно приятно видеть Вас среди участников клуба. Я хочу отметить Ваше появление чем-то по-настоящему личным.</p><img src="board-madem-preview.webp" alt="Рубиновая доска с красными рубиновыми и чёрными ониксовыми шашками" loading="eager" decoding="async" style="display:block;width:min(100%,320px);height:auto;max-height:none;object-fit:contain;margin:0 auto 12px;border:1px solid rgba(212,175,55,.55);border-radius:10px;background:#120a06"><p style="font-size:13px;line-height:1.5;margin:0 0 12px">Для Вас приготовлен особенный подарок от Ари — доска с красными рубиновыми и чёрными ониксовыми шашками. Такого набора больше ни у кого не будет.</p><p style="font-size:13px;line-height:1.5;margin:0 0 14px">Спасибо, что когда-то были моим учителем: за знания, за опыт и за пример охотника. 😁😉🫶</p><div style="color:#e9c78e;font-size:13px;margin-bottom:14px">С теплом, Ари ❤️</div><button type="button" id="mMademWelcomeClose" style="width:100%;padding:11px;border-radius:9px;background:#b99a68;color:#211510;border:1px solid #d8bd8e;font-weight:700">Спасибо, Ари ❤️</button></div>';
+  document.body.appendChild(overlay);
+  document.getElementById('mMademWelcomeClose').addEventListener('click',()=>overlay.remove());
 }
 function readClubGifts(){try{const draft=JSON.parse(localStorage.getItem(CLUB_GIFTS_KEY)||'null');if(Array.isArray(draft))return draft;}catch(e){}return publishedClubGifts;}
 function canManageClubGifts(){return !isGuest&&typeof me!=='undefined'&&me&&typeof isReservedAdminNick==='function'&&isReservedAdminNick(me.nick);}
@@ -5013,6 +5018,7 @@ function renderPlayerGifts(){
 fetch('./club_gifts.json?v=1',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>{if(data&&Array.isArray(data.gifts))publishedClubGifts=data.gifts;if(!localStorage.getItem(CLUB_GIFTS_KEY)&&$('mCard')&&!$('mCard').classList.contains('hidden'))renderPlayerGifts();}).catch(()=>{});
 function setSub(k,n){sub=k;if(n===2)p2();if(n===3)p3();if(n===4)p4()}
 function openBoardsModal(){
+  const boardModal=$('mBoards');if(boardModal&&boardModal.parentElement!==document.body)document.body.appendChild(boardModal);if(boardModal){boardModal.style.zIndex='3200';boardModal.style.position='fixed';}
   const curTh=dTheme||me.bTheme;
   $('boardsList').innerHTML=boardThemes.filter(b=>b.k==='th-classic'||(b.k==='th-madem'&&isMademNick(me.nick))).map(b=>{
     const fallbackThumb=`<div class=\"th-thumb\"><div style=\"background:${b.c1}\"></div><div style=\"background:${b.c2}\"></div><div style=\"background:${b.c2}\"></div><div style=\"background:${b.c1}\"></div></div>`;
@@ -5053,7 +5059,7 @@ function p1(){
   if(!isMe){$('cView').innerHTML=`<div>👤 Имя: <b>${escChat(cur.name)}</b></div>${cur.city?`<div>🏙️ Город: <b>${escChat(cur.city)}</b></div>`:''}${cur.sex?`<div>⚧ Пол: <b>${escChat(cur.sex)}</b></div>`:''}${cur.year?`<div>🎂 Год: <b>${escChat(cur.year)}</b></div>`:''}<div>📅 Регистрация: <b>${escChat(cur.reg)}</b></div>`}
   else{
     if(!$('presetGrid').dataset.ready){
-      $('presetGrid').innerHTML=['IMG_2457-Photoroom.webp','IMG_2458-Photoroom-Photoroom.webp','IMG_2459-Photoroom.webp','IMG_2460-Photoroom-Photoroom.webp','IMG_2461-Photoroom.webp','IMG_2462-Photoroom-Photoroom-Photoroom-Photoroom.webp','IMG_2463-Photoroom.webp','IMG_2465-_фон-удален_.webp','IMG_2466-_фон-удален_.webp'].map(file=>`<button type="button" class="preset-item preset-portrait" data-file="${file}" aria-label="Выбрать аватар" onclick="selectPresetAvatar('${file}',this)"><img loading="eager" decoding="async" src="${encodeURI('assets/'+file)}" alt=""></button>`).join('');
+      $('presetGrid').innerHTML=["03_fox_femme_fedora (╤ä╨╛╨╜ ╤â╨┤╨░╨╗╨╡╨╜)-Photoroom_cropped.webp","04_meerkat_surprised (╤ä╨╛╨╜ ╤â╨┤╨░╨╗╨╡╨╜)-Photoroom_cropped.webp","05_fox_lady_wine (╤ä╨╛╨╜ ╤â╨┤╨░╨╗╨╡╨╜)-Photoroom_cropped.webp","09_hippo_queen (╤ä╨╛╨╜ ╤â╨┤╨░╨╗╨╡╨╜)-Photoroom_cropped.webp","10_chameleon_monocle (╤ä╨╛╨╜ ╤â╨┤╨░╨╗╨╡╨╜)-Photoroom_cropped.webp","IMG_2371-2-_╤ä╨╛╨╜-╤â╨┤╨░╨╗╨╡╨╜_-Photoroom_cropped.webp","IMG_2371-3-_╤ä╨╛╨╜-╤â╨┤╨░╨╗╨╡╨╜_-Photoroom_cropped.webp","IMG_2371-_╤ä╨╛╨╜-╤â╨┤╨░╨╗╨╡╨╜_-Photoroom_cropped.webp","IMG_2434 (фон удален).webp","IMG_2434 2 (фон удален).webp","IMG_2434 3 (фон удален).webp","IMG_2457-Photoroom.webp","IMG_2458-Photoroom-Photoroom.webp","IMG_2459-Photoroom.webp","IMG_2460-Photoroom-Photoroom.webp","IMG_2461-Photoroom.webp","IMG_2462-Photoroom-Photoroom-Photoroom-Photoroom.webp","IMG_2463-Photoroom.webp","IMG_2465-_фон-удален_.webp","IMG_2466-_фон-удален_.webp"].map(file=>`<button type="button" class="preset-item preset-portrait" data-file="${file}" aria-label="Выбрать аватар" onclick="selectPresetAvatar('${file}',this)"><img loading="lazy" decoding="async" src="${encodeURI('assets/'+file)}" alt=""></button>`).join('');
       $('presetGrid').dataset.ready='1';
     }
     const dirty=Boolean(dAva||dTheme);
@@ -9090,7 +9096,7 @@ setInterval(tick,15000);window.addEventListener('focus',tick);
   <p id="galmaRautSeatMessage">Ваш стол готов. Пересесть к сопернику?</p>
   <div class="raut-seat-actions">
    <button type="button" class="raut-seat-accept" id="galmaRautSeatAccept">Пересесть к своему столу</button>
-   <button type="button" class="raut-seat-later" id="galmaRautSeatLater">Позже</button>
+   
   </div>
  </div>
 </div>
@@ -9127,7 +9133,7 @@ setInterval(tick,15000);window.addEventListener('focus',tick);
   box.hidden=false;
  }
  function close(){const box=byId('galmaRautSeatAlert');if(box)box.hidden=true;active=null;}
- byId('galmaRautSeatLater')?.addEventListener('click',()=>{if(active)dismissed=active.key;close()});
+
  byId('galmaRautSeatAccept')?.addEventListener('click',()=>{
   const match=active;if(!match)return;
   close();dismissed='';
