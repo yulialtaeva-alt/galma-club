@@ -5864,20 +5864,7 @@ function stopPostGameClock(){if(postGameInterval){clearInterval(postGameInterval
 function stopMatchReplyClock(){matchReplyGeneration++;if(matchReplyInterval){clearInterval(matchReplyInterval);matchReplyInterval=null;}matchReplyDeadline=0;}
 function expirePostGameTableById(tableId){
   const expired=tbls.find(t=>t.id===tableId);if(!expired||expired.gameLive||!(expired.p1&&expired.p2))return;
-  if(expired.demo){
-    const st=ensureTableState(expired),now=Date.now();
-    st.postGameDeadline=0;st.gameLive=true;st.board=boardForTable(expired);st.turn=1;st.m1=0;st.m2=0;st.sel=null;st.hints=[];
-    st.tms={t1:expired.tSec,r1:expired.rSec,t2:expired.tSec,r2:expired.rSec};st.clockUpdatedAt=now;
-    st.matchP1Id=expired.p1;st.matchP2Id=expired.p2;st.matchRecorded=false;
-    st.drawCooldown=null;st.moveHistory=[];st.tMsgs=Array.isArray(st.tMsgs)?st.tMsgs:[];
-    st.tMsgs.push({s:'Система',t:'Началась новая демонстрационная партия. Игроки на местах; ходы не выполняются.'});st.tMsgs=st.tMsgs.slice(-200);
-    if(curT&&curT.id===expired.id){
-      gameLive=true;brd=st.board.map(row=>row.slice());turn=1;m1=0;m2=0;sel=null;hints=[];tms={...st.tms};
-      matchP1Id=expired.p1;matchP2Id=expired.p2;matchRecorded=false;matchScore=normalizeMatchScore(st.matchScore);
-      drawCooldown=null;moveHistory=[];hide('mRes');updBars();drawBoard();drawTChat();
-    }
-    drawHall();return;
-  }
+  // Demo tables follow the same post-game rule as every other table: after 40 seconds they close; they never auto-start a new game.
   expired.p1=null;expired.p2=null;expired.sp=Array.isArray(expired.sp)?expired.sp:[];
   // Expiry can be triggered for a legacy/malformed table with no state object.
   // Normalize before writing the deadline so cleanup cannot throw and strand the table.
