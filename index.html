@@ -8454,6 +8454,8 @@ body.galma-hq-open{overflow:hidden!important}
  }
  window.galmaLegionGazette=gazette;
  function publishDayMatchAds(){const today=new Date().toLocaleDateString('en-CA');read().filter(c=>c.status==='scheduled'&&!c.dayAdPublished&&c.confirmedSlot&&new Date(c.confirmedSlot).toLocaleDateString('en-CA')===today).forEach(c=>mutate(c.id,x=>{x.dayAdPublished=true;gazette('СЕГОДНЯ · ГЛАВНЫЙ МАТЧ ДНЯ: '+x.challengerNick+' против '+x.holderNick+'! Защита кресла '+challengeTitle(x)+'. Начало: '+fmt(x.confirmedSlot)+'. Включайтесь в зал и поддержите участников!');}));}
+ publishDayMatchAds();
+ setInterval(publishDayMatchAds,60000);
  function salute(nick,title,copy){
    let root=$('legionVictorySalute');
    if(!root){
@@ -8630,7 +8632,7 @@ body.galma-hq-open{overflow:hidden!important}
  document.addEventListener('visibilitychange',function(){if(!document.hidden)window.galmaRefreshLegionHallMatch();});
  window.addEventListener('focus',function(){window.galmaRefreshLegionHallMatch();});
  window.galmaRefreshLegionHallMatch();
- publishDayMatchAds();setInterval(publishDayMatchAds,60000);
+
 })();
 </script>
 
