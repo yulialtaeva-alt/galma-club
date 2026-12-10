@@ -5664,14 +5664,14 @@ function animateMovePath(path,index=0,token=moveToken){
   const points=[from,...path.map(([r,c])=>({r,c}))];
   const cells=points.map(p=>document.querySelector(`.cell[data-r="${p.r}"][data-c="${p.c}"]`));
   if(!piece||cells.some(x=>!x)){
-    const stepMs=310,holdMs=65,soundLeadMs=350;
-    for(let i=1;i<=path.length;i++){const landMs=i*stepMs+(i-1)*holdMs-soundLeadMs;playMoveSound(Math.max(0,landMs)/1000);}
+    const stepMs=310,soundLeadMs=350;
+    for(let i=1;i<=path.length;i++){const landMs=i*stepMs-soundLeadMs;playMoveSound(Math.max(0,landMs)/1000);}
     setTimeout(()=>{
       if(token!==moveToken)return;
       const val=brd[from.r][from.c];
       if(val&&brd[to.r][to.c]===0){recordMove(val,from,to);brd[from.r][from.c]=0;brd[to.r][to.c]=val;sel=null;hints=[];if(turn===1){m1++;tms.t1=curT.tSec;turn=2;}else{m2++;tms.t2=curT.tSec;turn=1;}moveBusy=false;checkEnd();drawBoard();saveActiveTableState();}
       else{moveBusy=false;sel=null;hints=[];drawBoard();}
-    },path.length*stepMs+Math.max(0,path.length-1)*holdMs);return;
+    },path.length*stepMs);return;
   }
   const a=piece.getBoundingClientRect(),base=cells[0].getBoundingClientRect();
   const ghost=piece.cloneNode(true);ghost.removeAttribute('id');
@@ -5682,21 +5682,19 @@ function animateMovePath(path,index=0,token=moveToken){
   ghost.style.maxWidth=a.width+'px';ghost.style.maxHeight=a.height+'px';ghost.style.margin='0';
   ghost.style.zIndex='99999';ghost.style.pointerEvents='none';ghost.style.transform='translate3d(0,0,0)';
   ghost.style.willChange='transform';ghost.style.visibility='visible';ghost.style.objectFit='contain';
-  ghost.style.filter=getComputedStyle(piece).filter;ghost.style.borderRadius=getComputedStyle(piece).borderRadius;
+  ghost.style.filter='none';ghost.style.borderRadius=getComputedStyle(piece).borderRadius;
   document.body.appendChild(ghost);moveGhost=ghost;piece.style.visibility='hidden';moveHiddenPiece=piece;
-  const frames=[{transform:'translate3d(0,0,0) scale(1)',offset:0}];
-  const stepMs=310,holdMs=65,leadMs=60,soundLeadMs=350,totalMs=path.length*stepMs+Math.max(0,path.length-1)*holdMs;
+  const frames=[{transform:'translate3d(0,0,0)',offset:0}];
+  const stepMs=310,leadMs=0,soundLeadMs=350,totalMs=path.length*stepMs;
   /* Schedule impact audio substantially ahead of landing; animation timing remains unchanged. */
-  for(let i=1;i<=path.length;i++){const landMs=leadMs+i*stepMs+(i-1)*holdMs-soundLeadMs;playMoveSound(Math.max(0,landMs)/1000);}
+  for(let i=1;i<=path.length;i++){const landMs=leadMs+i*stepMs-soundLeadMs;playMoveSound(Math.max(0,landMs)/1000);}
   for(let i=1;i<cells.length;i++){
     const r=cells[i].getBoundingClientRect();
     const dx=(r.left+r.width/2)-(base.left+base.width/2);
     const dy=(r.top+r.height/2)-(base.top+base.height/2);
-    const landedOffset=(i*stepMs+(i-1)*holdMs)/totalMs;
-    const landedTransform=`translate3d(${dx}px,${dy}px,0) scale(1.035)`;
-    frames.push({transform:landedTransform,offset:landedOffset,easing:'cubic-bezier(.16,.84,.32,1)'});
-    /* A 65 ms hold on intermediate squares only; never pause on the final square. */
-    if(i<path.length)frames.push({transform:landedTransform,offset:(i*stepMs+i*holdMs)/totalMs});
+    const landedOffset=(i*stepMs)/totalMs;
+    const landedTransform=`translate3d(${dx}px,${dy}px,0)`;
+    frames.push({transform:landedTransform,offset:landedOffset});
   }
   let finished=false,anim=null;
   const cleanup=()=>{
