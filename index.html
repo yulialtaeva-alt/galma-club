@@ -8988,7 +8988,7 @@ function resolveNoShows(r){
   else if(!a&&!b){m.status='pendingLucky';m.note='Оба игрока не явились. Ожидается определение лучшего по рейтингу среди выбывших текущего круга.';}
   changed=true;
  });
- const pending=round.filter(m=>m.status==='pendingLucky'&&!m.winner);if(pending.length&&round.every(m=>m.winner||m.status==='pendingLucky')){const losers=round.filter(m=>m.winner&&m.status!=='bye'&&m.status!=='pendingLucky').map(m=>m.a===m.winner?m.b:m.a).filter(Boolean).sort((a,b)=>rating(b)-rating(a));const lucky=losers[0]||pending.flatMap(m=>[m.a,m.b]).filter(Boolean).sort((a,b)=>rating(b)-rating(a))[0];pending.forEach(m=>{m.winner=lucky;m.status='lucky';m.note='Счастливый билет: проход лучшему по рейтингу среди выбывших текущего круга.';});changed=true;}if(changed){advanceByes(r);const rows=read();save(rows.map(x=>x.id===r.id?r:x));}
+ const pending=round.filter(m=>m.status==='pendingLucky'&&!m.winner);if(pending.length&&round.every(m=>m.winner||m.status==='pendingLucky')){const advanced=new Set(round.map(m=>m.winner).filter(Boolean));const candidates=[...new Set(round.flatMap(m=>[m.a,m.b]).filter(Boolean))].filter(id=>!advanced.has(id)).sort((a,b)=>rating(b)-rating(a));let assigned=0;pending.forEach((m,i)=>{const lucky=candidates[i];if(!lucky)return;m.winner=lucky;m.status='lucky';m.note='Счастливый билет: проход лучшему по рейтингу среди выбывших текущего круга.';assigned++;});if(assigned)changed=true;}if(changed){advanceByes(r);const rows=read();save(rows.map(x=>x.id===r.id?r:x));}
 }
 function medalize(id,place,mode){
  const p=getPerson(id);if(!p)return;
