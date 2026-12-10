@@ -4950,13 +4950,12 @@ function openClubRecords(){
  const data=ensureGalmaRecords(),gambit=(()=>{try{const champions=JSON.parse(localStorage.getItem('galma_gambit_champions_v1')||'{}'),rows=JSON.parse(localStorage.getItem('galma_gambit_club_records_v1')||'[]'),last=Array.isArray(rows)&&rows.length?rows[rows.length-1]:null;if(last)return {playerId:last.playerId||'morty',nick:last.nick||'Морти',value:Number(last.streak||champions.streak||5),unit:'сезонов подряд',date:last.date||galmaRecordDate(last.at),at:Number(last.at)||Date.now()};return data.club.gambit;}catch(e){return data.club.gambit;}})();
  $('clubRecordsTitle').innerText='🏅 Рекорды клуба';
  $('clubRecordsIntro').style.textAlign='left';
- $('clubRecordsIntro').innerHTML='<div style="text-align:center;padding:4px 4px 10px;color:#d8c5a8"><div style="font-size:10px;letter-spacing:2px;color:#c9a76b">GALMA CLUB PRIVÉ</div><div style="font-size:15px;color:#f3c677;font-weight:800;margin-top:4px">Зал клубной славы</div><small>Рекорды обновляются после рейтинговых партий</small></div>'+
+ $('clubRecordsIntro').innerHTML='<div style="text-align:center;padding:4px 4px 10px;color:#d8c5a8"><div style="font-size:10px;letter-spacing:2px;color:#c9a76b">GALMA CLUB PRIVÉ</div><div style="font-size:10px;color:#c9a76b;letter-spacing:1.4px;margin-top:5px">КЛУБНЫЕ ДОСТИЖЕНИЯ И ИСТОРИЯ РЕКОРДОВ</div><small>Рекорды обновляются после рейтинговых партий</small></div>'+
  galmaClubRecordCard('👑','Абсолютный пик рейтинга',data.club.rating,'Первый рекорд ещё впереди')+
  galmaClubRecordCard('🔥','Серия побед',data.club.streak,'Первый рекорд ещё впереди')+
  galmaClubRecordCard('⚡','Самая быстрая победа',data.club.fastest,'Первая быстрая победа ещё впереди')+
- galmaClubRecordCard('🛡️','Надёжная защита',data.club.legion,'Первая успешная защита ещё впереди')+
+ galmaClubRecordCard('🛡️','Железный Легионер',data.club.legion,'Первая успешная защита ещё впереди')+
  galmaClubRecordCard('⚔️','Гроза тронов',data.club.thrones,'Первый выигранный защитный матч ещё впереди')+
- galmaClubRecordCard('🔒','Зажимщик',data.club.zazhim,'Первая победа-зажим ещё впереди')+
  galmaClubRecordCard('✦','Повелитель Золотого гамбита',gambit,'Первый чемпионский рекорд ещё впереди');
  show('mClubRecords');
 }
@@ -6199,7 +6198,7 @@ function updateGalmaRecordsAfterGame(winner,loser,winnerMoves,isDraw,legionMatch
 }
 function galmaClubRecordCard(icon,title,record,emptyText){
  const p=record?galmaRecordPlayer(record.playerId):null,nick=record?.nick||p?.nick||'Рекорд не установлен',avatar=p?'<div class="ava-sm '+publicRatingStyle(p,'total').c+'" onclick="openCard(\''+String(p.id||'me')+'\')" style="width:48px;height:48px;font-size:22px;cursor:pointer;flex:0 0 48px">'+avaH(p)+'</div>':'<div style="width:48px;height:48px;display:grid;place-items:center;font-size:25px">🏅</div>';
- return '<section style="text-align:left;padding:12px;margin:8px 0;border:1px solid rgba(212,175,55,.38);border-radius:11px;background:linear-gradient(145deg,rgba(65,42,20,.45),rgba(15,10,8,.82));box-shadow:inset 0 1px rgba(255,225,170,.07)"><div style="font-size:11px;letter-spacing:.7px;color:#f3c677;font-weight:800;margin-bottom:9px">'+icon+' '+title+'</div><div style="display:flex;align-items:center;gap:10px">'+avatar+'<div style="min-width:0;flex:1"><b style="color:#f3d9a8;font-size:13px">'+escChat(nick)+'</b><div style="font-size:12px;color:#fff0d5;margin-top:3px;font-weight:700">'+(record?escChat(String(record.value)+' '+record.unit):emptyText)+'</div><small style="font-size:10px;color:#bda98d">'+(record?escChat(record.date||'—'):'Ожидает первого рекорда')+(record?.seeded?' · демо-рекорд':'')+'</small></div></div></section>';
+ return '<section class="galma-club-honour-card" style="text-align:left;padding:13px 12px;margin:9px 0;border:1px solid rgba(212,175,55,.48);border-radius:12px;background:radial-gradient(ellipse at 12% 0%,rgba(157,112,48,.18),transparent 58%),linear-gradient(145deg,rgba(54,35,21,.94),rgba(17,11,8,.98));box-shadow:inset 0 1px rgba(255,225,170,.10),0 5px 16px rgba(0,0,0,.24)"><div style="display:flex;align-items:center;gap:7px;font-size:11px;letter-spacing:.65px;color:#f3c677;font-weight:800;margin-bottom:10px"><span style="font-size:15px">'+icon+'</span><span>'+title+'</span></div><div style="display:flex;align-items:center;gap:11px">'+avatar+'<div style="min-width:0;flex:1"><b style="color:#f3d9a8;font-size:13px">'+escChat(nick)+'</b><div style="font-size:13px;color:#fff0d5;margin-top:4px;font-weight:800">'+(record?escChat(String(record.value)+' '+record.unit):emptyText)+'</div><small style="display:block;font-size:10px;color:#c6ad87;margin-top:4px">'+(record?escChat(record.date||'—'):'Ожидает первого рекорда')+(record?.seeded?' · демо-рекорд':'')+'</small></div></div></section>';
 }
 function closeRes(){hide('mRes');updRole();showNextLeagueReward()}
 function requestTableExit(){
