@@ -3878,13 +3878,13 @@ const boardThemes=new Array(
   {k:'th-classic',t:'Классическая',d:'Мрамор, изумруд и золото',img:'board-classic-preview.webp',c1:'#ebd5b3',c2:'#633b20'},
   {k:'th-sea',t:'Морская',d:'Резной штурвал, ракушки и морская бирюза',img:'sea-board-preview.webp',c1:'#d9eef2',c2:'#175666'},
   {k:'th-glam',t:'Гламурная',d:'Розовый перламутр, бордо и золото',img:'board-glam-preview.webp',c1:'#f7e4ec',c2:'#7a2952'},
-  {k:'th-madem',t:'Рубин и оникс',d:'Личный подарок от Ари · только для МАДЕМ',img:'IMG_2442.png',c1:'#ead8bf',c2:'#34221b'}
+  {k:'th-madem',t:'Рубин и оникс',d:'Личный подарок от Ари · только для МАДЕМ',img:'board-madem-preview.webp',c1:'#ead8bf',c2:'#34221b'}
 );
 function isMademNick(nick){return String(nick||'').trim().toLocaleLowerCase('ru-RU')==='мадем';}
 const defMe={id:'me',nick:'',name:'',city:'',reg:new Date().toLocaleDateString('ru-RU'),sex:'',year:'',avaT:'e',avaV:'👑',bTheme:'th-classic',hide:false,tNick:0,tAva:0,contacts:new Array('morty','anna'),pm:{morty:new Array({s:'Морти',t:'Привет! Жду тебя за столом!',ts:Date.now()})},unread:1,rat:{total:{r:50,w:0,l:0,d:0},m3x3:{r:0,w:0,l:0,d:0},m3x4:{r:0,w:0,l:0,d:0},tri:{r:0,w:0,l:0,d:0}},ch:{total:new Array({t:'Осенний Кубок',p:2}),m3x3:new Array({t:'Кубок 3×3',p:2}),m3x4:new Array(),tri:new Array()},tr:{total:{a:1,b:2,c:1},m3x3:{a:1,b:1,c:0},m3x4:{a:0,b:1,c:1},tri:{a:0,b:0,c:0}}};
 let savedMe=null;try{const rawMe=localStorage.getItem('g_full3');if(rawMe)savedMe=JSON.parse(rawMe);}catch(e){savedMe=null;}
 let me=JSON.parse(JSON.stringify(defMe));if(savedMe&&typeof savedMe==='object'&&!Array.isArray(savedMe)){me={...me,...savedMe};me.rat={...defMe.rat,...(savedMe.rat&&typeof savedMe.rat==='object'&&!Array.isArray(savedMe.rat)?savedMe.rat:{})};me.ch={...defMe.ch,...(savedMe.ch&&typeof savedMe.ch==='object'&&!Array.isArray(savedMe.ch)?savedMe.ch:{})};me.tr={...defMe.tr,...(savedMe.tr&&typeof savedMe.tr==='object'&&!Array.isArray(savedMe.tr)?savedMe.tr:{})};me.pm={...defMe.pm,...(savedMe.pm&&typeof savedMe.pm==='object'&&!Array.isArray(savedMe.pm)?savedMe.pm:{})};}
-if(!me.bTheme)me.bTheme='th-classic';if(!me.pm||typeof me.pm!=='object'||Array.isArray(me.pm))me.pm={};if(!Array.isArray(me.contacts))me.contacts=[];me.contacts=[...new Set(me.contacts)].slice(0,10);
+if(!me.bTheme)me.bTheme='th-classic';if(me.bTheme==='th-madem'&&!isMademNick(me.nick))me.bTheme='th-classic';if(!me.pm||typeof me.pm!=='object'||Array.isArray(me.pm))me.pm={};if(!Array.isArray(me.contacts))me.contacts=[];me.contacts=[...new Set(me.contacts)].slice(0,10);
 if(me.nick&&!localStorage.getItem('g_profileCooldownV2')){me.tNick=0;me.tAva=0;localStorage.setItem('g_profileCooldownV2','1');}
 
 const bots=new Array(
@@ -5004,7 +5004,7 @@ function issueClubGift(){
 function renderPlayerGifts(){
   const host=$('giftsBox');if(!host||!cur)return;
   const key=normalizeGiftPlayer(cur.nick),gifts=readClubGifts().filter(g=>normalizeGiftPlayer(g.playerKey||g.playerNick)===key).sort((a,b)=>(Number(b.ts)||0)-(Number(a.ts)||0));
-  const rows=gifts.length?gifts.map(g=>{const giftImage=g.image==='IMG_2442.png'?'<img src="IMG_2442.png" alt="Личная доска МАДЕМ" loading="lazy" style="display:block;width:min(100%,190px);height:auto;max-height:210px;object-fit:contain;margin-top:7px;border:1px solid rgba(212,175,55,.5);border-radius:8px">':'';return '<div style="display:flex;gap:8px;align-items:flex-start;padding:8px 2px;border-bottom:1px solid rgba(212,175,55,.15)"><span style="font-size:17px;line-height:1.2">'+giftIcon(g.kind)+'</span><div style="min-width:0;flex:1"><b style="font-size:12px;color:#f3c677">'+escChat(g.title||'Подарок')+'</b><div style="font-size:11px;color:#e6d5bd;line-height:1.45;margin-top:2px">'+escChat(g.reason||'')+'</div>'+giftImage+'<div style="font-size:10px;color:#bda98d;margin-top:3px">'+escChat(g.from||'Клуб Гальма')+' · '+escChat(g.date||'')+'</div></div></div>';}).join(''):'<div style="font-size:11px;color:#bda98d;padding:5px 0">Пока без подарков — возможно, первый ещё впереди.</div>';
+  const rows=gifts.length?gifts.map(g=>{const giftImage=g.image==='board-madem-preview.webp'?'<img src="board-madem-preview.webp" alt="Личная доска МАДЕМ" loading="lazy" style="display:block;width:min(100%,190px);height:auto;max-height:210px;object-fit:contain;margin-top:7px;border:1px solid rgba(212,175,55,.5);border-radius:8px">':'';return '<div style="display:flex;gap:8px;align-items:flex-start;padding:8px 2px;border-bottom:1px solid rgba(212,175,55,.15)"><span style="font-size:17px;line-height:1.2">'+giftIcon(g.kind)+'</span><div style="min-width:0;flex:1"><b style="font-size:12px;color:#f3c677">'+escChat(g.title||'Подарок')+'</b><div style="font-size:11px;color:#e6d5bd;line-height:1.45;margin-top:2px">'+escChat(g.reason||'')+'</div>'+giftImage+'<div style="font-size:10px;color:#bda98d;margin-top:3px">'+escChat(g.from||'Клуб Гальма')+' · '+escChat(g.date||'')+'</div></div></div>';}).join(''):'<div style="font-size:11px;color:#bda98d;padding:5px 0">Пока без подарков — возможно, первый ещё впереди.</div>';
   const admin=canManageClubGifts();
   let adminForm='';
   if(admin)adminForm='<details style="margin-top:8px;border-top:1px solid rgba(212,175,55,.15);padding-top:8px"><summary style="font-size:10px;color:#d7bd8c;cursor:pointer">＋ Вручить подарок игроку</summary><div style="padding-top:8px"><label class="fld-lbl">От кого</label><select id="clubGiftFrom"><option>Клуб Гальма</option><option>Ари</option><option>Морти</option><option>Ари и Морти</option></select><label class="fld-lbl">Вид подарка</label><select id="clubGiftKind"><option>Памятный</option><option>Доска</option><option>Шашки</option><option>Оформление</option><option>Знак</option><option>Другое</option></select><label class="fld-lbl">Название</label><input id="clubGiftTitle" maxlength="100" placeholder="Например: Персональная доска"><label class="fld-lbl">Повод</label><textarea id="clubGiftReason" rows="2" maxlength="500" placeholder="Например: в знак благодарности за наставничество"></textarea><button type="button" style="width:100%" onclick="issueClubGift()">Добавить подарок</button><button type="button" class="sec" style="width:100%;margin-top:6px" onclick="exportClubGifts()">Экспортировать общий реестр</button><div style="font-size:10px;color:#bda98d;line-height:1.45;margin-top:6px">После экспорта замени файл club_gifts.json в репозитории — тогда запись появится у всех игроков.</div></div></details>';
@@ -5237,7 +5237,7 @@ function homes(m){
   else{for(let i=0;i<4;i++)for(let j=0;j<4-i;j++){p1S.push((7-i)+','+j);p2T.push((7-i)+','+j);p2S.push(i+','+(7-j));p1T.push(i+','+(7-j))}}
   return{p1S,p1T,p2S,p2T};
 }
-function applyBoardTheme(){const bw=$('boardWrap');if(bw)bw.className='board-wrap '+((curT&&curT.bTheme)||me.bTheme||'th-classic')}
+function applyBoardTheme(){const bw=$('boardWrap');if(bw)bw.className='board-wrap '+((curT&&curT.bTheme)||'th-classic')}
 
 function waitingTableExpired(target,deadline,now=Date.now()){return Boolean(target&&((Boolean(target.p1)!==Boolean(target.p2)))&&deadline>0&&deadline<=now)}
 
@@ -5518,7 +5518,7 @@ function drawBoard(){
   if(rankText!==ranks.join(''))$('ranksCol').innerHTML=ranks.map(x=>`<span>${x}</span>`).join('');
   const fileText=Array.from($('filesRow').children).map(x=>x.textContent).join('');
   if(fileText!==files.join(''))$('filesRow').innerHTML=files.map(x=>`<span>${x}</span>`).join('');
-  const g=$('bGrid'),activeTheme=(curT&&curT.bTheme)||me.bTheme||'th-classic',existing=new Map(Array.from(g.children).map(el=>[el.dataset.r+','+el.dataset.c,el]));
+  const g=$('bGrid'),activeTheme=(curT&&curT.bTheme)||'th-classic',existing=new Map(Array.from(g.children).map(el=>[el.dataset.r+','+el.dataset.c,el]));
   // Fixed shuffled map: each of four classic textures is used exactly 16 times.
   const textureMap=[2,0,3,1,1,3,0,2,0,2,1,3,3,1,2,0,1,0,2,3,2,3,1,0,3,2,0,1,0,1,3,2,2,1,3,0,1,0,2,3,0,3,2,1,3,2,1,0,1,2,0,3,2,0,3,1,3,0,1,2,0,2,1,3];
   for(let vr=0;vr<8;vr++)for(let vc=0;vc<8;vc++){
