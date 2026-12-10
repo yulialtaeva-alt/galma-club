@@ -100,7 +100,6 @@ button.sec{background:rgba(48,36,27,.92);color:#f5e6d3;border:1px solid rgba(212
 /* 3 СТИЛЯ ДОСКИ: КЛАССИЧЕСКАЯ, МОРСКАЯ, ГЛАМУРНАЯ */
 .board-wrap{position:relative;flex:1;min-width:0;aspect-ratio:1;border-radius:12px;padding:15px;box-shadow:0 8px 24px rgba(0,0,0,.85),inset 0 0 0 1.5px rgba(243,198,119,.6);border:2px solid #8c6239}
 .board-wrap.th-classic{background:linear-gradient(135deg,#422614,#211208);--c-l:#ebd5b3;--c-d:#633b20}
-.board-wrap.th-sea{background:linear-gradient(135deg,#0f3d4c,#071f29);border-color:#2b7a8c;--c-l:#d9eef2;--c-d:#175666}
 .board-wrap.th-glam{background:linear-gradient(135deg,#4a1832,#240a18);border-color:#d48ca6;--c-l:#f7e4ec;--c-d:#7a2952}
 .board-wrap.th-madem{background:linear-gradient(135deg,#3c261d,#170e0a);border-color:#c89a62;--c-l:#ead8bf;--c-d:#34221b}
 .grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));width:100%;height:100%;border:1.5px solid #d4af37;border-radius:3px;overflow:hidden}
@@ -3871,7 +3870,6 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
 <script>const DAY14=12096e5,DAY7=6048e5,DAY2=1728e5,presets=new Array('👑','💎','🧭','🦉','🐎','⚓','🔥','🌙','🐉','🦊','🛡️','🎭');
 const boardThemes=new Array(
   {k:'th-classic',t:'Классическая',d:'Мрамор, изумруд и золото',img:'board-classic-preview.webp',c1:'#ebd5b3',c2:'#633b20'},
-  {k:'th-sea',t:'Морская',d:'Резной штурвал, ракушки и морская бирюза',c1:'#d9eef2',c2:'#175666'},
   {k:'th-glam',t:'Гламурная',d:'Розовый перламутр, бордо и золото',img:'board-glam-preview.webp',c1:'#f7e4ec',c2:'#7a2952'},
   {k:'th-madem',t:'Рубин и оникс',d:'Личный подарок от Ари · только для МАДЕМ',img:'board-madem-preview.webp',c1:'#ead8bf',c2:'#34221b'}
 );
@@ -3879,7 +3877,7 @@ function isMademNick(nick){return String(nick||'').trim().toLocaleLowerCase('ru-
 const defMe={id:'me',nick:'',name:'',city:'',reg:new Date().toLocaleDateString('ru-RU'),sex:'',year:'',avaT:'e',avaV:'👑',bTheme:'th-classic',hide:false,tNick:0,tAva:0,contacts:new Array('morty','anna'),pm:{morty:new Array({s:'Морти',t:'Привет! Жду тебя за столом!',ts:Date.now()})},unread:1,rat:{total:{r:50,w:0,l:0,d:0},m3x3:{r:0,w:0,l:0,d:0},m3x4:{r:0,w:0,l:0,d:0},tri:{r:0,w:0,l:0,d:0}},ch:{total:new Array({t:'Осенний Кубок',p:2}),m3x3:new Array({t:'Кубок 3×3',p:2}),m3x4:new Array(),tri:new Array()},tr:{total:{a:1,b:2,c:1},m3x3:{a:1,b:1,c:0},m3x4:{a:0,b:1,c:1},tri:{a:0,b:0,c:0}}};
 let savedMe=null;try{const rawMe=localStorage.getItem('g_full3');if(rawMe)savedMe=JSON.parse(rawMe);}catch(e){savedMe=null;}
 let me=JSON.parse(JSON.stringify(defMe));if(savedMe&&typeof savedMe==='object'&&!Array.isArray(savedMe)){me={...me,...savedMe};me.rat={...defMe.rat,...(savedMe.rat&&typeof savedMe.rat==='object'&&!Array.isArray(savedMe.rat)?savedMe.rat:{})};me.ch={...defMe.ch,...(savedMe.ch&&typeof savedMe.ch==='object'&&!Array.isArray(savedMe.ch)?savedMe.ch:{})};me.tr={...defMe.tr,...(savedMe.tr&&typeof savedMe.tr==='object'&&!Array.isArray(savedMe.tr)?savedMe.tr:{})};me.pm={...defMe.pm,...(savedMe.pm&&typeof savedMe.pm==='object'&&!Array.isArray(savedMe.pm)?savedMe.pm:{})};}
-if(!me.bTheme)me.bTheme='th-classic';if(me.bTheme==='th-madem'&&!isMademNick(me.nick))me.bTheme='th-classic';if(!me.pm||typeof me.pm!=='object'||Array.isArray(me.pm))me.pm={};if(!Array.isArray(me.contacts))me.contacts=[];me.contacts=[...new Set(me.contacts)].slice(0,10);
+if(!me.bTheme||me.bTheme==='th-sea')me.bTheme='th-classic';if(me.bTheme==='th-madem'&&!isMademNick(me.nick))me.bTheme='th-classic';if(!me.pm||typeof me.pm!=='object'||Array.isArray(me.pm))me.pm={};if(!Array.isArray(me.contacts))me.contacts=[];me.contacts=[...new Set(me.contacts)].slice(0,10);
 if(me.nick&&!localStorage.getItem('g_profileCooldownV2')){me.tNick=0;me.tAva=0;localStorage.setItem('g_profileCooldownV2','1');}
 
 const bots=new Array(
@@ -5553,7 +5551,7 @@ function drawBoard(){
     if(val===0){cl.querySelectorAll('.p-img,.p-fb').forEach(el=>el.remove());piece=null;}
     else{
       const isClassic=activeTheme==='th-classic';
-      const src=activeTheme==='th-madem'?(val===1?'IMG_2455.png':'IMG_2456.png'):(activeTheme==='th-glam'?(val===1?'piece-pearl.png':'piece-pink.png'):(isClassic?(val===1?'classic-white.png?v=3':'classic-green.png?v=3'):(val===1?'sea-piece-pearl.webp':'sea-piece-turquoise.webp')));
+      const src=activeTheme==='th-madem'?(val===1?'IMG_2455.png':'IMG_2456.png'):(activeTheme==='th-glam'?(val===1?'piece-pearl.png':'piece-pink.png'):(val===1?'classic-white.png?v=3':'classic-green.png?v=3'));
       if(imgPiece&&imgPiece.getAttribute('src')!==src){cl.querySelectorAll('.p-img,.p-fb').forEach(el=>el.remove());piece=null;}
       else if(imgPiece&&fbPiece)piece=fbPiece;
       if(!piece){
@@ -6339,8 +6337,8 @@ async function captureTablePhoto(){
  st.cameraShotAt=Date.now();updateTableCameraButton();
  const board=brd.map(row=>row.slice()),theme=me.bTheme||'th-classic',size=420,cell=size/8,canvas=document.createElement('canvas');
  canvas.width=size;canvas.height=size;const ctx=canvas.getContext('2d');
- const colors=theme==='th-sea'?['#d9eef2','#175666']:theme==='th-glam'?['#f7e4ec','#7a2952']:theme==='th-madem'?['#ead8bf','#34221b']:['#ebd5b3','#633b20'];
- const srcFor=v=>theme==='th-madem'?(v===1?'IMG_2455.png':'IMG_2456.png'):(theme==='th-glam'?(v===1?'piece-pearl.png':'piece-pink.png'):(theme==='th-classic'?(v===1?'classic-white.png?v=3':'classic-green.png?v=3'):(v===1?'sea-piece-pearl.webp':'sea-piece-turquoise.webp')));
+ const colors=theme==='th-glam'?['#f7e4ec','#7a2952']:theme==='th-madem'?['#ead8bf','#34221b']:['#ebd5b3','#633b20'];
+ const srcFor=v=>theme==='th-madem'?(v===1?'IMG_2455.png':'IMG_2456.png'):(theme==='th-glam'?(v===1?'piece-pearl.png':'piece-pink.png'):(v===1?'classic-white.png?v=3':'classic-green.png?v=3'));
  const images={};await Promise.all([1,2].map(async v=>{images[v]=await loadSnapshotPiece(srcFor(v));}));
  ctx.fillStyle='#24170e';ctx.fillRect(0,0,size,size);
  for(let vr=0;vr<8;vr++)for(let vc=0;vc<8;vc++){
