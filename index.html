@@ -5548,11 +5548,14 @@ function drawBoard(){
       if(!piece){
         const img=document.createElement('img');img.src=src;img.decoding='sync';img.loading='eager';img.draggable=false;
         img.className='p-img'+(activeTheme==='th-glam'?' glam-piece':'')+(rubyOnyx?(val===1?' ruby-piece':' onyx-piece'):'');
-        let triedFallback=false;
         img.onerror=()=>{
-          if(isClassic&&!triedFallback){triedFallback=true;img.src=val===1?'white.webp':'green.webp';return;}
-          img.style.display='none';
-          if(!cl.querySelector('.p-fb')){const fb=document.createElement('div');fb.className='p-fb '+(val===1?'w':'b')+(rubyOnyx?(val===1?' ruby-piece':' onyx-piece'):'');cl.appendChild(fb);}
+          img.remove();
+          let fb=cl.querySelector('.p-fb');
+          if(!fb){fb=document.createElement('div');fb.className='p-fb '+(val===1?'w':'b')+(rubyOnyx?(val===1?' ruby-piece':' onyx-piece'):'');cl.appendChild(fb);}
+        };
+        img.onload=()=>{
+          img.style.display='block';
+          const fb=cl.querySelector('.p-fb');if(fb)fb.remove();
         };
         cl.appendChild(img);piece=img;
       }
@@ -9176,6 +9179,28 @@ setInterval(tick,15000);window.addEventListener('focus',tick);
 #tabHall .t-card .table-player .ava-empty{
   transform:scale(1.07)!important;
   transform-origin:center center!important;
+}
+</style>
+
+<style id="ruby-onyx-single-table-piece-visibility">
+/* Ruby/Onyx demo table: keep the classic board intact and guarantee visible pieces. */
+.board-wrap.th-classic .cell .p-img.ruby-piece,
+.board-wrap.th-classic .cell .p-img.onyx-piece{
+  display:block!important;visibility:visible!important;opacity:1!important;
+  width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;
+  object-fit:contain!important;position:relative!important;z-index:8!important;
+  transform:scale(1.12)!important;transform-origin:center center!important;
+  filter:none!important;border-radius:0!important;
+}
+.board-wrap.th-classic .cell .p-img.ruby-piece.sel,
+.board-wrap.th-classic .cell .p-img.onyx-piece.sel{
+  transform:scale(1.12)!important;filter:drop-shadow(0 0 5px rgba(255,215,110,.9))!important;
+}
+.board-wrap.th-classic .cell .p-fb.ruby-piece,
+.board-wrap.th-classic .cell .p-fb.onyx-piece{
+  display:block!important;visibility:visible!important;opacity:1!important;
+  width:86%!important;height:86%!important;position:relative!important;z-index:8!important;
+  transform:none!important;
 }
 </style>
 
