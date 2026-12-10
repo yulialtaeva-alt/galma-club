@@ -511,6 +511,11 @@ body{background:#100904 url('hall.webp') center top/cover fixed no-repeat!import
 /* Classic-theme sprites use the supplied local artwork without color filters. */
 .board-wrap.th-classic .p-fb{width:86%!important;height:86%!important;box-shadow:none!important;filter:none!important;transition:none!important;animation:none!important}
 .board-wrap.th-classic .cell,.board-wrap.th-classic .p-img,.board-wrap.th-classic .p-fb{animation:none!important;transition:none!important}
+/* The demo Ruby/Onyx set reuses the exact classic sprites and their dimensions; only hue changes. */
+.board-wrap.th-classic .p-img.ruby-piece{filter:sepia(1) saturate(6) hue-rotate(322deg) brightness(.68) contrast(1.12)!important}
+.board-wrap.th-classic .p-img.onyx-piece{filter:brightness(.12) saturate(.25) contrast(1.3)!important}
+.board-wrap.th-classic .p-fb.ruby-piece{background:radial-gradient(circle at 30% 26%,#f0a0a0,#8f1025 68%,#430610)!important;border-color:#c89a62!important}
+.board-wrap.th-classic .p-fb.onyx-piece{background:radial-gradient(circle at 30% 26%,#77716b,#111 68%,#030303)!important;border-color:#c89a62!important}
 /* Ordinary play layout: 56px phone / 72px tablet side rail; tablet board constrained by vertical room. */
 #vGame:not(.fs-layout) .arena{flex-direction:row!important;align-items:center!important;gap:4px!important;width:100%!important}
 #vGame:not(.fs-layout) .move-box{width:56px!important;min-width:56px!important;flex:0 0 56px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;padding:4px 2px!important;box-sizing:border-box!important}
@@ -3934,7 +3939,7 @@ let tbls=defTables();
   for(let i=0;i<25;i++){
     const m=modes[i%3],a=demoProfiles[i];
     const b=(i%4===0)?demoProfiles[25+Math.floor(i/4)]:null;
-    const t={id:1001+i,demo:true,owner:a.id,n:`№${i+1} • ${m==='m3x3'?'3×3':m==='m3x4'?'3×4':'Треуг.'}`,m,tSec:[5,10,15,20][i%4],rSec:[60,120,180,300][i%4],homeLim:i%2?40:30,swap:i%2===0,min:0,cCol:i%2+1,bTheme:i===0?'th-madem':'th-classic',p1:a.id,p2:b?b.id:null,sp:[],state:null};
+    const t={id:1001+i,demo:true,owner:a.id,n:`№${i+1} • ${m==='m3x3'?'3×3':m==='m3x4'?'3×4':'Треуг.'}`,m,tSec:[5,10,15,20][i%4],rSec:[60,120,180,300][i%4],homeLim:i%2?40:30,swap:i%2===0,min:0,cCol:i%2+1,bTheme:'th-classic',rubyOnyx:i===0,p1:a.id,p2:b?b.id:null,sp:[],state:null};
     if(watcherTables.has(i))t.sp=[demoProfiles[32+[...watcherTables].indexOf(i)].id];
     const st=ensureTableState(t);st.gameLive=Boolean(b);st.board=b?boardForTable(t):emptyBoard();st.tms={t1:t.tSec,r1:t.rSec,t2:t.tSec,r2:t.rSec};st.turn=1;st.clockUpdatedAt=Date.now();
     tables.push(t);
@@ -5525,7 +5530,7 @@ function drawBoard(){
   if(rankText!==ranks.join(''))$('ranksCol').innerHTML=ranks.map(x=>`<span>${x}</span>`).join('');
   const fileText=Array.from($('filesRow').children).map(x=>x.textContent).join('');
   if(fileText!==files.join(''))$('filesRow').innerHTML=files.map(x=>`<span>${x}</span>`).join('');
-  const g=$('bGrid'),activeTheme=(curT&&curT.bTheme)||'th-classic',existing=new Map(Array.from(g.children).map(el=>[el.dataset.r+','+el.dataset.c,el]));
+  const g=$('bGrid'),activeTheme=(curT&&curT.bTheme)||'th-classic',rubyOnyx=Boolean(curT&&curT.rubyOnyx),existing=new Map(Array.from(g.children).map(el=>[el.dataset.r+','+el.dataset.c,el]));
   // Fixed shuffled map: each of four classic textures is used exactly 16 times.
   const textureMap=[2,0,3,1,1,3,0,2,0,2,1,3,3,1,2,0,1,0,2,3,2,3,1,0,3,2,0,1,0,1,3,2,2,1,3,0,1,0,2,3,0,3,2,1,3,2,1,0,1,2,0,3,2,0,3,1,3,0,1,2,0,2,1,3];
   for(let vr=0;vr<8;vr++)for(let vc=0;vc<8;vc++){
@@ -5539,22 +5544,22 @@ function drawBoard(){
     if(val===0){cl.querySelectorAll('.p-img,.p-fb').forEach(el=>el.remove());piece=null;}
     else{
       const isClassic=activeTheme==='th-classic';
-      const src=activeTheme==='th-madem'?(val===1?'IMG_2455.png':'IMG_2456.png'):(activeTheme==='th-glam'?(val===1?'piece-pearl.png':'piece-pink.png'):(isClassic?(val===1?'classic-white.png?v=3':'classic-green.png?v=3'):(val===1?'white.webp':'green.webp')));
+      const src=activeTheme==='th-glam'?(val===1?'piece-pearl.png':'piece-pink.png'):(isClassic?(val===1?'classic-white.png?v=3':'classic-green.png?v=3'):(val===1?'white.webp':'green.webp'));
       if(imgPiece&&imgPiece.getAttribute('src')!==src){cl.querySelectorAll('.p-img,.p-fb').forEach(el=>el.remove());piece=null;}
       else if(imgPiece&&fbPiece)piece=fbPiece;
       if(!piece){
         const img=document.createElement('img');img.src=src;img.decoding='sync';img.loading='eager';img.draggable=false;
-        img.className='p-img'+(activeTheme==='th-glam'?' glam-piece':'');
+        img.className='p-img'+(activeTheme==='th-glam'?' glam-piece':'')+(rubyOnyx?(val===1?' ruby-piece':' onyx-piece'):'');
         let triedFallback=false;
         img.onerror=()=>{
           if(isClassic&&!triedFallback){triedFallback=true;img.src=val===1?'white.webp':'green.webp';return;}
           img.style.display='none';
-          if(!cl.querySelector('.p-fb')){const fb=document.createElement('div');fb.className='p-fb '+(val===1?'w':'b');cl.appendChild(fb);}
+          if(!cl.querySelector('.p-fb')){const fb=document.createElement('div');fb.className='p-fb '+(val===1?'w':'b')+(rubyOnyx?(val===1?' ruby-piece':' onyx-piece'):'');cl.appendChild(fb);}
         };
         cl.appendChild(img);piece=img;
       }
-      if(piece.classList.contains('p-img'))piece.className='p-img'+(activeTheme==='th-glam'?' glam-piece':'')+(sel&&sel.r===r&&sel.c===c?' sel':'');
-      if(piece.classList.contains('p-fb'))piece.className='p-fb '+(val===1?'w':'b')+(sel&&sel.r===r&&sel.c===c?' sel':'');
+      if(piece.classList.contains('p-img'))piece.className='p-img'+(activeTheme==='th-glam'?' glam-piece':'')+(rubyOnyx?(val===1?' ruby-piece':' onyx-piece'):'')+(sel&&sel.r===r&&sel.c===c?' sel':'');
+      if(piece.classList.contains('p-fb'))piece.className='p-fb '+(val===1?'w':'b')+(rubyOnyx?(val===1?' ruby-piece':' onyx-piece'):'')+(sel&&sel.r===r&&sel.c===c?' sel':'');
     }
     g.appendChild(cl);
   }
