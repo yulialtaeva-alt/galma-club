@@ -9070,5 +9070,83 @@ setInterval(tick,15000);window.addEventListener('focus',tick);
 })();
 </script>
 
+
+<style id="galma-raut-seat-alert-v1">
+#galmaRautSeatAlert{position:fixed;inset:0;z-index:100500;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(8,5,5,.78);backdrop-filter:blur(5px)}
+#galmaRautSeatAlert[hidden]{display:none}
+#galmaRautSeatAlert .raut-seat-card{width:min(420px,100%);padding:22px;border:1px solid rgba(201,173,122,.72);border-radius:17px;background:linear-gradient(145deg,#281714,#160e0d);box-shadow:0 18px 60px #000b;color:#f5e6d3;text-align:center}
+#galmaRautSeatAlert .raut-seat-kicker{font-size:10px;letter-spacing:2px;color:#c9ad7a}
+#galmaRautSeatAlert h3{margin:9px 0;color:#f3d9ad;font-size:20px}
+#galmaRautSeatAlert p{margin:8px 0 16px;color:#e7d7c6;line-height:1.45}
+#galmaRautSeatAlert .raut-seat-actions{display:flex;gap:9px;flex-wrap:wrap}
+#galmaRautSeatAlert button{flex:1;min-width:130px;border-radius:10px;padding:12px 10px;font-weight:650}
+#galmaRautSeatAlert .raut-seat-accept{background:#b99a68;color:#211510;border:1px solid #d8bd8e}
+#galmaRautSeatAlert .raut-seat-later{background:#211716;color:#e9d8c4;border:1px solid #806b54}
+</style>
+<div id="galmaRautSeatAlert" hidden role="dialog" aria-modal="true" aria-labelledby="galmaRautSeatTitle">
+ <div class="raut-seat-card">
+  <div class="raut-seat-kicker">GALMA CLUB PRIVÉ · ВАШ МАТЧ</div>
+  <h3 id="galmaRautSeatTitle">Соперник уже ждёт</h3>
+  <p id="galmaRautSeatMessage">Ваш стол готов. Пересесть к сопернику?</p>
+  <div class="raut-seat-actions">
+   <button type="button" class="raut-seat-accept" id="galmaRautSeatAccept">Пересесть к своему столу</button>
+   <button type="button" class="raut-seat-later" id="galmaRautSeatLater">Позже</button>
+  </div>
+ </div>
+</div>
+<script>
+(function(){
+ 'use strict';
+ const KEY='galma_club_rauts_v1';
+ let active=null,dismissed='';
+ const byId=id=>document.getElementById(id);
+ function currentMatch(){
+  let rows=[];try{rows=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return null}
+  if(!Array.isArray(rows))return null;
+  for(const r of rows){
+   if(!r||r.status!=='bracket')continue;
+   const round=(r.rounds||[])[Number(r.roundIndex)||0]||[];
+   for(const m of round){
+    if(!m||m.winner||m.status!=='checkin'||!m.a||!m.b)continue;
+    const mine=m.a==='me'?m.a:m.b==='me'?m.b:null;
+    if(!mine)continue;
+    const opponent=m.a==='me'?m.b:m.a;
+    const present=Array.isArray(m.present)?m.present:[];
+    if(present.includes('me')&&present.includes(opponent)){
+     return {r,m,opponent,key:r.id+'|'+m.id};
+    }
+   }
+  }
+  return null;
+ }
+ function show(match){
+  const box=byId('galmaRautSeatAlert');if(!box)return;
+  active=match;
+  const who=typeof window.galmaRautNick==='function'?window.galmaRautNick(match.opponent):String(match.opponent);
+  byId('galmaRautSeatMessage').textContent='Ваш соперник '+who+' уже подтвердил явку. Стол раута «'+(match.r.label||'Клубный раут')+'» готов. Пересесть к нему? Ваше место сохранено.';
+  box.hidden=false;
+ }
+ function close(){const box=byId('galmaRautSeatAlert');if(box)box.hidden=true;active=null;}
+ byId('galmaRautSeatLater')?.addEventListener('click',()=>{if(active)dismissed=active.key;close()});
+ byId('galmaRautSeatAccept')?.addEventListener('click',()=>{
+  const match=active;if(!match)return;
+  close();dismissed='';
+  if(typeof window.galmaRautOpen==='function')window.galmaRautOpen(match.r.id,match.m.id);
+ });
+ function check(){
+  if(active)return;
+  if(typeof window.role==='undefined'&&typeof role==='undefined')return;
+  if(typeof role!=='undefined'&&role!=='spectator')return;
+  const t=typeof curT!=='undefined'?curT:null;
+  if(!t||t.isRautMatch===true)return;
+  const match=currentMatch();
+  if(match&&match.key!==dismissed)show(match);
+ }
+ setInterval(check,2000);
+ window.addEventListener('focus',check);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+})();
+</script>
+
 </body>
 </html>
