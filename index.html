@@ -4547,14 +4547,7 @@ function avaH(p){
   const imageSrc=safeAsset?encodeURI('assets/'+(src==='ermine_queen.webp'?'01_ermine_queen.png':src)):src;
   return `<img src="${escChat(imageSrc)}" alt="Аватар"${premium?' class="galma-premium-avatar"':''}>`;
 }
-function getPlayerPresence(id){
- if(tbls.some(t=>(t.p1===id||t.p2===id)&&Boolean(ensureTableState(t).gameLive)))return 'playing';
- if(id==='me')return 'online';
- const p=findP(id);
- if(p&&bots.some(x=>x.id===id))return 'online';
- const row=registryRows().find(x=>x.id===id||x.uid===id||x.playerId===id||String(x.nick||'').toLowerCase()===String(p&&p.nick||'').toLowerCase());
- const last=registrySeenAt(row);return last&&Date.now()-last<5*60*1000?'online':'offline';
-}
+
 function readLegionPenalties(){try{const v=JSON.parse(localStorage.getItem('galma_legion_penalties_v1')||'{}');return v&&typeof v==='object'?v:{}}catch(e){return {}}}
 function findP(id){const key=String(id??'');const myIds=[String(me.id??''),'me'].filter(Boolean);const p=myIds.includes(key)?me:bots.find(x=>String(x.id)===key);if(p){const penalties=readLegionPenalties(),saved=Number(penalties[key]||penalties[String(p.id)]||0);if(saved>Date.now())p.penaltyUntil=Math.max(Number(p.penaltyUntil)||0,saved);}return p}
 function playerRating(p){return Math.round(Number(p?.rat?.total?.r)||0)}
