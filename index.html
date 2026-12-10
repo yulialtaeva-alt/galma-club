@@ -4567,6 +4567,27 @@ function ensureRatingStats(p){
   if(!p.rat.formatEloVersion){['m3x3','m3x4','tri'].forEach(k=>{if(Number(p.rat[k].r)===0)p.rat[k].r=50;});p.rat.formatEloVersion=1;}
 }
 ensureRatingStats(me);bots.forEach(ensureRatingStats);
+const BOT_RATINGS_KEY='galma_demo_player_ratings_v1';
+function restoreBotRatingStats(){
+ try{
+  const saved=JSON.parse(localStorage.getItem(BOT_RATINGS_KEY)||'{}');
+  if(!saved||typeof saved!=='object'||Array.isArray(saved))return;
+  bots.forEach(p=>{
+   const rat=saved[String(p.id)];
+   if(!rat||typeof rat!=='object'||Array.isArray(rat))return;
+   p.rat={...p.rat,...rat};
+   ensureRatingStats(p);
+  });
+ }catch(e){console.warn('Demo player rating restore unavailable',e);}
+}
+function saveBotRatingStats(){
+ try{
+  const saved={};
+  bots.forEach(p=>{if(p&&p.id&&p.rat)saved[String(p.id)]=p.rat;});
+  localStorage.setItem(BOT_RATINGS_KEY,JSON.stringify(saved));
+ }catch(e){console.warn('Demo player rating storage unavailable',e);}
+}
+restoreBotRatingStats();
 function fmtScore(n){return Number.isInteger(n)?String(n):String(n).replace('.',',')}
 function escChat(v){return String(v??'').replace(/[&<>\"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[ch]));}
 function toggleMenu(s){$('sideMenu').classList.toggle('hidden',!s)}
@@ -5195,7 +5216,7 @@ function sendPM(){
   const cutoff=Date.now()-30*86400000,now=Date.now();const recent=list.filter(m=>m&&Number(m.ts)>=cutoff);recent.push({messageId:'pm-'+now+'-'+Math.random().toString(36).slice(2,8),authorId:String(me.id||'me'),recipientId:String(pmPeerId),s:me.nick,t:v.slice(0,500),ts:now,createdAt:now,expiresAt:now+30*86400000});Reflect.set(me.pm,pmPeerId,recent);$('pmIn').value='';saveM();
   openPM(pmPeerId,$('pmH').innerText.replace('Чат: ',''));
 }
-function saveM(){if(!isGuest)localStorage.setItem('g_full3',JSON.stringify(me));updateHdr()}
+function saveM(){if(!isGuest){try{localStorage.setItem('g_full3',JSON.stringify(me));}catch(e){console.warn('Player profile storage unavailable',e);}saveBotRatingStats();}updateHdr()}
 function minimizePM(){hide('mPM');if($('pmEnvelopeWrap'))$('pmEnvelopeWrap').classList.remove('hidden');}
 function restorePendingPM(){const p=window._galmaPendingPM;if(p){window._galmaPendingPM=null;openPM(p.id,p.nick);}else if(pmPeerId)openPM(pmPeerId,$('pmH').innerText.replace('Чат: ',''));}
 function closePMEnvelope(){window._galmaPendingPM=null;const w=$('pmEnvelopeWrap');if(w)w.classList.add('hidden');}
