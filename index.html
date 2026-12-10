@@ -9122,7 +9122,7 @@ setInterval(tick,15000);window.addEventListener('focus',tick);
  function show(match){
   const box=byId('galmaRautSeatAlert');if(!box)return;
   active=match;
-  const who=typeof window.galmaRautNick==='function'?window.galmaRautNick(match.opponent):String(match.opponent);
+  const opponentProfile=typeof findP==='function'?findP(match.opponent):null;const who=typeof window.galmaRautNick==='function'?window.galmaRautNick(match.opponent):(opponentProfile?.nick||String(match.opponent));
   byId('galmaRautSeatMessage').textContent='Ваш соперник '+who+' уже подтвердил явку. Стол раута «'+(match.r.label||'Клубный раут')+'» готов. Пересесть к нему? Ваше место сохранено.';
   box.hidden=false;
  }
