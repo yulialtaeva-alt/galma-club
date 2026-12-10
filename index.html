@@ -4982,14 +4982,19 @@ function setTab(n){sub='total';new Array(1,2,3,4,5,6,7,8,9).forEach(i=>{if($('tb
 const CLUB_GIFTS_KEY='galma_club_gifts_draft_v2';
 let publishedClubGifts=[];
 function normalizeGiftPlayer(nick){return String(nick||'').trim().toLocaleLowerCase('ru-RU');}
-function showMademWelcomeOnce(){
+async function showMademWelcomeOnce(){
   if(isGuest||!isMademNick(me&&me.nick))return;
   const key='galma_madem_welcome_seen_v1';
-  try{if(localStorage.getItem(key))return;localStorage.setItem(key,'1');}catch(e){return;}
+  try{if(localStorage.getItem(key))return;}catch(e){return;}
+  const boardPreload=new Image();
+  boardPreload.fetchPriority='high';
+  boardPreload.src='board-madem-preview.webp';
+  try{await boardPreload.decode();}catch(e){}
+  try{localStorage.setItem(key,'1');}catch(e){return;}
   const old=document.getElementById('mMademWelcome');if(old)old.remove();
   const overlay=document.createElement('div');overlay.id='mMademWelcome';
   overlay.style.cssText='position:fixed;inset:0;z-index:6000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(7,4,4,.86);backdrop-filter:blur(5px);';
-  overlay.innerHTML='<div style="width:min(430px,100%);max-height:90dvh;overflow:auto;box-sizing:border-box;padding:20px 18px;border:1px solid rgba(201,173,122,.8);border-radius:16px;background:linear-gradient(145deg,#2b1716,#130d0c);color:#f1e2cf;text-align:center;box-shadow:0 18px 60px #000b"><div style="font-size:10px;letter-spacing:2px;color:#c9ad7a">GALMA CLUB PRIVÉ · ОТ АРИ</div><h3 style="margin:8px 0 10px;color:#f3c677">Особое поздравление, МАДЕМ!</h3><p style="font-size:13px;line-height:1.5;margin:0 0 12px">Мне особенно приятно видеть Вас среди участников клуба. Я хочу отметить Ваше появление чем-то по-настоящему личным.</p><img src="board-madem-preview.webp" alt="Рубиновая доска с красными рубиновыми и чёрными ониксовыми шашками" loading="eager" decoding="async" style="display:block;width:min(100%,320px);height:auto;max-height:none;object-fit:contain;margin:0 auto 12px;border:1px solid rgba(212,175,55,.55);border-radius:10px;background:#120a06"><p style="font-size:13px;line-height:1.5;margin:0 0 12px">Для Вас приготовлен особенный подарок от Ари — доска с красными рубиновыми и чёрными ониксовыми шашками. Такого набора больше ни у кого не будет.</p><p style="font-size:13px;line-height:1.5;margin:0 0 14px">Спасибо, что когда-то были моим учителем: за знания, за опыт и за пример охотника. 😁😉🫶</p><button type="button" id="mMademWelcomeClose" style="width:100%;padding:11px;border-radius:9px;background:#b99a68;color:#211510;border:1px solid #d8bd8e;font-weight:700">Спасибо, Ари ❤️</button></div>';
+  overlay.innerHTML='<div style="width:min(430px,100%);max-height:90dvh;overflow:auto;box-sizing:border-box;padding:20px 18px;border:1px solid rgba(201,173,122,.8);border-radius:16px;background:linear-gradient(145deg,#2b1716,#130d0c);color:#f1e2cf;text-align:center;box-shadow:0 18px 60px #000b"><div style="font-size:10px;letter-spacing:2px;color:#c9ad7a">GALMA CLUB PRIVÉ · ОТ АРИ</div><h3 style="margin:8px 0 10px;color:#f3c677">Особое поздравление, МАДЕМ!</h3><p style="font-size:13px;line-height:1.5;margin:0 0 12px">Мне особенно приятно видеть Вас среди участников клуба. Я хочу отметить Ваше появление чем-то по-настоящему личным.</p><img src="board-madem-preview.webp" alt="Рубиновая доска с красными рубиновыми и чёрными ониксовыми шашками" loading="eager" fetchpriority="high" decoding="async" onerror="this.style.display='none'" style="display:block;width:min(100%,320px);height:auto;max-height:none;object-fit:contain;margin:0 auto 12px;border:1px solid rgba(212,175,55,.55);border-radius:10px;background:#120a06"><p style="font-size:13px;line-height:1.5;margin:0 0 12px">Для Вас приготовлен особенный подарок от Ари — доска с красными рубиновыми и чёрными ониксовыми шашками. Такого набора больше ни у кого не будет.</p><p style="font-size:13px;line-height:1.5;margin:0 0 14px">Спасибо, что когда-то были моим учителем: за знания, за опыт и за пример охотника. 😁😉🫶</p><button type="button" id="mMademWelcomeClose" style="width:100%;padding:11px;border-radius:9px;background:#b99a68;color:#211510;border:1px solid #d8bd8e;font-weight:700">Спасибо, Ари ❤️</button></div>';
   document.body.appendChild(overlay);
   document.getElementById('mMademWelcomeClose').addEventListener('click',()=>overlay.remove());
 }
