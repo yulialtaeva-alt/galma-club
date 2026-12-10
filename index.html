@@ -8779,14 +8779,7 @@ body.galma-hq-open{overflow:hidden!important}
  }
  const oldOpen=window.openLegionChallenges;
  if(typeof oldOpen==='function')window.openLegionChallenges=function(){oldOpen.apply(this,arguments);injectTestPanel();};
- function ensureAriBot(){
-   let p=bots.find(x=>String(x.id)==='ari');
-   if(!p){p={id:'ari',nick:'Ари',name:'Ари',city:'',reg:'09.12.2026',sex:'',year:'',avaT:'e',avaV:'👑',hide:false,rat:{total:{r:1200,w:0,l:0,d:0},m3x3:{r:1200,w:0,l:0,d:0},m3x4:{r:1200,w:0,l:0,d:0},tri:{r:1200,w:0,l:0,d:0}},ch:{total:[],m3x3:[],m3x4:[],tri:[]},tr:{total:{a:0,b:0,c:0},m3x3:{a:0,b:0,c:0},m3x4:{a:0,b:0,c:0},tri:{a:0,b:0,c:0}}};bots.push(p);}
-   if(!p.rat||typeof p.rat!=='object')p.rat={};
-   ['total','m3x3','m3x4','tri'].forEach(mode=>{p.rat[mode]=p.rat[mode]||{w:0,l:0,d:0};p.rat[mode].r=1200;});
-   return p;
- }
- ensureAriBot();
+ function ensureAriBot(){return null;}
  function testPanel(){
    if(!isAdmin())return '';
    ensureAriBot();const active=activeTest(),last=lastTest();
