@@ -104,6 +104,7 @@ button.sec{background:rgba(48,36,27,.92);color:#f5e6d3;border:1px solid rgba(212
 .board-wrap.th-classic{background:linear-gradient(135deg,#422614,#211208);--c-l:#ebd5b3;--c-d:#633b20}
 .board-wrap.th-sea{background:linear-gradient(135deg,#0f3d4c,#071f29);border-color:#2b7a8c;--c-l:#d9eef2;--c-d:#175666}
 .board-wrap.th-glam{background:linear-gradient(135deg,#4a1832,#240a18);border-color:#d48ca6;--c-l:#f7e4ec;--c-d:#7a2952}
+.board-wrap.th-madem{background:linear-gradient(135deg,#3c261d,#170e0a);border-color:#c89a62;--c-l:#ead8bf;--c-d:#34221b}
 .grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));width:100%;height:100%;border:1.5px solid #d4af37;border-radius:3px;overflow:hidden}
 .cell{display:flex;align-items:center;justify-content:center;position:relative;width:100%;height:100%;overflow:hidden;background:var(--c-l)}
 .cell.dk{background:var(--c-d)}
@@ -3876,8 +3877,10 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
 const boardThemes=new Array(
   {k:'th-classic',t:'Классическая',d:'Мрамор, изумруд и золото',img:'board-classic-preview.webp',c1:'#ebd5b3',c2:'#633b20'},
   {k:'th-sea',t:'Морская',d:'Резной штурвал, ракушки и морская бирюза',img:'sea-board-preview.webp',c1:'#d9eef2',c2:'#175666'},
-  {k:'th-glam',t:'Гламурная',d:'Розовый перламутр, бордо и золото',img:'board-glam-preview.webp',c1:'#f7e4ec',c2:'#7a2952'}
+  {k:'th-glam',t:'Гламурная',d:'Розовый перламутр, бордо и золото',img:'board-glam-preview.webp',c1:'#f7e4ec',c2:'#7a2952'},
+  {k:'th-madem',t:'Рубин и оникс',d:'Личный подарок от Ари · только для МАДЕМ',img:'IMG_2442.png',c1:'#ead8bf',c2:'#34221b'}
 );
+function isMademNick(nick){return String(nick||'').trim().toLocaleLowerCase('ru-RU')==='мадем';}
 const defMe={id:'me',nick:'',name:'',city:'',reg:new Date().toLocaleDateString('ru-RU'),sex:'',year:'',avaT:'e',avaV:'👑',bTheme:'th-classic',hide:false,tNick:0,tAva:0,contacts:new Array('morty','anna'),pm:{morty:new Array({s:'Морти',t:'Привет! Жду тебя за столом!',ts:Date.now()})},unread:1,rat:{total:{r:50,w:0,l:0,d:0},m3x3:{r:0,w:0,l:0,d:0},m3x4:{r:0,w:0,l:0,d:0},tri:{r:0,w:0,l:0,d:0}},ch:{total:new Array({t:'Осенний Кубок',p:2}),m3x3:new Array({t:'Кубок 3×3',p:2}),m3x4:new Array(),tri:new Array()},tr:{total:{a:1,b:2,c:1},m3x3:{a:1,b:1,c:0},m3x4:{a:0,b:1,c:1},tri:{a:0,b:0,c:0}}};
 let savedMe=null;try{const rawMe=localStorage.getItem('g_full3');if(rawMe)savedMe=JSON.parse(rawMe);}catch(e){savedMe=null;}
 let me=JSON.parse(JSON.stringify(defMe));if(savedMe&&typeof savedMe==='object'&&!Array.isArray(savedMe)){me={...me,...savedMe};me.rat={...defMe.rat,...(savedMe.rat&&typeof savedMe.rat==='object'&&!Array.isArray(savedMe.rat)?savedMe.rat:{})};me.ch={...defMe.ch,...(savedMe.ch&&typeof savedMe.ch==='object'&&!Array.isArray(savedMe.ch)?savedMe.ch:{})};me.tr={...defMe.tr,...(savedMe.tr&&typeof savedMe.tr==='object'&&!Array.isArray(savedMe.tr)?savedMe.tr:{})};me.pm={...defMe.pm,...(savedMe.pm&&typeof savedMe.pm==='object'&&!Array.isArray(savedMe.pm)?savedMe.pm:{})};}
@@ -3940,7 +3943,7 @@ let tbls=defTables();
 })();
 // Распределяем доступные портреты между ботами; остальные сохраняют свои эмодзи.
 (function assignBotPortraits(){
-  const portraits=['03_fox_femme_fedora (фон удален).webp','04_meerkat_surprised (фон удален).webp','05_fox_lady_wine (фон удален).webp','09_hippo_queen (фон удален).webp','10_chameleon_monocle (фон удален).webp','IMG_2371-2-_фон-удален_.webp','IMG_2371-3-_фон-удален_.webp','IMG_2371-_фон-удален_.webp','IMG_2434 (фон удален).webp','IMG_2434 2 (фон удален).webp','IMG_2434 3 (фон удален).webp','01_ermine_queen.png','warthog_gentleman.webp'];
+  const portraits=['IMG_2457-Photoroom.webp','IMG_2458-Photoroom-Photoroom.webp','IMG_2459-Photoroom.webp','IMG_2460-Photoroom-Photoroom.webp','IMG_2461-Photoroom.webp','IMG_2462-Photoroom-Photoroom-Photoroom-Photoroom.webp','IMG_2463-Photoroom.webp','IMG_2465-_фон-удален_.webp','IMG_2466-_фон-удален_.webp'];
   const candidates=bots.filter(p=>p&&p.avaT!=='i');
   portraits.forEach((file,index)=>{if(candidates[index]){candidates[index].avaT='i';candidates[index].avaV=file;}});
 })();
@@ -4536,7 +4539,7 @@ function avaH(p){
   if(p.avaT!=='i')return escChat(p.avaV||'?');
   const src=String(p.avaV||'');
   // Only repository-approved avatar assets are accepted; user uploads remain JPEG data URLs.
-  const avatarAssets=['ermine_queen.webp','warthog_gentleman.webp','01_ermine_queen.png','03_fox_femme_fedora (фон удален).webp','04_meerkat_surprised (фон удален).webp','05_fox_lady_wine (фон удален).webp','09_hippo_queen (фон удален).webp','10_chameleon_monocle (фон удален).webp','IMG_2371-2-_фон-удален_.webp','IMG_2371-3-_фон-удален_.webp','IMG_2371-_фон-удален_.webp','IMG_2434 (фон удален).webp','IMG_2434 2 (фон удален).webp','IMG_2434 3 (фон удален).webp'];
+  const avatarAssets=['IMG_2457-Photoroom.webp','IMG_2458-Photoroom-Photoroom.webp','IMG_2459-Photoroom.webp','IMG_2460-Photoroom-Photoroom.webp','IMG_2461-Photoroom.webp','IMG_2462-Photoroom-Photoroom-Photoroom-Photoroom.webp','IMG_2463-Photoroom.webp','IMG_2465-_фон-удален_.webp','IMG_2466-_фон-удален_.webp'];
   const safeData=/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(src);
   const safeAsset=avatarAssets.includes(src);
   if(!safeData&&!safeAsset)return'?';
@@ -4578,7 +4581,7 @@ function toggleMenu(s){$('sideMenu').classList.toggle('hidden',!s)}
 // Предварительно загружаем изображения шашек, чтобы при открытии стола
 // браузер не ждал их загрузки отдельно для каждой клетки.
 (function preloadPieceAssets(){
-  const assets=['white.webp','green.webp','piece-pearl.png','piece-pink.png','classic-white.png?v=3','classic-green.png?v=3'];
+  const assets=['white.webp','green.webp','piece-pearl.png','piece-pink.png','classic-white.png?v=3','classic-green.png?v=3','IMG_2455.png','IMG_2456.png'];
   window.galmaPieceAssetsReady=Promise.all(assets.map(src=>new Promise(resolve=>{
     const img=new Image();img.onload=resolve;img.onerror=resolve;img.src=src;
     if(img.complete)resolve();
@@ -4629,7 +4632,7 @@ function doAuth(){
   if(authMode==='reg'&&!me.nick){me.tNick=0;me.tAva=0;localStorage.setItem('g_profileCooldownV2','1');}
   me.nick=n;if(nm)me.name=nm;else if(!me.name)me.name=n;
   if(authMode==='reg')me.password=ps;
-  markProfileActive(me);saveM();hide('vAuth');show('vClub');drawHall();
+  markProfileActive(me);saveM();hide('vAuth');show('vClub');drawHall();showMademWelcomeOnce();
 }
 function showGuestRules(){show('mGuestRules')}
 function enterGuest(){
@@ -4906,7 +4909,8 @@ function createTable(){
   const parsedMin=rawMin===''?0:Number(rawMin);if(!isGuest&&(!Number.isSafeInteger(parsedMin)||parsedMin<0||parsedMin>1000000))return pop('Настройки стола','Минимальный рейтинг должен быть целым числом от 0 до 1 000 000.',true);
   const tp=timePreset.split('|').map(Number),col=Number(colorRaw),min=isGuest?0:parsedMin,swap=Boolean($('crSwap').checked),homeLim=Number(homeRaw);
   let id=Date.now();while(tbls.some(t=>t.id===id))id++;
-  const lbl=m==='m3x3'?'3×3':m==='m3x4'?'3×4':'Треуг';const nt={id,owner:'me',n:`№${tbls.length+1} • ${lbl}`,m,tSec:tp[0],rSec:tp[1]*60,homeLim,swap,min,cCol:col,p1:'me',p2:null,sp:[],state:null};
+  const lbl=m==='m3x3'?'3×3':m==='m3x4'?'3×4':'Треуг';const tableTheme=isMademNick(me.nick)&&me.bTheme==='th-madem'?'th-madem':(me.bTheme||'th-classic');
+  const nt={id,owner:'me',n:`№${tbls.length+1} • ${lbl}`,m,tSec:tp[0],rSec:tp[1]*60,homeLim,swap,min,cCol:col,bTheme:tableTheme,p1:'me',p2:null,sp:[],state:null};
   tbls.push(nt);hide('mCreate');myCol=col;curT=nt;joinTable('player');
 }
 
@@ -4976,6 +4980,12 @@ function setTab(n){sub='total';new Array(1,2,3,4,5,6,7,8).forEach(i=>{if($('tb'+
 const CLUB_GIFTS_KEY='galma_club_gifts_draft_v2';
 let publishedClubGifts=[];
 function normalizeGiftPlayer(nick){return String(nick||'').trim().toLocaleLowerCase('ru-RU');}
+function showMademWelcomeOnce(){
+  if(isGuest||!isMademNick(me&&me.nick))return;
+  const key='galma_madem_welcome_seen_v1';
+  try{if(localStorage.getItem(key))return;localStorage.setItem(key,'1');}catch(e){return;}
+  pop('Особое поздравление от Ари','МАДЕМ, добро пожаловать в Galma Club Privé!\n\nМне особенно приятно видеть Вас среди участников клуба. Я хочу, чтобы Ваше появление здесь было отмечено чем-то по-настоящему личным.\n\nДля Вас приготовлен особенный подарок от Ари — доска с красными рубиновыми и чёрными ониксовыми шашками. Такого набора больше ни у кого не будет.\n\nСпасибо, что когда-то были моим учителем: за знания, за опыт и за пример охотника. 😁😉🫶\n\nС теплом, Ари ❤️',false);
+}
 function readClubGifts(){try{const draft=JSON.parse(localStorage.getItem(CLUB_GIFTS_KEY)||'null');if(Array.isArray(draft))return draft;}catch(e){}return publishedClubGifts;}
 function canManageClubGifts(){return !isGuest&&typeof me!=='undefined'&&me&&typeof isReservedAdminNick==='function'&&isReservedAdminNick(me.nick);}
 function giftIcon(kind){return ({'Доска':'♟','Шашки':'💎','Оформление':'✦','Знак':'🏅','Памятный':'🎁'})[kind]||'🎁';}
@@ -5004,7 +5014,7 @@ fetch('./club_gifts.json?v=1',{cache:'no-store'}).then(r=>r.ok?r.json():null).th
 function setSub(k,n){sub=k;if(n===2)p2();if(n===3)p3();if(n===4)p4()}
 function openBoardsModal(){
   const curTh=dTheme||me.bTheme;
-  $('boardsList').innerHTML=boardThemes.filter(b=>b.k==='th-classic').map(b=>{
+  $('boardsList').innerHTML=boardThemes.filter(b=>b.k==='th-classic'||(b.k==='th-madem'&&isMademNick(me.nick))).map(b=>{
     const fallbackThumb=`<div class=\"th-thumb\"><div style=\"background:${b.c1}\"></div><div style=\"background:${b.c2}\"></div><div style=\"background:${b.c2}\"></div><div style=\"background:${b.c1}\"></div></div>`;
     const pic=b.img?`<img loading=\"eager\" decoding=\"async\" src=\"${b.img}\" onerror=\"this.style.display='none';this.nextElementSibling.style.display='grid'\" style=\"width:84px;height:84px;object-fit:contain;background:#120a06;border-radius:8px;border:1px solid #d4af37;flex-shrink:0\"><div class=\"th-thumb\" style=\"display:none\"><div style=\"background:${b.c1}\"></div><div style=\"background:${b.c2}\"></div><div style=\"background:${b.c2}\"></div><div style=\"background:${b.c1}\"></div></div>`:fallbackThumb;
     return `<div class="th-card ${curTh===b.k?'active':''}" onclick="dTheme='${b.k}';hide('mBoards');p1()">${pic}<div><b style="color:#f3c677;font-size:14px">${b.t}</b><div style="font-size:11px;color:#d1bfa7;margin-top:3px">${b.d}</div></div></div>`;
@@ -5043,7 +5053,7 @@ function p1(){
   if(!isMe){$('cView').innerHTML=`<div>👤 Имя: <b>${escChat(cur.name)}</b></div>${cur.city?`<div>🏙️ Город: <b>${escChat(cur.city)}</b></div>`:''}${cur.sex?`<div>⚧ Пол: <b>${escChat(cur.sex)}</b></div>`:''}${cur.year?`<div>🎂 Год: <b>${escChat(cur.year)}</b></div>`:''}<div>📅 Регистрация: <b>${escChat(cur.reg)}</b></div>`}
   else{
     if(!$('presetGrid').dataset.ready){
-      $('presetGrid').innerHTML=['01_ermine_queen.png','03_fox_femme_fedora (фон удален).webp','04_meerkat_surprised (фон удален).webp','05_fox_lady_wine (фон удален).webp','09_hippo_queen (фон удален).webp','10_chameleon_monocle (фон удален).webp','IMG_2371-2-_фон-удален_.webp','IMG_2371-3-_фон-удален_.webp','IMG_2371-_фон-удален_.webp','IMG_2434 (фон удален).webp','IMG_2434 2 (фон удален).webp','IMG_2434 3 (фон удален).webp','warthog_gentleman.webp'].map(file=>`<button type="button" class="preset-item preset-portrait" data-file="${file}" aria-label="Выбрать аватар" onclick="selectPresetAvatar('${file}',this)"><img loading="eager" decoding="async" src="${encodeURI('assets/'+file)}" alt=""></button>`).join('');
+      $('presetGrid').innerHTML=['IMG_2457-Photoroom.webp','IMG_2458-Photoroom-Photoroom.webp','IMG_2459-Photoroom.webp','IMG_2460-Photoroom-Photoroom.webp','IMG_2461-Photoroom.webp','IMG_2462-Photoroom-Photoroom-Photoroom-Photoroom.webp','IMG_2463-Photoroom.webp','IMG_2465-_фон-удален_.webp','IMG_2466-_фон-удален_.webp'].map(file=>`<button type="button" class="preset-item preset-portrait" data-file="${file}" aria-label="Выбрать аватар" onclick="selectPresetAvatar('${file}',this)"><img loading="eager" decoding="async" src="${encodeURI('assets/'+file)}" alt=""></button>`).join('');
       $('presetGrid').dataset.ready='1';
     }
     const dirty=Boolean(dAva||dTheme);
@@ -5088,7 +5098,7 @@ function saveP(){
   }
   if(avaChanged&&me.tAva&&now-me.tAva<DAY7)return pop('Ограничение',`Сменить аватарку можно через ${Math.ceil((DAY7-(now-me.tAva))/864e5)} дн.`,true);
   // Commit only after every validation passed; failed saves leave the profile and cooldowns untouched.
-  if(nickChanged){me.nick=nn;me.tNick=now;}
+  if(nickChanged){me.nick=nn;me.tNick=now;if(!isMademNick(me.nick)&&me.bTheme==='th-madem')me.bTheme='th-classic';}
   if(avaChanged){me.avaT=dAva.avaT;me.avaV=dAva.avaV;me.tAva=now;}
   if(dTheme){me.bTheme=dTheme;applyBoardTheme();}
   me.name=nm;me.city=city;me.sex=sex;me.year=year;if(newPassword)me.password=newPassword;markProfileActive(me);
@@ -5227,7 +5237,7 @@ function homes(m){
   else{for(let i=0;i<4;i++)for(let j=0;j<4-i;j++){p1S.push((7-i)+','+j);p2T.push((7-i)+','+j);p2S.push(i+','+(7-j));p1T.push(i+','+(7-j))}}
   return{p1S,p1T,p2S,p2T};
 }
-function applyBoardTheme(){const bw=$('boardWrap');if(bw)bw.className='board-wrap '+(me.bTheme||'th-classic')}
+function applyBoardTheme(){const bw=$('boardWrap');if(bw)bw.className='board-wrap '+((curT&&curT.bTheme)||me.bTheme||'th-classic')}
 
 function waitingTableExpired(target,deadline,now=Date.now()){return Boolean(target&&((Boolean(target.p1)!==Boolean(target.p2)))&&deadline>0&&deadline<=now)}
 
@@ -5508,7 +5518,7 @@ function drawBoard(){
   if(rankText!==ranks.join(''))$('ranksCol').innerHTML=ranks.map(x=>`<span>${x}</span>`).join('');
   const fileText=Array.from($('filesRow').children).map(x=>x.textContent).join('');
   if(fileText!==files.join(''))$('filesRow').innerHTML=files.map(x=>`<span>${x}</span>`).join('');
-  const g=$('bGrid'),existing=new Map(Array.from(g.children).map(el=>[el.dataset.r+','+el.dataset.c,el]));
+  const g=$('bGrid'),activeTheme=(curT&&curT.bTheme)||me.bTheme||'th-classic',existing=new Map(Array.from(g.children).map(el=>[el.dataset.r+','+el.dataset.c,el]));
   // Fixed shuffled map: each of four classic textures is used exactly 16 times.
   const textureMap=[2,0,3,1,1,3,0,2,0,2,1,3,3,1,2,0,1,0,2,3,2,3,1,0,3,2,0,1,0,1,3,2,2,1,3,0,1,0,2,3,0,3,2,1,3,2,1,0,1,2,0,3,2,0,3,1,3,0,1,2,0,2,1,3];
   for(let vr=0;vr<8;vr++)for(let vc=0;vc<8;vc++){
@@ -5516,18 +5526,18 @@ function drawBoard(){
     const textureTurn=textureMap[r*8+c];
     let cl=existing.get(key);
     if(!cl){cl=document.createElement('div');cl.dataset.r=r;cl.dataset.c=c;cl.onclick=()=>tap(Number(cl.dataset.r),Number(cl.dataset.c));}
-    cl.className='cell'+((r+c)%2===1?' dk':'')+((me.bTheme==='th-glam'||me.bTheme==='th-classic')?' tex-'+textureTurn:'')+(hints.includes(key)?' hint':'');
+    cl.className='cell'+((r+c)%2===1?' dk':'')+((activeTheme==='th-glam'||activeTheme==='th-classic')?' tex-'+textureTurn:'')+(hints.includes(key)?' hint':'');
     const imgPiece=cl.querySelector('.p-img'),fbPiece=cl.querySelector('.p-fb');
     let piece=imgPiece||fbPiece;
     if(val===0){cl.querySelectorAll('.p-img,.p-fb').forEach(el=>el.remove());piece=null;}
     else{
-      const isClassic=me.bTheme==='th-classic';
-      const src=(me.bTheme==='th-glam')?(val===1?'piece-pearl.png':'piece-pink.png'):(isClassic?(val===1?'classic-white.png?v=3':'classic-green.png?v=3'):(val===1?'white.webp':'green.webp'));
+      const isClassic=activeTheme==='th-classic';
+      const src=activeTheme==='th-madem'?(val===1?'IMG_2455.png':'IMG_2456.png'):(activeTheme==='th-glam'?(val===1?'piece-pearl.png':'piece-pink.png'):(isClassic?(val===1?'classic-white.png?v=3':'classic-green.png?v=3'):(val===1?'white.webp':'green.webp')));
       if(imgPiece&&imgPiece.getAttribute('src')!==src){cl.querySelectorAll('.p-img,.p-fb').forEach(el=>el.remove());piece=null;}
       else if(imgPiece&&fbPiece)piece=fbPiece;
       if(!piece){
         const img=document.createElement('img');img.src=src;img.decoding='sync';img.loading='eager';img.draggable=false;
-        img.className='p-img'+(me.bTheme==='th-glam'?' glam-piece':'');
+        img.className='p-img'+(activeTheme==='th-glam'?' glam-piece':'');
         let triedFallback=false;
         img.onerror=()=>{
           if(isClassic&&!triedFallback){triedFallback=true;img.src=val===1?'white.webp':'green.webp';return;}
@@ -5536,7 +5546,7 @@ function drawBoard(){
         };
         cl.appendChild(img);piece=img;
       }
-      if(piece.classList.contains('p-img'))piece.className='p-img'+(me.bTheme==='th-glam'?' glam-piece':'')+(sel&&sel.r===r&&sel.c===c?' sel':'');
+      if(piece.classList.contains('p-img'))piece.className='p-img'+(activeTheme==='th-glam'?' glam-piece':'')+(sel&&sel.r===r&&sel.c===c?' sel':'');
       if(piece.classList.contains('p-fb'))piece.className='p-fb '+(val===1?'w':'b')+(sel&&sel.r===r&&sel.c===c?' sel':'');
     }
     g.appendChild(cl);
@@ -6295,8 +6305,8 @@ async function captureTablePhoto(){
  st.cameraShotAt=Date.now();updateTableCameraButton();
  const board=brd.map(row=>row.slice()),theme=me.bTheme||'th-classic',size=420,cell=size/8,canvas=document.createElement('canvas');
  canvas.width=size;canvas.height=size;const ctx=canvas.getContext('2d');
- const colors=theme==='th-sea'?['#d9eef2','#175666']:theme==='th-glam'?['#f7e4ec','#7a2952']:['#ebd5b3','#633b20'];
- const srcFor=v=>theme==='th-glam'?(v===1?'piece-pearl.png':'piece-pink.png'):(theme==='th-classic'?(v===1?'classic-white.png?v=3':'classic-green.png?v=3'):(v===1?'white.webp':'green.webp'));
+ const colors=theme==='th-sea'?['#d9eef2','#175666']:theme==='th-glam'?['#f7e4ec','#7a2952']:theme==='th-madem'?['#ead8bf','#34221b']:['#ebd5b3','#633b20'];
+ const srcFor=v=>theme==='th-madem'?(v===1?'IMG_2455.png':'IMG_2456.png'):(theme==='th-glam'?(v===1?'piece-pearl.png':'piece-pink.png'):(theme==='th-classic'?(v===1?'classic-white.png?v=3':'classic-green.png?v=3'):(v===1?'white.webp':'green.webp')));
  const images={};await Promise.all([1,2].map(async v=>{images[v]=await loadSnapshotPiece(srcFor(v));if(!images[v]&&theme==='th-classic')images[v]=await loadSnapshotPiece(v===1?'white.webp':'green.webp');}));
  ctx.fillStyle='#24170e';ctx.fillRect(0,0,size,size);
  for(let vr=0;vr<8;vr++)for(let vc=0;vc<8;vc++){
