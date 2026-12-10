@@ -9093,7 +9093,7 @@ setInterval(tick,15000);window.addEventListener('focus',tick);
   <h3 id="galmaRautSeatTitle">Соперник уже ждёт</h3>
   <p id="galmaRautSeatMessage">Ваш стол готов. Пересесть к сопернику?</p>
   <div class="raut-seat-actions">
-   <button type="button" class="raut-seat-accept" id="galmaRautSeatAccept">Пересесть к своему столу</button>
+   <button type="button" class="raut-seat-accept" id="galmaRautSeatAccept">Занять свой стол</button>
    
   </div>
  </div>
@@ -9127,7 +9127,8 @@ setInterval(tick,15000);window.addEventListener('focus',tick);
   const box=byId('galmaRautSeatAlert');if(!box)return;
   active=match;
   const opponentProfile=typeof findP==='function'?findP(match.opponent):null;const who=typeof window.galmaRautNick==='function'?window.galmaRautNick(match.opponent):(opponentProfile?.nick||String(match.opponent));
-  byId('galmaRautSeatMessage').textContent='Ваш соперник '+who+' уже подтвердил явку. Стол раута «'+(match.r.label||'Клубный раут')+'» готов. Пересесть к нему? Ваше место сохранено.';
+  byId('galmaRautSeatTitle').textContent='Ваш стол готов к игре';
+  byId('galmaRautSeatMessage').textContent='Соперник '+who+' уже на месте. Оба участника готовы — пора занять свой стол раута «'+(match.r.label||'Клубный раут')+'». Ваше место закреплено.';
   box.hidden=false;
  }
  function close(){const box=byId('galmaRautSeatAlert');if(box)box.hidden=true;active=null;}
@@ -9142,9 +9143,13 @@ setInterval(tick,15000);window.addEventListener('focus',tick);
   if(typeof window.role==='undefined'&&typeof role==='undefined')return;
   if(typeof role!=='undefined'&&role!=='spectator')return;
   const t=typeof curT!=='undefined'?curT:null;
-  if(!t||t.isRautMatch===true)return;
+  if(!t)return;
   const match=currentMatch();
-  if(match&&match.key!==dismissed)show(match);
+  if(!match)return;
+  // Не тревожим игрока, если он уже открыл именно свой матч.
+  // Просмотр любого другого стола турнира не отменяет личное уведомление.
+  if(t.isRautMatch===true&&String(t.rautId)===String(match.r.id)&&String(t.rautMatchId)===String(match.m.id))return;
+  if(match.key!==dismissed)show(match);
  }
  setInterval(check,2000);
  window.addEventListener('focus',check);
