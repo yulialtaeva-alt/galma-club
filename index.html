@@ -3934,18 +3934,21 @@ let tbls=defTables();
   for(let i=0;i<25;i++){
     const m=modes[i%3],a=demoProfiles[i];
     const b=(i%4===0)?demoProfiles[25+Math.floor(i/4)]:null;
-    const t={id:1001+i,demo:true,owner:a.id,n:`№${i+1} • ${m==='m3x3'?'3×3':m==='m3x4'?'3×4':'Треуг.'}`,m,tSec:[5,10,15,20][i%4],rSec:[60,120,180,300][i%4],homeLim:i%2?40:30,swap:i%2===0,min:0,cCol:i%2+1,p1:a.id,p2:b?b.id:null,sp:[],state:null};
+    const t={id:1001+i,demo:true,owner:a.id,n:`№${i+1} • ${m==='m3x3'?'3×3':m==='m3x4'?'3×4':'Треуг.'}`,m,tSec:[5,10,15,20][i%4],rSec:[60,120,180,300][i%4],homeLim:i%2?40:30,swap:i%2===0,min:0,cCol:i%2+1,bTheme:i===0?'th-madem':'th-classic',p1:a.id,p2:b?b.id:null,sp:[],state:null};
     if(watcherTables.has(i))t.sp=[demoProfiles[32+[...watcherTables].indexOf(i)].id];
     const st=ensureTableState(t);st.gameLive=Boolean(b);st.board=b?boardForTable(t):emptyBoard();st.tms={t1:t.tSec,r1:t.rSec,t2:t.tSec,r2:t.rSec};st.turn=1;st.clockUpdatedAt=Date.now();
     tables.push(t);
   }
   tbls=tables;
 })();
-// Распределяем доступные портреты между ботами; остальные сохраняют свои эмодзи.
+// Временная примерка всего фирменного банка портретов на всех тестовых ботах.
 (function assignBotPortraits(){
-  const portraits=['IMG_2457-Photoroom.webp','IMG_2458-Photoroom-Photoroom.webp','IMG_2459-Photoroom.webp','IMG_2460-Photoroom-Photoroom.webp','IMG_2461-Photoroom.webp','IMG_2462-Photoroom-Photoroom-Photoroom-Photoroom.webp','IMG_2463-Photoroom.webp','IMG_2465-_фон-удален_.webp','IMG_2466-_фон-удален_.webp'];
-  const candidates=bots.filter(p=>p&&p.avaT!=='i');
-  portraits.forEach((file,index)=>{if(candidates[index]){candidates[index].avaT='i';candidates[index].avaV=file;}});
+  const portraits=["03_fox_femme_fedora (╤ä╨╛╨╜ ╤â╨┤╨░╨╗╨╡╨╜)-Photoroom_cropped.webp","04_meerkat_surprised (╤ä╨╛╨╜ ╤â╨┤╨░╨╗╨╡╨╜)-Photoroom_cropped.webp","05_fox_lady_wine (╤ä╨╛╨╜ ╤â╨┤╨░╨╗╨╡╨╜)-Photoroom_cropped.webp","09_hippo_queen (╤ä╨╛╨╜ ╤â╨┤╨░╨╗╨╡╨╜)-Photoroom_cropped.webp","10_chameleon_monocle (╤ä╨╛╨╜ ╤â╨┤╨░╨╗╨╡╨╜)-Photoroom_cropped.webp","IMG_2371-2-_╤ä╨╛╨╜-╤â╨┤╨░╨╗╨╡╨╜_-Photoroom_cropped.webp","IMG_2371-3-_╤ä╨╛╨╜-╤â╨┤╨░╨╗╨╡╨╜_-Photoroom_cropped.webp","IMG_2371-_╤ä╨╛╨╜-╤â╨┤╨░╨╗╨╡╨╜_-Photoroom_cropped.webp","IMG_2434 (фон удален).webp","IMG_2434 2 (фон удален).webp","IMG_2434 3 (фон удален).webp","IMG_2457-Photoroom.webp","IMG_2458-Photoroom-Photoroom.webp","IMG_2459-Photoroom.webp","IMG_2460-Photoroom-Photoroom.webp","IMG_2461-Photoroom.webp","IMG_2462-Photoroom-Photoroom-Photoroom-Photoroom.webp","IMG_2463-Photoroom.webp","IMG_2465-_фон-удален_.webp","IMG_2466-_фон-удален_.webp"];
+  bots.forEach((bot,index)=>{
+    if(!bot)return;
+    bot.avaT='i';
+    bot.avaV=portraits[index%portraits.length];
+  });
 })();
 const GALMA_LEAGUE_RULES=[
  {rank:3,key:'third',name:'Третья лига',color:'ring-yellow',stages:[{key:'thirdBronze',name:'Бронза',rating:200,icon:'🥉'},{key:'thirdSilver',name:'Серебро',rating:300,icon:'🥈'},{key:'thirdGold',name:'Золото',rating:400,icon:'🥇'}],promotion:{key:'secondLeague',rating:450,name:'Вторая лига'}},
