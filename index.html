@@ -674,12 +674,6 @@ html,body{
   .t-card .table-player .ava-xs,.t-card .table-player .ava-empty{width:44px!important;height:44px!important}
 }
 
-/* Небольшое увеличение только круга аватара в карточках зала; сама карточка не меняется. */
-#tabHall .t-card .table-player .ava-xs,
-#tabHall .t-card .table-player .ava-empty{
-  transform:scale(1.07)!important;
-  transform-origin:center center!important;
-}
 
 
 
@@ -3871,75 +3865,14 @@ const boardThemes=new Array(
   {k:'th-madem',t:'Рубин и оникс',d:'Личный подарок от Ари · только для МАДЕМ',img:'board-madem-preview.webp',c1:'#ead8bf',c2:'#34221b'}
 );
 function isMademNick(nick){return String(nick||'').trim().toLocaleLowerCase('ru-RU')==='мадем';}
-const defMe={id:'me',nick:'',name:'',city:'',reg:new Date().toLocaleDateString('ru-RU'),sex:'',year:'',avaT:'e',avaV:'👑',bTheme:'th-classic',hide:false,tNick:0,tAva:0,contacts:new Array('morty','anna'),pm:{morty:new Array({s:'Морти',t:'Привет! Жду тебя за столом!',ts:Date.now()})},unread:1,rat:{total:{r:50,w:0,l:0,d:0},m3x3:{r:0,w:0,l:0,d:0},m3x4:{r:0,w:0,l:0,d:0},tri:{r:0,w:0,l:0,d:0}},ch:{total:new Array({t:'Осенний Кубок',p:2}),m3x3:new Array({t:'Кубок 3×3',p:2}),m3x4:new Array(),tri:new Array()},tr:{total:{a:1,b:2,c:1},m3x3:{a:1,b:1,c:0},m3x4:{a:0,b:1,c:1},tri:{a:0,b:0,c:0}}};
+const defMe={id:'me',nick:'',name:'',city:'',reg:new Date().toLocaleDateString('ru-RU'),sex:'',year:'',avaT:'e',avaV:'👑',bTheme:'th-classic',hide:false,tNick:0,tAva:0,contacts:new Array(),pm:{},unread:0,rat:{total:{r:50,w:0,l:0,d:0},m3x3:{r:0,w:0,l:0,d:0},m3x4:{r:0,w:0,l:0,d:0},tri:{r:0,w:0,l:0,d:0}},ch:{total:new Array({t:'Осенний Кубок',p:2}),m3x3:new Array({t:'Кубок 3×3',p:2}),m3x4:new Array(),tri:new Array()},tr:{total:{a:1,b:2,c:1},m3x3:{a:1,b:1,c:0},m3x4:{a:0,b:1,c:1},tri:{a:0,b:0,c:0}}};
 let savedMe=null;try{const rawMe=localStorage.getItem('g_full3');if(rawMe)savedMe=JSON.parse(rawMe);}catch(e){savedMe=null;}
 let me=JSON.parse(JSON.stringify(defMe));if(savedMe&&typeof savedMe==='object'&&!Array.isArray(savedMe)){me={...me,...savedMe};me.rat={...defMe.rat,...(savedMe.rat&&typeof savedMe.rat==='object'&&!Array.isArray(savedMe.rat)?savedMe.rat:{})};me.ch={...defMe.ch,...(savedMe.ch&&typeof savedMe.ch==='object'&&!Array.isArray(savedMe.ch)?savedMe.ch:{})};me.tr={...defMe.tr,...(savedMe.tr&&typeof savedMe.tr==='object'&&!Array.isArray(savedMe.tr)?savedMe.tr:{})};me.pm={...defMe.pm,...(savedMe.pm&&typeof savedMe.pm==='object'&&!Array.isArray(savedMe.pm)?savedMe.pm:{})};}
 if(!me.bTheme||me.bTheme==='th-sea')me.bTheme='th-classic';if(me.bTheme==='th-madem'&&!isMademNick(me.nick))me.bTheme='th-classic';if(!me.pm||typeof me.pm!=='object'||Array.isArray(me.pm))me.pm={};if(!Array.isArray(me.contacts))me.contacts=[];me.contacts=[...new Set(me.contacts)].slice(0,10);
 if(me.nick&&!localStorage.getItem('g_profileCooldownV2')){me.tNick=0;me.tAva=0;localStorage.setItem('g_profileCooldownV2','1');}
 
-const bots=new Array(
-  {id:'morty',nick:'Морти',name:'Морти',city:'Москва',reg:'10.11.2026',sex:'Мужской',year:'1994',avaT:'e',avaV:'🧭',hide:false,rat:{total:{r:340,w:58,l:14,d:6},m3x3:{r:360,w:25,l:5,d:2},m3x4:{r:320,w:20,l:5,d:2},tri:{r:195,w:13,l:4,d:2}},ch:{total:new Array({t:'Гран-при Гальмы',p:1}),m3x3:new Array({t:'Мастерс 3×3',p:1}),m3x4:new Array(),tri:new Array()},tr:{total:{a:12,b:7,c:4},m3x3:{a:6,b:3,c:1},m3x4:new Array(),tri:new Array()}},
-  {id:'anna',nick:'Анна_Про',name:'Анна',city:'СПб',reg:'12.09.2026',sex:'Женский',year:'1995',avaT:'i',avaV:'IMG_2466-_фон-удален_.webp',hide:false,rat:{total:{r:255,w:32,l:15,d:5},m3x3:{r:270,w:14,l:6,d:2},m3x4:{r:220,w:10,l:5,d:2},tri:{r:145,w:8,l:4,d:1}},ch:{total:new Array({t:'Летний Чемпионат',p:3}),m3x3:new Array({t:'Летний Чемпионат',p:3}),m3x4:new Array(),tri:new Array()},tr:{total:{a:5,b:8,c:6},m3x3:{a:2,b:4,c:3},m3x4:new Array(),tri:new Array()}},
-  {id:'wolf',nick:'МорскойВолк',name:'Игорь',city:'',reg:'03.10.2026',sex:'Мужской',year:'',avaT:'i',avaV:'IMG_2465-_фон-удален_.webp',hide:true,rat:{total:{r:145,w:19,l:12,d:3},m3x3:{r:130,w:7,l:5,d:1},m3x4:{r:165,w:8,l:4,d:1},tri:{r:95,w:4,l:3,d:1}},ch:{total:new Array({t:'Осенний турнир',p:4}),m3x3:new Array(),m3x4:new Array({t:'Осенний турнир',p:4}),tri:new Array()},tr:{total:{a:2,b:3,c:5},m3x3:{a:1,b:1,c:2},m3x4:new Array(),tri:new Array()}},
-  {id:'elena',nick:'Елена_К',name:'Елена',city:'Казань',reg:'21.08.2026',sex:'Женский',year:'1990',avaT:'e',avaV:'🦉',hide:false,rat:{total:{r:75,w:11,l:9,d:2},m3x3:{r:80,w:5,l:4,d:1},m3x4:{r:70,w:4,l:3,d:1},tri:{r:55,w:2,l:2,d:0}},ch:{total:new Array(),m3x3:new Array(),m3x4:new Array(),tri:new Array()},tr:{total:{a:0,b:2,c:3},m3x3:{a:0,b:1,c:2},m3x4:new Array(),tri:new Array()}}
-);
-
-if (Array.isArray(bots) && !bots.some(b => b.id === 'amethyst_gambit_demo')) {
-  bots.push({
-    id: 'amethyst_gambit_demo', nick: 'Аметист', name: 'Аметист', city: 'Клуб Гальма', reg: '01.12.2026',
-    sex: '', year: '', avaT: 'e', avaV: '🔮', hide: false,
-    rat: {
-      total: { r: 390, w: 28, l: 9, d: 3 },
-      m3x3: { r: 410, w: 12, l: 4, d: 1 },
-      m3x4: { r: 380, w: 10, l: 3, d: 1 },
-      tri: { r: 350, w: 6, l: 2, d: 1 }
-    },
-    ch: { total: [], m3x3: [], m3x4: [], tri: [] },
-    tr: {
-      total: { a: 1, b: 2, c: 1 },
-      m3x3: { a: 1, b: 1, c: 0 },
-      m3x4: { a: 0, b: 1, c: 1 },
-      tri: { a: 0, b: 0, c: 0 }
-    }
-  });
-}
-
-function defTables(){return new Array(
-  {id:1,owner:'elena',n:'№1 • 3×3',m:'m3x3',tSec:10,rSec:120,homeLim:40,swap:true,min:0,cCol:1,p1:'elena',p2:'morty',sp:new Array()},
-  {id:2,owner:'anna',n:'№2 • 3×4',m:'m3x4',tSec:15,rSec:180,homeLim:40,swap:false,min:50,cCol:1,p1:'anna',p2:null,sp:new Array()},
-  {id:3,owner:'wolf',n:'№3 • Треуг',m:'tri',tSec:20,rSec:300,homeLim:30,swap:true,min:0,cCol:2,p1:'wolf',p2:null,sp:new Array()}
-)}
-let tbls=defTables();
-// Stage37: локальный демонстрационный зал на 25 интерактивных столов.
-(function seedDemoHall(){
-  const names=['Аметист','Лисичка','Север','Карамель','Феникс','Луна','Тайфун','Жемчужина','Шторм','Мята','Сапфир','Искра','Ворон','Роса','Магнолия','Гранит','Вьюга','Тигр','Орхидея','Комета','Янтарь','Ника','Оникс','Лаванда','Кедр','МорскаяЗвезда','Туман','Рубин','Сова','Ветер','Атлас','Малина','Дракон','Ирис','Полярис','Каштан','Зефир','Гроза','Марта','Риф'];
-  const faces=['🦊','🐺','🦉','💎','🌙','🐉','🦋','🦁','🌸','⚓','🦄','🐈','🦅','🌿','🔥','🐬','👑','🪷','🐻','🪶'];
-  const ratings=[345,290,225,160,95,55];
-  const mkRat=r=>({total:{r,w:18,l:6,d:2},m3x3:{r:r+8,w:10,l:3,d:1},m3x4:{r:r-8,w:6,l:2,d:1},tri:{r:Math.max(20,r-35),w:3,l:1,d:0}});
-  names.forEach((nick,i)=>bots.push({id:'demo'+(i+1),nick,name:nick,city:'Клуб Гальма',reg:'23.11.2026',sex:'',year:'',avaT:'e',avaV:faces[i%faces.length],hide:false,rat:mkRat(ratings[i%ratings.length]),ch:{total:[],m3x3:[],m3x4:[],tri:[]},tr:{total:{a:0,b:0,c:0},m3x3:{a:0,b:0,c:0},m3x4:{a:0,b:0,c:0},tri:{a:0,b:0,c:0}}}));
-  const modes=['m3x3','m3x4','tri'];
-  const demoProfiles=names.map((_,i)=>bots.find(p=>p.id==='demo'+(i+1)));
-  const tables=[];
-  const watcherTables=new Set([1,4,7,10,13,16,19,22]);
-  for(let i=0;i<25;i++){
-    const m=modes[i%3],a=demoProfiles[i];
-    const b=(i%4===0)?demoProfiles[25+Math.floor(i/4)]:null;
-    const t={id:1001+i,demo:true,owner:a.id,n:`№${i+1} • ${m==='m3x3'?'3×3':m==='m3x4'?'3×4':'Треуг.'}`,m,tSec:[5,10,15,20][i%4],rSec:[60,120,180,300][i%4],homeLim:i%2?40:30,swap:i%2===0,min:0,cCol:i%2+1,bTheme:i===0?'th-madem':'th-classic',p1:a.id,p2:b?b.id:null,sp:[],state:null};
-    if(watcherTables.has(i))t.sp=[demoProfiles[32+[...watcherTables].indexOf(i)].id];
-    const st=ensureTableState(t);st.gameLive=Boolean(b);st.board=b?boardForTable(t):emptyBoard();st.tms={t1:t.tSec,r1:t.rSec,t2:t.tSec,r2:t.rSec};st.turn=1;st.clockUpdatedAt=Date.now();
-    tables.push(t);
-  }
-  tbls=tables;
-})();
-// Временная примерка фирменного банка портретов на всех тестовых ботах.
-(function assignBotPortraits(){
-  const portraits=["03_fox_femme_fedora (╤ä╨╛╨╜ ╤â╨┤╨░╨╗╨╡╨╜)-Photoroom_cropped.webp","04_meerkat_surprised (╤ä╨╛╨╜ ╤â╨┤╨░╨╗╨╡╨╜)-Photoroom_cropped.webp","05_fox_lady_wine (╤ä╨╛╨╜ ╤â╨┤╨░╨╗╨╡╨╜)-Photoroom_cropped.webp","09_hippo_queen (╤ä╨╛╨╜ ╤â╨┤╨░╨╗╨╡╨╜)-Photoroom_cropped.webp","10_chameleon_monocle (╤ä╨╛╨╜ ╤â╨┤╨░╨╗╨╡╨╜)-Photoroom_cropped.webp","IMG_2371-2-_╤ä╨╛╨╜-╤â╨┤╨░╨╗╨╡╨╜_-Photoroom_cropped.webp","IMG_2371-3-_╤ä╨╛╨╜-╤â╨┤╨░╨╗╨╡╨╜_-Photoroom_cropped.webp","IMG_2371-_╤ä╨╛╨╜-╤â╨┤╨░╨╗╨╡╨╜_-Photoroom_cropped.webp","IMG_2434 (фон удален).webp","IMG_2434 2 (фон удален).webp","IMG_2434 3 (фон удален).webp","IMG_2457-Photoroom.webp","IMG_2458-Photoroom-Photoroom.webp","IMG_2459-Photoroom.webp","IMG_2460-Photoroom-Photoroom.webp","IMG_2461-Photoroom.webp","IMG_2462-Photoroom-Photoroom-Photoroom-Photoroom.webp","IMG_2463-Photoroom.webp","IMG_2465-_фон-удален_.webp","IMG_2466-_фон-удален_.webp"];
-  bots.forEach((bot,index)=>{
-    if(!bot)return;
-    bot.avaT='i';
-    bot.avaV=portraits[index%portraits.length];
-  });
-})();
+const bots=[];
+let tbls=[];
 const GALMA_LEAGUE_RULES=[
  {rank:3,key:'third',name:'Третья лига',color:'ring-yellow',stages:[{key:'thirdBronze',name:'Бронза',rating:200,icon:'🥉'},{key:'thirdSilver',name:'Серебро',rating:300,icon:'🥈'},{key:'thirdGold',name:'Золото',rating:400,icon:'🥇'}],promotion:{key:'secondLeague',rating:450,name:'Вторая лига'}},
  {rank:2,key:'second',name:'Вторая лига',color:'ring-cyan',stages:[{key:'secondBronze',name:'Бронза',rating:500,icon:'🥉'},{key:'secondSilver',name:'Серебро',rating:600,icon:'🥈'},{key:'secondGold',name:'Золото',rating:700,icon:'🥇'}],promotion:{key:'firstLeague',rating:750,name:'Первая лига'}},
@@ -4017,10 +3950,10 @@ function readLegionThrones(){try{const v=JSON.parse(localStorage.getItem(LEGION_
 function saveLegionThrones(v){try{localStorage.setItem(LEGION_STORAGE_THRONES,JSON.stringify(v));}catch(e){console.warn('Legion throne storage unavailable',e);}}
 function readLegionQual(){try{const v=JSON.parse(localStorage.getItem(LEGION_STORAGE_QUAL)||'null');if(v&&v.version===1&&v.players)return v;}catch(e){}return {version:1,players:{}};}
 function saveLegionQual(v){try{localStorage.setItem(LEGION_STORAGE_QUAL,JSON.stringify(v));}catch(e){console.warn('Legion qualification storage unavailable',e);}}
-function legionDemoOwner(mode,rank,index){const map={m3x3:{high:['morty'],premier:['anna'],super:['elena']},m3x4:{high:['anna'],premier:[],super:['morty','elena']},tri:{high:[],premier:['elena'],super:['anna','morty']}};return (map[mode]?.[rank]||[])[index]||null;}
+function legionDemoOwner(){return null;}
 function ensureLegionStorage(){
  const data=readLegionThrones(),now=Date.now();let changed=false;
- GALMA_LEAGUE_MODES.forEach(mode=>{(data.modes?.[mode]?.seats||[]).forEach(seat=>{const holder=seat.ownerId?findP(seat.ownerId):null;if(holder?.hide===true){seat.ownerId=null;seat.demo=false;seat.shieldUntil=0;seat.createdAt=0;changed=true;}});});
+ GALMA_LEAGUE_MODES.forEach(mode=>{(data.modes?.[mode]?.seats||[]).forEach(seat=>{const holder=seat.ownerId?findP(seat.ownerId):null;if(!holder||holder.hide===true){seat.ownerId=null;seat.demo=false;seat.shieldUntil=0;seat.createdAt=0;changed=true;}});});
  GALMA_LEAGUE_MODES.forEach(mode=>{
   if(!data.modes[mode]||!Array.isArray(data.modes[mode].seats)){
    const seats=[];LEGION_RANKS.forEach(cfg=>{for(let i=0;i<cfg.count;i++){const ownerId=legionDemoOwner(mode,cfg.rank,i);seats.push({id:mode+'_'+cfg.rank+'_'+(i+1),rank:cfg.rank,ownerId:ownerId||null,demo:Boolean(ownerId),shieldUntil:ownerId==='morty'||ownerId==='anna'?now+5*86400000:0,createdAt:ownerId?now:0});}});data.modes[mode]={seats};changed=true;
@@ -6183,25 +6116,15 @@ function readGalmaRecords(){
 function galmaRecordDate(ts){return new Date(Number(ts)||Date.now()).toLocaleDateString('ru-RU');}
 function galmaRecordPlayer(id){const key=String(id||'me');return key==='me'?me:findP(key);}
 function ensureGalmaRecords(){
- let data=readGalmaRecords();if(data)return data;
- const now=Date.now(),date=galmaRecordDate(now),players={};
- const demos=[
-  {id:'morty',bestRating:340,bestWinMoves:2,bestWinStreak:7,bestLegionDefenses:4,legionSeatsWon:6},
-  {id:'anna',bestRating:270,bestWinMoves:3,bestWinStreak:6,bestLegionDefenses:3,legionSeatsWon:4},
-  {id:'wolf',bestRating:165,bestWinMoves:2,bestWinStreak:5,bestLegionDefenses:2,legionSeatsWon:3}
- ];
- demos.forEach(d=>{const p=findP(d.id);if(!p)return;players[d.id]={playerId:d.id,bestRating:d.bestRating,bestRatingAt:now,bestWinMoves:d.bestWinMoves,bestWinMovesAt:now,currentWinStreak:0,bestWinStreak:d.bestWinStreak,bestWinStreakAt:now,currentLegionDefenses:0,bestLegionDefenses:d.bestLegionDefenses,bestLegionDefensesAt:now,legionSeatsWon:d.legionSeatsWon,legionSeatsWonAt:now,seeded:true};});
- const pick=(id,value,unit)=>{const p=findP(id);return {playerId:id,nick:p?.nick||'Игрок',value,unit,date,at:now,seeded:true};};
- data={version:1,players,club:{
-  rating:pick('morty',340,'Elo'),
-  streak:pick('morty',7,'побед подряд'),
-  fastest:pick('wolf',2,'хода'),
-  legion:pick('morty',4,'успешные защиты подряд'),
-  thrones:pick('anna',4,'выигранных защитных матчей'),
-  zazhim:null,
-  gambit:null
- }};
- try{const champions=JSON.parse(localStorage.getItem('galma_gambit_champions_v1')||'{}'),history=JSON.parse(localStorage.getItem('galma_gambit_club_records_v1')||'[]');const last=Array.isArray(history)&&history.length?history[history.length-1]:null;if(last)data.club.gambit={playerId:last.playerId||'morty',nick:last.nick||'Морти',value:Number(last.streak||champions.streak||5),unit:'сезонов подряд',date:last.date||date,at:Number(last.at)||now,seeded:false};else data.club.gambit=pick('morty',5,'сезонов подряд');}catch(e){data.club.gambit=pick('morty',5,'сезонов подряд');}
+ let data=readGalmaRecords();
+ if(data){
+  let changed=false;
+  Object.keys(data.players||{}).forEach(id=>{if(data.players[id]?.seeded){delete data.players[id];changed=true;}});
+  Object.keys(data.club||{}).forEach(key=>{if(data.club[key]?.seeded){data.club[key]=null;changed=true;}});
+  if(changed){try{localStorage.setItem(GALMA_RECORDS_KEY,JSON.stringify(data));}catch(e){}}
+  return data;
+ }
+ data={version:1,players:{},club:{rating:null,streak:null,fastest:null,legion:null,thrones:null,zazhim:null,gambit:null}};
  try{localStorage.setItem(GALMA_RECORDS_KEY,JSON.stringify(data));}catch(e){}
  return data;
 }
@@ -7431,7 +7354,7 @@ const labActivityHost=$('vLab');if(labActivityHost){labActivityHost.addEventList
  window.labLeave=function(){if(!state)return;try{sessionStorage.setItem('galma_active_session',JSON.stringify({screen:'hall',tableId:null}))}catch(e){}if(role==='spectator'){state.viewers=(state.viewers||[]).filter(v=>v&&(v.id!==me.id&&v.nick!==me.nick));saveCurrent();if(idleTimer)clearTimeout(idleTimer);state=null;selected=null;hide('vLab');show('vClub');drawHall();return}const id=state.id;if(role==='owner'){state.ownerPresent=false}else if(role==='player'){state.seat2=null;state.seat2Id=null}const keepTable=Boolean(state.readyBot||state.seat2||(state.ownerPresent!==false&&state.ownerPresent!==undefined));if(keepTable){state.active=true;saveCurrent();resetIdle()}else{tables=tables.filter(t=>t.id!==id);state=null;selected=null;if(idleTimer)clearTimeout(idleTimer);save()}selected=null;hide('vLab');show('vClub');drawHall()};
  
  window.addEventListener('storage',function(e){if(e.key!==KEY||!state||role!=='spectator')return;let latest=[];try{latest=JSON.parse(e.newValue||'[]')}catch(err){return}const updated=latest.find(t=>String(t.id)===String(state.id));if(!updated||!updated.invisible)return;updated.viewers=(updated.viewers||[]).filter(v=>v&&(v.id!==me.id&&v.nick!==me.nick));try{localStorage.setItem(KEY,JSON.stringify(latest))}catch(err){}tables=latest;state=null;selected=null;if(idleTimer)clearTimeout(idleTimer);hide('vLab');show('vClub');drawHall();pop('Стол закрыт','Создатель перевёл Обсерваторию в закрытый режим.',false)});
- tables=read();if(tables.length){tables=tables.map(t=>{const bot=t.readyBot?findP(t.readyBot):null;const clean={...t,id:t.id||uid(),messages:Array.isArray(t.messages)?t.messages.filter(m=>m&&m.name!=='Система'&&(!bot||m.name!==bot.nick)&&!String(m.text||'').includes('участник-тестировщик')):[],board:Array.isArray(t.board)?t.board:homeBoard(t.mode||'m3x3'),hints:[],joinClosed:Boolean(t.joinClosed),lastActivityAt:Number(t.lastActivityAt||t.lastMoveAt||Date.now())};if(bot)clean.owner=bot.nick;delete clean.botName;return clean}).filter(t=>Date.now()-t.lastActivityAt<INACTIVE);save()}const demoLabTables=[{id:'lab_ready_elena',readyBot:'elena',mode:'m3x3'},{id:'lab_ready_wolf',readyBot:'wolf',mode:'tri'}];demoLabTables.forEach((demo,index)=>{let t=tables.find(x=>x.readyBot===demo.readyBot);if(!t){const bot=findP(demo.readyBot);t={id:demo.id,active:true,readyBot:demo.readyBot,mode:demo.mode,board:homeBoard(demo.mode),createdAt:Date.now(),lastMoveAt:Date.now(),owner:bot?bot.nick:(index===0?'Елена_К':'МорскойВолк'),seat2:null,hints:[],messages:[]};tables.unshift(t)}t.active=true;});const firstLab=tables[0],demoViewer=bots[2];if(firstLab&&demoViewer){tables.forEach(t=>{t.viewers=Array.isArray(t.viewers)?t.viewers.filter(v=>!v||v.id!==demoViewer.id):[]});firstLab.viewers=Array.isArray(firstLab.viewers)?firstLab.viewers:[];if(!firstLab.viewers.some(v=>v&&v.id===demoViewer.id))firstLab.viewers.push({id:demoViewer.id,nick:demoViewer.nick})}save();let activeSession=null;try{activeSession=JSON.parse(sessionStorage.getItem('galma_active_session')||'null')}catch(e){}if(!activeSession||activeSession.screen!=='lab'||!activeSession.tableId){let staleChanged=false;tables.forEach(t=>{if((t.ownerId&&t.ownerId===me.id)||(t.owner===me.nick&&t.ownerPresent!==false)){if(t.ownerPresent!==false){t.ownerPresent=false;staleChanged=true}}if((t.seat2Id&&t.seat2Id===me.id)||t.seat2===me.nick){t.seat2=null;t.seat2Id=null;staleChanged=true}});if(staleChanged)save();try{sessionStorage.setItem('galma_active_session',JSON.stringify({screen:'hall',tableId:null}))}catch(e){}}if(activeSession&&activeSession.screen==='lab'&&activeSession.tableId){const resume=tables.find(t=>String(t.id)===String(activeSession.tableId));if(resume&&Date.now()-Number(resume.lastActivityAt||resume.lastMoveAt||resume.createdAt||0)<INACTIVE&&(((resume.ownerId&&resume.ownerId===me.id)||(resume.owner===me.nick&&resume.ownerPresent!==false))||resume.seat2===me.nick||(resume.seat2Id&&resume.seat2Id===me.id))){openLabTable(resume.id)}else{try{sessionStorage.setItem('galma_active_session',JSON.stringify({screen:'hall',tableId:null}))}catch(e){}}}
+ tables=read();if(tables.length){tables=tables.map(t=>{const bot=t.readyBot?findP(t.readyBot):null;const clean={...t,id:t.id||uid(),messages:Array.isArray(t.messages)?t.messages.filter(m=>m&&m.name!=='Система'&&(!bot||m.name!==bot.nick)&&!String(m.text||'').includes('участник-тестировщик')):[],board:Array.isArray(t.board)?t.board:homeBoard(t.mode||'m3x3'),hints:[],joinClosed:Boolean(t.joinClosed),lastActivityAt:Number(t.lastActivityAt||t.lastMoveAt||Date.now())};if(bot)clean.owner=bot.nick;delete clean.botName;return clean}).filter(t=>Date.now()-t.lastActivityAt<INACTIVE);save()}tables=tables.filter(t=>!['lab_ready_elena','lab_ready_wolf'].includes(String(t.id))&&!t.readyBot&&!t.botName);save();let activeSession=null;try{activeSession=JSON.parse(sessionStorage.getItem('galma_active_session')||'null')}catch(e){}if(!activeSession||activeSession.screen!=='lab'||!activeSession.tableId){let staleChanged=false;tables.forEach(t=>{if((t.ownerId&&t.ownerId===me.id)||(t.owner===me.nick&&t.ownerPresent!==false)){if(t.ownerPresent!==false){t.ownerPresent=false;staleChanged=true}}if((t.seat2Id&&t.seat2Id===me.id)||t.seat2===me.nick){t.seat2=null;t.seat2Id=null;staleChanged=true}});if(staleChanged)save();try{sessionStorage.setItem('galma_active_session',JSON.stringify({screen:'hall',tableId:null}))}catch(e){}}if(activeSession&&activeSession.screen==='lab'&&activeSession.tableId){const resume=tables.find(t=>String(t.id)===String(activeSession.tableId));if(resume&&Date.now()-Number(resume.lastActivityAt||resume.lastMoveAt||resume.createdAt||0)<INACTIVE&&(((resume.ownerId&&resume.ownerId===me.id)||(resume.owner===me.nick&&resume.ownerPresent!==false))||resume.seat2===me.nick||(resume.seat2Id&&resume.seat2Id===me.id))){openLabTable(resume.id)}else{try{sessionStorage.setItem('galma_active_session',JSON.stringify({screen:'hall',tableId:null}))}catch(e){}}}
 })();
 </script>
 
@@ -7996,7 +7919,7 @@ body.galma-hq-open{overflow:hidden!important}
  window.galmaGoldGambitHallMarkup=function(){
    const out=[],active=read(ACTIVE);
    if(active&&!active.hidden&&active.playerId==='me'&&me&&!me.hide)out.push(card(me,'Золотой гамбит','','startGoldGambit()',(typeof publicRatingStyle==='function'?publicRatingStyle(me,'total').c:'ring-yellow')));
-   const champion=null;{const demo={id:'amethyst_gambit_demo',nick:'Аметист',avaT:'e',avaV:'🔮',hide:false,rat:{total:{r:390,w:0,l:0,d:0}}};out.push(card(demo,'Золотой гамбит','','','ring-purple'))}
+   const champion=null;
    if(Array.isArray(tbls))tbls.filter(t=>t.goldGambit&&t.p1).forEach(t=>{const p=playerFor(t.p1);if(p&&!p.hide)out.push(card(p,'Золотой гамбит','','',(typeof publicRatingStyle==='function'?publicRatingStyle(p,'total').c:'ring-yellow')))});
    return out.join('');
  };
@@ -8128,7 +8051,7 @@ body.galma-hq-open{overflow:hidden!important}
  const oldOpen=window.openCreate;window.openCreate=function(){sync();if(!phase().open&&$('crGameType'))$('crGameType').value='match';return oldOpen&&oldOpen.apply(this,arguments)};
  const oldSync=window.syncCreateGameType;window.syncCreateGameType=function(){if(!phase().open&&$('crGameType')?.value==='gambit')$('crGameType').value='match';return oldSync&&oldSync.apply(this,arguments)};
  const oldCreate=window.createTable;window.createTable=function(){const selectedMode=$('crGameType')?.value;if(selectedMode==='observatory'){const mode=$('crMode')?.value;if(mode&&$('labCreateMode'))$('labCreateMode').value=mode;hide('mCreate');if(typeof window.createLabTable==='function')return window.createLabTable();if(typeof window.openLabCreate==='function')window.openLabCreate();return}if(selectedMode==='gambit'&&!phase().open){sync();if(typeof pop==='function')pop('Гамбит закрыт','Испытание вернётся '+new Date(phase().nextStart).toLocaleDateString('ru-RU')+'.',true);return}return oldCreate&&oldCreate.apply(this,arguments)};
- const oldMarkup=window.galmaGoldGambitHallMarkup;window.galmaGoldGambitHallMarkup=function(){if(!oldMarkup)return '';const markup=oldMarkup();if(phase().open)return markup;const holder=document.createElement('div');holder.innerHTML=markup;const demo=holder.querySelector('.gold-gambit-hall-card[data-gambit-player-id="amethyst_gambit_demo"]');return demo?demo.outerHTML:''};
+ 
  const oldDraw=window.drawHall;window.drawHall=function(){if(oldDraw)oldDraw.apply(this,arguments);sync()};
  /* Other open tabs receive only an anonymous record notice. The personal sticker stays on the record-breaker's own tab. */
  function anonymousRecordNotice(score){
