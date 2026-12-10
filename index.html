@@ -5878,6 +5878,8 @@ function startPostGameClock(){
   const saved=Number(st.postGameDeadline);
   st.postGameDeadline=Number.isFinite(saved)&&saved>0?saved:now+40000;
   postGameDeadline=st.postGameDeadline;
+  // Persist the absolute deadline together with the completed match state.
+  saveActiveTableState();
   const left=Math.max(0,Math.ceil((postGameDeadline-now)/1000));
   const status=$('postGameStatus');if(status){status.innerText=`⏳ ${left} сек.`;status.classList.remove('hidden');}updRole();
 }
