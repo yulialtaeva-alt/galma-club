@@ -4211,10 +4211,13 @@ function extractLobbyMentionIds(text){
  const tokens=String(text||'').match(/@[\wА-Яа-яЁё-]{1,24}/gu)||[],ids=[],candidates=lobbyMentionCandidates();
  tokens.forEach(token=>{const nick=token.slice(1).toLocaleLowerCase('ru-RU'),p=candidates.find(x=>x.nick.toLocaleLowerCase('ru-RU')===nick);if(p&&!ids.includes(p.id))ids.push(p.id);});return ids;
 }
-function renderLobbyMessageText(text){
- const safe=escChat(String(text||''));
- return safe.replace(/@[\wА-Яа-яЁё-]{1,24}/gu,token=>lobbyMentionCandidates().some(p=>p.nick.toLocaleLowerCase('ru-RU')===token.slice(1).toLocaleLowerCase('ru-RU'))?'<span class="lobby-mention">'+token+'</span>':token);
+function renderLobbyMessageText(text,candidates){
+ const safe=escChat(String(text||'')),rows=Array.isArray(candidates)?candidates:lobbyMentionCandidates();
+ if(!/@[\wА-Яа-яЁё-]{1,24}/u.test(safe))return safe;
+ const names=new Set(rows.map(p=>String(p.nick||'').toLocaleLowerCase('ru-RU')));
+ return safe.replace(/@[\wА-Яа-яЁё-]{1,24}/gu,token=>names.has(token.slice(1).toLocaleLowerCase('ru-RU'))?'<span class="lobby-mention">'+token+'</span>':token);
 }
+
 function updateLobbyMentionPicker(){
  const input=$('lInp'),panel=$('lMentionPicker');if(!input||!panel)return;
  const match=input.value.slice(0,input.selectionStart).match(/(?:^|\s)@([\wА-Яа-яЁё-]*)$/u);panel.innerHTML='';
@@ -4835,12 +4838,13 @@ function lobbyInteractionState(){
  try{return JSON.parse(localStorage.getItem('galma_lobby_interactions_v1')||'{}')||{};}catch(e){return {};}
 }
 function saveLobbyInteractionState(state){try{localStorage.setItem('galma_lobby_interactions_v1',JSON.stringify(state));}catch(e){}}
-function lobbyReactionSummary(message){
- const state=lobbyInteractionState(),reactors=state.reactors&&state.reactors[message.messageId]||{},server=message.reactions&&typeof message.reactions==='object'?message.reactions:{},out={};
+function lobbyReactionSummary(message,state){
+ const snapshot=state&&typeof state==='object'?state:lobbyInteractionState(),reactors=snapshot.reactors&&snapshot.reactors[message.messageId]||{},server=message.reactions&&typeof message.reactions==='object'?message.reactions:{},out={};
  Object.keys(reactors).forEach(key=>{const code=key.split('|')[0];out[code]=(out[code]||0)+1;});
  Object.entries(server).forEach(([code,data])=>{if(out[code]===undefined){const count=Number(data&&data.count)||0;if(count>0)out[code]=count;}});
  return out;
 }
+
 function toggleLobbyReaction(messageId,code){
  const message=lMsgs.find(m=>m.messageId===String(messageId));if(!message)return;
  const state=lobbyInteractionState();state.reactors=state.reactors||{};state.reactors[message.messageId]=state.reactors[message.messageId]||{};
@@ -4857,26 +4861,29 @@ function toggleLobbyPin(messageId){
  Promise.resolve(GalmaClubChatTransport.setPinned({messageId:message.messageId,pinned:!was})).catch(()=>{});
  drawLobbyMessages();
 }
-function lobbyHighlight(text,query){
- const safe=renderLobbyMessageText(String(text||''));if(!query)return safe;
- const escaped=String(query).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+function lobbyHighlight(text,query,candidates){
+ const safe=renderLobbyMessageText(String(text||''),candidates);if(!query)return safe;
+ const escaped=String(query).replace(/[.*+?^\${}()|[\]\\]/g,'\\$&');
  try{return safe.replace(new RegExp('('+escaped+')','giu'),'<mark class="lobby-search-hit">$1</mark>');}catch(e){return safe;}
 }
+
 function drawLobbyMessages(){
  const log=$('lLog');if(!log)return;
  const query=String($('lobbySearch')?.value||'').trim().toLocaleLowerCase('ru-RU'),state=lobbyInteractionState();
  const filtered=lMsgs.filter(m=>!query||(m.text+' '+m.authorName).toLocaleLowerCase('ru-RU').includes(query));
+ const messageById=new Map(lMsgs.map(m=>[String(m.messageId||''),m]));
+ const mentionCandidates=lobbyMentionCandidates();
  log.innerHTML=filtered.map(x=>{
   const p=x.id?findP(x.id):null,authorId=String(x.id||'').toLowerCase(),authorName=String(x.s||x.authorName||'').trim().toLocaleLowerCase('ru-RU'),isAri=authorId==='ari'||authorName==='ари',isMorty=authorId==='morty'||authorName==='морти',featured=isAri||isMorty,ring=p?publicRatingStyle(p,'total').c:'ring-yellow';
   const voice=isAri?' chat-row-ari':isMorty?' chat-row-morty':'',stamp=Number(x.ts)?'<small class="chat-row-time">'+new Date(Number(x.ts)).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+'</small>':'';
   const nickPalette=['#e6b56f','#b8c98d','#c69bd4','#83c5c8','#e59a9a','#9db7e5','#d7b18c','#b6a4d8','#9fc6a8','#d4c17e'];let nickHash=0;for(const ch of String(x.id||x.s||''))nickHash=(nickHash*31+ch.charCodeAt(0))>>>0;const nickColor=isAri?'#dca39b':isMorty?'#d8b979':nickPalette[nickHash%nickPalette.length];
-  const reply=x.replyToId?lMsgs.find(m=>m.messageId===x.replyToId):null,replyHTML=reply?'<div class="lobby-reply-quote">↳ '+escChat(reply.authorName)+': '+escChat(reply.text.slice(0,130))+'</div>':'';
-  const counts=lobbyReactionSummary(x),reactions=Object.entries(counts).map(([emoji,count])=>'<button type="button" class="lobby-reaction" data-chat-action="react" data-message-id="'+escChat(x.messageId)+'" data-code="'+emoji+'">'+emoji+' '+count+'</button>').join('');
+  const reply=x.replyToId?messageById.get(String(x.replyToId||'')):null,replyHTML=reply?'<div class="lobby-reply-quote">↳ '+escChat(reply.authorName)+': '+escChat(reply.text.slice(0,130))+'</div>':'';
+  const counts=lobbyReactionSummary(x,state),reactions=Object.entries(counts).map(([emoji,count])=>'<button type="button" class="lobby-reaction" data-chat-action="react" data-message-id="'+escChat(x.messageId)+'" data-code="'+emoji+'">'+emoji+' '+count+'</button>').join('');
   const pinned=state.pinnedMessageId===x.messageId||Boolean(x.pinnedAt);
   const imageHTML=x.img?'<div class="lobby-board-photo"><img src="'+x.img+'" alt="Миниатюра снимка игровой доски" loading="lazy"></div>':'';
-  return '<div class="chat-row'+(featured?' chat-row-featured':'')+voice+'" data-message-id="'+escChat(x.messageId)+'"><div class="ava-xs '+ring+' chat-row-ava" '+(p?'onclick="openCard(\''+escChat(p.id)+'\')"':'')+'>'+avaH(p||{avaT:'t',avaV:authorId==='ari'?'А':authorId==='morty'?'М':'?'})+'</div><div class="chat-row-text"><b style="color:'+nickColor+'">'+escChat(x.s)+'</b> '+stamp+'<div class="lobby-message-body">'+replyHTML+lobbyHighlight(x.t,query)+imageHTML+'</div><div class="lobby-message-actions"><button type="button" data-chat-action="reply" data-message-id="'+escChat(x.messageId)+'">↩ Ответить</button><button type="button" data-chat-action="react" data-message-id="'+escChat(x.messageId)+'" data-code="👍">👍</button><button type="button" data-chat-action="react" data-message-id="'+escChat(x.messageId)+'" data-code="❤️">❤️</button><button type="button" data-chat-action="pin" data-message-id="'+escChat(x.messageId)+'">'+(pinned?'Открепить':'Закрепить')+'</button></div><div class="lobby-reactions">'+reactions+'</div></div></div>';
+  return '<div class="chat-row'+(featured?' chat-row-featured':'')+voice+'" data-message-id="'+escChat(x.messageId)+'"><div class="ava-xs '+ring+' chat-row-ava" '+(p?'onclick="openCard(\''+escChat(p.id)+'\')"':'')+'>'+avaH(p||{avaT:'t',avaV:authorId==='ari'?'А':authorId==='morty'?'М':'?'})+'</div><div class="chat-row-text"><b style="color:'+nickColor+'">'+escChat(x.s)+'</b> '+stamp+'<div class="lobby-message-body">'+replyHTML+lobbyHighlight(x.t,query,mentionCandidates)+imageHTML+'</div><div class="lobby-message-actions"><button type="button" data-chat-action="reply" data-message-id="'+escChat(x.messageId)+'">↩ Ответить</button><button type="button" data-chat-action="react" data-message-id="'+escChat(x.messageId)+'" data-code="👍">👍</button><button type="button" data-chat-action="react" data-message-id="'+escChat(x.messageId)+'" data-code="❤️">❤️</button><button type="button" data-chat-action="pin" data-message-id="'+escChat(x.messageId)+'">'+(pinned?'Открепить':'Закрепить')+'</button></div><div class="lobby-reactions">'+reactions+'</div></div></div>';
  }).join('')||'<div style="padding:16px;text-align:center;color:#bda98d;font-size:11px">'+(query?'Ничего не найдено.':'Пока сообщений нет.')+'</div>';
- const pinnedId=state.pinnedMessageId,pinned=pinnedId&&lMsgs.find(m=>m.messageId===pinnedId),bar=$('lobbyPinnedBar');
+ const pinnedId=state.pinnedMessageId,pinned=pinnedId&&messageById.get(String(pinnedId||'')),bar=$('lobbyPinnedBar');
  if(bar){if(pinned){bar.innerHTML='<b>ЗАКРЕПЛЕНО</b> · '+escChat(pinned.authorName)+': '+escChat(pinned.text.slice(0,150));bar.classList.remove('hidden');}else{bar.classList.add('hidden');bar.innerHTML='';}}
 }
 const lobbyLog=$('lLog');
