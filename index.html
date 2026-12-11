@@ -61,8 +61,8 @@ button.sec{background:rgba(48,36,27,.92);color:#f5e6d3;border:1px solid rgba(212
 .ava-xs{width:26px;height:26px;border-radius:50%;background:#241810;display:flex;align-items:center;justify-content:center;font-size:12px;overflow:hidden;border:2px solid #c9a84c;flex-shrink:0}
 .ava-big{width:84px;height:84px;border-radius:50%;background:#241810;display:flex;align-items:center;justify-content:center;font-size:36px;overflow:hidden;border:2px solid #c9a84c}
 .ava-sm img,.ava-xs img,.ava-big img{width:100%;height:100%;object-fit:cover}
-.ring-black{border:1px solid #2b2623!important;box-shadow:0 0 0 1.2px #0a0909,0 0 0 2.2px #2b2623,0 0 11px 3px rgba(0,0,0,.75),0 0 16px 4px rgba(0,0,0,.92)!important}
-.ring-joker{border:1px solid #2b2623!important;box-shadow:0 0 0 1.2px #0a0909,0 0 0 2.2px #2b2623,0 0 14px 5px rgba(0,0,0,.82),0 0 24px 9px rgba(0,0,0,.92)!important}
+.ring-black{border:1px solid #2b2623!important;box-shadow:0 0 0 1.2px #0a0909,0 0 0 2.2px #2b2623,0 0 11px 3px rgba(0,0,0,.75),0 0 16px 4px rgba(212,175,55,.22)!important}
+.ring-joker{border:1px solid #2b2623!important;box-shadow:0 0 0 1.2px #0a0909,0 0 0 2.2px #2b2623,0 0 14px 5px rgba(212,175,55,.48),0 0 24px 9px rgba(212,175,55,.22)!important}
 .ring-yellow{border:2.5px solid #d4af37!important;box-shadow:0 0 6px rgba(212,175,55,.35)}
 .ring-cyan{border:2.5px solid #0e7c7b!important;box-shadow:0 0 8px rgba(14,124,123,.5)}
 .ring-blue{border:2.5px solid #163a70!important;box-shadow:0 0 8px rgba(22,58,112,.55)}
@@ -3992,7 +3992,7 @@ function legionSeatForPlayer(p,mode){
  return null;
 }
 function overallLeagueStyle(p){
- if(p&&(p.id==='me'?me.hide===true:p.hide===true))return {c:'ring-black',l:'🃏 Джокер · вне лиг'};
+ if(p&&(p.id==='me'?me.hide===true:p.hide===true))return {c:'ring-joker',l:'🃏 Джокер · вне лиг'};
  if(p&&Number(p.penaltyUntil)>Date.now())return {c:'',l:'Кольцо временно снято'};
  if(p?.legionDemotion)return {c:'ring-blue',l:'🔵 Первая лига · повторная квалификация'};
  const seat=legionSeatForPlayer(p);
@@ -4565,7 +4565,7 @@ function readLegionPenalties(){try{const v=JSON.parse(localStorage.getItem('galm
 function findP(id){const key=String(id??'');const myIds=[String(me.id??''),'me'].filter(Boolean);const p=myIds.includes(key)?me:bots.find(x=>String(x.id)===key);if(p){const penalties=readLegionPenalties(),saved=Number(penalties[key]||penalties[String(p.id)]||0);if(saved>Date.now())p.penaltyUntil=Math.max(Number(p.penaltyUntil)||0,saved);}return p}
 function playerRating(p){return Math.round(Number(p?.rat?.total?.r)||0)}
 function displayRating(p){return p&&p.id!=='me'&&p.hide?'':playerRating(p)}
-function publicRatingStyle(p,mode='total'){if(p&&(p.id==='me'?me.hide===true:p.hide===true))return {c:'ring-black',l:'🃏 Джокер · вне лиг'};if(p&&Number(p.penaltyUntil)>Date.now())return {c:'',l:'Кольцо временно снято'};if(p?.legionDemotion&&(!GALMA_LEAGUE_MODES.includes(mode)||p.legionDemotion.mode===mode)){const d=p.legionDemotion,rank=d.rank||'league';if(rank==='premier')return {c:'ring-green',l:'🟢 Претендент · Премьер-лига'};if(rank==='super')return {c:'ring-purple',l:'🟣 Претендент · Суперлига'};return {c:'ring-blue',l:'🔵 Первая лига · квалификация обнулена'};}const seat=legionSeatForPlayer(p,GALMA_LEAGUE_MODES.includes(mode)?mode:null);if(seat){const cfg=LEGION_RANKS.find(x=>x.rank===seat.rank);return {c:cfg.ring,l:cfg.label};}if(GALMA_LEAGUE_MODES.includes(mode)){const league=leagueForRating(p?.rat?.[mode]?.r);return {c:league.color,l:league.name};}return overallLeagueStyle(p)}
+function publicRatingStyle(p,mode='total'){if(p&&(p.id==='me'?me.hide===true:p.hide===true))return {c:'ring-joker',l:'🃏 Джокер · вне лиг'};if(p&&Number(p.penaltyUntil)>Date.now())return {c:'',l:'Кольцо временно снято'};if(p?.legionDemotion&&(!GALMA_LEAGUE_MODES.includes(mode)||p.legionDemotion.mode===mode)){const d=p.legionDemotion,rank=d.rank||'league';if(rank==='premier')return {c:'ring-green',l:'🟢 Претендент · Премьер-лига'};if(rank==='super')return {c:'ring-purple',l:'🟣 Претендент · Суперлига'};return {c:'ring-blue',l:'🔵 Первая лига · квалификация обнулена'};}const seat=legionSeatForPlayer(p,GALMA_LEAGUE_MODES.includes(mode)?mode:null);if(seat){const cfg=LEGION_RANKS.find(x=>x.rank===seat.rank);return {c:cfg.ring,l:cfg.label};}if(GALMA_LEAGUE_MODES.includes(mode)){const league=leagueForRating(p?.rat?.[mode]?.r);return {c:league.color,l:league.name};}return overallLeagueStyle(p)}
 function ensureRatingStats(p){
   if(!p.rat||typeof p.rat!=='object'||Array.isArray(p.rat))p.rat={};
   if(!p.rat.total)p.rat.total={r:50,w:0,l:0,d:0};
@@ -5122,43 +5122,7 @@ function p2(){
   $('hideWrap').classList.toggle('hidden',cur.id!=='me');if(cur.id==='me')$('hideWrap').innerHTML=`<button class="sec" style="width:100%" onclick="togHide()">${me.hide?'Показать статистику':'Скрыть статистику'}</button>`;
 }
 
-function togHide(){
- const hiding=me.hide!==true;
- me.hide=hiding;
- if(hiding){
-  // Скрытая статистика выводит игрока из лиг и одновременно снимает активный запрет за неявку.
-  me.penaltyUntil=0;
-  try{
-   const penalties=readLegionPenalties();
-   [String(me.id||'me'),'me'].forEach(id=>delete penalties[id]);
-   localStorage.setItem('galma_legion_penalties_v1',JSON.stringify(penalties));
-  }catch(e){}
-  // Потерянные кресла не возвращаются после раскрытия статистики.
-  const thrones=readLegionThrones(),myIds=[String(me.id||'me'),'me'];
-  GALMA_LEAGUE_MODES.forEach(mode=>(thrones.modes?.[mode]?.seats||[]).forEach(seat=>{
-   if(myIds.includes(String(seat.ownerId||''))){
-    seat.ownerId=null;seat.demo=false;seat.shieldUntil=0;seat.createdAt=0;
-    seat.tonusPeriodStart=0;seat.tonusGraceUntil=0;
-   }
-  }));
-  saveLegionThrones(thrones);
-  // Сброс квалификационного прогресса: после раскрытия статистики кресло не восстанавливается.
-  const qual=readLegionQual();
-  myIds.forEach(pid=>{
-   const player=qual.players?.[pid];if(!player)return;
-   GALMA_LEAGUE_MODES.forEach(mode=>{
-    const state=player[mode];if(!state)return;
-    state.holdSince={};state.games={high:0,premier:0,super:0};
-    state.dayCredits={};state.appliedAt={};state.qualifiedAt={};state.challengeUntil={};
-   });
-  });
-  saveLegionQual(qual);
- }
- saveM();p2();
- if(cur?.id==='me')p1();
- if(typeof drawHall==='function')drawHall();
- if(typeof renderLeagueRules==='function')renderLeagueRules();
-}
+function togHide(){me.hide=!me.hide;saveM();p2()}
 function p3(){subs('sub3',3);const l=Reflect.get(cur.ch,sub)||new Array();$('champBox').innerHTML=cur.id!=='me'&&cur.hide?'<div style="text-align:center;color:#d1bfa7">Игрок скрыл статистику.</div>':l.length?l.map(x=>`<div class="box"><b>${escChat(x.t)}</b> — ${escChat(x.p)} место</div>`).join(''):'<div style="text-align:center;color:#d1bfa7">Нет результатов</div>'}
 function p4(){subs('sub4',4);const t=Reflect.get(cur.tr,sub)||{a:0,b:0,c:0};$('tourBox').innerHTML=cur.id!=='me'&&cur.hide?'<div style="text-align:center;color:#d1bfa7">Игрок скрыл статистику.</div>':`<div class="box">🥇<br>Первые места<br><b>${escChat(t.a)}</b></div><div class="box">🥈<br>Вторые места<br><b>${escChat(t.b)}</b></div><div class="box">🥉<br>Третьи места<br><b>${escChat(t.c)}</b></div>`}
 function p5(){$('contactsBox').innerHTML=`<div style="font-size:12px;color:#d1bfa7;margin-bottom:8px">${me.contacts.length} из 10 контактов. Чтобы добавить нового игрока, сначала удалите кого-нибудь из списка.</div>`+me.contacts.map(cid=>{const p=findP(cid);if(!p)return '';const presence=getPlayerPresence(cid),status=presence==='playing'?'⚔️ В партии':presence==='online'?'🟢 В сети':'⚪ Не в сети';return `<div class="box contact-row"><div style="display:flex;align-items:center;gap:8px;min-width:0"><div class="ava-xs ${publicRatingStyle(p,'total').c}" onclick="openCard('${p.id}')" style="cursor:pointer">${avaH(p)}</div><div style="min-width:0"><b style="overflow-wrap:anywhere">${escChat(p.nick)} <span class="contact-mark">★</span></b><div style="font-size:10px;color:#c9ad7a;margin-top:2px">${status}</div></div></div><div class="contact-actions"><button class="sec" onclick="openCard('${p.id}')">🪪</button><button class="sec" type="button" aria-label="Открыть личную переписку" onclick="event.preventDefault();event.stopPropagation();openProfilePM('${p.id}','${escChat(p.nick)}')">✉️</button><button class="sec remove-contact" onclick="removeContact('${p.id}')">Удалить</button></div></div>`}).join('')||'<div style="text-align:center;color:#d1bfa7">Пока нет контактов</div>'}
