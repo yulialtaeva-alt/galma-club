@@ -9839,7 +9839,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       const el=$('waitOpponentStatus');if(el)el.classList.add('hidden');
     }
     saveRegularTableSession();
-    if(target.serverStatus==='challenge')showServerChallenge(row);
+    if(target.serverStatus==='challenge'&&requestedRole==='player')showServerChallenge(row);
     if(target.serverStatus==='playing')pop('Партия началась','Соперник принял вызов. Ходы синхронизируются с сервером.',false);
   }
   function showServerChallenge(row){
@@ -9893,7 +9893,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       stopOpponentWait();hide('vGame');$('mainWrap').classList.add('hall-wide');show('vClub');curT=null;activeTableId=null;role='spectator';
       pop('Вызов не принят','Вы больше не занимаете место за этим столом.',false);return;
     }
-    if(row.status==='challenge')showServerChallenge(row);
+    if(row.status==='challenge'&&role==='player')showServerChallenge(row);
     else if(row.status==='postgame'&&wasStatus!=='postgame')showServerChallengeResult(row);
     else if(wasStatus==='challenge'&&row.status==='playing'){
       if(serverChallengeTimer)clearInterval(serverChallengeTimer);
