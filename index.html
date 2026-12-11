@@ -9685,6 +9685,10 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       window.galmaServerHallError=error.message||'Ошибка загрузки серверного зала';
     }finally{loading=false;}
   }
+  function waitForPlayer(uid,attempt=0){
+    if(me&&String(me.id)===uid){refreshServerHall();return;}
+    if(attempt<40)setTimeout(()=>waitForPlayer(uid,attempt+1),250);
+  }
   function startRealtime(uid){
     if(activeUid===uid&&channel)return;
     if(channel){sb.removeChannel(channel);channel=null;}
@@ -9697,7 +9701,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       .subscribe(status=>{
         if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')console.warn('Galma hall realtime status:',status);
       });
-    refreshServerHall();
+    waitForPlayer(uid);
   }
   sb.auth.onAuthStateChange((event,session)=>{
     const uid=session&&session.user&&String(session.user.id);
@@ -9742,9 +9746,12 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       });
       if(error)throw error;
       hide('mCreate');
-      await refreshServerHall();
-      const created=tbls.find(t=>t.serverBacked&&String(t.serverId)===String(data));
-      if(created)openPrev(created.id);
+      const {data:createdRow,error:fetchError}=await sb.from('galma_tables').select('*').eq('id',data).single();
+      if(fetchError)throw fetchError;
+      const created=mapServerTable(createdRow);
+      tbls=[created,...tbls.filter(t=>!t.serverBacked)];
+      if(typeof drawHall==='function')drawHall();
+      openPrev(created.id);
       pop('Стол создан','Стол опубликован в общем зале. Подключение посадки и приглашений — следующий этап.',false);
     }catch(error){
       console.error('Galma server table creation failed:',error);
