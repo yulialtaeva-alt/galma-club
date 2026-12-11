@@ -10074,7 +10074,12 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         });
     }
   };
-  let serverResultPoll=null,serverResultBusy=false,serverResultMatchId=null;
+  let serverResultPoll=null,serverResultBusy=false,serverResultMatchId=null,serverResultModalDismissed=false;
+  const localCloseServerResult=window.closeRes;
+  window.closeRes=function(){
+    if(serverResultMatchId)serverResultModalDismissed=true;
+    return localCloseServerResult.apply(this,arguments);
+  };
   function serverResultMeta(row){
     const state=row&&row.state||{},result=state.result||{},uid=String(me&&me.id||'');
     const p1=String(row.player1_id||''),p2=String(row.player2_id||'');
@@ -10152,7 +10157,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
               await refreshServerMatchRatings(meta.opponentId);
               const callerDelta=check.player_rating_deltas||{},md=Number(callerDelta.mode)||0,td=Number(callerDelta.total)||0;
               if($('resB'))$('resB').innerHTML='<div style="margin:8px 0;color:#e8d5b5">Соперник подтвердил результат. '+(check.rated?'Рейтинг обновлён: '+(md>=0?'+':'')+md+' в режиме, '+(td>=0?'+':'')+td+' к общему.':'Партия сохранена без рейтингового начисления.')+'</div><button type="button" onclick="closeRes()" style="width:100%;margin-top:10px">Продолжить</button>';
-              show('mRes');
+              if(!serverResultModalDismissed)show('mRes');
+              else pop('Рейтинг обновлён','Соперник подтвердил результат. Начисление сохранено.',false);
             }
           }catch(pollError){console.warn('Server match confirmation polling failed:',pollError);}
           finally{serverResultBusy=false;}
@@ -10179,6 +10185,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const duration=Number.isFinite(started)&&Number.isFinite(ended)?Math.max(0,Math.round((ended-started)/1000)):0;
     if($('resB'))$('resB').innerHTML='<div style="margin-bottom:8px">Партия завершена. Ходов: <b>'+moveCount+'</b>. Время: <b>'+duration+' сек.</b></div><div style="color:#d8c29f;font-size:12px;margin-bottom:12px">Для сохранения результата оба игрока должны подтвердить его.</div><button type="button" id="serverMatchConfirmBtn" onclick="confirmServerMatchResult()" style="width:100%">Подтвердить результат</button>';
     show('mRes');
+    serverResultModalDismissed=false;
     if(serverResultMatchId!==String(state.match_id||''))stopServerResultPolling();
   }
   };
