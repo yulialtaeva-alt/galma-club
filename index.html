@@ -5539,7 +5539,9 @@ function drawBoard(){
     const textureTurn=textureMap[r*8+c];
     /* Four textures per square color: a 2×2 repeating pattern on each color's 4×4 sub-grid.
        Orthogonal and diagonal neighbors of the same color always receive different textures. */
-    const rubyTextureTurn=((Math.floor(r/2)%2)*2)+(Math.floor(c/2)%2);
+    const rubyColorParity=(r+c)%2;
+    const rubyU=(r+c-rubyColorParity)/2,rubyV=(r-c-rubyColorParity)/2;
+    const rubyTextureTurn=(((rubyU%2)+2)%2)*2+(((rubyV%2)+2)%2);
     let cl=existing.get(key);
     if(!cl){cl=document.createElement('div');cl.dataset.r=r;cl.dataset.c=c;cl.onclick=()=>tap(Number(cl.dataset.r),Number(cl.dataset.c));}
     cl.className='cell'+((r+c)%2===1?' dk':'')+((activeTheme==='th-glam'||activeTheme==='th-classic')?' tex-'+textureTurn:'')+(rubyOnyx?(((r+c)%2===0?' ruby-light-tex-':' ruby-dark-tex-')+rubyTextureTurn):'')+(hints.includes(key)?' hint':'');
