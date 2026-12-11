@@ -5537,9 +5537,9 @@ function drawBoard(){
    for(let vr=0;vr<8;vr++)for(let vc=0;vc<8;vc++){
     const r=vSide===1?vr:7-vr,c=vSide===1?vc:7-vc,val=brd.at(r).at(c),key=r+','+c;
     const textureTurn=textureMap[r*8+c];
-    const rubyLightOrders=[[0,2,1,3],[2,1,3,0],[1,3,0,2],[3,0,2,1],[0,3,2,1],[2,0,1,3],[1,2,3,0],[3,1,0,2]];
-    const rubyDarkOrders=[[2,0,3,1],[1,3,0,2],[3,1,2,0],[0,2,1,3],[2,3,0,1],[1,0,3,2],[3,2,1,0],[0,1,2,3]];
-    const rubyTextureTurn=((r+c)%2===0?rubyLightOrders[r][Math.floor(c/2)]:rubyDarkOrders[r][Math.floor(c/2)]);
+    /* Four textures per square color: a 2×2 repeating pattern on each color's 4×4 sub-grid.
+       Orthogonal and diagonal neighbors of the same color always receive different textures. */
+    const rubyTextureTurn=((Math.floor(r/2)%2)*2)+(Math.floor(c/2)%2);
     let cl=existing.get(key);
     if(!cl){cl=document.createElement('div');cl.dataset.r=r;cl.dataset.c=c;cl.onclick=()=>tap(Number(cl.dataset.r),Number(cl.dataset.c));}
     cl.className='cell'+((r+c)%2===1?' dk':'')+((activeTheme==='th-glam'||activeTheme==='th-classic')?' tex-'+textureTurn:'')+(rubyOnyx?(((r+c)%2===0?' ruby-light-tex-':' ruby-dark-tex-')+rubyTextureTurn):'')+(hints.includes(key)?' hint':'');
