@@ -5110,7 +5110,7 @@ function saveAvatarSelection(options={}){
       return result;
     } catch (error) {
       console.error('Galma avatar bank save failed:', error);
-      if (notice) notice.textContent = 'Ошибка сохранения: ' + (error && error.message ? error.message : 'неизвестная ошибка');
+      if (notice) notice.textContent = 'Не удалось сохранить выбранный портрет. Проверьте соединение и попробуйте ещё раз.';
       return false;
     } finally {
       if (button) button.disabled = !dAva;
@@ -9397,7 +9397,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       console.error('Galma profile sync failed:', error);
       const bankNotice = $('avatarBankNotice');
       if (bankNotice && $('mAvatarBank') && !$('mAvatarBank').classList.contains('hidden')) {
-        bankNotice.textContent = 'Не удалось сохранить аватар: ' + window.galmaLastProfileSyncError;
+        bankNotice.textContent = 'Не удалось сохранить аватар. Проверьте соединение и настройки доступа.';
       } else {
         pop('Не удалось синхронизировать профиль', 'Не удалось сохранить изменения на сервере. Проверьте соединение и попробуйте ещё раз.', true);
       }
