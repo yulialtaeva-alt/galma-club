@@ -9841,6 +9841,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     saveRegularTableSession();
     if(target.serverStatus==='challenge'&&requestedRole==='player')showServerChallenge(row);
     if(target.serverStatus==='playing')pop('Партия началась','Соперник принял вызов. Ходы синхронизируются с сервером.',false);
+    if(target.serverStatus==='postgame')showServerChallengeResult(row);
   }
   function showServerChallenge(row){
     const uid=String(me&&me.id||''),challenger=String(row.challenger_id||'');
@@ -10073,13 +10074,112 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         });
     }
   };
+  let serverResultPoll=null,serverResultBusy=false,serverResultMatchId=null;
+  function serverResultMeta(row){
+    const state=row&&row.state||{},result=state.result||{},uid=String(me&&me.id||'');
+    const p1=String(row.player1_id||''),p2=String(row.player2_id||'');
+    const ownSide=uid===p1?1:uid===p2?2:0;
+    const winner=Number(result.winner_side)||0;
+    const started=Date.parse(state.game_started_at||''),ended=Date.parse(state.ended_at||'');
+    const moveCount=Number(state.move_count);
+    if(!ownSide||!state.match_id||!p1||!p2||p1===p2||!Number.isFinite(started)||!Number.isFinite(ended)||ended<started||!Number.isInteger(moveCount)||moveCount<0)
+      throw new Error('Недостаточно серверных данных для подтверждения результата.');
+    const opponentId=ownSide===1?p2:p1;
+    const outcome=winner===0?'draw':(winner===ownSide?'win':'loss');
+    return {matchId:String(state.match_id),opponentId,mode:String(row.mode),outcome,moveCount,durationMs:Math.max(0,Math.round(ended-started)),winner,ownSide};
+  }
+  async function refreshServerMatchRatings(opponentId){
+    const ids=[String(me.id),String(opponentId)];
+    const {data,error}=await sb.from('ratings').select('*').in('player_id',ids);
+    if(error)throw error;
+    (data||[]).forEach(item=>{
+      const player=String(item.player_id)===String(me.id)?me:findP(item.player_id);
+      if(!player)return;
+      if(!player.rat||typeof player.rat!=='object')player.rat={};
+      const mode=String(item.mode);
+      if(!player.rat[mode])player.rat[mode]={r:50,w:0,l:0,d:0};
+      player.rat[mode].r=Number(item.rating)||0;
+      player.rat[mode].w=Number(item.wins)||0;
+      player.rat[mode].l=Number(item.losses)||0;
+      player.rat[mode].d=Number(item.draws)||0;
+    });
+    if(typeof updateHdr==='function')updateHdr();
+    if(typeof drawHall==='function')drawHall();
+    if(typeof drawBoard==='function'&&curT&&curT.serverBacked)drawBoard();
+  }
+  function stopServerResultPolling(){
+    if(serverResultPoll){clearInterval(serverResultPoll);serverResultPoll=null;}
+  }
+  async function confirmServerMatchResult(){
+    if(serverResultBusy||!curT||!curT.serverBacked)return;
+    let meta;
+    try{meta=serverResultMeta(curT);}
+    catch(error){pop('Не удалось подтвердить результат',error.message||'Нет данных матча.',true);return;}
+    serverResultBusy=true;
+    const button=$('serverMatchConfirmBtn');
+    if(button){button.disabled=true;button.textContent='ОТПРАВЛЯЕМ ПОДТВЕРЖДЕНИЕ…';}
+    try{
+      const {data,error}=await sb.rpc('galma_submit_match_confirmation',{
+        p_match_id:meta.matchId,p_opponent_id:meta.opponentId,p_mode:meta.mode,
+        p_outcome:meta.outcome,p_move_count:meta.moveCount,p_duration_ms:meta.durationMs
+      });
+      if(error)throw error;
+      serverResultMatchId=meta.matchId;
+      if(data&&data.status==='completed'){
+        stopServerResultPolling();
+        await refreshServerMatchRatings(meta.opponentId);
+        const delta=data.rating_deltas||{};
+        const modeDelta=Number(delta.player1_mode)||0,totalDelta=Number(delta.player1_total)||0;
+        const resultText=data.rated
+          ?'Результат подтверждён обоими игроками. Рейтинг обновлён: '+(modeDelta>=0?'+':'')+modeDelta+' в режиме и '+(totalDelta>=0?'+':'')+totalDelta+' к общему рейтингу.'
+          :'Результат подтверждён. Эта партия не участвовала в рейтинге по условиям рейтингового зачёта.';
+        if($('resB'))$('resB').innerHTML='<div style="margin:8px 0;color:#e8d5b5">'+escChat(resultText)+'</div><button type="button" onclick="closeRes()" style="width:100%;margin-top:10px">Продолжить</button>';
+        pop('Результат подтверждён',data.rated?'Начисление рейтинга завершено.':'Партия сохранена без изменения рейтинга.',false);
+      }else{
+        if($('resB'))$('resB').innerHTML='<div style="margin:8px 0;color:#e8d5b5">Ваш результат принят. Ожидаем подтверждения соперника…</div><button type="button" onclick="closeRes()" style="width:100%;margin-top:10px">Свернуть</button>';
+        stopServerResultPolling();
+        serverResultPoll=setInterval(async()=>{
+          if(serverResultBusy)return;
+          serverResultBusy=true;
+          try{
+            const {data:check,error:checkError}=await sb.rpc('galma_submit_match_confirmation',{
+              p_match_id:meta.matchId,p_opponent_id:meta.opponentId,p_mode:meta.mode,
+              p_outcome:meta.outcome,p_move_count:meta.moveCount,p_duration_ms:meta.durationMs
+            });
+            if(checkError)throw checkError;
+            if(check&&check.status==='completed'){
+              stopServerResultPolling();
+              await refreshServerMatchRatings(meta.opponentId);
+              const delta=check.rating_deltas||{},md=Number(delta.player1_mode)||0,td=Number(delta.player1_total)||0;
+              if($('resB'))$('resB').innerHTML='<div style="margin:8px 0;color:#e8d5b5">Соперник подтвердил результат. '+(check.rated?'Рейтинг обновлён: '+(md>=0?'+':'')+md+' в режиме, '+(td>=0?'+':'')+td+' к общему.':'Партия сохранена без рейтингового начисления.')+'</div><button type="button" onclick="closeRes()" style="width:100%;margin-top:10px">Продолжить</button>';
+              show('mRes');
+            }
+          }catch(pollError){console.warn('Server match confirmation polling failed:',pollError);}
+          finally{serverResultBusy=false;}
+        },2500);
+      }
+    }catch(error){
+      console.error('Server match confirmation failed:',error);
+      if(button){button.disabled=false;button.textContent='ПОВТОРИТЬ ПОДТВЕРЖДЕНИЕ';}
+      const detail=String(error&&error.message||'');
+      const message=/conflicting outcomes|does not match|reported result/i.test(detail)
+        ?'Ваш результат не совпадает с серверной записью. Начисление рейтинга остановлено.'
+        :'Не удалось отправить подтверждение. Проверьте соединение и попробуйте ещё раз.';
+      pop('Подтверждение не принято',message,true);
+    }finally{serverResultBusy=false;}
+  }
+  window.confirmServerMatchResult=confirmServerMatchResult;
   function showServerChallengeResult(row){
     const result=row.state&&row.state.result||{},winner=Number(result.winner_side)||0;
     gameLive=false;stopOpponentWait();hide('mMatchReply');
     const text=winner===0?'Ничья':('Победили '+(winner===1?'Белые':'Чёрные'));
     if($('resT'))$('resT').innerText=text;
-    if($('resD'))$('resD').innerText='Результат зафиксирован сервером. Подтверждение и рейтинг подключаются следующим шагом.';
+    const state=row.state||{},moveCount=Number(state.move_count)||0;
+    const started=Date.parse(state.game_started_at||''),ended=Date.parse(state.ended_at||'');
+    const duration=Number.isFinite(started)&&Number.isFinite(ended)?Math.max(0,Math.round((ended-started)/1000)):0;
+    if($('resB'))$('resB').innerHTML='<div style="margin-bottom:8px">Партия завершена. Ходов: <b>'+moveCount+'</b>. Время: <b>'+duration+' сек.</b></div><div style="color:#d8c29f;font-size:12px;margin-bottom:12px">Для сохранения результата оба игрока должны подтвердить его.</div><button type="button" id="serverMatchConfirmBtn" onclick="confirmServerMatchResult()" style="width:100%">Подтвердить результат</button>';
     show('mRes');
+    if(serverResultMatchId!==String(state.match_id||''))stopServerResultPolling();
   }
   };
 })();
