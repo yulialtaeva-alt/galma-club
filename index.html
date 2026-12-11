@@ -5536,7 +5536,10 @@ function drawBoard(){
    const textureMap=[2,0,3,1,1,3,0,2,0,2,1,3,3,1,2,0,1,0,2,3,2,3,1,0,3,2,0,1,0,1,3,2,2,1,3,0,1,0,2,3,0,3,2,1,3,2,1,0,1,2,0,3,2,0,3,1,3,0,1,2,0,2,1,3];
    for(let vr=0;vr<8;vr++)for(let vc=0;vc<8;vc++){
     const r=vSide===1?vr:7-vr,c=vSide===1?vc:7-vc,val=brd.at(r).at(c),key=r+','+c;
-    const textureTurn=textureMap[r*8+c],rubyTextureTurn=(r*3+Math.floor(c/2)+((r+c)%2===0?0:2))%4;
+    const textureTurn=textureMap[r*8+c];
+    const rubyLightOrders=[[0,2,1,3],[2,1,3,0],[1,3,0,2],[3,0,2,1],[0,3,2,1],[2,0,1,3],[1,2,3,0],[3,1,0,2]];
+    const rubyDarkOrders=[[2,0,3,1],[1,3,0,2],[3,1,2,0],[0,2,1,3],[2,3,0,1],[1,0,3,2],[3,2,1,0],[0,1,2,3]];
+    const rubyTextureTurn=((r+c)%2===0?rubyLightOrders[r][Math.floor(c/2)]:rubyDarkOrders[r][Math.floor(c/2)]);
     let cl=existing.get(key);
     if(!cl){cl=document.createElement('div');cl.dataset.r=r;cl.dataset.c=c;cl.onclick=()=>tap(Number(cl.dataset.r),Number(cl.dataset.c));}
     cl.className='cell'+((r+c)%2===1?' dk':'')+((activeTheme==='th-glam'||activeTheme==='th-classic')?' tex-'+textureTurn:'')+(rubyOnyx?(((r+c)%2===0?' ruby-light-tex-':' ruby-dark-tex-')+rubyTextureTurn):'')+(hints.includes(key)?' hint':'');
@@ -5710,7 +5713,7 @@ function animateMovePath(path,index=0,token=moveToken){
   const useRubyTrail=Boolean(curT&&(isRubyTestTable(curT)||curT.bTheme==='th-madem'));
   const trail=useRubyTrail?ghost.cloneNode(true):null;
   if(trail){
-    trail.style.zIndex='99998';trail.style.opacity='.22';trail.style.filter='blur(1.5px) brightness(.58)';
+    trail.style.zIndex='99998';trail.style.opacity='.13';trail.style.filter='blur(1.2px) brightness(.58)';
     trail.style.transform='translate3d(0,0,0) scale(.98)';
     document.body.appendChild(trail);moveTrail=trail;
   }
@@ -5730,7 +5733,7 @@ function animateMovePath(path,index=0,token=moveToken){
   }
   /* The actual piece keeps its original travel time; only its soft shadow lingers behind. */
   if(trail){
-    trailAnim=trail.animate(frames,{duration:totalMs+180,easing:'linear',fill:'forwards'});
+    trailAnim=trail.animate(frames,{duration:totalMs+45,easing:'linear',fill:'forwards'});
     trailAnim.onfinish=cleanupTrail;trailAnim.oncancel=cleanupTrail;
   }
   anim=ghost.animate(frames,{duration:totalMs,easing:'linear',fill:'forwards'});
@@ -9207,10 +9210,10 @@ setInterval(tick,15000);window.addEventListener('focus',tick);
 }
 /* Madem's Ruby/Onyx pieces: slightly reduce the dark Onyx without changing move speed. */
 .board-wrap.th-madem .cell .p-img.ruby-piece{width:100%!important;height:100%!important;transform:scale(1.12)!important;transform-origin:center center!important}
-.board-wrap.th-madem .cell .p-img.onyx-piece{width:100%!important;height:100%!important;transform:scale(1.02)!important;transform-origin:center center!important}
+.board-wrap.th-madem .cell .p-img.onyx-piece{width:100%!important;height:100%!important;transform:scale(.94)!important;transform-origin:center center!important}
 .board-wrap.th-madem .cell .p-img.ruby-piece.sel{transform:scale(1.16)!important}
-.board-wrap.th-madem .cell .p-img.onyx-piece.sel{transform:scale(1.06)!important}
-.board-wrap.th-madem .cell .p-fb.onyx-piece{transform:scale(.94)!important}
+.board-wrap.th-madem .cell .p-img.onyx-piece.sel{transform:scale(.98)!important}
+.board-wrap.th-madem .cell .p-fb.onyx-piece{transform:scale(.88)!important}
 </style>
 
 
