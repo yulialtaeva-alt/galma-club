@@ -9401,22 +9401,41 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
 
   const localSaveAvatarSelection = window.saveAvatarSelection;
   window.saveAvatarSelection = async function () {
-    const hasSelection = Boolean(dAva);
-    if (!hasSelection) return localSaveAvatarSelection.apply(this, arguments);
+    if (!dAva) return localSaveAvatarSelection.apply(this, arguments);
+    if (!me || !me.id || isGuest) return localSaveAvatarSelection.apply(this, arguments);
+
+    const now = Date.now();
+    if (me.tAva && now - me.tAva < DAY14) {
+      const left = Math.ceil((DAY14 - (now - me.tAva)) / 864e5);
+      pop('Ограничение', 'Сменить аватарку можно через ' + left + ' дн.', true);
+      return false;
+    }
+
     const previousAvatar = { avaT:me.avaT, avaV:me.avaV, tAva:me.tAva };
     const selectedAvatar = { ...dAva };
-    const result = localSaveAvatarSelection.call(this, { deferToast:true });
-    if (result === false) return false;
-    if (me && me.id && !isGuest) {
-      const profileSaved = await syncCurrentProfile();
-      if (profileSaved === false) {
-        me.avaT = previousAvatar.avaT; me.avaV = previousAvatar.avaV; me.tAva = previousAvatar.tAva;
-        dAva = selectedAvatar;
-        saveM(); p1(); show('mAvatarBank');
-        return false;
-      }
+    me.avaT = selectedAvatar.avaT;
+    me.avaV = selectedAvatar.avaV;
+    me.tAva = now;
+
+    const profileSaved = await syncCurrentProfile();
+    if (profileSaved === false) {
+      me.avaT = previousAvatar.avaT;
+      me.avaV = previousAvatar.avaV;
+      me.tAva = previousAvatar.tAva;
+      dAva = selectedAvatar;
+      saveM();
+      p1();
+      show('mAvatarBank');
+      return false;
     }
-    pop('Сохранено','Новая аватарка установлена.',false);
+
+    dAva = null;
+    saveM();
+    hide('mAvatarBank');
+    p1();
+    const notice = $('avatarBankNotice');
+    if (notice) notice.textContent = 'Выберите портрет и нажмите «Сохранить».';
+    pop('Сохранено', 'Новая аватарка установлена.', false);
     return true;
   };
 
