@@ -4998,26 +4998,26 @@ function upAva(ev){
   };
   r.readAsDataURL(f);
 }
-function saveP(){
+function saveP(options={}){
   const nn=$('eNick').value.trim(),nm=$('eName').value.trim(),city=$('eCity').value.trim(),sex=$('eSex').value,year=$('eYear').value.trim(),newPassword=$('ePass')?$('ePass').value:'',now=Date.now();
   // Validate the entire draft before mutating persistent profile state.
-  if(!nn||!nm)return pop('Ошибка','Никнейм и Имя обязательны!',true);
-  if((nn.length>12&&nn!==me.nick)||nm.length>48||city.length>64)return pop('Ошибка','Никнейм — до 12 символов, имя — до 48, город — до 64.',true);
-  if(year&&(!/^\d{4}$/.test(year)||Number(year)<1900||Number(year)>new Date().getFullYear()))return pop('Ошибка','Укажите корректный год рождения.',true);
-  if(sex&&!['Женский','Мужской'].includes(sex))return pop('Ошибка','Некорректное значение пола.',true);
+  if(!nn||!nm)return (pop('Ошибка','Никнейм и Имя обязательны!',true), false);
+  if((nn.length>12&&nn!==me.nick)||nm.length>48||city.length>64)return (pop('Ошибка','Никнейм — до 12 символов, имя — до 48, город — до 64.',true), false);
+  if(year&&(!/^\d{4}$/.test(year)||Number(year)<1900||Number(year)>new Date().getFullYear()))return (pop('Ошибка','Укажите корректный год рождения.',true), false);
+  if(sex&&!['Женский','Мужской'].includes(sex))return (pop('Ошибка','Некорректное значение пола.',true), false);
   const nickChanged=nn!==me.nick,avaChanged=Boolean(dAva);
-  if(dTheme==='th-madem'&&!canUseRubyOnyx({...me,nick:nn}))return pop('Тема недоступна','Рубиновая тема доступна Мадему и Ари для тестирования.',true);
+  if(dTheme==='th-madem'&&!canUseRubyOnyx({...me,nick:nn}))return (pop('Тема недоступна','Рубиновая тема доступна Мадему и Ари для тестирования.',true), false);
   if(nickChanged){
-    if(me.tNick&&now-me.tNick<DAY14)return pop('Ограничение',`Сменить ник можно через ${Math.ceil((DAY14-(now-me.tNick))/864e5)} дн.`,true);
-    if(isReservedAdminNick(nn)||isNickOccupied(nn))return pop('Занято','Ники Ари и Морти зарезервированы администрацией и недоступны для смены.',true);
+    if(me.tNick&&now-me.tNick<DAY14)return (pop('Ограничение',`Сменить ник можно через ${Math.ceil((DAY14-(now-me.tNick))/864e5)} дн.`,true), false);
+    if(isReservedAdminNick(nn)||isNickOccupied(nn))return (pop('Занято','Ники Ари и Морти зарезервированы администрацией и недоступны для смены.',true), false);
   }
-  if(avaChanged&&me.tAva&&now-me.tAva<DAY7)return pop('Ограничение',`Сменить аватарку можно через ${Math.ceil((DAY7-(now-me.tAva))/864e5)} дн.`,true);
+  if(avaChanged&&me.tAva&&now-me.tAva<DAY7)return (pop('Ограничение',`Сменить аватарку можно через ${Math.ceil((DAY7-(now-me.tAva))/864e5)} дн.`,true), false);
   // Commit only after every validation passed; failed saves leave the profile and cooldowns untouched.
   if(nickChanged){me.nick=nn;me.tNick=now;if(!canUseRubyOnyx(me)&&me.bTheme==='th-madem')me.bTheme='th-classic';}
   if(avaChanged){me.avaT=dAva.avaT;me.avaV=dAva.avaV;me.tAva=now;}
   if(dTheme){me.bTheme=dTheme;applyBoardTheme();}
   me.name=nm;me.city=city;me.sex=sex;me.year=year;if(newPassword)me.password=newPassword;markProfileActive(me);
-  dAva=null;dTheme=null;saveM();p1();pop('Сохранено','Изменения успешно сохранены!',false);
+  dAva=null;dTheme=null;saveM();p1();if(!options.deferToast)pop('Сохранено','Изменения успешно сохранены!',false);return true;
 }
 function subs(id,n){$(id).innerHTML=new Array({k:'total',t:'Общий'},{k:'m3x3',t:'3×3'},{k:'m3x4',t:'3×4'},{k:'tri',t:'Треуг'}).map(m=>`<button class="sub-btn ${sub===m.k?'active':''}" onclick="setSub('${m.k}',${n})">${m.t}</button>`).join('')}
 function p2(){
@@ -9330,7 +9330,11 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if (newPassword && newPassword.length < 6)
       return pop('Пароль слишком короткий','Новый пароль должен содержать не менее 6 символов.',true);
     if (passwordInput) passwordInput.value = '';
-    const result = localSaveP.apply(this, arguments);
+    const result = localSaveP.call(this, { deferToast:true });
+    if (result === false) {
+      if (passwordInput) passwordInput.value = newPassword;
+      return;
+    }
     if (me && me.id && !isGuest) {
       const profileSaved = await syncCurrentProfile();
       if (profileSaved === false) {
@@ -9346,7 +9350,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         return pop('Пароль не изменён','Профиль сохранён, но Supabase не подтвердил смену пароля: ' + error.message,true);
       }
     }
-    if (newPassword) pop('Сохранено','Профиль и пароль успешно обновлены.',false);
+    pop('Сохранено',newPassword ? 'Профиль и пароль успешно обновлены.' : 'Изменения профиля сохранены.',false);
     return result;
   };
 
