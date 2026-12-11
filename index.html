@@ -3828,7 +3828,7 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
 <div class="tabs-row"><button class="tab-btn active" id="tb1" onclick="setTab(1)">Анкета</button><button class="tab-btn" id="tb2" onclick="setTab(2)">Рейтинг</button><button class="tab-btn" id="tb3" onclick="setTab(3)">Чемп.</button><button class="tab-btn" id="tb4" onclick="setTab(4)">Турниры</button><button class="tab-btn" id="tb5" onclick="setTab(5)">Контакты</button><button class="tab-btn" id="tb8" onclick="setTab(8)">Рекорды</button><button class="tab-btn" id="tb9" onclick="setTab(9)">🎁 Подарки клуба</button><button class="tab-btn hidden" id="tb6" onclick="setTab(6)">Мои записи</button><button class="tab-btn hidden" id="tb7" onclick="setTab(7)">Личные чаты</button></div>
 <div class="modal-scroll">
 <div id="pane1"><div style="display:flex;flex-direction:column;align-items:center;margin-bottom:8px"><div id="cAvaBox" class="ava-big ring-yellow">👑</div><div id="cLeague" style="font-size:11px;color:#d1bfa7;margin-top:4px"></div><div id="cNickBig" style="font-size:19px;font-weight:700;color:#f3c677"></div></div>
-<div id="cAvaEdit" class="box hidden" style="padding:8px"><div style="font-size:11px;color:#d1bfa7;margin-bottom:7px">Аватар можно менять один раз в 14 дней.</div><button type="button" class="sec" style="width:100%;margin-bottom:8px" onclick="openAvatarBank()">Открыть банк аватарок ↗</button><label class="sec" style="display:block;width:100%;text-align:center;box-sizing:border-box;cursor:pointer">Загрузить свою аватарку<input type="file" accept="image/*" style="display:block;width:100%;font-size:12px;margin-top:6px" onchange="upAva(event)"></label></div>
+<div id="cAvaEdit" class="box hidden" style="padding:8px"><div id="avatarRuleText" aria-live="polite" style="font-size:11px;color:#d1bfa7;margin-bottom:7px">Проверяем условия смены аватара…</div><button type="button" class="sec" style="width:100%;margin-bottom:8px" onclick="openAvatarBank()">Открыть банк аватарок ↗</button><label class="sec" style="display:block;width:100%;text-align:center;box-sizing:border-box;cursor:pointer">Загрузить свою аватарку<input type="file" accept="image/*" style="display:block;width:100%;font-size:12px;margin-top:6px" onchange="upAva(event)"></label></div>
 <div id="cView" style="font-size:13px;line-height:1.8"></div><div id="cEdit" class="hidden"></div>
 <div id="cOtherBtns" class="hidden" style="display:flex;gap:8px;margin-top:10px"><button style="flex:1" onclick="openProfilePM()">✉️ Написать</button><button class="sec" style="flex:1" onclick="addContact(cur.id)">➕ В контакты</button></div></div>
 <div id="pane2" class="hidden"><div class="sub-tabs" id="sub2"></div><div id="ratBox" class="box" style="text-align:center;font-size:13px"></div><div id="hideWrap" class="hidden"><button class="sec" style="width:100%" onclick="togHide()">Скрыть / Показать статистику</button></div></div>
@@ -3838,7 +3838,7 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
 
 <div id="pane7" class="hidden"><div id="personalChatsList"></div></div><div id="pane8" class="hidden"><div id="profileRecordsContent"></div></div><div id="pane9" class="hidden"><div id="giftsBox" style="margin-top:4px"></div></div>
 </div></div></div>
-<div id="mAvatarBank" class="modal-bg hidden" style="z-index:3000"><div class="modal-win" style="height:86vh;max-height:86vh"><div class="modal-head"><h3 style="margin:0">Банк аватарок</h3><button class="close-x" onclick="hide(&quot;mAvatarBank&quot;)">✕</button></div><div id="avatarBankNotice" style="font-size:11px;color:#d1bfa7;margin-bottom:7px">Выберите портрет и нажмите «Сохранить».</div><div class="modal-scroll"><div class="preset-grid open" id="presetGrid"></div></div><button id="avatarBankSave" type="button" style="width:100%;margin-top:8px" onclick="window.saveAvatarSelection()" disabled>Сохранить</button></div></div>
+<div id="mAvatarBank" class="modal-bg hidden" style="z-index:3000"><div class="modal-win" style="height:86vh;max-height:86vh"><div class="modal-head"><h3 style="margin:0">Банк аватарок</h3><button class="close-x" onclick="hide(&quot;mAvatarBank&quot;)">✕</button></div><div id="avatarBankNotice" style="font-size:11px;color:#d1bfa7;margin-bottom:7px">Выберите портрет и нажмите «Сохранить».</div><div class="modal-scroll"><div class="preset-grid open" id="presetGrid"></div></div><button id="avatarBankSave" type="button" style="width:100%;margin-top:8px" onclick="window.saveAvatarSelectionFromBank()" disabled>Сохранить</button></div></div>
 <div id="mPeek" class="modal-bg hidden"><div class="modal-win" style="height:80vh"><div class="modal-head"><h3 style="margin:0">👁️ Кто в зале</h3><button class="close-x" onclick="hide('mPeek')">✕</button></div><div id="peekBox" class="modal-scroll"></div></div></div>
 <div id="mDraw" class="modal-bg hidden" style="z-index:1070"><div class="modal-win" style="height:auto;text-align:center"><h3 style="margin:0 0 8px">Предложение ничьей</h3><p id="drawTxt" style="font-size:13px"></p><div style="display:flex;gap:8px"><button style="flex:1" onclick="ansDraw(true)">Согласиться</button><button class="sec" style="flex:1" onclick="ansDraw(false)">Отказаться</button></div></div></div>
 <div id="mDrawSent" class="modal-bg hidden" style="z-index:1075"><div class="modal-win" style="height:auto;text-align:center"><h3 style="margin:0 0 8px">🤝 Вы предложили ничью</h3><p style="font-size:13px;color:#d1bfa7">В этом тестовом режиме соперник — демонстрационный бот. Выбери, как он ответит:</p><div style="display:flex;gap:8px"><button style="flex:1" onclick="simulateDrawAnswer(true)">Согласиться</button><button class="sec" style="flex:1" onclick="simulateDrawAnswer(false)">Отказаться</button></div></div></div>
@@ -5003,7 +5003,7 @@ function saveAvatarSelection(options={}){
 function p1(){
   const isMe=cur.id==='me'||(me&&String(cur.id)===String(me.id)),g=publicRatingStyle(cur,'total'),av=dAva||{avaT:cur.avaT,avaV:cur.avaV},thObj=boardThemes.find(x=>x.k===(dTheme||me.bTheme))||boardThemes.at(0);
   $('cAvaBox').className='ava-big '+g.c;$('cAvaBox').style.margin='23px auto 7px';$('cAvaBox').innerHTML=avaH(av);$('cLeague').innerHTML=cur.hide===true?'<div style="color:#e2bd62;font-weight:800;letter-spacing:1px">🃏 ДЖОКЕР · ВНЕ ЛИГ</div>':'<div class="profile-rating-label">РЕЙТИНГ</div><b class="profile-rating-value">'+playerRating(cur)+'</b><div class="profile-league-line"><span class="profile-league-gem '+g.c+'">◆</span><span>'+overallLeagueStyle(cur).l+'</span></div>';$('cNickBig').innerText=cur.nick;
-  $('cAvaEdit').classList.toggle('hidden',!isMe||isGuest);$('myRecordsProfile').classList.toggle('hidden',!(isMe&&!isGuest));if(isMe&&!isGuest)renderMyRecords();const avaRule=$('cAvaEdit').querySelector('div');if(avaRule)avaRule.textContent=isAriAvatarAccount()?'Ари может менять аватар без ограничений.':'Аватар можно менять один раз в 14 дней.';$('cView').classList.toggle('hidden',isMe&&!isGuest);$('cEdit').classList.toggle('hidden',!isMe||isGuest);$('cOtherBtns').classList.toggle('hidden',isMe);if(!isMe){const already=Array.isArray(me.contacts)&&me.contacts.some(id=>String(id)===String(cur.id));$('cOtherBtns').innerHTML='<button style="flex:1" onclick="openProfilePM()">✉️ Написать</button>'+(already?'<span style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;color:#e7c47d;font-size:12px"><img src="contact_icon.webp.webp" alt="" style="width:22px;height:22px;object-fit:contain"> В контактах</span>':'<button class="sec" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px" onclick="addContact(cur.id)"><img src="contact_icon.webp.webp" alt="" style="width:22px;height:22px;object-fit:contain"> В контакты</button>');}
+  $('cAvaEdit').classList.toggle('hidden',!isMe||isGuest);$('myRecordsProfile').classList.toggle('hidden',!(isMe&&!isGuest));if(isMe&&!isGuest)renderMyRecords();const avaRule=$('avatarRuleText');if(avaRule)avaRule.textContent=isAriAvatarAccount()?'Ари может менять аватар без ограничений.':'Аватар можно менять один раз в 14 дней.';$('cView').classList.toggle('hidden',isMe&&!isGuest);$('cEdit').classList.toggle('hidden',!isMe||isGuest);$('cOtherBtns').classList.toggle('hidden',isMe);if(!isMe){const already=Array.isArray(me.contacts)&&me.contacts.some(id=>String(id)===String(cur.id));$('cOtherBtns').innerHTML='<button style="flex:1" onclick="openProfilePM()">✉️ Написать</button>'+(already?'<span style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;color:#e7c47d;font-size:12px"><img src="contact_icon.webp.webp" alt="" style="width:22px;height:22px;object-fit:contain"> В контактах</span>':'<button class="sec" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px" onclick="addContact(cur.id)"><img src="contact_icon.webp.webp" alt="" style="width:22px;height:22px;object-fit:contain"> В контакты</button>');}
   if(isMe&&isGuest){$('cView').innerHTML='<div style="text-align:center;line-height:1.7">Вы находитесь в клубе под маской гостя.<br>Ваш никнейм: <b>'+escChat(me.nick)+'</b><br>Гостевая история не сохраняется.<br><button class="sec" style="width:100%;margin-top:10px" onclick="logoutAccount()">Снять маску и выйти</button></div>';return;}
   if(!isMe){$('cView').innerHTML=`<div>👤 Имя: <b>${escChat(cur.name)}</b></div>${cur.city?`<div>🏙️ Город: <b>${escChat(cur.city)}</b></div>`:''}${cur.sex?`<div>⚧ Пол: <b>${escChat(cur.sex)}</b></div>`:''}${cur.year?`<div>🎂 Год: <b>${escChat(cur.year)}</b></div>`:''}<div>📅 Регистрация: <b>${escChat(cur.reg)}</b></div>`}
   else{
@@ -9276,8 +9276,14 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       contacts: Array.isArray(me.contacts) ? me.contacts : []
     }).eq('id', me.id).select('avatar_changed_at').single();
     if (error) {
+      window.galmaLastProfileSyncError = error.message || 'Неизвестная ошибка Supabase';
       console.error('Galma profile sync failed:', error);
-      pop('Не удалось синхронизировать профиль', error.message || 'Проверьте таблицу profiles и её RLS-политики.', true);
+      const bankNotice = $('avatarBankNotice');
+      if (bankNotice && $('mAvatarBank') && !$('mAvatarBank').classList.contains('hidden')) {
+        bankNotice.textContent = 'Не удалось сохранить аватар: ' + window.galmaLastProfileSyncError;
+      } else {
+        pop('Не удалось синхронизировать профиль', window.galmaLastProfileSyncError + ' Проверьте таблицу profiles и её RLS-политики.', true);
+      }
       return false;
     }
     if (data && data.avatar_changed_at) me.tAva = Date.parse(data.avatar_changed_at) || me.tAva || 0;
@@ -9400,6 +9406,29 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     }
     pop('Сохранено',newPassword ? 'Профиль и пароль успешно обновлены.' : 'Изменения профиля сохранены.',false);
     return result;
+  };
+
+  window.saveAvatarSelectionFromBank = async function () {
+    const button = $('avatarBankSave');
+    const notice = $('avatarBankNotice');
+    if (!dAva) {
+      if (notice) notice.textContent = 'Сначала выберите портрет.';
+      return false;
+    }
+    if (button) button.disabled = true;
+    if (notice) notice.textContent = 'Сохраняю выбранный портрет…';
+    try {
+      const result = await window.saveAvatarSelection();
+      if (result === false && notice && !window.galmaLastProfileSyncError)
+        notice.textContent = 'Сохранение не выполнено. Проверьте ограничение смены аватара и подключение к серверу.';
+      return result;
+    } catch (error) {
+      console.error('Galma avatar bank save failed:', error);
+      if (notice) notice.textContent = 'Ошибка сохранения: ' + (error && error.message ? error.message : 'неизвестная ошибка');
+      return false;
+    } finally {
+      if (button) button.disabled = !dAva;
+    }
   };
 
   const localSaveAvatarSelection = window.saveAvatarSelection;
