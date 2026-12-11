@@ -9676,11 +9676,11 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if(loading||!activeUid||!me||String(me.id)!==activeUid)return;
     loading=true;
     try{
-      const {data,error}=await sb.from('galma_tables').select('*').neq('status','closed').order('created_at',{ascending:false});
+      const {data,error}=await sb.from('galma_tables').select('*').order('created_at',{ascending:false});
       if(error)throw error;
-      const serverRows=(data||[]).map(mapServerTable);
+      const serverRows=(data||[]).filter(row=>row.status!=='closed').map(mapServerTable);
       tbls=[...serverRows,...tbls.filter(t=>!t.serverBacked)];
-      syncServerActive(serverRows);
+      syncServerActive(data||[]);
       const uid=String(me&&me.id||'');
       if(!curT&&$('vClub')&&!$('vClub').classList.contains('hidden')){
         const incoming=serverRows.find(t=>t.serverStatus==='challenge'&&String(t.challengerId||'')!==uid&&(t.p1==='me'||t.p2==='me'));
