@@ -4637,7 +4637,7 @@ if(me.ch&&typeof me.ch==='object')for(const k of ['total','m3x3','m3x4','tri'])i
 const demoMedalSeed={total:{a:1,b:2,c:1},m3x3:{a:1,b:1,c:0},m3x4:{a:0,b:1,c:1},tri:{a:0,b:0,c:0}};
 if(me.tr&&['total','m3x3','m3x4','tri'].every(k=>['a','b','c'].every(x=>Number(me.tr[k]?.[x]||0)===Number(demoMedalSeed[k][x]))))me.tr={total:{a:0,b:0,c:0},m3x3:{a:0,b:0,c:0},m3x4:{a:0,b:0,c:0},tri:{a:0,b:0,c:0}};
 if(me.nick){hide('vAuth');show('vClub');setTimeout(()=>{drawHall();if(profileReturnNotice)pop('С возвращением в клуб!','После перерыва ваш рейтинг возвращён к стартовым 50 очкам.',false);setTimeout(showNextLeagueReward,500);setTimeout(showMademWelcomeOnce,1200);},80)}
-const ADMIN_LOGIN_CREDENTIALS={ari:{nick:'Ари',password:'7787067Ариэлька!'},morty:{nick:'Морти',password:'7ПораШифтануться'}};
+
 function doAuth(){
   const n=$('inNick').value.trim(),nm=$('inName').value.trim(),ps=$('inPass').value;
   if(!n)return pop('Ошибка','У каждого гостя должно быть имя. Как к вам обращаться?',true);
@@ -4645,12 +4645,7 @@ function doAuth(){
   const key=n.toLocaleLowerCase('ru-RU');
   const adminId=['ари','ari'].includes(key)?'ari':(['морти','morty'].includes(key)?'morty':null);
   if(authMode==='reg'&&adminId)return pop('Ник зарезервирован','Ники Ари и Морти принадлежат администрации клуба и недоступны для регистрации.',true);
-  if(authMode==='log'&&adminId){
-    const admin=ADMIN_LOGIN_CREDENTIALS[adminId];
-    const expectedAdminPassword=(me.nick&&isReservedAdminNick(me.nick)&&me.nick.toLocaleLowerCase('ru-RU')===admin.nick.toLocaleLowerCase('ru-RU')&&me.password)?me.password:admin.password;
-    if(ps!==expectedAdminPassword)return pop('Неверный пароль','Пароль администратора не подошёл. Проверьте раскладку и регистр букв.',true);
-    me.nick=admin.nick;me.name=admin.nick;me.id='me';isGuest=false;markProfileActive(me);saveM();hide('vAuth');show('vClub');drawHall();return;
-  }
+  if(authMode==='log'&&adminId)return pop('Вход администрации','Для входа Ари и Морти используйте серверные аккаунты клуба.',true);
   if(authMode==='reg'&&isNickOccupied(n))return pop('Занято','Этот ник занят активным участником клуба. Выберите другое имя.',true);
   if(authMode==='log'&&me.password&&ps!==me.password)return pop('Неверный пароль','Введённый пароль не подходит к этому профилю.',true);
   const isNewRegistration=authMode==='reg'&&!me.nick;
@@ -7610,7 +7605,7 @@ window.syncCreateGameType=()=>{const v=$('crGameType')?.value,g=$('crGambitIntro
 const oldOpen=window.openCreate;window.openCreate=function(){if($('crGameType'))$('crGameType').value='match';syncCreateGameType();return oldOpen.apply(this,arguments)};
 const oldCreate=window.createTable;window.createTable=function(){if($('crGameType')?.value==='gambit'){startGoldGambit();hide('mCreate');return}return oldCreate.apply(this,arguments)};
 window.openAdminDoor=()=>{if(!isGuest&&isReservedAdminNick(me.nick)){door=true;openAdminPanel();return}$('adminDoorPassword').value='';$('adminDoorError').textContent='';show('mAdminDoor')};
-window.unlockAdminDoor=()=>{const p=$('adminDoorPassword').value;if(p===ADMIN_LOGIN_CREDENTIALS.ari.password||p===ADMIN_LOGIN_CREDENTIALS.morty.password){door=true;window.galmaAdminDoorUnlocked=true;hide('mAdminDoor');openAdminPanel()}else $('adminDoorError').textContent='Дверь заперта. Вход только для злых админов клуба'};
+window.unlockAdminDoor=()=>{$('adminDoorError').textContent='Доступ к штабу выдаётся только серверным аккаунтам с ролью admin.'};
 window.openAdminPanel=()=>{if(!admin())return;refresh();show('mAdminPanel');document.body.classList.add('galma-hq-open')};
 window.closeAdminDoor=()=>{door=false;window.galmaAdminDoorUnlocked=false;hide('mAdminPanel');document.body.classList.remove('galma-hq-open')};
 window.openGambitAdmin=()=>{if(!admin())return;refresh();show('mAdminGambit')};
