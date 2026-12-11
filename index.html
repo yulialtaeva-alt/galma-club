@@ -4456,7 +4456,7 @@ function tickAllTableClocks(){
 }
 setInterval(tickAllTableClocks,1000);
 
-let isGuest=false,authMode='reg',page=1,cur=me,sub='total',topMode='total',dAva=null,dTheme=null,curT=null,role='player',myCol=1,vSide=1,brd=new Array(),turn=1,sel=null,hints=new Array(),m1=0,m2=0,tms={t1:10,r1:120,t2:10,r2:120},iv=null,tMsgs=new Array(),fs=false,gameLive=false,pmPeerId='morty',matchScore={p1:0,p2:0,draws:0,games:0,version:2},matchP1Id=null,matchP2Id=null,matchRecorded=false,matchInvitePending=false,matchInviteDirection='outgoing',postGameInterval=null,postGameDeadline=0,postGameActionLabel='Ещё',matchReplyInterval=null,matchReplyDeadline=0,matchReplyGeneration=0,waitOpponentInterval=null,waitOpponentDeadline=0,activeTableId=null,moveBusy=false,moveToken=0,moveAnim=null,moveGhost=null,moveHiddenPiece=null,drawOfferPending=false,drawCooldown=null,moveHistory=[];
+let isGuest=false,authMode='reg',page=1,cur=me,sub='total',topMode='total',dAva=null,dTheme=null,curT=null,role='player',myCol=1,vSide=1,brd=new Array(),turn=1,sel=null,hints=new Array(),m1=0,m2=0,tms={t1:10,r1:120,t2:10,r2:120},iv=null,tMsgs=new Array(),fs=false,gameLive=false,pmPeerId='morty',matchScore={p1:0,p2:0,draws:0,games:0,version:2},matchP1Id=null,matchP2Id=null,matchRecorded=false,matchInvitePending=false,matchInviteDirection='outgoing',postGameInterval=null,postGameDeadline=0,postGameActionLabel='Ещё',matchReplyInterval=null,matchReplyDeadline=0,matchReplyGeneration=0,waitOpponentInterval=null,waitOpponentDeadline=0,activeTableId=null,moveBusy=false,moveToken=0,moveAnim=null,moveGhost=null,moveTrail=null,moveHiddenPiece=null,drawOfferPending=false,drawCooldown=null,moveHistory=[];
 let hallFreeOnly=false,hallLeagueFilter='all',hallTypeFilter='all';
 const $=id=>document.getElementById(id),show=id=>{const el=$(id);if(!el)return;if(id==='vClub')document.body.classList.add('in-hall');else if(id==='vAuth'||id==='vGame')document.body.classList.remove('in-hall');el.classList.remove('hidden');},hide=id=>{const el=$(id);if(!el)return;el.classList.add('hidden');if(id==='vClub')document.body.classList.remove('in-hall');};
 function emptyBoard(){return Array.from({length:8},()=>Array.from({length:8},()=>0))}
@@ -5248,7 +5248,8 @@ function homes(m){
   return{p1S,p1T,p2S,p2T};
 }
 function isSoloBotMatch(t){if(!t)return false;const sides=[t.p1,t.p2];return sides.includes('me')&&sides.some(id=>id&&id!=='me'&&Array.isArray(bots)&&bots.some(p=>String(p.id)===String(id)));}
-function applyBoardTheme(){const bw=$('boardWrap');if(bw)bw.className='board-wrap '+(isSoloBotMatch(curT)?'th-classic':((curT&&curT.bTheme)||'th-classic'))}
+function isRubyTestTable(t){return Boolean(t&&t.demo&&Number(t.id)===1019);}
+function applyBoardTheme(){const bw=$('boardWrap');if(bw)bw.className='board-wrap '+(isRubyTestTable(curT)?'th-madem':(isSoloBotMatch(curT)?'th-classic':((curT&&curT.bTheme)||'th-classic')))}
 
 function waitingTableExpired(target,deadline,now=Date.now()){return Boolean(target&&((Boolean(target.p1)!==Boolean(target.p2)))&&deadline>0&&deadline<=now)}
 
@@ -5361,6 +5362,7 @@ function cancelMoveAnimation(){
   if(moveAnim){const a=moveAnim;moveAnim=null;a.onfinish=null;a.oncancel=null;try{a.cancel()}catch(e){}}
   if(moveHiddenPiece){moveHiddenPiece.style.visibility='';moveHiddenPiece=null;}
   if(moveGhost){moveGhost.remove();moveGhost=null;}
+  if(moveTrail){moveTrail.remove();moveTrail=null;}
 }
 function resetMatchState(table=curT){
   if(!table)return;
@@ -5529,12 +5531,12 @@ function drawBoard(){
   if(rankText!==ranks.join(''))$('ranksCol').innerHTML=ranks.map(x=>`<span>${x}</span>`).join('');
   const fileText=Array.from($('filesRow').children).map(x=>x.textContent).join('');
   if(fileText!==files.join(''))$('filesRow').innerHTML=files.map(x=>`<span>${x}</span>`).join('');
-  const g=$('bGrid'),soloBotMatch=isSoloBotMatch(curT),activeTheme=soloBotMatch?'th-classic':((curT&&curT.bTheme)||'th-classic'),rubyOnyx=activeTheme==='th-madem',existing=new Map(Array.from(g.children).map(el=>[el.dataset.r+','+el.dataset.c,el]));
-  // Fixed shuffled map: each of four classic textures is used exactly 16 times.
-  const textureMap=[2,0,3,1,1,3,0,2,0,2,1,3,3,1,2,0,1,0,2,3,2,3,1,0,3,2,0,1,0,1,3,2,2,1,3,0,1,0,2,3,0,3,2,1,3,2,1,0,1,2,0,3,2,0,3,1,3,0,1,2,0,2,1,3],rubyLightTextureMap=[2,3,1,0,2,3,1,0,1,2,2,1,2,1,1,2,2,3,1,2,3,1,2,0,1,0,2,3,0,2,2,3],rubyDarkTextureMap=[0,1,3,2,0,1,3,2,0,3,3,0,3,0,0,3,1,0,0,3,0,2,3,1,2,3,0,1,3,1,0,1];
+  const g=$('bGrid'),soloBotMatch=isSoloBotMatch(curT),activeTheme=isRubyTestTable(curT)?'th-madem':(soloBotMatch?'th-classic':((curT&&curT.bTheme)||'th-classic')),rubyOnyx=activeTheme==='th-madem',existing=new Map(Array.from(g.children).map(el=>[el.dataset.r+','+el.dataset.c,el]));
+  // Balanced texture rotation: each of the four light and four dark textures is used exactly 8 times.
+   const textureMap=[2,0,3,1,1,3,0,2,0,2,1,3,3,1,2,0,1,0,2,3,2,3,1,0,3,2,0,1,0,1,3,2,2,1,3,0,1,0,2,3,0,3,2,1,3,2,1,0,1,2,0,3,2,0,3,1,3,0,1,2,0,2,1,3];
    for(let vr=0;vr<8;vr++)for(let vc=0;vc<8;vc++){
     const r=vSide===1?vr:7-vr,c=vSide===1?vc:7-vc,val=brd.at(r).at(c),key=r+','+c;
-    const textureTurn=textureMap[r*8+c],rubyTextureTurn=((r+c)%2===0?rubyLightTextureMap[r*4+Math.floor(c/2)]:rubyDarkTextureMap[r*4+Math.floor(c/2)]);
+    const textureTurn=textureMap[r*8+c],rubyTextureTurn=(r*3+Math.floor(c/2)+((r+c)%2===0?0:2))%4;
     let cl=existing.get(key);
     if(!cl){cl=document.createElement('div');cl.dataset.r=r;cl.dataset.c=c;cl.onclick=()=>tap(Number(cl.dataset.r),Number(cl.dataset.c));}
     cl.className='cell'+((r+c)%2===1?' dk':'')+((activeTheme==='th-glam'||activeTheme==='th-classic')?' tex-'+textureTurn:'')+(rubyOnyx?(((r+c)%2===0?' ruby-light-tex-':' ruby-dark-tex-')+rubyTextureTurn):'')+(hints.includes(key)?' hint':'');
@@ -5675,7 +5677,7 @@ function animateMovePath(path,index=0,token=moveToken){
   }
   const a=piece.getBoundingClientRect(),base=cells[0].getBoundingClientRect();
   const ghost=piece.cloneNode(true);ghost.removeAttribute('id');
-  /* Stage49: do not let .p-img/.glam-piece sizing rules affect the fixed animation sprite. */
+  /* Keep the moving sprite independent from board-piece sizing rules. */
   ghost.className='moving-piece-ghost';
   ghost.style.position='fixed';ghost.style.left=a.left+'px';ghost.style.top=a.top+'px';
   ghost.style.width=a.width+'px';ghost.style.height=a.height+'px';ghost.style.minWidth=a.width+'px';ghost.style.minHeight=a.height+'px';
@@ -5698,13 +5700,18 @@ function animateMovePath(path,index=0,token=moveToken){
     /* A 65 ms hold on intermediate squares only; never pause on the final square. */
     if(i<path.length)frames.push({transform:landedTransform,offset:(i*stepMs+i*holdMs)/totalMs});
   }
-  let finished=false,anim=null;
+  let finished=false,anim=null,trailAnim=null;
   const cleanup=()=>{
     if(moveAnim===anim)moveAnim=null;
     if(moveGhost===ghost)moveGhost=null;
     if(moveHiddenPiece===piece)moveHiddenPiece=null;
     piece.style.visibility='';ghost.remove();
   };
+  const trail=ghost.cloneNode(true);
+  trail.style.zIndex='99998';trail.style.opacity='.22';trail.style.filter='blur(1.5px) brightness(.58)';
+  trail.style.transform='translate3d(0,0,0) scale(.98)';
+  document.body.appendChild(trail);moveTrail=trail;
+  const cleanupTrail=()=>{if(moveTrail===trail)moveTrail=null;trail.remove();};
   const commit=()=>{
     if(finished)return;finished=true;cleanup();
     if(token!==moveToken)return;
@@ -5718,8 +5725,11 @@ function animateMovePath(path,index=0,token=moveToken){
   if(typeof ghost.animate!=='function'){
     setTimeout(commit,totalMs);return;
   }
+  /* The actual piece keeps its original travel time; only its soft shadow lingers behind. */
+  trailAnim=trail.animate(frames,{duration:totalMs+180,easing:'linear',fill:'forwards'});
+  trailAnim.onfinish=cleanupTrail;trailAnim.oncancel=cleanupTrail;
   anim=ghost.animate(frames,{duration:totalMs,easing:'linear',fill:'forwards'});
-  moveAnim=anim;anim.onfinish=commit;anim.oncancel=()=>{if(!finished)cleanup();};
+  moveAnim=anim;anim.onfinish=commit;anim.oncancel=()=>{if(!finished)cleanup();cleanupTrail();};
 }
 function mirrorMove(move){
   if(!move||typeof move.from!=='string'||typeof move.to!=='string')return null;
@@ -9190,6 +9200,12 @@ setInterval(tick,15000);window.addEventListener('focus',tick);
   width:86%!important;height:86%!important;position:relative!important;z-index:8!important;
   transform:none!important;
 }
+/* Madem's Ruby/Onyx pieces: slightly reduce the dark Onyx without changing move speed. */
+.board-wrap.th-madem .cell .p-img.ruby-piece{width:100%!important;height:100%!important;transform:scale(1.12)!important;transform-origin:center center!important}
+.board-wrap.th-madem .cell .p-img.onyx-piece{width:100%!important;height:100%!important;transform:scale(1.02)!important;transform-origin:center center!important}
+.board-wrap.th-madem .cell .p-img.ruby-piece.sel{transform:scale(1.16)!important}
+.board-wrap.th-madem .cell .p-img.onyx-piece.sel{transform:scale(1.06)!important}
+.board-wrap.th-madem .cell .p-fb.onyx-piece{transform:scale(.94)!important}
 </style>
 
 
