@@ -3903,6 +3903,7 @@ const boardThemes=new Array(
   {k:'th-madem',t:'Рубин и оникс',d:'Личный подарок Мадему · доступ Ари для тестирования',img:'board-madem-preview.webp',c1:'#ead8bf',c2:'#34221b'}
 );
 function isMademNick(nick){return String(nick||'').trim().toLocaleLowerCase('ru-RU')==='мадем';}
+function isAriAvatarAccount(){const nick=String(me&&me.nick||'').trim().toLocaleLowerCase('ru-RU');return Boolean(me&&me.role==='admin'&&['ари','ari'].includes(nick));}
 function canUseRubyOnyx(profile){const nick=String(profile&&profile.nick||'').trim().toLocaleLowerCase('ru-RU');return nick==='мадем'||nick==='ари'||nick==='ari';}
 const defMe={id:'me',nick:'',name:'',city:'',reg:new Date().toLocaleDateString('ru-RU'),sex:'',year:'',avaT:'e',avaV:'👑',bTheme:'th-classic',hide:false,tNick:0,tAva:0,contacts:new Array(),pm:{},unread:0,rat:{total:{r:50,w:0,l:0,d:0},m3x3:{r:0,w:0,l:0,d:0},m3x4:{r:0,w:0,l:0,d:0},tri:{r:0,w:0,l:0,d:0}},ch:{total:new Array(),m3x3:new Array(),m3x4:new Array(),tri:new Array()},tr:{total:{a:0,b:0,c:0},m3x3:{a:0,b:0,c:0},m3x4:{a:0,b:0,c:0},tri:{a:0,b:0,c:0}}};
 let savedMe=null;try{const rawMe=localStorage.getItem('g_full3');if(rawMe)savedMe=JSON.parse(rawMe);}catch(e){savedMe=null;}
@@ -4992,7 +4993,7 @@ function selectPresetAvatar(file,el){
 function saveAvatarSelection(options={}){
  if(!dAva)return pop('Аватарка','Сначала выберите портрет.',true);
  const now=Date.now();
- if(me.tAva&&now-me.tAva<DAY14)return pop('Ограничение',`Сменить аватарку можно через ${Math.ceil((DAY14-(now-me.tAva))/864e5)} дн.`,true);
+ if(!isAriAvatarAccount()&&me.tAva&&now-me.tAva<DAY14)return pop('Ограничение',`Сменить аватарку можно через ${Math.ceil((DAY14-(now-me.tAva))/864e5)} дн.`,true);
  me.avaT=dAva.avaT;me.avaV=dAva.avaV;me.tAva=now;dAva=null;
  saveM();hide('mAvatarBank');p1();
  const notice=$('avatarBankNotice');if(notice)notice.textContent='Выберите портрет и нажмите «Сохранить».';
@@ -5051,7 +5052,7 @@ function saveP(options={}){
     if(me.tNick&&now-me.tNick<DAY14)return (pop('Ограничение',`Сменить ник можно через ${Math.ceil((DAY14-(now-me.tNick))/864e5)} дн.`,true), false);
     if(isReservedAdminNick(nn)||isNickOccupied(nn))return (pop('Занято','Ники Ари и Морти зарезервированы администрацией и недоступны для смены.',true), false);
   }
-  if(avaChanged&&me.tAva&&now-me.tAva<DAY14)return (pop('Ограничение',`Сменить аватарку можно через ${Math.ceil((DAY14-(now-me.tAva))/864e5)} дн.`,true), false);
+  if(avaChanged&&!isAriAvatarAccount()&&me.tAva&&now-me.tAva<DAY14)return (pop('Ограничение',`Сменить аватарку можно через ${Math.ceil((DAY14-(now-me.tAva))/864e5)} дн.`,true), false);
   // Commit only after every validation passed; failed saves leave the profile and cooldowns untouched.
   if(nickChanged){me.nick=nn;me.tNick=now;if(!canUseRubyOnyx(me)&&me.bTheme==='th-madem')me.bTheme='th-classic';}
   if(avaChanged){me.avaT=dAva.avaT;me.avaV=dAva.avaV;me.tAva=now;}
@@ -9407,7 +9408,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if (!me || !me.id || isGuest) return localSaveAvatarSelection.apply(this, arguments);
 
     const now = Date.now();
-    if (me.tAva && now - me.tAva < DAY14) {
+    if (!isAriAvatarAccount() && me.tAva && now - me.tAva < DAY14) {
       const left = Math.ceil((DAY14 - (now - me.tAva)) / 864e5);
       pop('Ограничение', 'Сменить аватарку можно через ' + left + ' дн.', true);
       return false;
