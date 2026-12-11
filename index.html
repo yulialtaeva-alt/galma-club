@@ -3397,6 +3397,43 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
 </style>
   <link rel="preload" as="image" href="board-madem-preview.webp" fetchpriority="high" />
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style id="galma-modal-mobile-and-layer-recovery">
+/* Keep the profile inside the mobile viewport and let its content scroll. */
+#mCard .modal-win{
+  height:86vh!important;
+  height:min(86dvh,calc(100dvh - 28px))!important;
+  max-height:calc(100dvh - 28px)!important;
+  min-height:0!important;
+  box-sizing:border-box!important;
+}
+#mCard .modal-scroll{
+  min-height:0!important;
+  max-height:100%!important;
+  overflow-y:auto!important;
+  -webkit-overflow-scrolling:touch!important;
+  overscroll-behavior:contain!important;
+}
+/* The board chooser is a single scrollable popup above the player card. */
+#mBoards{z-index:4500!important}
+#mBoards .modal-win{
+  height:auto!important;
+  max-height:calc(100dvh - 28px)!important;
+  min-height:0!important;
+  overflow:hidden!important;
+}
+#mBoards #boardsList{
+  min-height:0!important;
+  max-height:calc(100dvh - 112px)!important;
+  overflow-y:auto!important;
+  -webkit-overflow-scrolling:touch!important;
+  overscroll-behavior:contain!important;
+}
+/* Feedback must remain visible above both the profile and the avatar bank. */
+#mAvatarBank{z-index:4700!important}
+#mAl{z-index:5000!important}
+</style>
+
 </head>
 <body>
 <!-- СТАРТОВАЯ ЗАСТАВКА -->
@@ -4927,7 +4964,7 @@ function renderPlayerGifts(){
 fetch('./club_gifts.json?v=1',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>{if(data&&Array.isArray(data.gifts))publishedClubGifts=data.gifts;if(!localStorage.getItem(CLUB_GIFTS_KEY)&&$('mCard')&&!$('mCard').classList.contains('hidden'))renderPlayerGifts();}).catch(()=>{});
 function setSub(k,n){sub=k;if(n===2)p2();if(n===3)p3();if(n===4)p4()}
 function openBoardsModal(){
-  const boardModal=$('mBoards');if(boardModal&&boardModal.parentElement!==document.body)document.body.appendChild(boardModal);if(boardModal){boardModal.style.zIndex='3200';boardModal.style.position='fixed';}
+  const boardModal=$('mBoards');if(boardModal&&boardModal.parentElement!==document.body)document.body.appendChild(boardModal);if(boardModal){boardModal.style.zIndex='4500';boardModal.style.position='fixed';}
   const curTh=dTheme||me.bTheme;
   $('boardsList').innerHTML=boardThemes.filter(b=>b.k==='th-classic'||(b.k==='th-madem'&&canUseRubyOnyx(me))).map(b=>{
     const fallbackThumb=`<div class=\"th-thumb\"><div style=\"background:${b.c1}\"></div><div style=\"background:${b.c2}\"></div><div style=\"background:${b.c2}\"></div><div style=\"background:${b.c1}\"></div></div>`;
@@ -4968,7 +5005,7 @@ function p1(){
   if(!isMe){$('cView').innerHTML=`<div>👤 Имя: <b>${escChat(cur.name)}</b></div>${cur.city?`<div>🏙️ Город: <b>${escChat(cur.city)}</b></div>`:''}${cur.sex?`<div>⚧ Пол: <b>${escChat(cur.sex)}</b></div>`:''}${cur.year?`<div>🎂 Год: <b>${escChat(cur.year)}</b></div>`:''}<div>📅 Регистрация: <b>${escChat(cur.reg)}</b></div>`}
   else{
     if(!$('presetGrid').dataset.ready){
-      $('presetGrid').innerHTML=["03_fox_femme_fedora (╤ä╨╛╨╜ ╤â╨┤╨░╨╗╨╡╨╜)-Photoroom_cropped.webp","04_meerkat_surprised (╤ä╨╛╨╜ ╤â╨┤╨░╨╗╨╡╨╜)-Photoroom_cropped.webp","05_fox_lady_wine (╤ä╨╛╨╜ ╤â╨┤╨░╨╗╨╡╨╜)-Photoroom_cropped.webp","09_hippo_queen (╤ä╨╛╨╜ ╤â╨┤╨░╨╗╨╡╨╜)-Photoroom_cropped.webp","10_chameleon_monocle (╤ä╨╛╨╜ ╤â╨┤╨░╨╗╨╡╨╜)-Photoroom_cropped.webp","IMG_2371-2-_╤ä╨╛╨╜-╤â╨┤╨░╨╗╨╡╨╜_-Photoroom_cropped.webp","IMG_2371-3-_╤ä╨╛╨╜-╤â╨┤╨░╨╗╨╡╨╜_-Photoroom_cropped.webp","IMG_2371-_╤ä╨╛╨╜-╤â╨┤╨░╨╗╨╡╨╜_-Photoroom_cropped.webp","IMG_2434 (фон удален).webp","IMG_2434 2 (фон удален).webp","IMG_2434 3 (фон удален).webp","IMG_2457-Photoroom.webp","IMG_2458-Photoroom-Photoroom.webp","IMG_2459-Photoroom.webp","IMG_2460-Photoroom-Photoroom.webp","IMG_2461-Photoroom.webp","IMG_2462-Photoroom-Photoroom-Photoroom-Photoroom.webp","IMG_2463-Photoroom.webp","IMG_2465-_фон-удален_.webp","IMG_2466-_фон-удален_.webp","IMG_2521 (фон удален).webp","IMG_2522 (фон удален).webp","IMG_2523 (фон удален).webp","IMG_2524 (фон удален).webp","IMG_2525 (фон удален) (фон удален) (фон удален).webp","IMG_2526 (фон удален) (фон удален).webp","IMG_2527 (фон удален).webp","IMG_2528 (фон удален).webp","IMG_2529 (фон удален) (фон удален).webp","IMG_2530 (фон удален).webp","character_02 (фон удален)-cropped-compressed.webp","character_09 (фон удален)-cropped-compressed.webp","character_10 (фон удален)-compressed-cropped.webp"].map(file=>`<button type="button" class="preset-item preset-portrait" data-file="${file}" aria-label="Выбрать аватар" onclick="selectPresetAvatar('${file}',this)"><img loading="lazy" decoding="async" src="${encodeURI('assets/'+file)}" alt=""></button>`).join('');
+      $('presetGrid').innerHTML=["03_fox_femme_fedora (╤ä╨╛╨╜ ╤â╨┤╨░╨╗╨╡╨╜)-Photoroom_cropped.webp","04_meerkat_surprised (╤ä╨╛╨╜ ╤â╨┤╨░╨╗╨╡╨╜)-Photoroom_cropped.webp","05_fox_lady_wine (╤ä╨╛╨╜ ╤â╨┤╨░╨╗╨╡╨╜)-Photoroom_cropped.webp","09_hippo_queen (╤ä╨╛╨╜ ╤â╨┤╨░╨╗╨╡╨╜)-Photoroom_cropped.webp","10_chameleon_monocle (╤ä╨╛╨╜ ╤â╨┤╨░╨╗╨╡╨╜)-Photoroom_cropped.webp","IMG_2371-2-_╤ä╨╛╨╜-╤â╨┤╨░╨╗╨╡╨╜_-Photoroom_cropped.webp","IMG_2371-3-_╤ä╨╛╨╜-╤â╨┤╨░╨╗╨╡╨╜_-Photoroom_cropped.webp","IMG_2371-_╤ä╨╛╨╜-╤â╨┤╨░╨╗╨╡╨╜_-Photoroom_cropped.webp","IMG_2434 (фон удален).webp","IMG_2434 2 (фон удален).webp","IMG_2434 3 (фон удален).webp","IMG_2457-Photoroom.webp","IMG_2458-Photoroom-Photoroom.webp","IMG_2459-Photoroom.webp","IMG_2460-Photoroom-Photoroom.webp","IMG_2461-Photoroom.webp","IMG_2462-Photoroom-Photoroom-Photoroom-Photoroom.webp","IMG_2463-Photoroom.webp","IMG_2465-_фон-удален_.webp","IMG_2466-_фон-удален_.webp","IMG_2521 (фон удален).webp","IMG_2522 (фон удален).webp","IMG_2523 (фон удален).webp","IMG_2524 (фон удален).webp","IMG_2525 (фон удален) (фон удален) (фон удален).webp","IMG_2526 (фон удален) (фон удален).webp","IMG_2527 (фон удален).webp","IMG_2528 (фон удален).webp","IMG_2529 (фон удален) (фон удален).webp","IMG_2530 (фон удален).webp","character_02 (фон удален)-cropped-compressed.webp","character_09 (фон удален)-cropped-compressed.webp","character_10 (фон удален)-compressed-cropped.webp"].map((file,index)=>`<button type="button" class="preset-item preset-portrait" data-file="${file}" aria-label="Выбрать аватар" onclick="selectPresetAvatar('${file}',this)"><img loading="${index<8?'eager':'lazy'}" decoding="async" src="${encodeURI('assets/'+file)}" alt=""></button>`).join('');
       $('presetGrid').dataset.ready='1';
     }
     const dirty=Boolean(dAva||dTheme);
@@ -9299,7 +9336,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         if (!user) throw new Error('Supabase не вернул пользователя. Проверьте настройки Auth.');
         const profile = {
           id:user.id, nickname, display_name:displayName || nickname,
-          avatar_type:'e', avatar_value:'👑'
+          avatar_type:'i', avatar_value:'03_fox_femme_fedora (╤ä╨╛╨╜ ╤â╨┤╨░╨╗╨╡╨╜)-Photoroom_cropped.webp'
         };
         const { error: profileError } = await sb.from('profiles').insert(profile);
         if (profileError) throw profileError;
