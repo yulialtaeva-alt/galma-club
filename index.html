@@ -4950,14 +4950,15 @@ function selectPresetAvatar(file,el){
  const save=$('avatarBankSave');if(save)save.disabled=false;
  const notice=$('avatarBankNotice');if(notice)notice.textContent='Портрет выбран. Нажмите «Сохранить», чтобы применить его.';
 }
-function saveAvatarSelection(){
+function saveAvatarSelection(options={}){
  if(!dAva)return pop('Аватарка','Сначала выберите портрет.',true);
  const now=Date.now();
- if(me.tAva&&now-me.tAva<DAY7)return pop('Ограничение',`Сменить аватарку можно через ${Math.ceil((DAY7-(now-me.tAva))/864e5)} дн.`,true);
+ if(me.tAva&&now-me.tAva<DAY14)return pop('Ограничение',`Сменить аватарку можно через ${Math.ceil((DAY14-(now-me.tAva))/864e5)} дн.`,true);
  me.avaT=dAva.avaT;me.avaV=dAva.avaV;me.tAva=now;dAva=null;
  saveM();hide('mAvatarBank');p1();
  const notice=$('avatarBankNotice');if(notice)notice.textContent='Выберите портрет и нажмите «Сохранить».';
- pop('Сохранено','Новая аватарка установлена.',false);
+ if(!options.deferToast)pop('Сохранено','Новая аватарка установлена.',false);
+ return true;
 }
 function p1(){
   const isMe=cur.id==='me'||(me&&String(cur.id)===String(me.id)),g=publicRatingStyle(cur,'total'),av=dAva||{avaT:cur.avaT,avaV:cur.avaV},thObj=boardThemes.find(x=>x.k===(dTheme||me.bTheme))||boardThemes.at(0);
@@ -5011,7 +5012,7 @@ function saveP(options={}){
     if(me.tNick&&now-me.tNick<DAY14)return (pop('Ограничение',`Сменить ник можно через ${Math.ceil((DAY14-(now-me.tNick))/864e5)} дн.`,true), false);
     if(isReservedAdminNick(nn)||isNickOccupied(nn))return (pop('Занято','Ники Ари и Морти зарезервированы администрацией и недоступны для смены.',true), false);
   }
-  if(avaChanged&&me.tAva&&now-me.tAva<DAY7)return (pop('Ограничение',`Сменить аватарку можно через ${Math.ceil((DAY7-(now-me.tAva))/864e5)} дн.`,true), false);
+  if(avaChanged&&me.tAva&&now-me.tAva<DAY14)return (pop('Ограничение',`Сменить аватарку можно через ${Math.ceil((DAY14-(now-me.tAva))/864e5)} дн.`,true), false);
   // Commit only after every validation passed; failed saves leave the profile and cooldowns untouched.
   if(nickChanged){me.nick=nn;me.tNick=now;if(!canUseRubyOnyx(me)&&me.bTheme==='th-madem')me.bTheme='th-classic';}
   if(avaChanged){me.avaT=dAva.avaT;me.avaV=dAva.avaV;me.tAva=now;}
@@ -9197,6 +9198,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       city: profile.city || '',
       avaT: profile.avatar_type || 'e',
       avaV: profile.avatar_value || '👑',
+      tAva: profile.avatar_changed_at ? Date.parse(profile.avatar_changed_at) || 0 : 0,
       role: profile.role || 'player',
       hide: Boolean(profile.hide_stats),
       contacts: Array.isArray(profile.contacts) ? profile.contacts : [],
@@ -9224,7 +9226,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
 
   async function syncCurrentProfile() {
     if (!me || !me.id || !me.role && !me.nick) return;
-    const { error } = await sb.from('profiles').update({
+    const { data, error } = await sb.from('profiles').update({
       nickname: me.nick,
       display_name: me.name || me.nick,
       avatar_type: me.avaT || 'e',
@@ -9232,12 +9234,13 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       city: me.city || '',
       hide_stats: Boolean(me.hide),
       contacts: Array.isArray(me.contacts) ? me.contacts : []
-    }).eq('id', me.id);
+    }).eq('id', me.id).select('avatar_changed_at').single();
     if (error) {
       console.error('Galma profile sync failed:', error);
       pop('Не удалось синхронизировать профиль', error.message || 'Проверьте таблицу profiles и её RLS-политики.', true);
       return false;
     }
+    if (data && data.avatar_changed_at) me.tAva = Date.parse(data.avatar_changed_at) || me.tAva || 0;
     return true;
   }
 
@@ -9325,6 +9328,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
 
   const localSaveP = window.saveP;
   window.saveP = async function () {
+    const previousAvatar = { avaT:me.avaT, avaV:me.avaV, tAva:me.tAva };
+    const selectedAvatar = dAva ? { ...dAva } : null;
     const passwordInput = $('ePass');
     const newPassword = passwordInput ? passwordInput.value : '';
     if (newPassword && newPassword.length < 6)
@@ -9338,6 +9343,9 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if (me && me.id && !isGuest) {
       const profileSaved = await syncCurrentProfile();
       if (profileSaved === false) {
+        me.avaT = previousAvatar.avaT; me.avaV = previousAvatar.avaV; me.tAva = previousAvatar.tAva;
+        if (selectedAvatar) dAva = selectedAvatar;
+        saveM(); p1();
         if (passwordInput) passwordInput.value = newPassword;
         return;
       }
@@ -9352,6 +9360,27 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     }
     pop('Сохранено',newPassword ? 'Профиль и пароль успешно обновлены.' : 'Изменения профиля сохранены.',false);
     return result;
+  };
+
+  const localSaveAvatarSelection = window.saveAvatarSelection;
+  window.saveAvatarSelection = async function () {
+    const hasSelection = Boolean(dAva);
+    if (!hasSelection) return localSaveAvatarSelection.apply(this, arguments);
+    const previousAvatar = { avaT:me.avaT, avaV:me.avaV, tAva:me.tAva };
+    const selectedAvatar = { ...dAva };
+    const result = localSaveAvatarSelection.call(this, { deferToast:true });
+    if (result === false) return false;
+    if (me && me.id && !isGuest) {
+      const profileSaved = await syncCurrentProfile();
+      if (profileSaved === false) {
+        me.avaT = previousAvatar.avaT; me.avaV = previousAvatar.avaV; me.tAva = previousAvatar.tAva;
+        dAva = selectedAvatar;
+        saveM(); p1(); show('mAvatarBank');
+        return false;
+      }
+    }
+    pop('Сохранено','Новая аватарка установлена.',false);
+    return true;
   };
 
   const localTogHide = window.togHide;
