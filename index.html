@@ -9648,8 +9648,7 @@ async function beginGalmaWelcomeTransition(enterClub){
   try{
     screen=document.createElement('section');
     screen.id='galma-registration-welcome';
-    screen.setAttribute('role','dialog');
-    screen.setAttribute('aria-modal','true');
+    screen.setAttribute('role','main');
     screen.setAttribute('aria-labelledby','galmaWelcomeTitle');
     screen.innerHTML=`
       <div class="galma-welcome-inner">
@@ -9662,18 +9661,26 @@ async function beginGalmaWelcomeTransition(enterClub){
           <p>Мы очень рады, что ты с нами!</p>
           <p>Твой вечер в клубе начинается…</p>
         </div>
-        <button type="button" class="galma-welcome-enter" disabled>ПОДГОТАВЛИВАЕМ КЛУБ…</button>
+        <button type="button" class="galma-welcome-enter">ВОЙТИ В КЛУБ</button>
       </div>`;
     document.body.appendChild(screen);
     requestAnimationFrame(()=>requestAnimationFrame(()=>screen.classList.add('is-visible')));
-    await enterClub();
     const enterButton=screen.querySelector('.galma-welcome-enter');
-    enterButton.disabled=false;
-    enterButton.textContent='ВОЙТИ В КЛУБ';
-    enterButton.addEventListener('click',()=>{
-      screen.classList.add('is-leaving');
-      setTimeout(()=>screen.remove(),680);
-    },{once:true});
+    enterButton.addEventListener('click',async()=>{
+      if(enterButton.disabled)return;
+      enterButton.disabled=true;
+      enterButton.textContent='ОТКРЫВАЕМ КЛУБ…';
+      try{
+        await enterClub();
+        screen.classList.add('is-leaving');
+        setTimeout(()=>screen.remove(),680);
+      }catch(error){
+        console.error('Galma club entry after registration failed:',error);
+        enterButton.disabled=false;
+        enterButton.textContent='ПОПРОБОВАТЬ ЕЩЁ РАЗ';
+        pop('Не удалось открыть клуб','Не получилось загрузить зал. Попробуйте ещё раз.',true);
+      }
+    });
   }catch(error){
     console.error('Galma registration welcome transition failed:',error);
     if(screen)screen.remove();
