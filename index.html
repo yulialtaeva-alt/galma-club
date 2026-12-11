@@ -5000,6 +5000,29 @@ function saveAvatarSelection(options={}){
  if(!options.deferToast)pop('Сохранено','Новая аватарка установлена.',false);
  return true;
 }
+  window.saveAvatarSelectionFromBank = async function () {
+    const button = $('avatarBankSave');
+    const notice = $('avatarBankNotice');
+    if (!dAva) {
+      if (notice) notice.textContent = 'Сначала выберите портрет.';
+      return false;
+    }
+    if (button) button.disabled = true;
+    if (notice) notice.textContent = 'Сохраняю выбранный портрет…';
+    try {
+      const result = await window.saveAvatarSelection();
+      if (result === false && notice && !window.galmaLastProfileSyncError)
+        notice.textContent = 'Сохранение не выполнено. Проверьте ограничение смены аватара и подключение к серверу.';
+      return result;
+    } catch (error) {
+      console.error('Galma avatar bank save failed:', error);
+      if (notice) notice.textContent = 'Ошибка сохранения: ' + (error && error.message ? error.message : 'неизвестная ошибка');
+      return false;
+    } finally {
+      if (button) button.disabled = !dAva;
+    }
+  };
+
 function p1(){
   const isMe=cur.id==='me'||(me&&String(cur.id)===String(me.id)),g=publicRatingStyle(cur,'total'),av=dAva||{avaT:cur.avaT,avaV:cur.avaV},thObj=boardThemes.find(x=>x.k===(dTheme||me.bTheme))||boardThemes.at(0);
   $('cAvaBox').className='ava-big '+g.c;$('cAvaBox').style.margin='23px auto 7px';$('cAvaBox').innerHTML=avaH(av);$('cLeague').innerHTML=cur.hide===true?'<div style="color:#e2bd62;font-weight:800;letter-spacing:1px">🃏 ДЖОКЕР · ВНЕ ЛИГ</div>':'<div class="profile-rating-label">РЕЙТИНГ</div><b class="profile-rating-value">'+playerRating(cur)+'</b><div class="profile-league-line"><span class="profile-league-gem '+g.c+'">◆</span><span>'+overallLeagueStyle(cur).l+'</span></div>';$('cNickBig').innerText=cur.nick;
@@ -9406,29 +9429,6 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     }
     pop('Сохранено',newPassword ? 'Профиль и пароль успешно обновлены.' : 'Изменения профиля сохранены.',false);
     return result;
-  };
-
-  window.saveAvatarSelectionFromBank = async function () {
-    const button = $('avatarBankSave');
-    const notice = $('avatarBankNotice');
-    if (!dAva) {
-      if (notice) notice.textContent = 'Сначала выберите портрет.';
-      return false;
-    }
-    if (button) button.disabled = true;
-    if (notice) notice.textContent = 'Сохраняю выбранный портрет…';
-    try {
-      const result = await window.saveAvatarSelection();
-      if (result === false && notice && !window.galmaLastProfileSyncError)
-        notice.textContent = 'Сохранение не выполнено. Проверьте ограничение смены аватара и подключение к серверу.';
-      return result;
-    } catch (error) {
-      console.error('Galma avatar bank save failed:', error);
-      if (notice) notice.textContent = 'Ошибка сохранения: ' + (error && error.message ? error.message : 'неизвестная ошибка');
-      return false;
-    } finally {
-      if (button) button.disabled = !dAva;
-    }
   };
 
   const localSaveAvatarSelection = window.saveAvatarSelection;
