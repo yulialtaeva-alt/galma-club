@@ -9351,13 +9351,14 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
 
   const localReservedAdminNick = window.isReservedAdminNick;
   window.isReservedAdminNick = function (nickname) {
-    return Boolean((typeof me !== 'undefined' && me && me.role === 'admin') ||
-      (localReservedAdminNick && localReservedAdminNick(nickname)));
+    const requested = String(nickname || '').trim().toLocaleLowerCase('ru-RU');
+    const current = String((typeof me !== 'undefined' && me && me.nick) || '').trim().toLocaleLowerCase('ru-RU');
+    return Boolean((localReservedAdminNick && localReservedAdminNick(nickname)) ||
+      (typeof me !== 'undefined' && me && me.role === 'admin' && requested && requested === current));
   };
 
   window.openAdminDoor = function () {
     if (!isGuest && me && me.role === 'admin') {
-      door = true;
       window.galmaAdminDoorUnlocked = true;
       openAdminPanel();
       return;
@@ -9375,7 +9376,6 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   const localUnlockAdminDoor = window.unlockAdminDoor;
   window.unlockAdminDoor = function () {
     if (!isGuest && me && me.role === 'admin') {
-      door = true;
       window.galmaAdminDoorUnlocked = true;
       hide('mAdminDoor');
       openAdminPanel();
