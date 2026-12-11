@@ -4966,7 +4966,7 @@ function openPrev(id){
   const previewPlayer=(p,seat)=>p?`<span style="display:inline-flex;align-items:center;gap:10px;margin-right:16px;vertical-align:middle;min-height:40px"><span aria-label="${seat==='white'?'Белый':'Чёрный'} цвет" style="display:inline-block;width:11px;height:11px;flex:0 0 11px;border-radius:50%;background:${seat==='white'?'#fff':'#171717'};border:1px solid ${seat==='white'?'#bda878':'#8b806f'};box-shadow:0 0 3px rgba(0,0,0,.45)"></span><button type="button" aria-label="Открыть карточку игрока ${escChat(p.nick)}" style="display:inline-flex;align-items:center;justify-content:center;padding:0;border:0;background:none;cursor:pointer;border-radius:50%" onclick="event.stopPropagation();openCard('${p.id}')"><span class="ava-xs ${publicRatingStyle(p,'total').c}" style="display:inline-flex;vertical-align:middle;width:36px;height:36px">${avaH(p)}</span></button><b style="font-size:15px">${escChat(p.nick)}</b> <span style="font-size:14px">${displayRating(p)}</span></span>`:`${seat==='white'?'⚪':'⚫'} Свободно`;
   $('prBody').innerHTML=`${previewPlayer(p1,'white')}<br>${previewPlayer(p2,'black')}<br>👁️ Зрители (${spNames.length}): <b>${spNames.length?spNames.join(', '):'никого'}</b>`;
   $('convBody').innerHTML=`<b>Вид:</b> ${curT.n}<br><b>Время:</b> ${curT.tSec}с на ход + ${curT.rSec/60}м раунд<br><b>Покидание дома:</b> до ${curT.homeLim||40} хода<br><b>Смена цвета:</b> ${curT.swap?'Да':'Нет'}<br><b>Мин. рейтинг:</b> ${curT.min}`;
-  const btn=$('btnSit');if(full){btn.classList.add('hidden')}else{btn.classList.remove('hidden');btn.disabled=Boolean(curT.serverBacked)||playerRating(me)<curT.min;btn.title=curT.serverBacked?'Посадка за серверный стол подключается следующим этапом':(playerRating(me)<curT.min?'Для этого стола нужен более высокий рейтинг':'')}
+  const btn=$('btnSit');if(full){btn.classList.add('hidden')}else{btn.classList.remove('hidden');btn.disabled=playerRating(me)<curT.min;btn.title=playerRating(me)<curT.min?'Для этого стола нужен более высокий рейтинг':''}
   curT=previousTable;myCol=previousCol;
   show('mPrev');
 }
@@ -9679,6 +9679,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       if(error)throw error;
       const serverRows=(data||[]).map(mapServerTable);
       tbls=[...serverRows,...tbls.filter(t=>!t.serverBacked)];
+      syncServerActive(serverRows);
       if(typeof drawHall==='function'&&$('vClub')&&!$('vClub').classList.contains('hidden'))drawHall();
     }catch(error){
       console.error('Galma server hall sync failed:',error);
@@ -9762,6 +9763,261 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         'Не удалось создать стол на сервере. Проверьте соединение и попробуйте ещё раз.';
       pop('Не удалось создать стол',message,true);
     }finally{if(button)button.disabled=false;}
+
+  let serverChallengeTimer=null,serverChallengeDeadline=0,pendingServerRow=null;
+  const localJoinTable=window.joinTable,localSitAtCurrentTable=window.sitAtCurrentTable;
+  const localAnswerMatchInvite=window.answerMatchInvite,localTimeoutMatchInvite=window.timeoutMatchInvite;
+  const localQuitT=window.quitT,localTap=window.tap,localCheckEnd=window.checkEnd;
+  function replaceServerRow(row){
+    const mapped=mapServerTable(row);
+    const idx=tbls.findIndex(t=>t.serverBacked&&String(t.id)===String(mapped.id));
+    if(idx>=0)tbls[idx]=mapped;else tbls.unshift(mapped);
+    return mapped;
+  }
+  function applyServerState(row){
+    const target=replaceServerRow(row);
+    if(!curT||String(curT.id)!==String(target.id))return target;
+    curT=target;
+    const uid=String(me&&me.id||'');
+    myCol=String(row.player1_id||'')===uid?1:String(row.player2_id||'')===uid?2:myCol;
+    if(role==='spectator')vSide=target.cCol||1;else vSide=myCol||1;
+    const st=ensureTableState(target);
+    if(target.serverStatus==='playing'||target.serverStatus==='postgame'){
+      loadTableState(target);
+      brd=st.board.map(line=>line.slice());turn=st.turn;m1=st.m1;m2=st.m2;tms={...st.tms};
+      gameLive=Boolean(st.gameLive);moveHistory=Array.isArray(st.moveHistory)?st.moveHistory.slice():[];
+      sel=null;hints=[];drawCooldown=null;
+      if(target.serverStatus==='postgame'){
+        stopOpponentWait();gameLive=false;
+        const winner=Number(row.state?.result?.winner_side)||0;
+        const status=$('postGameStatus');
+        if(status){status.classList.remove('hidden');status.innerText=winner===0?'Ничья':('Победили '+(winner===1?'Белые':'Чёрные'));}
+      }
+      updRole();drawBoard();updBars();drawTChat();
+    }else{
+      gameLive=false;st.gameLive=false;
+      brd=Array.isArray(st.board)&&st.board.length===8?st.board.map(line=>line.slice()):emptyBoard();
+      turn=1;m1=0;m2=0;tms={t1:target.tSec,r1:target.rSec,t2:target.tSec,r2:target.rSec};
+      updRole();drawBoard();updBars();drawTChat();
+    }
+    saveRegularTableSession();
+    return target;
+  }
+  function enterServerTable(row,requestedRole){
+    const target=replaceServerRow(row),uid=String(me&&me.id||'');
+    curT=target;role=requestedRole;myCol=String(row.player1_id||'')===uid?1:2;
+    vSide=requestedRole==='spectator'?(target.cCol||1):myCol;
+    activeTableId=target.id;
+    clearInterval(iv);iv=null;stopOpponentWait();stopPostGameClock();stopMatchReplyClock();
+    matchInvitePending=false;hide('mPrev');hide('vClub');
+    $('mainWrap').classList.remove('hall-wide');show('vGame');applyBoardTheme();
+    loadTableState(target);
+    const st=ensureTableState(target);
+    brd=st.board.map(line=>line.slice());turn=st.turn;m1=st.m1;m2=st.m2;tms={...st.tms};
+    gameLive=Boolean(st.gameLive);moveHistory=Array.isArray(st.moveHistory)?st.moveHistory.slice():[];
+    sel=null;hints=[];drawCooldown=null;
+    updRole();drawBoard();updBars();drawTChat();
+    if(target.serverStatus==='waiting'&&requestedRole==='player'){
+      const el=$('waitOpponentStatus');if(el)el.classList.remove('hidden');
+    }else if(target.serverStatus==='playing'){
+      const el=$('waitOpponentStatus');if(el)el.classList.add('hidden');
+    }
+    saveRegularTableSession();
+    if(target.serverStatus==='challenge')showServerChallenge(row);
+    if(target.serverStatus==='playing')pop('Партия началась','Соперник принял вызов. Ходы синхронизируются с сервером.',false);
+  }
+  function showServerChallenge(row){
+    const uid=String(me&&me.id||''),challenger=String(row.challenger_id||'');
+    const direction=challenger===uid?'outgoing':'incoming';
+    const opponentId=challenger===uid?(String(row.player1_id)===uid?row.player2_id:row.player1_id):challenger;
+    const opponent=findP(opponentId)||{nick:'Соперник',avaT:'e',avaV:'?'};
+    matchInviteDirection=direction;matchInvitePending=true;
+    $('matchOppAva').className='ava-big '+publicRatingStyle(opponent,'total').c;
+    $('matchOppAva').innerHTML=avaH(opponent);$('matchOppNick').innerText=opponent.nick;
+    $('matchReplyTitle').innerText=direction==='incoming'?'⚔️ Вам пришёл вызов':'📨 Вызов отправлен';
+    $('matchReplyText').innerHTML=direction==='incoming'
+      ?escChat(opponent.nick)+' предлагает начать партию. У вас есть <b id="matchReplyCountdown">20</b> секунд на ответ.'
+      :'Ожидаем ответа '+escChat(opponent.nick)+'. <b id="matchReplyCountdown">20</b>';
+    $('matchAcceptBtn').innerText=direction==='incoming'?'Принять вызов':'Ожидание ответа';
+    $('matchDeclineBtn').innerText=direction==='incoming'?'Отказаться':'Вызов отправлен';
+    $('matchAcceptBtn').disabled=direction!=='incoming';
+    $('matchDeclineBtn').disabled=direction!=='incoming';
+    show('mMatchReply');
+    if(serverChallengeTimer)clearInterval(serverChallengeTimer);
+    serverChallengeDeadline=Date.parse(row.challenge_expires_at||'')||Date.now()+20000;
+    const tick=async()=>{
+      const left=Math.max(0,Math.ceil((serverChallengeDeadline-Date.now())/1000));
+      const counter=$('matchReplyCountdown');if(counter)counter.innerText=left;
+      if(left>0)return;
+      clearInterval(serverChallengeTimer);serverChallengeTimer=null;
+      if(direction==='incoming'){
+        try{
+          const {data,error}=await sb.rpc('galma_respond_table_challenge',{p_table_id:targetId(row),p_accept:false});
+          if(error)throw error;
+          matchInvitePending=false;hide('mMatchReply');applyServerState(data);await refreshServerHall();
+        }catch(error){console.warn('Challenge expiry handling failed:',error);refreshServerHall();}
+      }else{
+        matchInvitePending=false;hide('mMatchReply');refreshServerHall();
+      }
+    };
+    tick();serverChallengeTimer=setInterval(tick,500);
+  }
+  function targetId(row){return String(row.id);}
+  function syncServerActive(rows){
+    if(!curT||!curT.serverBacked)return;
+    const row=(rows||[]).find(x=>String(x.id)===String(curT.id));
+    if(!row)return;
+    if(moveBusy){pendingServerRow=row;return;}
+    const wasStatus=curT.serverStatus;
+    const target=applyServerState(row);
+    if(row.status==='challenge')showServerChallenge(row);
+    else if(wasStatus==='challenge'&&row.status==='playing'){
+      if(serverChallengeTimer)clearInterval(serverChallengeTimer);
+      serverChallengeTimer=null;matchInvitePending=false;hide('mMatchReply');
+      pop('Вызов принят','Партия началась на сервере.',false);
+    }else if(row.status!=='challenge'&&wasStatus==='challenge'){
+      if(serverChallengeTimer)clearInterval(serverChallengeTimer);
+      serverChallengeTimer=null;matchInvitePending=false;hide('mMatchReply');
+      pop('Вызов завершён','Состояние стола обновлено.',false);
+    }
+    if(row.status==='closed'){
+      clearRegularTableSession();stopOpponentWait();hide('vGame');$('mainWrap').classList.add('hall-wide');show('vClub');curT=null;activeTableId=null;
+    }
+  }
+  async function serverJoin(requestedRole){
+    const target=curT;
+    if(!target||!target.serverBacked)return false;
+    if(!me||!me.id||isGuest)return pop('Вход необходим','Для серверного стола войдите в клуб.',true);
+    if(gameLive&&activeTableId&&String(activeTableId)!==String(target.id)&&role==='player')
+      return pop('Партия ещё идёт','Сначала завершите текущую партию или выйдите из неё.',true);
+    if(requestedRole==='player'&&ratingGate(target))return;
+    try{
+      const {data,error}=await sb.rpc('galma_join_table',{p_table_id:target.serverId,p_as_spectator:requestedRole==='spectator'});
+      if(error)throw error;
+      if(data.status==='closed')throw new Error('Table waiting period expired');
+      enterServerTable(data,requestedRole);
+      await refreshServerHall();
+      if(data.status==='challenge')showServerChallenge(data);
+      return;
+    }catch(error){
+      console.error('Galma server join failed:',error);
+      const detail=String(error&&error.message||'');
+      const message=/already at another table/i.test(detail)?'Вы уже участвуете в другом столе. Сначала выйдите из него.':
+        /rating requirement/i.test(detail)?'Ваш рейтинг ниже минимального для этого стола.':
+        /full/i.test(detail)?'Свободного места уже нет.':
+        /expired/i.test(detail)?'Время ожидания за столом истекло.':
+        'Не удалось войти за серверный стол. Попробуйте обновить зал.';
+      pop('Не удалось войти',message,true);
+    }
+  }
+  window.joinTable=function(rl){
+    if(curT&&curT.serverBacked)return serverJoin(rl);
+    return localJoinTable.apply(this,arguments);
+  };
+  window.sitAtCurrentTable=function(){
+    if(curT&&curT.serverBacked)return serverJoin('player');
+    return localSitAtCurrentTable.apply(this,arguments);
+  };
+  window.answerMatchInvite=async function(accepted){
+    if(!curT||!curT.serverBacked)return localAnswerMatchInvite.apply(this,arguments);
+    if(!matchInvitePending||matchInviteDirection!=='incoming')return;
+    try{
+      const {data,error}=await sb.rpc('galma_respond_table_challenge',{p_table_id:curT.serverId,p_accept:Boolean(accepted)});
+      if(error)throw error;
+      matchInvitePending=false;hide('mMatchReply');
+      if(serverChallengeTimer)clearInterval(serverChallengeTimer);
+      serverChallengeTimer=null;
+      const mapped=applyServerState(data);
+      if(data.status==='playing')enterServerTable(data,'player');
+      else{
+        role='spectator';if(data.player1_id||data.player2_id)enterServerTable(data,'spectator');
+        pop(accepted?'Партия не началась':'Вызов отклонён',accepted?'Сервер не подтвердил запуск партии.':'Соперник остаётся за столом.',false);
+      }
+      await refreshServerHall();
+    }catch(error){
+      console.error('Galma challenge response failed:',error);
+      pop('Не удалось ответить','Сервер не принял ответ на вызов. Попробуйте ещё раз.',true);
+    }
+  };
+  window.timeoutMatchInvite=function(){
+    if(curT&&curT.serverBacked){
+      if(matchInviteDirection==='incoming')return window.answerMatchInvite(false);
+      matchInvitePending=false;hide('mMatchReply');return refreshServerHall();
+    }
+    return localTimeoutMatchInvite.apply(this,arguments);
+  };
+  window.quitT=async function(){
+    if(!curT||!curT.serverBacked)return localQuitT.apply(this,arguments);
+    const leaving=curT;
+    try{
+      const {data,error}=await sb.rpc('galma_leave_table',{p_table_id:leaving.serverId});
+      if(error)throw error;
+      if(serverChallengeTimer)clearInterval(serverChallengeTimer);
+      serverChallengeTimer=null;matchInvitePending=false;hide('mMatchReply');
+      const mapped=replaceServerRow(data);
+      curT=mapped;
+      localQuitT();
+      await refreshServerHall();
+    }catch(error){
+      console.error('Galma server leave failed:',error);
+      pop('Не удалось выйти','Сервер не подтвердил выход. Обновляю состояние стола.',true);
+      await refreshServerHall();
+    }
+  };
+  window.tap=function(r,c){
+    if(!curT||!curT.serverBacked)return localTap.apply(this,arguments);
+    if(role!=='player'||!gameLive||moveBusy)return;
+    const val=brd[r][c];
+    if(val===turn){sel={r,c};hints=moves(r,c);drawBoard();return;}
+    if(!sel||brd[r][c]!==0)return;
+    const path=findMovePath(sel.r,sel.c,r,c);if(!path.length)return;
+    if(isRepeatedMove(turn,sel,{r,c})){
+      pop('Зеркальный ход запрещён','На 12-м личном ходу зеркальный ответ запрещён.',true);return;
+    }
+    if(!hints.includes(r+','+c))return;
+    const from={...sel},to={r,c},revision=Number(curT.serverRevision)||0,tableId=curT.serverId;
+    moveBusy=true;sel=null;hints=[];
+    (async()=>{
+      try{
+        const {data,error}=await sb.rpc('galma_submit_move',{
+          p_table_id:tableId,p_expected_revision:revision,
+          p_from_row:from.r,p_from_col:from.c,p_to_row:to.r,p_to_col:to.c
+        });
+        if(error)throw error;
+        pendingServerRow=data;
+        sel=from;
+        animateMovePath(path,0,++moveToken);
+        const duration=path.length*310+Math.max(0,path.length-1)*65+180;
+        setTimeout(()=>{
+          const latest=pendingServerRow||data;pendingServerRow=null;
+          moveBusy=false;applyServerState(latest);
+          if(latest.status==='postgame')showServerChallengeResult(latest);
+        },duration);
+      }catch(error){
+        console.error('Galma server move failed:',error);
+        moveBusy=false;sel=null;hints=[];drawBoard();
+        await refreshServerHall();
+        const detail=String(error&&error.message||'');
+        const message=/outdated|revision/i.test(detail)?'Позиция уже изменилась. Доска обновлена.':
+          /not your turn/i.test(detail)?'Сейчас ход соперника.':
+          /illegal move/i.test(detail)?'Сервер отклонил этот ход.':
+          'Не удалось отправить ход. Проверьте соединение.';
+        pop('Ход не принят',message,true);
+      }
+    })();
+  };
+  window.checkEnd=function(){
+    if(curT&&curT.serverBacked)return;
+    return localCheckEnd.apply(this,arguments);
+  };
+  function showServerChallengeResult(row){
+    const result=row.state&&row.state.result||{},winner=Number(result.winner_side)||0;
+    gameLive=false;stopOpponentWait();hide('mMatchReply');
+    const text=winner===0?'Ничья':('Победили '+(winner===1?'Белые':'Чёрные'));
+    if($('resT'))$('resT').innerText=text;
+    if($('resD'))$('resD').innerText='Результат зафиксирован сервером. Подтверждение и рейтинг подключаются следующим шагом.';
+    show('mRes');
+  }
   };
 })();
 </script>
