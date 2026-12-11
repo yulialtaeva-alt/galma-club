@@ -5707,11 +5707,14 @@ function animateMovePath(path,index=0,token=moveToken){
     if(moveHiddenPiece===piece)moveHiddenPiece=null;
     piece.style.visibility='';ghost.remove();
   };
-  const trail=ghost.cloneNode(true);
-  trail.style.zIndex='99998';trail.style.opacity='.22';trail.style.filter='blur(1.5px) brightness(.58)';
-  trail.style.transform='translate3d(0,0,0) scale(.98)';
-  document.body.appendChild(trail);moveTrail=trail;
-  const cleanupTrail=()=>{if(moveTrail===trail)moveTrail=null;trail.remove();};
+  const useRubyTrail=Boolean(curT&&(isRubyTestTable(curT)||curT.bTheme==='th-madem'));
+  const trail=useRubyTrail?ghost.cloneNode(true):null;
+  if(trail){
+    trail.style.zIndex='99998';trail.style.opacity='.22';trail.style.filter='blur(1.5px) brightness(.58)';
+    trail.style.transform='translate3d(0,0,0) scale(.98)';
+    document.body.appendChild(trail);moveTrail=trail;
+  }
+  const cleanupTrail=()=>{if(!trail)return;if(moveTrail===trail)moveTrail=null;trail.remove();};
   const commit=()=>{
     if(finished)return;finished=true;cleanup();
     if(token!==moveToken)return;
@@ -5726,8 +5729,10 @@ function animateMovePath(path,index=0,token=moveToken){
     cleanupTrail();setTimeout(commit,totalMs);return;
   }
   /* The actual piece keeps its original travel time; only its soft shadow lingers behind. */
-  trailAnim=trail.animate(frames,{duration:totalMs+180,easing:'linear',fill:'forwards'});
-  trailAnim.onfinish=cleanupTrail;trailAnim.oncancel=cleanupTrail;
+  if(trail){
+    trailAnim=trail.animate(frames,{duration:totalMs+180,easing:'linear',fill:'forwards'});
+    trailAnim.onfinish=cleanupTrail;trailAnim.oncancel=cleanupTrail;
+  }
   anim=ghost.animate(frames,{duration:totalMs,easing:'linear',fill:'forwards'});
   moveAnim=anim;anim.onfinish=commit;anim.oncancel=()=>{if(!finished)cleanup();cleanupTrail();};
 }
