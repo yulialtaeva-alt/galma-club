@@ -3473,7 +3473,7 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
   opacity:1;filter:blur(0);transform:translateY(0) scale(1);
 }
 #galma-registration-welcome .galma-welcome-emblem{
-  display:block;width:58px;height:58px;object-fit:contain;margin:0 auto 18px;
+  display:block;width:104px;height:104px;object-fit:contain;margin:0 auto 18px;
   filter:drop-shadow(0 0 10px rgba(201,166,107,.42));
 }
 #galma-registration-welcome .galma-welcome-rule{
@@ -3487,7 +3487,7 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
   text-shadow:0 2px 14px rgba(0,0,0,.8);
 }
 #galma-registration-welcome .galma-welcome-copy{
-  color:#e7d6c6;font-family:'Marck Script',cursive;font-style:italic;
+  color:#e7d6c6;font-family:'GalmaSerif',Georgia,serif;font-style:normal;
   font-size:clamp(19px,4.7vw,24px);line-height:1.52;text-shadow:0 2px 7px #000;
 }
 #galma-registration-welcome .galma-welcome-copy p{margin:0 0 13px}
@@ -3502,7 +3502,7 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
 #galma-registration-welcome.is-leaving{opacity:0;transition:opacity .65s ease}
 @media(max-height:650px){
   #galma-registration-welcome .galma-welcome-inner{padding:22px 18px}
-  #galma-registration-welcome .galma-welcome-emblem{width:44px;height:44px;margin-bottom:12px}
+  #galma-registration-welcome .galma-welcome-emblem{width:82px;height:82px;margin-bottom:12px}
   #galma-registration-welcome h1{margin-bottom:14px}
   #galma-registration-welcome .galma-welcome-copy{font-size:19px;line-height:1.38}
   #galma-registration-welcome .galma-welcome-copy p{margin-bottom:9px}
@@ -4982,7 +4982,8 @@ function drawTop(){
 }
 function addContact(id){if(id==null||String(id)==='')return;if(me.contacts.some(cid=>String(cid)===String(id)))return pop('Контакты','Игрок уже в контактах.',false);if(me.contacts.length>=10)return pop('Лимит контактов','У вас уже 10 игроков в контактах. Удалите одного из списка контактов, чтобы добавить нового.',true);me.contacts.push(String(id));saveM();p1();drawHall();if(typeof window.openLabPeekHall==='function'&&$('mPeek')&&!$('mPeek').classList.contains('hidden'))window.openLabPeekHall();pop('Готово','Игрок добавлен в контакты.',false)}
 function removeContact(id){me.contacts=me.contacts.filter(x=>x!==id);saveM();p5();drawHall();pop('Контакты','Игрок удалён из контактов.',false)}
-function openCard(id){cur=findP(id)||me;dAva=null;dTheme=null;$('cHeader').innerText=cur.id==='me'?'Мой профиль':'Карточка игрока';$('tb5').classList.toggle('hidden',cur.id!=='me');$('tb6').classList.toggle('hidden',!(cur.id==='me'&&!isGuest));$('tb7').classList.toggle('hidden',!(cur.id==='me'&&!isGuest));show('mCard');setTab(1)}
+function isOwnProfileCard(){return Boolean(cur&&me&&(cur===me||String(cur.id)==='me'||String(cur.id)===String(me.id)));}
+function openCard(id){cur=findP(id)||me;dAva=null;dTheme=null;const own=isOwnProfileCard();$('cHeader').innerText=own?'Мой профиль':'Карточка игрока';$('tb5').classList.toggle('hidden',!own);$('tb6').classList.toggle('hidden',!(own&&!isGuest));$('tb7').classList.toggle('hidden',!(own&&!isGuest));show('mCard');setTab(1)}
 function openProfilePM(pid,nick){const targetId=String(pid||cur?.id||'');const targetNick=nick||cur?.nick||'Игрок';if(!targetId||targetId==='me')return pop('Личный чат','Нельзя открыть переписку с самим собой.',false);hide('mCard');openPM(targetId,targetNick);}
 function openClubRecords(){
  const data=ensureGalmaRecords(),gambit=(()=>{try{const champions=JSON.parse(localStorage.getItem('galma_gambit_champions_v1')||'{}'),rows=JSON.parse(localStorage.getItem('galma_gambit_club_records_v1')||'[]'),last=Array.isArray(rows)&&rows.length?rows[rows.length-1]:null;if(last)return {playerId:last.playerId||'morty',nick:last.nick||'Морти',value:Number(last.streak||champions.streak||5),unit:'сезонов подряд',date:last.date||galmaRecordDate(last.at),at:Number(last.at)||Date.now()};return data.club.gambit;}catch(e){return data.club.gambit;}})();
@@ -5008,11 +5009,11 @@ function openPersonalRecords(id){
   }
   show('mClubRecords');
 }
-function p8(){const host=$('profileRecordsContent');if(!host)return;if(cur.id!=='me'&&cur.hide){host.innerHTML='<div class="box" style="text-align:center;color:#d1bfa7">Игрок скрыл свою статистику.</div>';return;}GALMA_LEAGUE_MODES.forEach(mode=>ensureLeagueHistory(cur,mode));const cards=GALMA_LEAGUE_MODES.map(mode=>{const h=ensureLeagueHistory(cur,mode),rating=Math.round(Number(cur.rat?.[mode]?.r)||0),league=leagueForRating(rating),best=GALMA_LEAGUE_RULES.find(x=>x.rank===h.highestLeagueRank)||league,earned=[];GALMA_LEAGUE_RULES.forEach(l=>{l.stages.forEach(st=>{if(h.awards?.[st.key])earned.push(st.icon+' '+st.name)});if(l.promotion&&h.awards?.[l.promotion.key])earned.push('✦ '+l.promotion.name)});return '<section class="galma-record-card"><div class="galma-record-head"><b>'+escChat(GALMA_LEAGUE_MODE_NAMES[mode])+'</b><span>'+league.name+'</span></div><div class="galma-record-stats"><div><small>Текущий рейтинг</small><b>'+rating+'</b></div><div><small>Личный максимум</small><b>'+Math.round(h.maxRating)+'</b></div><div><small>Высшая лига</small><b>'+best.name+'</b></div></div><div class="galma-record-awards"><small>ДОСТИЖЕНИЯ</small><div>'+(earned.length?earned.map(x=>'<span>'+x+'</span>').join(''):'Пока нет отмеченных достижений')+'</div></div></section>'}).join('');const gambitWins=(()=>{try{return JSON.parse(localStorage.getItem('galma_gambit_workshop_v1')||'[]').filter(x=>(String(x.playerId)===String(cur.id)||(cur.id==='me'&&String(x.playerId)==='me')))}catch(e){return []}})();const gambitSeasonWins=(()=>{try{return JSON.parse(localStorage.getItem('galma_gambit_season_history_v1')||'[]').filter(x=>(String(x.playerId)===String(cur.id)||(cur.id==='me'&&String(x.playerId)==='me')))}catch(e){return []}})();const gambitBlock='<section class="galma-record-card"><div class="galma-record-head"><b>✦ Золотой гамбит</b><span>Личные рекорды</span></div>'+(gambitSeasonWins.length?'<div class="galma-record-awards"><small>ПОБЕДЫ В СЕЗОНАХ</small><div>'+gambitSeasonWins.slice().reverse().map(x=>'<span>🏆 Сезон №'+Number(x.season||1)+' · '+Number(x.movesCount||0)+' ходов</span>').join('')+'</div></div>':'<div class="galma-record-awards"><small>ПОБЕДЫ В СЕЗОНАХ</small><div>Пока нет выигранных сезонов.</div></div>')+(gambitWins.length?'<div class="galma-record-awards"><small>ЛИЧНЫЕ РЕЗУЛЬТАТЫ И ЗАПИСИ</small><div>'+gambitWins.slice().reverse().slice(0,10).map(x=>'<span>'+Number(x.movesCount||0)+' ходов · '+escChat(x.dateStr||'')+'</span>').join('')+'</div></div>':'')+'</section>';const recordData=ensureGalmaRecords(),personal=recordData.players[String(cur.id||'me')]||{},seat=legionSeatForPlayer(cur),highest=(()=>{let best=null;GALMA_LEAGUE_MODES.forEach(mode=>{const h=ensureLeagueHistory(cur,mode),cfg=GALMA_LEAGUE_RULES.find(x=>x.rank===h.highestLeagueRank);if(cfg&&(!best||cfg.rank<best.rank))best=cfg;});return seat?(LEGION_RANKS.find(x=>x.rank===seat.rank)?.label||'Кресло высшей лиги'):best?.name||'Пока не получен';})();
+function p8(){const host=$('profileRecordsContent');if(!host)return;if(!isOwnProfileCard()&&cur.hide){host.innerHTML='<div class="box" style="text-align:center;color:#d1bfa7">Игрок скрыл свою статистику.</div>';return;}GALMA_LEAGUE_MODES.forEach(mode=>ensureLeagueHistory(cur,mode));const cards=GALMA_LEAGUE_MODES.map(mode=>{const h=ensureLeagueHistory(cur,mode),rating=Math.round(Number(cur.rat?.[mode]?.r)||0),league=leagueForRating(rating),best=GALMA_LEAGUE_RULES.find(x=>x.rank===h.highestLeagueRank)||league,earned=[];GALMA_LEAGUE_RULES.forEach(l=>{l.stages.forEach(st=>{if(h.awards?.[st.key])earned.push(st.icon+' '+st.name)});if(l.promotion&&h.awards?.[l.promotion.key])earned.push('✦ '+l.promotion.name)});return '<section class="galma-record-card"><div class="galma-record-head"><b>'+escChat(GALMA_LEAGUE_MODE_NAMES[mode])+'</b><span>'+league.name+'</span></div><div class="galma-record-stats"><div><small>Текущий рейтинг</small><b>'+rating+'</b></div><div><small>Личный максимум</small><b>'+Math.round(h.maxRating)+'</b></div><div><small>Высшая лига</small><b>'+best.name+'</b></div></div><div class="galma-record-awards"><small>ДОСТИЖЕНИЯ</small><div>'+(earned.length?earned.map(x=>'<span>'+x+'</span>').join(''):'Пока нет отмеченных достижений')+'</div></div></section>'}).join('');const gambitWins=(()=>{try{return JSON.parse(localStorage.getItem('galma_gambit_workshop_v1')||'[]').filter(x=>(String(x.playerId)===String(cur.id)||(cur.id==='me'&&String(x.playerId)==='me')))}catch(e){return []}})();const gambitSeasonWins=(()=>{try{return JSON.parse(localStorage.getItem('galma_gambit_season_history_v1')||'[]').filter(x=>(String(x.playerId)===String(cur.id)||(cur.id==='me'&&String(x.playerId)==='me')))}catch(e){return []}})();const gambitBlock='<section class="galma-record-card"><div class="galma-record-head"><b>✦ Золотой гамбит</b><span>Личные рекорды</span></div>'+(gambitSeasonWins.length?'<div class="galma-record-awards"><small>ПОБЕДЫ В СЕЗОНАХ</small><div>'+gambitSeasonWins.slice().reverse().map(x=>'<span>🏆 Сезон №'+Number(x.season||1)+' · '+Number(x.movesCount||0)+' ходов</span>').join('')+'</div></div>':'<div class="galma-record-awards"><small>ПОБЕДЫ В СЕЗОНАХ</small><div>Пока нет выигранных сезонов.</div></div>')+(gambitWins.length?'<div class="galma-record-awards"><small>ЛИЧНЫЕ РЕЗУЛЬТАТЫ И ЗАПИСИ</small><div>'+gambitWins.slice().reverse().slice(0,10).map(x=>'<span>'+Number(x.movesCount||0)+' ходов · '+escChat(x.dateStr||'')+'</span>').join('')+'</div></div>':'')+'</section>';const recordData=ensureGalmaRecords(),personal=recordData.players[String(cur.id||'me')]||{},seat=legionSeatForPlayer(cur),highest=(()=>{let best=null;GALMA_LEAGUE_MODES.forEach(mode=>{const h=ensureLeagueHistory(cur,mode),cfg=GALMA_LEAGUE_RULES.find(x=>x.rank===h.highestLeagueRank);if(cfg&&(!best||cfg.rank<best.rank))best=cfg;});return seat?(LEGION_RANKS.find(x=>x.rank===seat.rank)?.label||'Кресло высшей лиги'):best?.name||'Пока не получен';})();
 const milestones='<section class="galma-record-card"><div class="galma-record-head"><b>⚡ Личные вехи</b><span>Ваш путь в клубе</span></div><div class="galma-record-stats"><div><small>Самая быстрая победа</small><b>'+(Number(personal.bestWinMoves)>0?Number(personal.bestWinMoves)+' ходов':'Ещё впереди')+'</b></div><div><small>Лучшая серия побед</small><b>'+Number(personal.bestWinStreak||0)+' побед подряд</b></div><div><small>Защиты кресел высшей лиги</small><b>'+Number(personal.legionSeatsWon||0)+' успешных защит</b></div><div><small>Зажимщик</small><b>'+Number(personal.zazhimWins||0)+' побед</b></div><div><small>Высший титул в лигах</small><b>'+escChat(highest)+'</b></div></div></section>';
 host.innerHTML='<div class="galma-records-intro"><div>Летопись достижений</div><small>ЛИЧНЫЕ РЕКОРДЫ И НАГРАДЫ ПО ФОРМАТАМ</small></div>'+cards+milestones+gambitBlock;}
 function closeCard(){hide('mCard');drawHall()}
-function setTab(n){sub='total';new Array(1,2,3,4,5,6,7,8,9).forEach(i=>{if($('tb'+i))$('tb'+i).classList.toggle('active',i===n);if($('pane'+i))$('pane'+i).classList.toggle('hidden',i!==n)});if(n===1)p1();if(n===2)p2();if(n===3)p3();if(n===4)p4();if(n===5)p5();if(n===6&&cur.id==='me'&&!isGuest)renderMyRecords();if(n===7&&cur.id==='me'&&!isGuest)renderPersonalChats();if(n===8)p8();if(n===9)renderPlayerGifts()}
+function setTab(n){sub='total';const own=isOwnProfileCard();new Array(1,2,3,4,5,6,7,8,9).forEach(i=>{if($('tb'+i))$('tb'+i).classList.toggle('active',i===n);if($('pane'+i))$('pane'+i).classList.toggle('hidden',i!==n)});if(n===1)p1();if(n===2)p2();if(n===3)p3();if(n===4)p4();if(n===5)p5();if(n===6&&own&&!isGuest)renderMyRecords();if(n===7&&own&&!isGuest)renderPersonalChats();if(n===8)p8();if(n===9)renderPlayerGifts()}
 const CLUB_GIFTS_KEY='galma_club_gifts_draft_v2';
 let publishedClubGifts=[];
 function normalizeGiftPlayer(nick){return String(nick||'').trim().toLocaleLowerCase('ru-RU');}
@@ -5117,7 +5118,7 @@ function saveAvatarSelection(options={}){
   };
 
 function p1(){
-  const isMe=cur.id==='me'||(me&&String(cur.id)===String(me.id)),g=publicRatingStyle(cur,'total'),av=dAva||{avaT:cur.avaT,avaV:cur.avaV},thObj=boardThemes.find(x=>x.k===(dTheme||me.bTheme))||boardThemes.at(0);
+  const isMe=isOwnProfileCard(),g=publicRatingStyle(cur,'total'),av=dAva||{avaT:cur.avaT,avaV:cur.avaV},thObj=boardThemes.find(x=>x.k===(dTheme||me.bTheme))||boardThemes.at(0);
   $('cAvaBox').className='ava-big '+g.c;$('cAvaBox').style.margin='23px auto 7px';$('cAvaBox').innerHTML=avaH(av);$('cLeague').innerHTML=cur.hide===true?'<div style="color:#e2bd62;font-weight:800;letter-spacing:1px">🃏 ДЖОКЕР · ВНЕ ЛИГ</div>':'<div class="profile-rating-label">РЕЙТИНГ</div><b class="profile-rating-value">'+playerRating(cur)+'</b><div class="profile-league-line"><span class="profile-league-gem '+g.c+'">◆</span><span>'+overallLeagueStyle(cur).l+'</span></div>';$('cNickBig').innerText=cur.nick;
   $('cAvaEdit').classList.toggle('hidden',!isMe||isGuest);$('myRecordsProfile').classList.toggle('hidden',!(isMe&&!isGuest));if(isMe&&!isGuest)renderMyRecords();const avaRule=$('avatarRuleText');if(avaRule)avaRule.textContent=isAriAvatarAccount()?'Ари может менять аватар без ограничений.':'Аватар можно менять один раз в 14 дней.';$('cView').classList.toggle('hidden',isMe&&!isGuest);$('cEdit').classList.toggle('hidden',!isMe||isGuest);$('cOtherBtns').classList.toggle('hidden',isMe);if(!isMe){const already=Array.isArray(me.contacts)&&me.contacts.some(id=>String(id)===String(cur.id));$('cOtherBtns').innerHTML='<button style="flex:1" onclick="openProfilePM()">✉️ Написать</button>'+(already?'<span style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;color:#e7c47d;font-size:12px"><img src="contact_icon.webp.webp" alt="" style="width:22px;height:22px;object-fit:contain"> В контактах</span>':'<button class="sec" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px" onclick="addContact(cur.id)"><img src="contact_icon.webp.webp" alt="" style="width:22px;height:22px;object-fit:contain"> В контакты</button>');}
   if(isMe&&isGuest){$('cView').innerHTML='<div style="text-align:center;line-height:1.7">Вы находитесь в клубе под маской гостя.<br>Ваш никнейм: <b>'+escChat(me.nick)+'</b><br>Гостевая история не сохраняется.<br><button class="sec" style="width:100%;margin-top:10px" onclick="logoutAccount()">Снять маску и выйти</button></div>';return;}
@@ -5179,9 +5180,9 @@ function saveP(options={}){
 function subs(id,n){$(id).innerHTML=new Array({k:'total',t:'Общий'},{k:'m3x3',t:'3×3'},{k:'m3x4',t:'3×4'},{k:'tri',t:'Треуг'}).map(m=>`<button class="sub-btn ${sub===m.k?'active':''}" onclick="setSub('${m.k}',${n})">${m.t}</button>`).join('')}
 function p2(){
   subs('sub2',2);const d=Reflect.get(cur.rat,sub)||{r:50,w:0,l:0,d:0};const formatTitle={total:'Все форматы',m3x3:'3×3',m3x4:'3×4',tri:'«Треугольник»'}[sub]||'Все форматы';const formatRating=Number(d.r),rating=sub==='total'?playerRating(cur):Math.round(Number.isFinite(formatRating)?formatRating:50);
-  const league=sub==='total'?null:leagueForRating(rating),history=sub==='total'?null:ensureLeagueHistory(cur,sub),highest=history?(GALMA_LEAGUE_RULES.find(x=>x.rank===history.highestLeagueRank)||league):null,privateStats=cur.id!=='me'&&Boolean(cur.hide);
+  const league=sub==='total'?null:leagueForRating(rating),history=sub==='total'?null:ensureLeagueHistory(cur,sub),highest=history?(GALMA_LEAGUE_RULES.find(x=>x.rank===history.highestLeagueRank)||league):null,privateStats=!isOwnProfileCard()&&Boolean(cur.hide);
   $('ratBox').innerHTML=privateStats?'<div style="padding:8px;color:#d1bfa7">Игрок скрыл статистику.</div>':`<div style="font-weight:700;margin-bottom:8px">${sub==='total'?'Общий рейтинг':'Рейтинг формата'}: <b style="color:#f3c677">${rating}</b></div><div style="font-size:11px;color:#d1bfa7;margin-bottom:8px">${sub==='total'?'Сводный показатель мастерства · без лиги':formatTitle+' · '+league.name+' · '+leagueStageForRating(rating)+'<br>Исторический максимум: '+Math.round(history.maxRating)+' · высшая достигнутая: '+highest.name}</div><div style="display:flex;justify-content:center;flex-wrap:wrap;gap:6px 12px"><span>Победы: <b style="color:#2ecc71">${d.w||0}</b></span><span>Поражения: <b style="color:#e74c3c">${d.l||0}</b></span><span>Ничьи: <b>${d.d||0}</b></span></div>`;
-  $('hideWrap').classList.toggle('hidden',cur.id!=='me');if(cur.id==='me')$('hideWrap').innerHTML=`<button class="sec" style="width:100%" onclick="togHide()">${me.hide?'Показать статистику':'Скрыть статистику'}</button>`;
+  $('hideWrap').classList.toggle('hidden',!isOwnProfileCard());if(isOwnProfileCard())$('hideWrap').innerHTML=`<button class="sec" style="width:100%" onclick="togHide()">${me.hide?'Показать статистику':'Скрыть статистику'}</button>`;
 }
 
 function togHide(){
@@ -5221,8 +5222,8 @@ function togHide(){
  if(typeof drawHall==='function')drawHall();
  if(typeof renderLeagueRules==='function')renderLeagueRules();
 }
-function p3(){subs('sub3',3);const l=Reflect.get(cur.ch,sub)||new Array();$('champBox').innerHTML=cur.id!=='me'&&cur.hide?'<div style="text-align:center;color:#d1bfa7">Игрок скрыл статистику.</div>':l.length?l.map(x=>`<div class="box"><b>${escChat(x.t)}</b> — ${escChat(x.p)} место</div>`).join(''):'<div style="text-align:center;color:#d1bfa7">Нет результатов</div>'}
-function p4(){subs('sub4',4);const t=Reflect.get(cur.tr,sub)||{a:0,b:0,c:0};$('tourBox').innerHTML=cur.id!=='me'&&cur.hide?'<div style="text-align:center;color:#d1bfa7">Игрок скрыл статистику.</div>':`<div class="box">🥇<br>Первые места<br><b>${escChat(t.a)}</b></div><div class="box">🥈<br>Вторые места<br><b>${escChat(t.b)}</b></div><div class="box">🥉<br>Третьи места<br><b>${escChat(t.c)}</b></div>`}
+function p3(){subs('sub3',3);const l=Reflect.get(cur.ch,sub)||new Array();$('champBox').innerHTML=!isOwnProfileCard()&&cur.hide?'<div style="text-align:center;color:#d1bfa7">Игрок скрыл статистику.</div>':l.length?l.map(x=>`<div class="box"><b>${escChat(x.t)}</b> — ${escChat(x.p)} место</div>`).join(''):'<div style="text-align:center;color:#d1bfa7">Нет результатов</div>'}
+function p4(){subs('sub4',4);const t=Reflect.get(cur.tr,sub)||{a:0,b:0,c:0};$('tourBox').innerHTML=!isOwnProfileCard()&&cur.hide?'<div style="text-align:center;color:#d1bfa7">Игрок скрыл статистику.</div>':`<div class="box">🥇<br>Первые места<br><b>${escChat(t.a)}</b></div><div class="box">🥈<br>Вторые места<br><b>${escChat(t.b)}</b></div><div class="box">🥉<br>Третьи места<br><b>${escChat(t.c)}</b></div>`}
 function p5(){$('contactsBox').innerHTML=`<div style="font-size:12px;color:#d1bfa7;margin-bottom:8px">${me.contacts.length} из 10 контактов. Чтобы добавить нового игрока, сначала удалите кого-нибудь из списка.</div>`+me.contacts.map(cid=>{const p=findP(cid);if(!p)return '';const presence=getPlayerPresence(cid),status=presence==='playing'?'⚔️ В партии':presence==='online'?'🟢 В сети':'⚪ Не в сети';return `<div class="box contact-row"><div style="display:flex;align-items:center;gap:8px;min-width:0"><div class="ava-xs ${publicRatingStyle(p,'total').c}" onclick="openCard('${p.id}')" style="cursor:pointer">${avaH(p)}</div><div style="min-width:0"><b style="overflow-wrap:anywhere">${escChat(p.nick)} <span class="contact-mark">★</span></b><div style="font-size:10px;color:#c9ad7a;margin-top:2px">${status}</div></div></div><div class="contact-actions"><button class="sec" onclick="openCard('${p.id}')">🪪</button><button class="sec" type="button" aria-label="Открыть личную переписку" onclick="event.preventDefault();event.stopPropagation();openProfilePM('${p.id}','${escChat(p.nick)}')">✉️</button><button class="sec remove-contact" onclick="removeContact('${p.id}')">Удалить</button></div></div>`}).join('')||'<div style="text-align:center;color:#d1bfa7">Пока нет контактов</div>'}
 
 function renderMyRecords(){
@@ -5230,7 +5231,7 @@ function renderMyRecords(){
  list.sort((a,b)=>(Number(b.ts)||0)-(Number(a.ts)||0));const count=$('myRecordsCount');if(count)count.textContent='Записей: '+list.length+' / 50';const q=String($('myRecordsSearch')&&$('myRecordsSearch').value||'').trim().toLowerCase(),mode=$('myRecordsMode')&&$('myRecordsMode').value||'all';let shown=list.filter(g=>(!q||((g.title||g.resultText||'')+' '+(g.p1Nick||'')+' '+(g.p2Nick||'')).toLowerCase().includes(q))&&(mode==='all'||g.mode===mode));
  host.innerHTML=shown.length?shown.map(g=>'<div style="display:flex;align-items:center;gap:5px;justify-content:space-between;padding:7px 0;border-top:1px solid rgba(212,175,55,.12)"><div style="min-width:0;flex:1"><b style="font-size:11px;color:#e8d8c2">'+escChat(g.title||g.resultText||'Моя запись')+'</b><div style="font-size:10px;color:#bda98d">'+escChat(g.p1Nick||'')+(g.p2Nick?' — '+escChat(g.p2Nick):'')+' · '+escChat(g.dateStr||new Date(g.ts).toLocaleString('ru-RU'))+' · '+escChat(g.mode||'')+'</div></div><button class="sec" style="font-size:10px;padding:6px" onclick="openMySavedGame(\''+String(g.id).replace(/[^a-zA-Z0-9_-]/g,'')+'\')">🔭</button><button class="sec" style="font-size:10px;padding:6px" onclick="sendSavedGameToFriend(\''+String(g.id).replace(/[^a-zA-Z0-9_-]/g,'')+'\')">✉️</button><button class="sec" style="font-size:10px;padding:6px" onclick="deleteMySavedGame(\''+String(g.id).replace(/[^a-zA-Z0-9_-]/g,'')+'\')">🗑</button></div>').join(''):'<div style="font-size:11px;color:#bda98d;padding:7px 0">'+(list.length?'По вашему запросу ничего не найдено.':'Пока нет сохранённых партий. Сохраняйте интересные позиции из Обсерватории.')+'</div>';
 }
-function deleteMySavedGame(id){if(cur.id!=='me'||isGuest)return;let list=[];try{list=JSON.parse(localStorage.getItem('galma_my_game_records')||'[]')}catch(e){}const record=list.find(g=>String(g.id)===String(id));if(!record)return;if(!confirm('Удалить запись «'+String(record.title||record.resultText||'Моя запись').replace(/[\\r\\n]/g,' ')+'»?'))return;list=list.filter(g=>String(g.id)!==String(id));try{localStorage.setItem('galma_my_game_records',JSON.stringify(list))}catch(e){}renderMyRecords();pop('Удалено','Запись удалена из «Моих записей».')}
+function deleteMySavedGame(id){if(!isOwnProfileCard()||isGuest)return;let list=[];try{list=JSON.parse(localStorage.getItem('galma_my_game_records')||'[]')}catch(e){}const record=list.find(g=>String(g.id)===String(id));if(!record)return;if(!confirm('Удалить запись «'+String(record.title||record.resultText||'Моя запись').replace(/[\\r\\n]/g,' ')+'»?'))return;list=list.filter(g=>String(g.id)!==String(id));try{localStorage.setItem('galma_my_game_records',JSON.stringify(list))}catch(e){}renderMyRecords();pop('Удалено','Запись удалена из «Моих записей».')}
 function getPlayerPresence(id){
  const active=tbls.find(t=>(t.p1===id||t.p2===id)&&Boolean(ensureTableState(t).gameLive));
  if(active)return 'playing';
@@ -5242,13 +5243,13 @@ function getPlayerPresence(id){
  return seen&&Date.now()-seen<5*60*1000?'online':'offline';
 }
 function openMySavedGame(id){
- if(cur.id!=='me'||isGuest)return;
+ if(!isOwnProfileCard()||isGuest)return;
  let list=[];try{list=JSON.parse(localStorage.getItem('galma_my_game_records')||'[]')}catch(e){}
  const g=list.find(x=>x.id===id);if(!g)return pop('Запись не найдена','Возможно, она была удалена.',true);
  hide('mCard');if(window.labOpenRecordEntry)window.labOpenRecordEntry(g);
 }
 function sendSavedGameToFriend(id){
- if(cur.id!=='me'||isGuest)return;
+ if(!isOwnProfileCard()||isGuest)return;
  let list=[];try{list=JSON.parse(localStorage.getItem('galma_my_game_records')||'[]')}catch(e){}
  const g=list.find(x=>x.id===id);if(!g)return pop('Запись не найдена','Возможно, она была удалена.',true);
  const contacts=(me.contacts||[]).map(cid=>findP(cid)).filter(Boolean);
@@ -6401,7 +6402,7 @@ function chatMentionMarkup(value){return largeChatEmoji(value).replace(/@([A-Za-
 function insertTableMention(inputId,nick){const input=$(inputId);if(!input)return;input.value+=(input.value&&!/\s$/.test(input.value)?' ':'')+'@'+String(nick||'')+', ';input.focus()}
 function drawTChat(){const v=role==='player'?tMsgs.filter(x=>!x.h):tMsgs;$('tLog').innerHTML=v.map(x=>{const p=findP(x.s);const sender=p?'<b onclick="insertTableMention(&quot;tInp&quot;,&quot;'+escChat(p.nick)+'&quot;)" style="color:#f3c677;cursor:pointer">'+escChat(x.s)+'</b>':'<b>'+escChat(x.s)+'</b>';return '<div class="table-chat-message">'+sender+(x.h?' [Зрителям]':'')+': '+(x.img?'<div class="table-chat-photo"><img src="'+x.img+'" alt="Снимок игровой доски"></div>':chatMentionMarkup(x.t))+'</div>'}).join('');$('tLog').scrollTop=$('tLog').scrollHeight;updateTableCameraButton();}
 // Компактная панель эмодзи для всех трёх чатов. Любые эмодзи с клавиатуры телефона тоже поддерживаются.
-const chatEmojiSet=['😀','😂','😉','😊','😍','🥰','😎','🤔','😢','😡','👍','👏','❤️','🔥','🎉','🤝','🖕'];
+const chatEmojiSet=['😀','😂','😉','😊','😍','🥰','😎','🤔','😢','😡','👍','👏','❤️','🔥','🎉','🤝','✌🏽','🤟','🖕'];
 function initEmojiPickers(){[['tEmoji','tInp'],['lEmoji','lInp'],['pmEmoji','pmIn'],['labEmoji','labChatInput']].forEach(([panel,input])=>{const el=$(panel);if(el)el.innerHTML=chatEmojiSet.map(e=>`<button type="button" onclick="insertChatEmoji('${input}','${e}')" aria-label="${e}">${e}</button>`).join('')})}
 function toggleEmoji(id){const panel=$(id);if(!panel)return;const wasHidden=panel.classList.contains('hidden');document.querySelectorAll('.emoji-picker').forEach(x=>x.classList.add('hidden'));if(wasHidden)panel.classList.remove('hidden')}
 function insertChatEmoji(inputId,emoji){const input=$(inputId);if(!input)return;input.value=emoji;const send=inputId==='tInp'?sendT:inputId==='lInp'?sendL:inputId==='labChatInput'?()=>window.labSendChat&&window.labSendChat():sendPM;send();const panel=inputId==='tInp'?'tEmoji':inputId==='lInp'?'lEmoji':inputId==='labChatInput'?'labEmoji':'pmEmoji';if($(panel))$(panel).classList.add('hidden')}
@@ -9398,7 +9399,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       if (bankNotice && $('mAvatarBank') && !$('mAvatarBank').classList.contains('hidden')) {
         bankNotice.textContent = 'Не удалось сохранить аватар: ' + window.galmaLastProfileSyncError;
       } else {
-        pop('Не удалось синхронизировать профиль', window.galmaLastProfileSyncError + ' Проверьте таблицу profiles и её RLS-политики.', true);
+        pop('Не удалось синхронизировать профиль', 'Не удалось сохранить изменения на сервере. Проверьте соединение и попробуйте ещё раз.', true);
       }
       return false;
     }
@@ -9483,7 +9484,16 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       await enterServerPlayer(player);
     } catch (error) {
       console.error('Galma Supabase authentication failed:', error);
-      pop('Не удалось выполнить вход',error.message || 'Проверьте ник, пароль и настройки Supabase.',true);
+      const code=String(error && (error.code || error.status) || '').toLowerCase();
+      const detail=String(error && error.message || '').toLowerCase();
+      let message='Не удалось выполнить операцию. Попробуйте ещё раз.';
+      if (/invalid login credentials|invalid_credentials|invalid password/.test(detail) || code==='invalid_credentials') message='Неверный ник или пароль.';
+      else if (/already registered|user already exists|duplicate key|unique constraint/.test(detail) || code==='23505') message='Этот ник уже занят или аккаунт уже зарегистрирован.';
+      else if (/password.*(weak|short|least)|at least 6 characters/.test(detail)) message='Пароль слишком короткий или не соответствует требованиям. Используйте не менее 6 символов.';
+      else if (/email.*confirm|confirm.*email/.test(detail)) message='Аккаунт создан. Подтвердите адрес электронной почты, затем войдите.';
+      else if (/fetch failed|failed to fetch|network|timeout|load failed/.test(detail)) message='Не удалось связаться с сервером. Проверьте соединение и попробуйте ещё раз.';
+      else if (/row-level security|permission denied|not allowed/.test(detail) || code==='42501') message='Сервер отклонил сохранение данных профиля. Проверьте настройки доступа.';
+      pop('Не удалось выполнить операцию',message,true);
     }
   };
 
@@ -9516,7 +9526,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       if (error) {
         if (passwordInput) passwordInput.value = newPassword;
         console.error('Galma password update failed:', error);
-        return pop('Пароль не изменён','Профиль сохранён, но Supabase не подтвердил смену пароля: ' + error.message,true);
+        return pop('Пароль не изменён','Профиль сохранён, но сервер не подтвердил смену пароля. Проверьте требования к паролю и попробуйте ещё раз.',true);
       }
     }
     pop('Сохранено',newPassword ? 'Профиль и пароль успешно обновлены.' : 'Изменения профиля сохранены.',false);
@@ -9621,7 +9631,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       await enterServerPlayer(player);
     } catch (error) {
       console.error('Galma session restoration failed:', error);
-      pop('Не удалось восстановить профиль',error.message || 'Проверьте таблицы profiles/ratings и политики доступа.',true);
+      pop('Не удалось восстановить профиль','Не удалось загрузить данные аккаунта с сервера. Попробуйте обновить страницу или войти заново.',true);
     }
   }
   restoreServerSession();
@@ -9634,9 +9644,9 @@ async function beginGalmaWelcomeTransition(enterClub){
   const auth=document.getElementById('vAuth');
   if(auth)auth.classList.add('galma-auth-dissolve');
   await new Promise(resolve=>setTimeout(resolve,600));
+  let screen=null;
   try{
-    await enterClub();
-    const screen=document.createElement('section');
+    screen=document.createElement('section');
     screen.id='galma-registration-welcome';
     screen.setAttribute('role','dialog');
     screen.setAttribute('aria-modal','true');
@@ -9652,17 +9662,23 @@ async function beginGalmaWelcomeTransition(enterClub){
           <p>Мы очень рады, что ты с нами!</p>
           <p>Твой вечер в клубе начинается…</p>
         </div>
-        <button type="button" class="galma-welcome-enter">ВОЙТИ В КЛУБ</button>
+        <button type="button" class="galma-welcome-enter" disabled>ПОДГОТАВЛИВАЕМ КЛУБ…</button>
       </div>`;
     document.body.appendChild(screen);
     requestAnimationFrame(()=>requestAnimationFrame(()=>screen.classList.add('is-visible')));
-    screen.querySelector('.galma-welcome-enter').addEventListener('click',()=>{
+    await enterClub();
+    const enterButton=screen.querySelector('.galma-welcome-enter');
+    enterButton.disabled=false;
+    enterButton.textContent='ВОЙТИ В КЛУБ';
+    enterButton.addEventListener('click',()=>{
       screen.classList.add('is-leaving');
       setTimeout(()=>screen.remove(),680);
     },{once:true});
   }catch(error){
     console.error('Galma registration welcome transition failed:',error);
+    if(screen)screen.remove();
     if(auth)auth.classList.remove('galma-auth-dissolve');
+    throw error;
   }
 }
 </script>
