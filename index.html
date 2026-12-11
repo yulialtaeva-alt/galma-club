@@ -9211,7 +9211,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   async function fetchOwnPlayer(userId) {
     const [profileResult, ratingsResult] = await Promise.all([
       sb.from('profiles').select('*').eq('id', userId).single(),
-      sb.from('ratings').select('*').eq('user_id', userId)
+      sb.from('ratings').select('*').eq('player_id', userId)
     ]);
     if (profileResult.error) throw profileResult.error;
     if (ratingsResult.error) throw ratingsResult.error;
@@ -9252,7 +9252,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     }
     const grouped = new Map();
     (ratingsResult.data || []).forEach(row => {
-      const id = String(row.user_id || '');
+      const id = String(row.player_id || '');
       if (!grouped.has(id)) grouped.set(id, []);
       grouped.get(id).push(row);
     });
@@ -9290,8 +9290,6 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const email = technicalEmail(nickname);
     try {
       if (authMode === 'reg') {
-        if (localReservedAdminNick && localReservedAdminNick(nickname))
-          return pop('Ник зарезервирован','Ники администрации недоступны для регистрации.',true);
         const { data, error } = await sb.auth.signUp({ email, password });
         if (error) throw error;
         const user = data && data.user;
@@ -9303,7 +9301,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         const { error: profileError } = await sb.from('profiles').insert(profile);
         if (profileError) throw profileError;
         const { error: ratingsError } = await sb.from('ratings').insert(
-          modes.map(mode => ({ user_id:user.id, mode, rating:50 }))
+          modes.map(mode => ({ player_id:user.id, mode, rating:50 }))
         );
         if (ratingsError) throw ratingsError;
         const player = profileToPlayer(profile, modes.map(mode => ({mode,rating:50})));
@@ -9326,9 +9324,29 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   };
 
   const localSaveP = window.saveP;
-  window.saveP = function () {
+  window.saveP = async function () {
+    const passwordInput = $('ePass');
+    const newPassword = passwordInput ? passwordInput.value : '';
+    if (newPassword && newPassword.length < 6)
+      return pop('Пароль слишком короткий','Новый пароль должен содержать не менее 6 символов.',true);
+    if (passwordInput) passwordInput.value = '';
     const result = localSaveP.apply(this, arguments);
-    if (me && me.id && !isGuest) syncCurrentProfile();
+    if (me && me.id && !isGuest) {
+      const profileSaved = await syncCurrentProfile();
+      if (profileSaved === false) {
+        if (passwordInput) passwordInput.value = newPassword;
+        return;
+      }
+    }
+    if (newPassword) {
+      const { error } = await sb.auth.updateUser({ password: newPassword });
+      if (error) {
+        if (passwordInput) passwordInput.value = newPassword;
+        console.error('Galma password update failed:', error);
+        return pop('Пароль не изменён','Профиль сохранён, но Supabase не подтвердил смену пароля: ' + error.message,true);
+      }
+    }
+    if (newPassword) pop('Сохранено','Профиль и пароль успешно обновлены.',false);
     return result;
   };
 
