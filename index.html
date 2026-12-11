@@ -9296,7 +9296,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         if (!user) throw new Error('Supabase не вернул пользователя. Проверьте настройки Auth.');
         const profile = {
           id:user.id, nickname, display_name:displayName || nickname,
-          avatar_type:'e', avatar_value:'👑', role:'player'
+          avatar_type:'e', avatar_value:'👑'
         };
         const { error: profileError } = await sb.from('profiles').insert(profile);
         if (profileError) throw profileError;
