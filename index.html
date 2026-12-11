@@ -3434,6 +3434,86 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
 #mAl{z-index:5000!important}
 </style>
 
+
+<style id="galma-registration-welcome">
+/* Тихое посвящение в клуб: растворение формы и появление приветствия. */
+#vAuth.galma-auth-dissolve{
+  animation:galmaAuthDissolve .58s cubic-bezier(.55,0,.8,.35) both!important;
+  pointer-events:none!important;
+}
+@keyframes galmaAuthDissolve{
+  0%{opacity:1;filter:blur(0);transform:scale(1)}
+  100%{opacity:0;filter:blur(13px);transform:scale(.975)}
+}
+#galma-registration-welcome{
+  position:fixed;inset:0;z-index:12000;display:flex;align-items:center;justify-content:center;
+  padding:calc(22px + env(safe-area-inset-top)) 18px calc(22px + env(safe-area-inset-bottom));
+  overflow-y:auto;opacity:0;background:
+    radial-gradient(ellipse at 50% 43%,rgba(105,27,48,.25),transparent 58%),
+    radial-gradient(ellipse at 50% 100%,rgba(105,58,27,.16),transparent 52%),
+    linear-gradient(145deg,#090709 0%,#1a0b12 48%,#10090c 100%);
+  transition:opacity 1.05s ease;
+}
+#galma-registration-welcome.is-visible{opacity:1}
+#galma-registration-welcome:before{
+  content:"";position:absolute;inset:13px;border:1px solid rgba(201,166,107,.24);
+  pointer-events:none;box-shadow:inset 0 0 70px rgba(0,0,0,.35);
+}
+#galma-registration-welcome .galma-welcome-inner{
+  position:relative;width:min(100%,520px);padding:clamp(28px,6vh,54px) clamp(18px,5vw,42px);
+  text-align:center;border:1px solid rgba(201,166,107,.34);
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(120,39,59,.22),transparent 62%),
+    linear-gradient(155deg,rgba(37,17,25,.92),rgba(14,10,13,.96) 68%);
+  box-shadow:0 24px 80px rgba(0,0,0,.62),inset 0 0 34px rgba(201,166,107,.035);
+  opacity:0;filter:blur(8px);transform:translateY(17px) scale(.985);
+  transition:opacity 1.15s ease .18s,filter 1.15s ease .18s,transform 1.15s cubic-bezier(.2,.7,.2,1) .18s;
+}
+#galma-registration-welcome.is-visible .galma-welcome-inner{
+  opacity:1;filter:blur(0);transform:translateY(0) scale(1);
+}
+#galma-registration-welcome .galma-welcome-emblem{
+  display:block;width:58px;height:58px;object-fit:contain;margin:0 auto 18px;
+  filter:drop-shadow(0 0 10px rgba(201,166,107,.42));
+}
+#galma-registration-welcome .galma-welcome-rule{
+  width:74px;height:1px;margin:0 auto 23px;
+  background:linear-gradient(90deg,transparent,#c9a66b,transparent);
+  box-shadow:0 0 9px rgba(201,166,107,.35);
+}
+#galma-registration-welcome h1{
+  margin:0 0 22px;color:#f1d8ae;font-family:'GalmaSerif',Georgia,serif;
+  font-size:clamp(22px,5.4vw,31px);font-weight:400;line-height:1.28;letter-spacing:.045em;
+  text-shadow:0 2px 14px rgba(0,0,0,.8);
+}
+#galma-registration-welcome .galma-welcome-copy{
+  color:#e7d6c6;font-family:'Marck Script',cursive;font-style:italic;
+  font-size:clamp(19px,4.7vw,24px);line-height:1.52;text-shadow:0 2px 7px #000;
+}
+#galma-registration-welcome .galma-welcome-copy p{margin:0 0 13px}
+#galma-registration-welcome .galma-welcome-copy p:last-child{margin-bottom:0;color:#e8c99a}
+#galma-registration-welcome .galma-welcome-enter{
+  display:block;width:min(100%,270px);min-height:48px;margin:28px auto 0;padding:13px 20px;
+  border:1px solid rgba(255,224,174,.62);border-radius:3px;
+  color:#1b1010;background:linear-gradient(180deg,#e1c18b,#b88a51);
+  font-size:12px;letter-spacing:.16em;font-weight:700;
+  box-shadow:0 5px 22px rgba(0,0,0,.35),0 0 18px rgba(201,166,107,.13);
+}
+#galma-registration-welcome.is-leaving{opacity:0;transition:opacity .65s ease}
+@media(max-height:650px){
+  #galma-registration-welcome .galma-welcome-inner{padding:22px 18px}
+  #galma-registration-welcome .galma-welcome-emblem{width:44px;height:44px;margin-bottom:12px}
+  #galma-registration-welcome h1{margin-bottom:14px}
+  #galma-registration-welcome .galma-welcome-copy{font-size:19px;line-height:1.38}
+  #galma-registration-welcome .galma-welcome-copy p{margin-bottom:9px}
+  #galma-registration-welcome .galma-welcome-enter{margin-top:18px}
+}
+@media(prefers-reduced-motion:reduce){
+  #vAuth.galma-auth-dissolve{animation:none!important;opacity:0!important}
+  #galma-registration-welcome,#galma-registration-welcome .galma-welcome-inner{transition:none!important}
+}
+</style>
+
 </head>
 <body>
 <!-- СТАРТОВАЯ ЗАСТАВКА -->
@@ -4577,7 +4657,7 @@ function doAuth(){
   if(isNewRegistration){me.tNick=0;me.tAva=0;localStorage.setItem('g_profileCooldownV2','1');}
   me.nick=n;if(nm)me.name=nm;else if(!me.name)me.name=n;
   if(authMode==='reg')me.password=ps;
-  markProfileActive(me);saveM();hide('vAuth');show('vClub');drawHall();if(isNewRegistration)pop('Добро пожаловать в Galma Club Privé','Ваше место за игровым столом уже подготовлено. В подарок от клуба — 50 стартовых баллов. Желаем красивых партий и достойных побед.',false);showMademWelcomeOnce();
+  markProfileActive(me);saveM();if(isNewRegistration){beginGalmaWelcomeTransition(()=>{hide('vAuth');show('vClub');drawHall();showMademWelcomeOnce();});return;}hide('vAuth');show('vClub');drawHall();showMademWelcomeOnce();
 }
 function showGuestRules(){show('mGuestRules')}
 function enterGuest(){
@@ -9391,8 +9471,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         if (ratingsError) throw ratingsError;
         const player = profileToPlayer(profile, modes.map(mode => ({mode,rating:50})));
         player.tNick = 0; player.tAva = 0;
-        await enterServerPlayer(player);
-        pop('Добро пожаловать в Galma Club Privé','Ваш профиль и четыре стартовых рейтинга созданы на сервере.',false);
+        await beginGalmaWelcomeTransition(()=>enterServerPlayer(player));
         if (!data.session) pop('Почти готово','Аккаунт создан. Если в Supabase включено подтверждение email, подтвердите адрес и затем войдите.',false);
         return;
       }
@@ -9547,6 +9626,45 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   }
   restoreServerSession();
 })();
+</script>
+
+
+<script id="galma-registration-welcome-flow">
+async function beginGalmaWelcomeTransition(enterClub){
+  const auth=document.getElementById('vAuth');
+  if(auth)auth.classList.add('galma-auth-dissolve');
+  await new Promise(resolve=>setTimeout(resolve,600));
+  try{
+    await enterClub();
+    const screen=document.createElement('section');
+    screen.id='galma-registration-welcome';
+    screen.setAttribute('role','dialog');
+    screen.setAttribute('aria-modal','true');
+    screen.setAttribute('aria-labelledby','galmaWelcomeTitle');
+    screen.innerHTML=`
+      <div class="galma-welcome-inner">
+        <img class="galma-welcome-emblem" src="logo.webp" alt="">
+        <div class="galma-welcome-rule" aria-hidden="true"></div>
+        <h1 id="galmaWelcomeTitle">Добро пожаловать в GALMA CLUB PRIVÉ!</h1>
+        <div class="galma-welcome-copy">
+          <p>Говорят, у каждой красивой истории есть своё начало. Возможно, твоя начинается именно здесь.</p>
+          <p>Пусть за этими дверями тебя ждут удивительные встречи, красивые партии, щедрая удача и маленькие чудеса.</p>
+          <p>Мы очень рады, что ты с нами!</p>
+          <p>Твой вечер в клубе начинается…</p>
+        </div>
+        <button type="button" class="galma-welcome-enter">ВОЙТИ В КЛУБ</button>
+      </div>`;
+    document.body.appendChild(screen);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>screen.classList.add('is-visible')));
+    screen.querySelector('.galma-welcome-enter').addEventListener('click',()=>{
+      screen.classList.add('is-leaving');
+      setTimeout(()=>screen.remove(),680);
+    },{once:true});
+  }catch(error){
+    console.error('Galma registration welcome transition failed:',error);
+    if(auth)auth.classList.remove('galma-auth-dissolve');
+  }
+}
 </script>
 
 </body>
