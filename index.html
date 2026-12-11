@@ -9290,7 +9290,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const email = technicalEmail(nickname);
     try {
       if (authMode === 'reg') {
-        if (typeof isReservedAdminNick === 'function' && isReservedAdminNick(nickname))
+        if (localReservedAdminNick && localReservedAdminNick(nickname))
           return pop('Ник зарезервирован','Ники администрации недоступны для регистрации.',true);
         const { data, error } = await sb.auth.signUp({ email, password });
         if (error) throw error;
@@ -9353,8 +9353,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   window.isReservedAdminNick = function (nickname) {
     const requested = String(nickname || '').trim().toLocaleLowerCase('ru-RU');
     const current = String((typeof me !== 'undefined' && me && me.nick) || '').trim().toLocaleLowerCase('ru-RU');
-    return Boolean((localReservedAdminNick && localReservedAdminNick(nickname)) ||
-      (typeof me !== 'undefined' && me && me.role === 'admin' && requested && requested === current));
+    return Boolean((typeof me !== 'undefined' && me && me.role === 'admin' && requested && requested === current) ||
+      (!window.galmaSupabase && localReservedAdminNick && localReservedAdminNick(nickname)));
   };
 
   window.openAdminDoor = function () {
@@ -9363,13 +9363,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       openAdminPanel();
       return;
     }
-    if (localReservedAdminNick && !isGuest && localReservedAdminNick(me.nick)) {
-      door = true;
-      openAdminPanel();
-      return;
-    }
     $('adminDoorPassword').value = '';
-    $('adminDoorError').textContent = '';
+    $('adminDoorError').textContent = 'Доступ к штабу выдаётся серверным профилям с ролью admin.';
     show('mAdminDoor');
   };
 
@@ -9381,7 +9376,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       openAdminPanel();
       return;
     }
-    return localUnlockAdminDoor.apply(this, arguments);
+    $('adminDoorError').textContent = 'Недостаточно прав. Для серверного доступа требуется роль admin.';
+
   };
 
   async function restoreServerSession() {
