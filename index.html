@@ -5529,7 +5529,7 @@ function drawBoard(){
   if(rankText!==ranks.join(''))$('ranksCol').innerHTML=ranks.map(x=>`<span>${x}</span>`).join('');
   const fileText=Array.from($('filesRow').children).map(x=>x.textContent).join('');
   if(fileText!==files.join(''))$('filesRow').innerHTML=files.map(x=>`<span>${x}</span>`).join('');
-  const g=$('bGrid'),soloBotMatch=isSoloBotMatch(curT),activeTheme=soloBotMatch?'th-classic':((curT&&curT.bTheme)||'th-classic'),rubyOnyx=Boolean((curT&&(curT.rubyOnyx||curT.bTheme==='th-madem'))||soloBotMatch),existing=new Map(Array.from(g.children).map(el=>[el.dataset.r+','+el.dataset.c,el]));
+  const g=$('bGrid'),soloBotMatch=isSoloBotMatch(curT),activeTheme=soloBotMatch?'th-classic':((curT&&curT.bTheme)||'th-classic'),rubyOnyx=activeTheme==='th-madem',existing=new Map(Array.from(g.children).map(el=>[el.dataset.r+','+el.dataset.c,el]));
   // Fixed shuffled map: each of four classic textures is used exactly 16 times.
   const textureMap=[2,0,3,1,1,3,0,2,0,2,1,3,3,1,2,0,1,0,2,3,2,3,1,0,3,2,0,1,0,1,3,2,2,1,3,0,1,0,2,3,0,3,2,1,3,2,1,0,1,2,0,3,2,0,3,1,3,0,1,2,0,2,1,3],rubyLightTextureMap=[2,3,1,0,2,3,1,0,1,2,2,1,2,1,1,2,2,3,1,2,3,1,2,0,1,0,2,3,0,2,2,3],rubyDarkTextureMap=[0,1,3,2,0,1,3,2,0,3,3,0,3,0,0,3,1,0,0,3,0,2,3,1,2,3,0,1,3,1,0,1];
    for(let vr=0;vr<8;vr++)for(let vc=0;vc<8;vc++){
