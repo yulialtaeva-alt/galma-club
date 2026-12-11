@@ -4587,7 +4587,7 @@ function toggleMenu(s){$('sideMenu').classList.toggle('hidden',!s)}
 // Предварительно загружаем изображения шашек, чтобы при открытии стола
 // браузер не ждал их загрузки отдельно для каждой клетки.
 (function preloadPieceAssets(){
-  const assets=['white.webp','green.webp','piece-pearl.png','piece-pink.png','classic-white.png?v=3','classic-green.png?v=3','IMG_2455.png','IMG_2456.png'];
+  const assets=['white.webp','green.webp','piece-pearl.png','piece-pink.png','classic-white.png?v=3','classic-green.png?v=3','IMG_2455.png','IMG_2504.png'];
   window.galmaPieceAssetsReady=Promise.all(assets.map(src=>new Promise(resolve=>{
     const img=new Image();img.onload=resolve;img.onerror=resolve;img.src=src;
     if(img.complete)resolve();
@@ -5543,7 +5543,7 @@ function drawBoard(){
     if(val===0){cl.querySelectorAll('.p-img,.p-fb').forEach(el=>el.remove());piece=null;}
     else{
       const isClassic=activeTheme==='th-classic';
-      const src=rubyOnyx?(val===1?'IMG_2455.png':'IMG_2456.png'):(activeTheme==='th-glam'?(val===1?'piece-pearl.png':'piece-pink.png'):(isClassic?(val===1?'classic-white.png?v=3':'classic-green.png?v=3'):(val===1?'white.webp':'green.webp')));
+      const src=rubyOnyx?(val===1?'IMG_2455.png':'IMG_2504.png'):(activeTheme==='th-glam'?(val===1?'piece-pearl.png':'piece-pink.png'):(isClassic?(val===1?'classic-white.png?v=3':'classic-green.png?v=3'):(val===1?'white.webp':'green.webp')));
       if(imgPiece&&imgPiece.getAttribute('src')!==src){cl.querySelectorAll('.p-img,.p-fb').forEach(el=>el.remove());piece=null;}
       else if(imgPiece&&fbPiece)piece=fbPiece;
       if(!piece){
@@ -6307,7 +6307,7 @@ async function captureTablePhoto(){
  const board=brd.map(row=>row.slice()),theme=me.bTheme||'th-classic',size=420,cell=size/8,canvas=document.createElement('canvas');
  canvas.width=size;canvas.height=size;const ctx=canvas.getContext('2d');
  const colors=theme==='th-sea'?['#d9eef2','#175666']:theme==='th-glam'?['#f7e4ec','#7a2952']:theme==='th-madem'?['#ead8bf','#34221b']:['#ebd5b3','#633b20'];
- const srcFor=v=>theme==='th-madem'?(v===1?'IMG_2455.png':'IMG_2456.png'):(theme==='th-glam'?(v===1?'piece-pearl.png':'piece-pink.png'):(theme==='th-classic'?(v===1?'classic-white.png?v=3':'classic-green.png?v=3'):(v===1?'white.webp':'green.webp')));
+ const srcFor=v=>theme==='th-madem'?(v===1?'IMG_2455.png':'IMG_2504.png'):(theme==='th-glam'?(v===1?'piece-pearl.png':'piece-pink.png'):(theme==='th-classic'?(v===1?'classic-white.png?v=3':'classic-green.png?v=3'):(v===1?'white.webp':'green.webp')));
  const images={};await Promise.all([1,2].map(async v=>{images[v]=await loadSnapshotPiece(srcFor(v));if(!images[v]&&theme==='th-classic')images[v]=await loadSnapshotPiece(v===1?'white.webp':'green.webp');}));
  ctx.fillStyle='#24170e';ctx.fillRect(0,0,size,size);
  for(let vr=0;vr<8;vr++)for(let vc=0;vc<8;vc++){
