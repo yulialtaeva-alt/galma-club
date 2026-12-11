@@ -3866,7 +3866,7 @@ const boardThemes=new Array(
 );
 function isMademNick(nick){return String(nick||'').trim().toLocaleLowerCase('ru-RU')==='мадем';}
 function canUseRubyOnyx(profile){const nick=String(profile&&profile.nick||'').trim().toLocaleLowerCase('ru-RU');return nick==='мадем'||nick==='ари'||nick==='ari';}
-const defMe={id:'me',nick:'',name:'',city:'',reg:new Date().toLocaleDateString('ru-RU'),sex:'',year:'',avaT:'e',avaV:'👑',bTheme:'th-classic',hide:false,tNick:0,tAva:0,contacts:new Array(),pm:{},unread:0,rat:{total:{r:50,w:0,l:0,d:0},m3x3:{r:0,w:0,l:0,d:0},m3x4:{r:0,w:0,l:0,d:0},tri:{r:0,w:0,l:0,d:0}},ch:{total:new Array({t:'Осенний Кубок',p:2}),m3x3:new Array({t:'Кубок 3×3',p:2}),m3x4:new Array(),tri:new Array()},tr:{total:{a:1,b:2,c:1},m3x3:{a:1,b:1,c:0},m3x4:{a:0,b:1,c:1},tri:{a:0,b:0,c:0}}};
+const defMe={id:'me',nick:'',name:'',city:'',reg:new Date().toLocaleDateString('ru-RU'),sex:'',year:'',avaT:'e',avaV:'👑',bTheme:'th-classic',hide:false,tNick:0,tAva:0,contacts:new Array(),pm:{},unread:0,rat:{total:{r:50,w:0,l:0,d:0},m3x3:{r:0,w:0,l:0,d:0},m3x4:{r:0,w:0,l:0,d:0},tri:{r:0,w:0,l:0,d:0}},ch:{total:new Array(),m3x3:new Array(),m3x4:new Array(),tri:new Array()},tr:{total:{a:0,b:0,c:0},m3x3:{a:0,b:0,c:0},m3x4:{a:0,b:0,c:0},tri:{a:0,b:0,c:0}}};
 let savedMe=null;try{const rawMe=localStorage.getItem('g_full3');if(rawMe)savedMe=JSON.parse(rawMe);}catch(e){savedMe=null;}
 let me=JSON.parse(JSON.stringify(defMe));if(savedMe&&typeof savedMe==='object'&&!Array.isArray(savedMe)){me={...me,...savedMe};me.rat={...defMe.rat,...(savedMe.rat&&typeof savedMe.rat==='object'&&!Array.isArray(savedMe.rat)?savedMe.rat:{})};me.ch={...defMe.ch,...(savedMe.ch&&typeof savedMe.ch==='object'&&!Array.isArray(savedMe.ch)?savedMe.ch:{})};me.tr={...defMe.tr,...(savedMe.tr&&typeof savedMe.tr==='object'&&!Array.isArray(savedMe.tr)?savedMe.tr:{})};me.pm={...defMe.pm,...(savedMe.pm&&typeof savedMe.pm==='object'&&!Array.isArray(savedMe.pm)?savedMe.pm:{})};}
 if(!me.bTheme||me.bTheme==='th-sea')me.bTheme='th-classic';if(me.bTheme==='th-madem'&&!canUseRubyOnyx(me))me.bTheme='th-classic';if(!me.pm||typeof me.pm!=='object'||Array.isArray(me.pm))me.pm={};if(!Array.isArray(me.contacts))me.contacts=[];me.contacts=[...new Set(me.contacts)].slice(0,10);
@@ -4042,30 +4042,6 @@ function legionRenderThrones(mode){
   }).join('');
   return '<section class="legion-rank-section rank-'+cfg.rank+'"><div class="legion-rank-heading"><span>'+cfg.icon+'</span><div><b>'+cfg.label+'</b><small>'+cfg.count+' кресел · '+(rows.length>=cfg.count&&rows.every(x=>x.ownerId)?'динамический порог '+legionThreshold(mode,cfg):'от '+cfg.threshold)+' рейтинга</small></div><i>'+rows.filter(x=>x.ownerId).length+' / '+cfg.count+'</i></div><div class="legion-throne-grid">'+cards+'</div></section>';
  }).join('');
-}
-function legionIsTester(){return ['ари','морти'].includes(String(me.nick||'').toLocaleLowerCase('ru-RU'));}
-function legionTestSetQualification(mode){
- if(!legionIsTester()||!GALMA_LEAGUE_MODES.includes(mode))return;
- const cfg=LEGION_RANKS.slice().reverse().find(x=>Math.round(Number(me.rat?.[mode]?.r)||0)>=x.threshold);
- if(!cfg)return pop('Тест квалификации','Для первой ступени нужен рейтинг 1000.',true);
- const state=legionPlayerQual(mode),q=readLegionQual(),pid=String(me.id||'me');
- state.holdSince[cfg.rank]=Date.now()-cfg.days*86400000;
- state.games[cfg.rank]=cfg.games;
- state.qualifiedAt[cfg.rank]=0;state.challengeUntil[cfg.rank]=0;state.appliedAt[cfg.rank]=0;
- q.players[pid]=q.players[pid]||{};q.players[pid][mode]=state;saveLegionQual(q);renderLeagueRules();
- pop('Квалификация засчитана','Тестовый допуск открыт для '+cfg.label+'.',false);
-}
-function legionTestClearShields(mode){
- if(!legionIsTester()||!GALMA_LEAGUE_MODES.includes(mode))return;
- const data=readLegionThrones(),seats=data.modes?.[mode]?.seats||[];seats.forEach(seat=>{seat.shieldUntil=0;});saveLegionThrones(data);renderLeagueRules();
- pop('Щиты сняты','Все щиты кресел в выбранном формате сняты.',false);
-}
-function legionTestResetQualification(mode){
- if(!legionIsTester()||!GALMA_LEAGUE_MODES.includes(mode))return;
- const q=readLegionQual(),pid=String(me.id||'me'),byPlayer=q.players[pid]||(q.players[pid]={}),state=byPlayer[mode]||(byPlayer[mode]={});
- state.holdSince={};state.games={high:0,premier:0,super:0};state.appliedAt={};state.qualifiedAt={};state.challengeUntil={};
- byPlayer[mode]=state;q.players[pid]=byPlayer;saveLegionQual(q);renderLeagueRules();
- pop('Прогресс сброшен','Тестовые дни и партии обнулены.',false);
 }
 function legionRenderActiveApplicants(mode){
  const q=readLegionQual(),now=Date.now(),rows=[];
@@ -4310,19 +4286,7 @@ function syncRegistryLastSeen(profile){
 }
 function markProfileActive(profile){if(!profile||typeof profile!=='object')return;profile.lastSeen=Date.now();syncRegistryLastSeen(profile);}
 ensureRatingStats(me);bots.forEach(ensureRatingStats);
-function ensureLegionTesterRating(){const nick=String(me.nick||'').toLocaleLowerCase('ru-RU'),tester=nick==='ари'?'ari':nick==='морти'?'morty':null;if(!tester||me.legionTestRatingFor===tester)return;ensureRatingStats(me);['total','m3x3','m3x4','tri'].forEach(k=>{me.rat[k].r=1000;});me.legionTestRatingFor=tester;saveM();}
-ensureLegionTesterRating();
-// Demo bots use a spread of Elo values for league calibration; new human players keep the 50-point start.
-(function spreadBotRatingsForLeagueTesting(){
-  ['total','m3x3','m3x4','tri'].forEach(mode=>{
-    const values=bots.map(p=>Number(p.rat?.[mode]?.r)||50);
-    const min=Math.min(...values),max=Math.max(...values);
-    bots.forEach(p=>{
-      const raw=Number(p.rat?.[mode]?.r)||50;
-      p.rat[mode].r=max===min?50:Math.round(50+(raw-min)*1450/(max-min));
-    });
-  });
-})();GALMA_LEAGUE_MODES.forEach(mode=>{ensureLeagueHistory(me,mode);bots.forEach(p=>ensureLeagueHistory(p,mode));});
+GALMA_LEAGUE_MODES.forEach(mode=>{ensureLeagueHistory(me,mode);bots.forEach(p=>ensureLeagueHistory(p,mode));});
 if(me.nick){profileReturnNotice=resetProfileForInactivity(me);GALMA_LEAGUE_MODES.forEach(mode=>ensureLeagueHistory(me,mode));syncRegistryLastSeen(me);try{localStorage.setItem('g_full3',JSON.stringify(me));}catch(e){}}
 
 
@@ -4497,27 +4461,6 @@ function ensureRatingStats(p){
   if(!p.rat.formatEloVersion){['m3x3','m3x4','tri'].forEach(k=>{if(Number(p.rat[k].r)===0)p.rat[k].r=50;});p.rat.formatEloVersion=1;}
 }
 ensureRatingStats(me);bots.forEach(ensureRatingStats);
-const BOT_RATINGS_KEY='galma_demo_player_ratings_v1';
-function restoreBotRatingStats(){
- try{
-  const saved=JSON.parse(localStorage.getItem(BOT_RATINGS_KEY)||'{}');
-  if(!saved||typeof saved!=='object'||Array.isArray(saved))return;
-  bots.forEach(p=>{
-   const rat=saved[String(p.id)];
-   if(!rat||typeof rat!=='object'||Array.isArray(rat))return;
-   p.rat={...p.rat,...rat};
-   ensureRatingStats(p);
-  });
- }catch(e){console.warn('Demo player rating restore unavailable',e);}
-}
-function saveBotRatingStats(){
- try{
-  const saved={};
-  bots.forEach(p=>{if(p&&p.id&&p.rat)saved[String(p.id)]=p.rat;});
-  localStorage.setItem(BOT_RATINGS_KEY,JSON.stringify(saved));
- }catch(e){console.warn('Demo player rating storage unavailable',e);}
-}
-restoreBotRatingStats();
 function fmtScore(n){return Number.isInteger(n)?String(n):String(n).replace('.',',')}
 function escChat(v){return String(v??'').replace(/[&<>\"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[ch]));}
 function toggleMenu(s){$('sideMenu').classList.toggle('hidden',!s)}
@@ -4556,6 +4499,10 @@ function toggleAuthPassword(){
   button.setAttribute('aria-label',visible?'Скрыть пароль':'Показать пароль');
   button.title=visible?'Скрыть пароль':'Показать пароль';
 }
+const demoAchievementTitles=new Set(['Осенний Кубок','Кубок 3×3']);
+if(me.ch&&typeof me.ch==='object')for(const k of ['total','m3x3','m3x4','tri'])if(Array.isArray(me.ch[k]))me.ch[k]=me.ch[k].filter(a=>!demoAchievementTitles.has(String(a?.t||'')));
+const demoMedalSeed={total:{a:1,b:2,c:1},m3x3:{a:1,b:1,c:0},m3x4:{a:0,b:1,c:1},tri:{a:0,b:0,c:0}};
+if(me.tr&&['total','m3x3','m3x4','tri'].every(k=>['a','b','c'].every(x=>Number(me.tr[k]?.[x]||0)===Number(demoMedalSeed[k][x]))))me.tr={total:{a:0,b:0,c:0},m3x3:{a:0,b:0,c:0},m3x4:{a:0,b:0,c:0},tri:{a:0,b:0,c:0}};
 if(me.nick){hide('vAuth');show('vClub');setTimeout(()=>{drawHall();if(profileReturnNotice)pop('С возвращением в клуб!','После перерыва ваш рейтинг возвращён к стартовым 50 очкам.',false);setTimeout(showNextLeagueReward,500);setTimeout(showMademWelcomeOnce,1200);},80)}
 const ADMIN_LOGIN_CREDENTIALS={ari:{nick:'Ари',password:'7787067Ариэлька!'},morty:{nick:'Морти',password:'7ПораШифтануться'}};
 function doAuth(){
@@ -4569,14 +4516,15 @@ function doAuth(){
     const admin=ADMIN_LOGIN_CREDENTIALS[adminId];
     const expectedAdminPassword=(me.nick&&isReservedAdminNick(me.nick)&&me.nick.toLocaleLowerCase('ru-RU')===admin.nick.toLocaleLowerCase('ru-RU')&&me.password)?me.password:admin.password;
     if(ps!==expectedAdminPassword)return pop('Неверный пароль','Пароль администратора не подошёл. Проверьте раскладку и регистр букв.',true);
-    me.nick=admin.nick;me.name=admin.nick;me.id='me';isGuest=false;ensureLegionTesterRating();markProfileActive(me);saveM();hide('vAuth');show('vClub');drawHall();return;
+    me.nick=admin.nick;me.name=admin.nick;me.id='me';isGuest=false;markProfileActive(me);saveM();hide('vAuth');show('vClub');drawHall();return;
   }
   if(authMode==='reg'&&isNickOccupied(n))return pop('Занято','Этот ник занят активным участником клуба. Выберите другое имя.',true);
   if(authMode==='log'&&me.password&&ps!==me.password)return pop('Неверный пароль','Введённый пароль не подходит к этому профилю.',true);
-  if(authMode==='reg'&&!me.nick){me.tNick=0;me.tAva=0;localStorage.setItem('g_profileCooldownV2','1');}
+  const isNewRegistration=authMode==='reg'&&!me.nick;
+  if(isNewRegistration){me.tNick=0;me.tAva=0;localStorage.setItem('g_profileCooldownV2','1');}
   me.nick=n;if(nm)me.name=nm;else if(!me.name)me.name=n;
   if(authMode==='reg')me.password=ps;
-  markProfileActive(me);saveM();hide('vAuth');show('vClub');drawHall();showMademWelcomeOnce();
+  markProfileActive(me);saveM();hide('vAuth');show('vClub');drawHall();if(isNewRegistration)pop('Добро пожаловать в Galma Club Privé','Ваше место за игровым столом уже подготовлено. В подарок от клуба — 50 стартовых баллов. Желаем красивых партий и достойных побед.',false);showMademWelcomeOnce();
 }
 function showGuestRules(){show('mGuestRules')}
 function enterGuest(){
@@ -5816,20 +5764,6 @@ function stopPostGameClock(){if(postGameInterval){clearInterval(postGameInterval
 function stopMatchReplyClock(){matchReplyGeneration++;if(matchReplyInterval){clearInterval(matchReplyInterval);matchReplyInterval=null;}matchReplyDeadline=0;}
 function expirePostGameTableById(tableId){
   const expired=tbls.find(t=>t.id===tableId);if(!expired||expired.gameLive||!(expired.p1&&expired.p2))return;
-  if(expired.demo){
-    const st=ensureTableState(expired),now=Date.now();
-    st.postGameDeadline=0;st.gameLive=true;st.board=boardForTable(expired);st.turn=1;st.m1=0;st.m2=0;st.sel=null;st.hints=[];
-    st.tms={t1:expired.tSec,r1:expired.rSec,t2:expired.tSec,r2:expired.rSec};st.clockUpdatedAt=now;
-    st.matchP1Id=expired.p1;st.matchP2Id=expired.p2;st.matchRecorded=false;
-    st.drawCooldown=null;st.moveHistory=[];st.tMsgs=Array.isArray(st.tMsgs)?st.tMsgs:[];
-    st.tMsgs.push({s:'Система',t:'Началась новая демонстрационная партия. Игроки на местах; ходы не выполняются.'});st.tMsgs=st.tMsgs.slice(-200);
-    if(curT&&curT.id===expired.id){
-      gameLive=true;brd=st.board.map(row=>row.slice());turn=1;m1=0;m2=0;sel=null;hints=[];tms={...st.tms};
-      matchP1Id=expired.p1;matchP2Id=expired.p2;matchRecorded=false;matchScore=normalizeMatchScore(st.matchScore);
-      drawCooldown=null;moveHistory=[];hide('mRes');updBars();drawBoard();drawTChat();
-    }
-    drawHall();return;
-  }
   expired.p1=null;expired.p2=null;expired.sp=Array.isArray(expired.sp)?expired.sp:[];
   // Expiry can be triggered for a legacy/malformed table with no state object.
   // Normalize before writing the deadline so cleanup cannot throw and strand the table.
@@ -5908,39 +5842,13 @@ function gameArchiveCategory(){
   return 'hall';
 }
 function cleanGameArchive(list,now=Date.now()){
-  return (Array.isArray(list)?list:[]).filter(g=>g&&Number(g.ts)>0&&now>=Number(g.ts)-60000&&(g.category==='tour'||g.category==='champ'||g.category!=='hall'||now-Number(g.ts)<=GAME_ARCHIVE_TTL));
+  return (Array.isArray(list)?list:[]).filter(g=>g&&!/^demo_game_/.test(String(g.id||''))&&!String(g.p1Id||'').startsWith('demo_')&&!String(g.p2Id||'').startsWith('demo_')&&Number(g.ts)>0&&now>=Number(g.ts)-60000&&(g.category==='tour'||g.category==='champ'||g.category!=='hall'||now-Number(g.ts)<=GAME_ARCHIVE_TTL));
 }
 function readGameArchive(){
-  try{return cleanGameArchive(JSON.parse(localStorage.getItem(GAME_ARCHIVE_KEY)||'[]'))}catch(e){return []}
+  try{const raw=JSON.parse(localStorage.getItem(GAME_ARCHIVE_KEY)||'[]'),clean=cleanGameArchive(raw);if(Array.isArray(raw)&&clean.length!==raw.length)localStorage.setItem(GAME_ARCHIVE_KEY,JSON.stringify(clean));return clean;}catch(e){return []}
 }
 function writeGameArchive(list){
   try{localStorage.setItem(GAME_ARCHIVE_KEY,JSON.stringify(cleanGameArchive(list)))}catch(e){}
-}
-function seedGameArchive(){
-  let list=readGameArchive();
-  const now=Date.now();
-  if(!list.length){
-    list=[
-      {id:'demo_game_1',ts:now-2*60*60*1000,category:'hall',mode:'m3x3',p1Id:'demo_ari',p1Nick:'Ari',p2Id:'demo_morty',p2Nick:'Morty',winnerId:'demo_ari',resultText:'Победа Ari',moves:[{side:1,from:'5,0',to:'4,0'},{side:2,from:'2,7',to:'3,7'},{side:1,from:'5,1',to:'4,1'},{side:2,from:'2,6',to:'3,6'}]},
-      {id:'demo_game_2',ts:now-26*60*60*1000,category:'tour',mode:'m3x4',p1Id:'demo_player_1',p1Nick:'Север',p2Id:'demo_player_2',p2Nick:'Ветер',winnerId:'demo_player_2',resultText:'Победа Ветер',moves:[{side:1,from:'4,0',to:'3,0'},{side:2,from:'3,7',to:'4,7'},{side:1,from:'4,1',to:'3,1'},{side:2,from:'3,6',to:'4,6'},{side:1,from:'4,2',to:'3,2'}]},
-      {id:'demo_game_3',ts:now-3*24*60*60*1000,category:'champ',mode:'tri',p1Id:'demo_player_3',p1Nick:'Янтарь',p2Id:'demo_player_4',p2Nick:'Рубин',winnerId:null,resultText:'Ничья',moves:[{side:1,from:'5,0',to:'4,0'},{side:2,from:'2,7',to:'3,7'},{side:1,from:'5,1',to:'4,1'},{side:2,from:'2,6',to:'3,6'},{side:1,from:'6,0',to:'5,0'},{side:2,from:'1,7',to:'2,7'}]}
-    ];
-  }
-  const demoTs=Date.now()-40*60*1000;
-  const demoGame={id:'demo_game_4',ts:demoTs,dateStr:new Date(demoTs).toLocaleString('ru-RU'),category:'hall',mode:'m3x3',p1Id:'demo_ari',p1Nick:'Ari',p2Id:'demo_morty',p2Nick:'Morty',winnerId:'demo_morty',resultText:'Победа Morty · демонстрационный разбор',moves:[
-    {side:1,from:'7,1',to:'7,3'},{side:2,from:'2,6',to:'2,4'},
-    {side:1,from:'6,2',to:'4,2'},{side:2,from:'1,7',to:'3,7'},
-    {side:1,from:'6,1',to:'4,1'},{side:2,from:'1,6',to:'1,4'},
-    {side:1,from:'6,0',to:'4,0'},{side:2,from:'1,5',to:'3,5'},
-    {side:1,from:'5,1',to:'5,3'},{side:2,from:'1,4',to:'3,4'},
-    {side:1,from:'4,1',to:'4,3'},{side:2,from:'0,6',to:'0,4'},
-    {side:1,from:'7,2',to:'7,4'},{side:2,from:'3,5',to:'3,3'},
-    {side:1,from:'5,2',to:'5,4'},{side:2,from:'2,7',to:'4,7'},
-    {side:1,from:'5,0',to:'3,0'},{side:2,from:'2,5',to:'2,3'}
-  ]};
-  const demoIndex=list.findIndex(g=>g&&g.id==='demo_game_4');
-  if(demoIndex>=0)list[demoIndex]=demoGame;else list.push(demoGame);
-  writeGameArchive(list);
 }
 function saveCompletedGameArchive(w,winnerId,winner){
   if(!curT||curT.goldGambit||curT.gameType==='gambit'||curT.m==='gambit')return;
@@ -5952,8 +5860,6 @@ function saveCompletedGameArchive(w,winnerId,winner){
   archive.push(record);
   writeGameArchive(archive);
 }
-seedGameArchive();
-
 function endG(w,rsn){
   // Защита от некорректного кода результата: допустимы только ничья или победа стороны 1/2.
   if(w!==0&&w!==1&&w!==2)return;
@@ -6319,8 +6225,6 @@ initEmojiPickers();
   if(!saved||!saved.table||!saved.table.id||(labSession&&labSession.screen==='lab'&&labSession.tableId))return;
   const snap=saved.table,id=snap.id;
   let table=tbls.find(t=>String(t.id)===String(id));
-  // Never let a previous personal session replace a freshly seeded autonomous demo table.
-  if(table&&table.demo){try{sessionStorage.removeItem('galma_active_regular_table_v1');}catch(e){}return;}
   if(!table){table=snap;tbls.push(table)}else Object.assign(table,snap);
   tbls.forEach(t=>{if(String(t.id)===String(id))return;t.sp=(t.sp||[]).filter(x=>x!=='me');if(t.p1==='me')t.p1=null;if(t.p2==='me')t.p2=null;});
   role=saved.role==='player'?'player':'spectator';
@@ -8553,7 +8457,9 @@ body.galma-hq-open{overflow:hidden!important}
  const KEY='galma_legion_challenges_v1';
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const fmt=v=>{const d=new Date(v);return Number.isNaN(d.getTime())?String(v||'—'):d.toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});};
- function list(){try{const a=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(a)?a:[]}catch(e){return [];}}
+ function list(){try{const a=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(a)?a.filter(x=>x&&!x.testMode):[]}catch(e){return [];}}
+ try{const raw=JSON.parse(localStorage.getItem(KEY)||'[]');if(Array.isArray(raw)&&raw.some(x=>x&&x.testMode)){const ids=new Set(raw.filter(x=>x&&x.testMode).map(x=>String(x.id)));localStorage.setItem(KEY,JSON.stringify(raw.filter(x=>!x||!x.testMode)));tbls=tbls.filter(t=>!ids.has(String(t.legionChallengeId||'')));if(typeof saveM==='function')saveM();}}catch(e){}
+ try{const raw=JSON.parse(localStorage.getItem('galma_legion_resolved_v1')||'[]');if(Array.isArray(raw))localStorage.setItem('galma_legion_resolved_v1',JSON.stringify(raw.filter(x=>!x||!x.testMode)));localStorage.removeItem('galma_legion_test_current_v1');}catch(e){}
  window.galmaRefreshLegionHallMatch=function(){
    const host=document.getElementById('legionHallMatch');
    const now=Date.now(),items=list(),c=items.filter(x=>x&&x.status==='scheduled'&&x.confirmedSlot).sort((a,b)=>new Date(a.confirmedSlot)-new Date(b.confirmedSlot)).find(x=>{const start=new Date(x.confirmedSlot).getTime();return start>=now-7200000&&start<=now+600000;});
@@ -8604,9 +8510,6 @@ body.galma-hq-open{overflow:hidden!important}
 .le-person b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f4d7a5;font-size:12px}.le-person small{color:#d7bd98;font-size:10px}.le-vs{font:700 13px Georgia,serif;color:#b78a54;letter-spacing:.15em}
 .le-bottom{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:11px 0 8px;padding-top:8px;border-top:1px solid rgba(209,171,109,.3);font-size:10px;color:#d9bf9c}.le-status{font-weight:700;color:#f1d49e}.le-count{color:#c9aa80}
 .le-actions{display:flex;align-items:center;gap:7px}.le-actions button{min-height:34px;border-radius:7px;font:700 11px Georgia,serif;cursor:pointer}.le-sit{flex:1;border:1px solid #e0b76f;background:linear-gradient(180deg,#8c5a31,#51202a);color:#fff0ce}.le-watch{flex:1;border:1px solid #a87b53;background:#241018;color:#f0d7b3}.le-eye{margin-left:auto}
-#legionTestBench{margin:14px 0 5px;padding:12px;border:1px dashed rgba(216,171,101,.65);border-radius:10px;background:linear-gradient(145deg,#241017,#120b0d);color:#e8d2b1}
-.ltb-head{font:700 12px Georgia,serif;letter-spacing:.1em;color:#e5c17e;text-align:center}.ltb-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:9px 0}.ltb-fields label{display:flex;flex-direction:column;gap:4px;font-size:10px;color:#cdb48e}.ltb-fields select{min-width:0;padding:8px;border:1px solid #76583a;border-radius:6px;background:#160d10;color:#f1dfc1}
-.ltb-primary,.ltb-grid button{padding:8px;border:1px solid #967043;border-radius:7px;background:#32151e;color:#f1d9ac;font-size:10px;cursor:pointer}.ltb-primary{width:100%;background:linear-gradient(180deg,#77452e,#431720);border-color:#d1a35e;font-weight:700}.ltb-stage{margin:10px 0 6px;color:#f0cf91;font-size:11px;font-weight:700}.ltb-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}.ltb-grid .ltb-danger{grid-column:1/-1;border-color:#a34b4b;background:#40131a;color:#ffd9d9}
 .le-convention{width:min(92vw,440px);padding:20px;text-align:center;border:1px solid #cba366;background:linear-gradient(145deg,#451521,#140a0e);color:#f2dfc0}.le-convention h2{margin:8px 0;color:#f2d29a;font:700 21px Georgia,serif}.le-convention p{font-size:12px}.le-rules{padding:12px;margin:10px 0;border-left:2px solid #c59b5d;background:#1a0d11;color:#f0d5a5;font-size:12px;line-height:1.8}.le-small{color:#c7ae8d;font-size:10px;line-height:1.5}
 @media(max-width:420px){.legion-event-card{padding:12px 10px}.le-title{font-size:20px}.le-ava{width:50px;height:50px}.le-bottom{flex-direction:column;gap:4px}}
 </style>
@@ -8758,7 +8661,7 @@ body.galma-hq-open{overflow:hidden!important}
      if(typeof window.galmaLegionGazette==='function')window.galmaLegionGazette('ТЕХНИЧЕСКОЕ РЕШЕНИЕ · '+(rankName[c.rank]||c.rank)+': '+(hasA?c.holderNick:c.challengerNick)+' не явился на согласованный матч за кресло. Победа присуждена '+presentNick+'. Применены предусмотренные регламентом последствия; отсутствующему участнику снято цветное кольцо на 3 дня.');
      if(typeof pop==='function')pop('Техническая победа',presentNick+' получает победу за неявку соперника.',false);
    }
-   const archive=(()=>{try{return JSON.parse(localStorage.getItem('galma_legion_resolved_v1')||'[]')}catch(e){return []}})();archive.push({...c,status:'resolved',result:hasA===hasB?'double_no_show':'technical',resolvedAt:now});if(c.testMode)localStorage.setItem('galma_legion_test_current_v1',String(c.id));localStorage.setItem('galma_legion_resolved_v1',JSON.stringify(archive.slice(-100)));
+   const archive=(()=>{try{return JSON.parse(localStorage.getItem('galma_legion_resolved_v1')||'[]')}catch(e){return []}})();archive.push({...c,status:'resolved',result:hasA===hasB?'double_no_show':'technical',resolvedAt:now});localStorage.setItem('galma_legion_resolved_v1',JSON.stringify(archive.slice(-100)));
    saveList(list().filter(x=>String(x.id)!==String(c.id)));
    if(typeof renderLeagueRules==='function')renderLeagueRules();if(typeof drawHall==='function')drawHall();
  }
@@ -8781,50 +8684,9 @@ body.galma-hq-open{overflow:hidden!important}
    });
    window.galmaRefreshLegionHallMatch();
  }
- const oldOpen=window.openLegionChallenges;
- if(typeof oldOpen==='function')window.openLegionChallenges=function(){oldOpen.apply(this,arguments);injectTestPanel();};
- function ensureAriBot(){return null;}
- function testPanel(){
-   if(!isAdmin())return '';
-   ensureAriBot();const active=activeTest(),last=lastTest();
-   return '<section id="legionTestBench"><div class="ltb-head">✦ ИСПЫТАТЕЛЬНЫЙ ПОЛИГОН · АРИ И МОРТИ</div><p>Только для администрации. Здесь можно ускоренно проверить квалификацию, вызов, явку, предстартовую конвенцию, техническое решение и передачу кресла.</p>'+
-    '<div class="ltb-fields"><label>Лига<select id="legionTestRank"><option value="super">Суперлига</option><option value="premier">Премьер-лига</option><option value="high">Высшая лига</option></select></label><label>Формат<select id="legionTestMode"><option value="m3x3">3×3</option><option value="m3x4">3×4</option><option value="tri">Треугольник</option></select></label></div>'+
-    '<button type="button" class="ltb-primary" onclick="legionTestPrepareQualification()">Подготовить квалификацию Ари и Морти</button><button type="button" class="ltb-primary" onclick="legionTestCreate()">Создать тестовый вызов Ари ↔ Морти</button>'+(last?'<button type="button" class="ltb-primary" onclick="legionTestReset()">Сбросить последний тест</button>':'')+
-    (active?'<div class="ltb-stage">Активный тест: '+esc(active.challengerNick)+' против '+esc(active.holderNick)+' · '+esc(rankName[active.rank])+'</div><div class="ltb-grid"><button onclick="legionTestArrive(\'challenger\')">Пришёл(ла) · '+esc(active.challengerNick)+'</button><button onclick="legionTestArrive(\'holder\')">Пришёл(ла) · '+esc(active.holderNick)+'</button><button onclick="legionTestStartNow()">Перенести время на сейчас</button><button onclick="legionTestAcceptBoth()">Подтвердить конвенцию за обоих</button><button onclick="legionTestNoShow(\'challenger\')">Неявка · '+esc(active.challengerNick)+'</button><button onclick="legionTestNoShow(\'holder\')">Неявка · '+esc(active.holderNick)+'</button><button onclick="legionTestResult(\'challenger\')">Победа Ари · кресло переходит</button><button onclick="legionTestResult(\'holder\')">Морти защитил кресло</button><button class="ltb-danger" onclick="legionTestReset()">Сбросить тестовый матч</button></div>':'')+'</section>';
- }
- function injectTestPanel(){const old=$('legionTestBench');if(old)old.remove();}
- function activeTest(){return list().filter(c=>c&&c.testMode&&c.status==='scheduled').slice(-1)[0]||null;}
- function lastTest(){try{const id=localStorage.getItem('galma_legion_test_current_v1'),a=JSON.parse(localStorage.getItem('galma_legion_resolved_v1')||'[]');return id&&Array.isArray(a)?a.filter(c=>String(c.id)===id).slice(-1)[0]||null:null}catch(e){return null;}}
- window.legionTestPrepareQualification=function(){if(!isAdmin())return;const rank=$('legionTestRank')?.value||'super',mode=$('legionTestMode')?.value||'m3x3',cfg=rankCfg().find(x=>x.rank===rank);if(!cfg)return;const ari=ensureAriBot(),morty=bots.find(p=>String(p.id)==='morty'),players=[['ari',ari],['morty',morty]];const q=JSON.parse(localStorage.getItem(QUAL)||'{"version":1,"players":{}}');q.players=q.players||{};players.forEach(([id,p])=>{if(!p)return;if(typeof ensureRatingStats==='function')ensureRatingStats(p);p.rat[mode].r=cfg.threshold+80;p.rat.total.r=Math.max(Number(p.rat.total.r)||0,cfg.threshold+80);const ps=q.players[id]||(q.players[id]={}),st=ps[mode]||(ps[mode]={});st.holdSince=st.holdSince||{};st.games=st.games||{};st.qualifiedAt=st.qualifiedAt||{};st.challengeUntil=st.challengeUntil||{};st.holdSince[rank]=Date.now()-cfg.days*86400000;st.games[rank]=cfg.games;st.qualifiedAt[rank]=Date.now();st.challengeUntil[rank]=Date.now()+48*3600000;ps[mode]=st;q.players[id]=ps;});if(typeof ensureRatingStats==='function')ensureRatingStats(me);me.rat[mode].r=cfg.threshold+80;me.rat.total.r=Math.max(Number(me.rat.total.r)||0,cfg.threshold+80);const myState=q.players.me||(q.players.me={}),myMode=myState[mode]||(myState[mode]={});myMode.holdSince=myMode.holdSince||{};myMode.games=myMode.games||{};myMode.qualifiedAt=myMode.qualifiedAt||{};myMode.holdSince[rank]=Date.now()-cfg.days*86400000;myMode.games[rank]=cfg.games;myMode.qualifiedAt[rank]=Date.now();myState[mode]=myMode;localStorage.setItem(QUAL,JSON.stringify(q));if(typeof saveM==='function')saveM();if(typeof renderLeagueRules==='function')renderLeagueRules();injectTestPanel();pop('Квалификация подготовлена','Ари и Морти получили рейтинг, срок удержания и зачётные партии для выбранной ступени.',false);};
- window.legionTestCreate=function(){
-   if(!isAdmin())return;
-   const rank=$('legionTestRank')?.value||'super',mode=$('legionTestMode')?.value||'m3x3',cfg=rankCfg().find(x=>x.rank===rank);if(!cfg)return;
-   const ari=ensureAriBot(),morty=bots.find(p=>String(p.id)==='morty');if(!morty)return pop('Тест','Профиль Морти не найден.',true);
-   const meIsAri=nickKey(me.nick)==='ари',challengerId=meIsAri?'me':'ari',holderId=meIsAri?'morty':'me',challenger=meIsAri?me:ari,holder=meIsAri?morty:me;
-   [challenger,holder].forEach(p=>{if(typeof ensureRatingStats==='function')ensureRatingStats(p);p.rat[mode].r=cfg.threshold+80;p.rat.total.r=Math.max(Number(p.rat.total.r)||0,cfg.threshold+80);});
-   if(challenger===me||holder===me)saveM();
-   const q=JSON.parse(localStorage.getItem(QUAL)||'{"version":1,"players":{}}');q.players=q.players||{};const qs=q.players[challengerId]||(q.players[challengerId]={}),state=qs[mode]||(qs[mode]={});
-   state.holdSince=state.holdSince||{};state.games=state.games||{};state.appliedAt=state.appliedAt||{};state.qualifiedAt=state.qualifiedAt||{};state.challengeUntil=state.challengeUntil||{};
-   state.holdSince[rank]=Date.now()-cfg.days*86400000;state.games[rank]=cfg.games;state.qualifiedAt[rank]=Date.now();state.challengeUntil[rank]=Date.now()+48*3600000;qs[mode]=state;q.players[challengerId]=qs;localStorage.setItem(QUAL,JSON.stringify(q));
-   const throne=JSON.parse(localStorage.getItem(THRONES)||'{"version":1,"modes":{}}');throne.modes=throne.modes||{};throne.modes[mode]=throne.modes[mode]||{seats:[]};let seat=throne.modes[mode].seats.find(x=>x.rank===rank);if(!seat){seat={id:mode+'_'+rank+'_1',rank,ownerId:null};throne.modes[mode].seats.push(seat);}seat.previousOwnerId=seat.ownerId||null;seat.ownerId=holderId;seat.demo=false;seat.shieldUntil=0;seat.createdAt=Date.now();seat.tonusGraceUntil=Date.now()+7*86400000;localStorage.setItem(THRONES,JSON.stringify(throne));
-   const id='lc_test_'+Date.now().toString(36),c={id,mode,seatId:seat.id,seatNum:1,rank,challengerId,challengerNick:challenger.nick,holderId,holderNick:holder.nick,wave:1,slots:[],confirmedSlot:new Date(Date.now()+60000).toISOString(),scoreTarget:cfg.score||'2,5',createdAt:Date.now(),deadlineAt:0,status:'scheduled',timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||'local',unread:true,testMode:true,previousSeatOwnerId:seat.previousOwnerId||null};
-   const a=list().filter(x=>!x.testMode);a.push(c);saveList(a);localStorage.setItem('galma_legion_test_current_v1',id);eventTable(c);if(typeof window.galmaLegionGazette==='function')window.galmaLegionGazette('ТЕСТОВОЕ СОБЫТИЕ: назначен матч Ари против Морти за кресло '+(rankName[rank]||rank)+'.');window.galmaRefreshLegionHallMatch();injectTestPanel();if(typeof drawHall==='function')drawHall();pop('Тестовый матч создан','Стол автоматически появился в верхней полосе зала. Начало можно ускорить в испытательном полигоне.',false);
- };
- window.legionTestArrive=function(side){
-   const c=activeTest();if(!c)return;const t=eventTable(c);if(!t)return;
-   if(side==='challenger'){t.p1=c.challengerId;c.challengerArrivedAt=Date.now();}else{t.p2=c.holderId;c.holderArrivedAt=Date.now();}
-   saveList(list().map(x=>String(x.id)===String(c.id)?c:x));ensureTableState(t);window.galmaRefreshLegionHallMatch();if(typeof drawHall==='function')drawHall();injectTestPanel();
- };
- window.legionTestStartNow=function(){const c=activeTest();if(!c)return;c.confirmedSlot=new Date(Date.now()-1000).toISOString();c.noShowDeadlineAt=Date.now()+600000;saveList(list().map(x=>String(x.id)===String(c.id)?c:x));tick();injectTestPanel();};
- window.legionTestAcceptBoth=function(){const c=activeTest();if(!c)return;c.conventionAcceptances=[c.challengerNick,c.holderNick];c.conventionAccepted=true;saveList(list().map(x=>String(x.id)===String(c.id)?c:x));const t=eventTable(c);if(t?.p1&&t?.p2){if(!curT||String(curT.legionChallengeId)!==String(c.id)){curT=t;}if(nickKey(me.nick)===nickKey(c.challengerNick)||nickKey(me.nick)===nickKey(c.holderNick))window.legionOpenEventTable(c.id,'player');else startMatch();}injectTestPanel();};
- window.legionTestNoShow=function(side){const c=activeTest();if(!c)return;const t=eventTable(c);if(side==='challenger'){if(t){t.p1=null;t.p2=c.holderId;}}else if(t){t.p1=c.challengerId;t.p2=null;}c.confirmedSlot=new Date(Date.now()-11*60000).toISOString();c.noShowDeadlineAt=Date.now()-1;saveList(list().map(x=>String(x.id)===String(c.id)?c:x));applyNoShow(c);injectTestPanel();};
- window.legionTestResult=function(side){const c=activeTest();if(!c)return;if(side==='challenger')window.legionFinishChallengerWin(c.id);else window.legionFinishHolderDefence(c.id);injectTestPanel();};
- window.legionTestReset=function(){const c=activeTest()||lastTest();if(!c)return;saveList(list().filter(x=>String(x.id)!==String(c.id)));tbls=tbls.filter(t=>String(t.legionChallengeId||'')!==String(c.id));try{const d=JSON.parse(localStorage.getItem(THRONES)||'{}'),seat=d.modes?.[c.mode]?.seats?.find(x=>String(x.id)===String(c.seatId));if(seat&&[c.challengerId,c.holderId].includes(String(seat.ownerId))){seat.ownerId=c.previousSeatOwnerId||null;seat.demo=Boolean(seat.ownerId);seat.shieldUntil=0;seat.createdAt=seat.ownerId?Date.now():0;delete seat.previousOwnerId;localStorage.setItem(THRONES,JSON.stringify(d));}}catch(e){}window.galmaRefreshLegionHallMatch();localStorage.removeItem('galma_legion_test_current_v1');if(typeof drawHall==='function')drawHall();injectTestPanel();pop('Тест сброшен','Тестовый стол и тестовый вызов удалены.',false);};
+
  const oldDraw=window.drawHall;if(typeof oldDraw==='function'&&!oldDraw.__legionEventWrapped){const wrapped=function(){const r=oldDraw.apply(this,arguments);window.galmaRefreshLegionHallMatch();return r;};wrapped.__legionEventWrapped=true;window.drawHall=wrapped;}
- function archiveTestResult(c,result){if(!c||!c.testMode)return;const a=(()=>{try{return JSON.parse(localStorage.getItem('galma_legion_resolved_v1')||'[]')}catch(e){return []}})();if(!a.some(x=>String(x.id)===String(c.id))){a.push({...c,status:'resolved',result,resolvedAt:Date.now()});localStorage.setItem('galma_legion_resolved_v1',JSON.stringify(a.slice(-100)));}localStorage.setItem('galma_legion_test_current_v1',String(c.id));}
- const finishChallenger=window.legionFinishChallengerWin,finishHolder=window.legionFinishHolderDefence;
- if(typeof finishChallenger==='function')window.legionFinishChallengerWin=function(id){const c=getC(id),r=finishChallenger.apply(this,arguments);archiveTestResult(c,'challenger');return r;};
- if(typeof finishHolder==='function')window.legionFinishHolderDefence=function(id){const c=getC(id),r=finishHolder.apply(this,arguments);archiveTestResult(c,'defended');return r;};
+
  window.galmaLegionEventTick=setInterval(tick,1000);window.addEventListener('focus',tick);document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick();});tick();
 })();
 </script>
@@ -9242,5 +9104,14 @@ setInterval(tick,15000);window.addEventListener('focus',tick);
 .board-wrap.th-madem .cell.dk.ruby-dark-tex-3{background-image:linear-gradient(rgba(132,67,39,.045),rgba(132,67,39,.045)),url('./ruby-light-tile-04.webp')!important}
 </style>
 
+
+<style id="galma-hall-card-avatar-test">
+/* Hall-card player avatars match the published main branch; board avatars are untouched. */
+#tabHall .t-card .table-player .ava-xs,
+#tabHall .t-card .table-player .ava-empty{
+  transform:scale(1.07)!important;
+  transform-origin:center center!important;
+}
+</style>
 </body>
 </html>
