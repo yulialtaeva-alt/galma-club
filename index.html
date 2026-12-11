@@ -4916,7 +4916,7 @@ function createTable(){
   const tp=timePreset.split('|').map(Number),col=Number(colorRaw),min=isGuest?0:parsedMin,swap=Boolean($('crSwap').checked),homeLim=Number(homeRaw);
   let id=Date.now();while(tbls.some(t=>t.id===id))id++;
   const lbl=m==='m3x3'?'3×3':m==='m3x4'?'3×4':'Треуг';const tableTheme=isMademNick(me.nick)&&me.bTheme==='th-madem'?'th-madem':(me.bTheme||'th-classic');
-  const nt={id,owner:'me',n:`№${tbls.length+1} • ${lbl}`,m,tSec:tp[0],rSec:tp[1]*60,homeLim,swap,min,cCol:col,bTheme:tableTheme,p1:'me',p2:null,sp:[],state:null};
+  const nt={id,owner:'me',n:`№${tbls.length+1} • ${lbl}`,m,tSec:tp[0],rSec:tp[1]*60,homeLim,swap,min,cCol:col,bTheme:tableTheme,rubyOnyx:tableTheme==='th-madem',p1:'me',p2:null,sp:[],state:null};
   tbls.push(nt);hide('mCreate');myCol=col;curT=nt;joinTable('player');
 }
 
@@ -5529,7 +5529,7 @@ function drawBoard(){
   if(rankText!==ranks.join(''))$('ranksCol').innerHTML=ranks.map(x=>`<span>${x}</span>`).join('');
   const fileText=Array.from($('filesRow').children).map(x=>x.textContent).join('');
   if(fileText!==files.join(''))$('filesRow').innerHTML=files.map(x=>`<span>${x}</span>`).join('');
-  const g=$('bGrid'),soloBotMatch=isSoloBotMatch(curT),activeTheme=soloBotMatch?'th-classic':((curT&&curT.bTheme)||'th-classic'),rubyOnyx=Boolean((curT&&curT.rubyOnyx)||soloBotMatch),existing=new Map(Array.from(g.children).map(el=>[el.dataset.r+','+el.dataset.c,el]));
+  const g=$('bGrid'),soloBotMatch=isSoloBotMatch(curT),activeTheme=soloBotMatch?'th-classic':((curT&&curT.bTheme)||'th-classic'),rubyOnyx=Boolean((curT&&(curT.rubyOnyx||curT.bTheme==='th-madem'))||soloBotMatch),existing=new Map(Array.from(g.children).map(el=>[el.dataset.r+','+el.dataset.c,el]));
   // Fixed shuffled map: each of four classic textures is used exactly 16 times.
   const textureMap=[2,0,3,1,1,3,0,2,0,2,1,3,3,1,2,0,1,0,2,3,2,3,1,0,3,2,0,1,0,1,3,2,2,1,3,0,1,0,2,3,0,3,2,1,3,2,1,0,1,2,0,3,2,0,3,1,3,0,1,2,0,2,1,3],rubyLightTextureMap=[2,3,1,0,2,3,1,0,1,2,2,1,2,1,1,2,2,3,1,2,3,1,2,0,1,0,2,3,0,2,2,3],rubyDarkTextureMap=[0,1,3,2,0,1,3,2,0,3,3,0,3,0,0,3,1,0,0,3,0,2,3,1,2,3,0,1,3,1,0,1];
    for(let vr=0;vr<8;vr++)for(let vc=0;vc<8;vc++){
@@ -9196,14 +9196,14 @@ setInterval(tick,15000);window.addEventListener('focus',tick);
 
 <style id="ruby-onyx-board-textures">
 /* Ruby/Onyx: cell color is controlled only by .dk parity; texture is selected within that color. */
-.board-wrap.th-classic .cell.ruby-light-tex-0:not(.dk){background-color:#ead4b9!important;background-image:url('./ruby-light-tile-01.webp')!important;background-size:100% 100%!important;background-position:center!important;background-repeat:no-repeat!important}
-.board-wrap.th-classic .cell.ruby-light-tex-1:not(.dk){background-color:#ead4b9!important;background-image:url('./ruby-light-tile-02.webp')!important;background-size:100% 100%!important;background-position:center!important;background-repeat:no-repeat!important}
-.board-wrap.th-classic .cell.ruby-light-tex-2:not(.dk){background-color:#ead4b9!important;background-image:url('./ruby-light-tile-03.webp')!important;background-size:100% 100%!important;background-position:center!important;background-repeat:no-repeat!important}
-.board-wrap.th-classic .cell.ruby-light-tex-3:not(.dk){background-color:#ead4b9!important;background-image:url('./ruby-light-tile-04.webp')!important;background-size:100% 100%!important;background-position:center!important;background-repeat:no-repeat!important}
-.board-wrap.th-classic .cell.dk.ruby-dark-tex-0{background-color:#21130d!important;background-image:url('./ruby-dark-tile-01.webp')!important;background-size:100% 100%!important;background-position:center!important;background-repeat:no-repeat!important}
-.board-wrap.th-classic .cell.dk.ruby-dark-tex-1{background-color:#21130d!important;background-image:url('./ruby-dark-tile-02.webp')!important;background-size:100% 100%!important;background-position:center!important;background-repeat:no-repeat!important}
-.board-wrap.th-classic .cell.dk.ruby-dark-tex-2{background-color:#21130d!important;background-image:url('./ruby-dark-tile-03.webp')!important;background-size:100% 100%!important;background-position:center!important;background-repeat:no-repeat!important}
-.board-wrap.th-classic .cell.dk.ruby-dark-tex-3{background-color:#21130d!important;background-image:url('./ruby-dark-tile-04.webp')!important;background-size:100% 100%!important;background-position:center!important;background-repeat:no-repeat!important}
+.board-wrap.th-madem .cell.ruby-light-tex-0:not(.dk){background-color:#ead4b9!important;background-image:url('./ruby-light-tile-01.webp')!important;background-size:100% 100%!important;background-position:center!important;background-repeat:no-repeat!important}
+.board-wrap.th-madem .cell.ruby-light-tex-1:not(.dk){background-color:#ead4b9!important;background-image:url('./ruby-light-tile-02.webp')!important;background-size:100% 100%!important;background-position:center!important;background-repeat:no-repeat!important}
+.board-wrap.th-madem .cell.ruby-light-tex-2:not(.dk){background-color:#ead4b9!important;background-image:url('./ruby-light-tile-03.webp')!important;background-size:100% 100%!important;background-position:center!important;background-repeat:no-repeat!important}
+.board-wrap.th-madem .cell.ruby-light-tex-3:not(.dk){background-color:#ead4b9!important;background-image:url('./ruby-light-tile-04.webp')!important;background-size:100% 100%!important;background-position:center!important;background-repeat:no-repeat!important}
+.board-wrap.th-madem .cell.dk.ruby-dark-tex-0{background-color:#21130d!important;background-image:url('./ruby-dark-tile-01.webp')!important;background-size:100% 100%!important;background-position:center!important;background-repeat:no-repeat!important}
+.board-wrap.th-madem .cell.dk.ruby-dark-tex-1{background-color:#21130d!important;background-image:url('./ruby-dark-tile-02.webp')!important;background-size:100% 100%!important;background-position:center!important;background-repeat:no-repeat!important}
+.board-wrap.th-madem .cell.dk.ruby-dark-tex-2{background-color:#21130d!important;background-image:url('./ruby-dark-tile-03.webp')!important;background-size:100% 100%!important;background-position:center!important;background-repeat:no-repeat!important}
+.board-wrap.th-madem .cell.dk.ruby-dark-tex-3{background-color:#21130d!important;background-image:url('./ruby-dark-tile-04.webp')!important;background-size:100% 100%!important;background-position:center!important;background-repeat:no-repeat!important}
 </style>
 </body>
 </html>
