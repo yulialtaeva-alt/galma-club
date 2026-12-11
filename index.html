@@ -9789,7 +9789,12 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if(role==='spectator')vSide=target.cCol||1;else vSide=myCol||1;
     const st=ensureTableState(target);
     if(target.serverStatus==='playing'||target.serverStatus==='postgame'){
-      loadTableState(target);
+      if(target.serverStatus==='playing')loadTableState(target);
+      else{
+        st.board=Array.isArray(st.board)?st.board:emptyBoard();st.turn=Number(st.turn)||1;
+        st.m1=Number(st.m1)||0;st.m2=Number(st.m2)||0;
+        st.tms=st.tms||{t1:target.tSec,r1:target.rSec,t2:target.tSec,r2:target.rSec};
+      }
       brd=st.board.map(line=>line.slice());turn=st.turn;m1=st.m1;m2=st.m2;tms={...st.tms};
       gameLive=Boolean(st.gameLive);moveHistory=Array.isArray(st.moveHistory)?st.moveHistory.slice():[];
       sel=null;hints=[];drawCooldown=null;
@@ -9817,7 +9822,12 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     clearInterval(iv);iv=null;stopOpponentWait();stopPostGameClock();stopMatchReplyClock();
     matchInvitePending=false;hide('mPrev');hide('vClub');
     $('mainWrap').classList.remove('hall-wide');show('vGame');applyBoardTheme();
-    loadTableState(target);
+    if(target.serverStatus==='postgame'){
+      const st=ensureTableState(target);
+      st.board=Array.isArray(st.board)?st.board:emptyBoard();st.turn=Number(st.turn)||1;
+      st.m1=Number(st.m1)||0;st.m2=Number(st.m2)||0;
+      st.tms=st.tms||{t1:target.tSec,r1:target.rSec,t2:target.tSec,r2:target.rSec};
+    }else loadTableState(target);
     const st=ensureTableState(target);
     brd=st.board.map(line=>line.slice());turn=st.turn;m1=st.m1;m2=st.m2;tms={...st.tms};
     gameLive=Boolean(st.gameLive);moveHistory=Array.isArray(st.moveHistory)?st.moveHistory.slice():[];
@@ -9877,6 +9887,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const wasStatus=curT.serverStatus;
     const target=applyServerState(row);
     if(row.status==='challenge')showServerChallenge(row);
+    else if(row.status==='postgame'&&wasStatus!=='postgame')showServerChallengeResult(row);
     else if(wasStatus==='challenge'&&row.status==='playing'){
       if(serverChallengeTimer)clearInterval(serverChallengeTimer);
       serverChallengeTimer=null;matchInvitePending=false;hide('mMatchReply');
@@ -10039,7 +10050,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if(curT&&String(curT.id)===String(table.id)){
       tms=liveTms;updBars();
     }
-    if((roundStart<=0||roundSpent>=roundStart)&&!timeoutClaims.has(String(table.id))){
+    const isSeated=table.p1==='me'||table.p2==='me';
+    if(isSeated&&(roundStart<=0||roundSpent>=roundStart)&&!timeoutClaims.has(String(table.id))){
       timeoutClaims.add(String(table.id));
       sb.rpc('galma_claim_timeout',{p_table_id:table.serverId,p_expected_revision:Number(table.serverRevision)||0})
         .then(({data,error})=>{
