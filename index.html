@@ -9680,6 +9680,11 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       const serverRows=(data||[]).map(mapServerTable);
       tbls=[...serverRows,...tbls.filter(t=>!t.serverBacked)];
       syncServerActive(serverRows);
+      const uid=String(me&&me.id||'');
+      if(!curT&&$('vClub')&&!$('vClub').classList.contains('hidden')){
+        const incoming=serverRows.find(t=>t.serverStatus==='challenge'&&String(t.challengerId||'')!==uid&&(String(t.p1||'')===uid||String(t.p2||'')===uid));
+        if(incoming)enterServerTable(data.find(x=>String(x.id)===incoming.id),'player');
+      }
       if(typeof drawHall==='function'&&$('vClub')&&!$('vClub').classList.contains('hidden'))drawHall();
     }catch(error){
       console.error('Galma server hall sync failed:',error);
@@ -9930,7 +9935,9 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       const mapped=applyServerState(data);
       if(data.status==='playing')enterServerTable(data,'player');
       else{
-        role='spectator';if(data.player1_id||data.player2_id)enterServerTable(data,'spectator');
+        const uid=String(me&&me.id||''),stillSeated=String(data.player1_id||'')===uid||String(data.player2_id||'')===uid;
+        if(stillSeated)enterServerTable(data,'player');
+        else{role='spectator';hide('vGame');$('mainWrap').classList.add('hall-wide');show('vClub');curT=null;activeTableId=null;}
         pop(accepted?'Партия не началась':'Вызов отклонён',accepted?'Сервер не подтвердил запуск партии.':'Соперник остаётся за столом.',false);
       }
       await refreshServerHall();
@@ -10010,6 +10017,16 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if(curT&&curT.serverBacked)return;
     return localCheckEnd.apply(this,arguments);
   };
+  const localTickAll=window.tickAllTableClocks;
+  if(typeof localTickAll==='function'){
+    window.tickAllTableClocks=function(){
+      const serverTables=tbls.filter(t=>t.serverBacked);
+      const keep=tbls;
+      tbls=keep.filter(t=>!t.serverBacked);
+      try{return localTickAll.apply(this,arguments);}
+      finally{tbls=keep;}
+    };
+  }
   function showServerChallengeResult(row){
     const result=row.state&&row.state.result||{},winner=Number(result.winner_side)||0;
     gameLive=false;stopOpponentWait();hide('mMatchReply');
