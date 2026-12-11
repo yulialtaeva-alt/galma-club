@@ -5483,14 +5483,16 @@ function drawBoard(){
   const fileText=Array.from($('filesRow').children).map(x=>x.textContent).join('');
   if(fileText!==files.join(''))$('filesRow').innerHTML=files.map(x=>`<span>${x}</span>`).join('');
   const g=$('bGrid'),activeTheme=(curT&&curT.bTheme)||'th-classic',existing=new Map(Array.from(g.children).map(el=>[el.dataset.r+','+el.dataset.c,el]));
-  // Fixed shuffled map: each of four classic textures is used exactly 16 times.
-  const textureMap=[2,0,3,1,1,3,0,2,0,2,1,3,3,1,2,0,1,0,2,3,2,3,1,0,3,2,0,1,0,1,3,2,2,1,3,0,1,0,2,3,0,3,2,1,3,2,1,0,1,2,0,3,2,0,3,1,3,0,1,2,0,2,1,3];
+  // Two independent, balanced texture maps: each square color gets 8 of every texture.
+  const lightTextureMap=[1,3,0,0,3,1,3,1,0,0,0,1,1,3,3,3,0,2,1,2,0,1,3,2,2,2,1,2,3,2,0,2];
+  const darkTextureMap=[3,1,3,2,0,3,1,2,2,0,3,1,1,3,0,3,0,2,0,3,1,2,1,1,0,0,0,2,1,2,3,2];
   for(let vr=0;vr<8;vr++)for(let vc=0;vc<8;vc++){
     const r=vSide===1?vr:7-vr,c=vSide===1?vc:7-vc,val=brd.at(r).at(c),key=r+','+c;
-    const textureTurn=textureMap[r*8+c];
+    const isDark=((r+c)%2===1),textureIndex=r*4+Math.floor(c/2);
+    const textureTurn=isDark?darkTextureMap[textureIndex]:lightTextureMap[textureIndex];
     let cl=existing.get(key);
     if(!cl){cl=document.createElement('div');cl.dataset.r=r;cl.dataset.c=c;cl.onclick=()=>tap(Number(cl.dataset.r),Number(cl.dataset.c));}
-    cl.className='cell'+((r+c)%2===1?' dk':'')+((activeTheme==='th-glam'||activeTheme==='th-classic')?' tex-'+textureTurn:'')+(hints.includes(key)?' hint':'');
+    cl.className='cell'+(isDark?' dk':'')+((activeTheme==='th-glam'||activeTheme==='th-classic')?' tex-'+textureTurn:'')+(hints.includes(key)?' hint':'');
     const imgPiece=cl.querySelector('.p-img'),fbPiece=cl.querySelector('.p-fb');
     let piece=imgPiece||fbPiece;
     if(val===0){cl.querySelectorAll('.p-img,.p-fb').forEach(el=>el.remove());piece=null;}
