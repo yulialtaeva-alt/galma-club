@@ -4155,9 +4155,10 @@ function normalizeLobbyMessage(m){
  return {messageId:String(m.messageId??m.mid??('lobby-'+createdAt+'-'+Math.random().toString(36).slice(2,8))),channel:'lobby',authorId,authorName,text,createdAt,expiresAt:null,mentions:Array.isArray(m.mentions)?m.mentions.map(String):[],kind:String(m.kind||'message'),replyToId:m.replyToId?String(m.replyToId):null,reactions:m.reactions&&typeof m.reactions==='object'?m.reactions:{},pinnedAt:Number(m.pinnedAt)||null,...(image?{img:image}:{}),id:authorId,s:authorName,t:text,ts:createdAt};
 }
 function loadLobbyMessages(){
- try{const saved=JSON.parse(localStorage.getItem(GALMA_LOBBY_CHAT_KEY)||'null');if(Array.isArray(saved))return saved.map(normalizeLobbyMessage).filter(Boolean);}catch(e){}
- try{const legacy=JSON.parse(localStorage.getItem('galma_lobby_chat_daily')||'null');if(legacy&&Array.isArray(legacy.messages))return legacy.messages.map(normalizeLobbyMessage).filter(Boolean);}catch(e){}
- return [normalizeLobbyMessage({messageId:'galma-welcome',authorId:'morty',authorName:'Морти',text:'Добро пожаловать в клуб Гальма!',kind:'announcement'})];
+ const withoutMortyWelcome=rows=>rows.map(normalizeLobbyMessage).filter(m=>m&&m.messageId!=='galma-welcome');
+ try{const saved=JSON.parse(localStorage.getItem(GALMA_LOBBY_CHAT_KEY)||'null');if(Array.isArray(saved))return withoutMortyWelcome(saved);}catch(e){}
+ try{const legacy=JSON.parse(localStorage.getItem('galma_lobby_chat_daily')||'null');if(legacy&&Array.isArray(legacy.messages))return withoutMortyWelcome(legacy.messages);}catch(e){}
+ return [];
 }
 let lMsgs=loadLobbyMessages();
 function syncLobbyChatDay(){return false;}
@@ -4569,7 +4570,7 @@ function enterGuest(){
   const code=()=>`Z-${Math.floor(10000+Math.random()*90000)}`;
   let nick=code();while(bots.some(b=>b.nick.toLowerCase()===nick.toLowerCase()))nick=code();
   const guest=JSON.parse(JSON.stringify(defMe));
-  guest.id='me';guest.nick=nick;guest.name='Гость в маске';guest.city='';guest.sex='';guest.year='';guest.reg=new Date().toLocaleDateString('ru-RU');guest.avaT='i';guest.avaV='guest-mask.png';guest.contacts=[];guest.pm={};guest.unread=0;guest.tNick=0;guest.tAva=0;
+  guest.id='me';guest.nick=nick;guest.name='Гость в маске';guest.city='';guest.sex='';guest.year='';guest.reg=new Date().toLocaleDateString('ru-RU');guest.avaT='e';guest.avaV='🎭';guest.contacts=[];guest.pm={};guest.unread=0;guest.tNick=0;guest.tAva=0;
   guest.rat={total:{r:0,w:0,l:0,d:0},m3x3:{r:0,w:0,l:0,d:0},m3x4:{r:0,w:0,l:0,d:0},tri:{r:0,w:0,l:0,d:0}};
   guest.ch={total:[],m3x3:[],m3x4:[],tri:[]};guest.tr={total:{a:0,b:0,c:0},m3x3:{a:0,b:0,c:0},m3x4:{a:0,b:0,c:0},tri:{a:0,b:0,c:0}};
   isGuest=true;me=guest;cur=me;hide('mGuestRules');hide('vAuth');show('vClub');drawHall();
