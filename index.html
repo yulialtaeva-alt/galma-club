@@ -4812,7 +4812,7 @@ function drawHall(){
     const cardClasses=`t-card skin-${idx%2} rot-${idx%4}${hasContactAtTable?' has-contact-spectator':''}`;
     const rawTitle=String(t.n??'');
     const cardTitle=/стол/i.test(rawTitle)?rawTitle:`Стол ${rawTitle}`;
-    return `<div class="${cardClasses}" onclick="openPrev(${Number(t.id)})">${hasContactAtTable?'<div class="table-contact-row"><img src="contact_icon.webp.webp" alt="" aria-label="Друг в контактах"></div>':''}<div class="table-topline"><div class="table-title">${escChat(cardTitle)}</div>${t.sp&&t.sp.length?`<div class="eye" aria-label="Зрители">👁️ ${t.sp.length}</div>`:''}</div><div class="table-players">${player(p1)}<span class="table-duel-mark" aria-hidden="true">✦</span>${player(p2)}</div></div>`;
+    return `<div class="${cardClasses}" onclick="openPrev('${String(t.id)}')">${hasContactAtTable?'<div class="table-contact-row"><img src="contact_icon.webp.webp" alt="" aria-label="Друг в контактах"></div>':''}<div class="table-topline"><div class="table-title">${escChat(cardTitle)}</div>${t.sp&&t.sp.length?`<div class="eye" aria-label="Зрители">👁️ ${t.sp.length}</div>`:''}</div><div class="table-players">${player(p1)}<span class="table-duel-mark" aria-hidden="true">✦</span>${player(p2)}</div></div>`;
   }).join('')+(window.galmaGoldGambitHallMarkup?window.galmaGoldGambitHallMarkup():'')+(window.galmaLab?window.galmaLab.cardMarkup():'');syncHallContactRows();$('pagerBar').innerHTML='';
 }
 let hallSortAutoCloseTimer=null;
@@ -4957,7 +4957,7 @@ function joinPreviewTable(newRole){
 }
 function openPrev(id){
   if(curT&&$('vGame')&&!$('vGame').classList.contains('hidden'))saveActiveTableState();
-  const previousTable=curT,previousCol=myCol,target=tbls.find(x=>x.id===id);if(!target)return;
+  const previousTable=curT,previousCol=myCol,target=tbls.find(x=>String(x.id)===String(id));if(!target)return;
   previewTableId=target.id;curT=target;
   const p1=curT.p1?(curT.p1==='me'?me:findP(curT.p1)):null,p2=curT.p2?(curT.p2==='me'?me:findP(curT.p2)):null,full=Boolean(p1&&p2);
   myCol=!curT.p1?1:!curT.p2?2:curT.cCol;
@@ -9630,6 +9630,132 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     }
   }
   restoreServerSession();
+})();
+</script>
+
+
+
+<script id="galma-server-hall-bridge">
+(function(){
+  const sb=window.galmaSupabase;
+  if(!sb)return;
+  let channel=null,activeUid=null,refreshTimer=null,loading=false;
+  const localCreateTable=window.createTable;
+  const labelMode=m=>m==='m3x3'?'3×3':m==='m3x4'?'3×4':'Треуг';
+  function mapServerTable(row){
+    const settings=row.settings||{},state=row.state||{},clocks=state.clocks||{};
+    const uid=String(me&&me.id||'');
+    const localPlayer=id=>id&&String(id)===uid?'me':(id?String(id):null);
+    const tSec=Number(settings.time_seconds)||10,rSec=Number(settings.round_seconds)||120;
+    const mappedState={
+      board:Array.isArray(state.board)?state.board:[],
+      turn:Number(state.turn)||1,m1:Number(state.m1)||0,m2:Number(state.m2)||0,
+      gameLive:Boolean(state.game_live),
+      tms:{t1:Number(clocks.t1??tSec),r1:Number(clocks.r1??rSec),t2:Number(clocks.t2??tSec),r2:Number(clocks.r2??rSec)},
+      clockUpdatedAt:Date.parse(state.clock_updated_at||row.updated_at||'')||Date.now(),
+      gameStartedAt:Date.parse(state.game_started_at||'')||0,matchId:state.match_id||null,
+      moveHistory:Array.isArray(state.move_history)?state.move_history:[],
+      waitDeadline:Date.parse(row.wait_expires_at||'')||0,
+      postGameDeadline:Date.parse(row.post_game_expires_at||'')||0,
+      matchScore:{p1:0,p2:0,draws:0,games:0,version:2},tMsgs:[]
+    };
+    return {
+      id:String(row.id),serverId:String(row.id),serverBacked:true,
+      serverRevision:Number(row.revision)||0,serverStatus:String(row.status||'waiting'),
+      owner:localPlayer(row.owner_id),n:row.title||('№'+labelMode(row.mode)),
+      m:row.mode,tSec,rSec,homeLim:Number(settings.home_limit)||40,
+      swap:Boolean(settings.swap),min:Number(settings.min_rating)||0,
+      cCol:Number(settings.color)||1,bTheme:String(settings.theme||'th-classic'),
+      p1:localPlayer(row.player1_id),p2:localPlayer(row.player2_id),
+      sp:Array.isArray(row.spectators)?row.spectators.map(localPlayer).filter(Boolean):[],
+      challengerId:row.challenger_id||null,state:mappedState
+    };
+  }
+  async function refreshServerHall(){
+    if(loading||!activeUid||!me||String(me.id)!==activeUid)return;
+    loading=true;
+    try{
+      const {data,error}=await sb.from('galma_tables').select('*').neq('status','closed').order('created_at',{ascending:false});
+      if(error)throw error;
+      const serverRows=(data||[]).map(mapServerTable);
+      tbls=[...serverRows,...tbls.filter(t=>!t.serverBacked)];
+      if(typeof drawHall==='function'&&$('vClub')&&!$('vClub').classList.contains('hidden'))drawHall();
+    }catch(error){
+      console.error('Galma server hall sync failed:',error);
+      window.galmaServerHallError=error.message||'Ошибка загрузки серверного зала';
+    }finally{loading=false;}
+  }
+  function startRealtime(uid){
+    if(activeUid===uid&&channel)return;
+    if(channel){sb.removeChannel(channel);channel=null;}
+    activeUid=uid;
+    channel=sb.channel('galma-server-hall-'+uid)
+      .on('postgres_changes',{event:'*',schema:'public',table:'galma_tables'},()=>{
+        clearTimeout(refreshTimer);
+        refreshTimer=setTimeout(refreshServerHall,180);
+      })
+      .subscribe(status=>{
+        if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')console.warn('Galma hall realtime status:',status);
+      });
+    refreshServerHall();
+  }
+  sb.auth.onAuthStateChange((event,session)=>{
+    const uid=session&&session.user&&String(session.user.id);
+    if(uid)startRealtime(uid);
+    else if(event==='SIGNED_OUT'){
+      activeUid=null;
+      if(channel){sb.removeChannel(channel);channel=null;}
+      tbls=tbls.filter(t=>!t.serverBacked);
+      if(typeof drawHall==='function')drawHall();
+    }
+  });
+  sb.auth.getSession().then(({data})=>{
+    const uid=data&&data.session&&data.session.user&&String(data.session.user.id);
+    if(uid)startRealtime(uid);
+  }).catch(error=>console.warn('Galma hall session check failed:',error));
+
+  window.refreshGalmaServerHall=refreshServerHall;
+  window.createTable=async function(){
+    if(!me||!me.id||isGuest||!activeUid)return localCreateTable.apply(this,arguments);
+    if(tbls.some(t=>t.serverBacked&&(t.owner==='me'||t.p1==='me'||t.p2==='me'||(t.sp||[]).includes('me'))))
+      return pop('Стол уже существует','Сначала выйдите из текущего стола.',true);
+    const m=$('crMode').value,timePreset=$('crTime').value,colorRaw=$('crColor').value;
+    const homeRaw=$('crHomeLim').value,rawMin=String($('crMin').value??'').trim();
+    const allowedModes=['m3x3','m3x4','tri'],allowedTimes=['5|1','10|2','15|3','20|5'],allowedColors=['1','2'],allowedHome=['30','40'];
+    if(!allowedModes.includes(m))return pop('Настройки стола','Выберите корректный режим расстановки.',true);
+    if(!allowedTimes.includes(timePreset))return pop('Настройки стола','Выберите корректный контроль времени.',true);
+    if(!allowedColors.includes(colorRaw))return pop('Настройки стола','Выберите корректный цвет фишек.',true);
+    if(!allowedHome.includes(homeRaw))return pop('Настройки стола','Выберите корректное правило покидания дома.',true);
+    const parsedMin=rawMin===''?0:Number(rawMin);
+    if(!Number.isSafeInteger(parsedMin)||parsedMin<0||parsedMin>1000000)
+      return pop('Настройки стола','Минимальный рейтинг должен быть целым числом от 0 до 1 000 000.',true);
+    const [timeSeconds,roundMinutes]=timePreset.split('|').map(Number);
+    const tableTheme=canUseRubyOnyx(me)&&me.bTheme==='th-madem'?'th-madem':(me.bTheme||'th-classic');
+    const title='№'+(tbls.filter(t=>t.serverBacked).length+1)+' • '+labelMode(m);
+    const button=$('mCreate')?.querySelector('button:not(.close-x)');
+    if(button)button.disabled=true;
+    try{
+      const {data,error}=await sb.rpc('galma_create_table',{
+        p_mode:m,p_time_seconds:timeSeconds,p_round_seconds:roundMinutes*60,
+        p_home_limit:Number(homeRaw),p_swap:Boolean($('crSwap').checked),
+        p_min_rating:parsedMin,p_color:Number(colorRaw),p_theme:tableTheme,p_title:title
+      });
+      if(error)throw error;
+      hide('mCreate');
+      await refreshServerHall();
+      const created=tbls.find(t=>t.serverBacked&&String(t.serverId)===String(data));
+      if(created)openPrev(created.id);
+      pop('Стол создан','Стол опубликован в общем зале. Подключение посадки и приглашений — следующий этап.',false);
+    }catch(error){
+      console.error('Galma server table creation failed:',error);
+      const detail=String(error&&error.message||'');
+      const message=/already at another table/i.test(detail)?'Вы уже участвуете в другом столе. Сначала выйдите из него.':
+        /rating requirement/i.test(detail)?'Ваш рейтинг ниже минимального для этого стола.':
+        /permission|row-level|not allowed/i.test(detail)?'Сервер отклонил создание стола. Проверьте права доступа.':
+        'Не удалось создать стол на сервере. Проверьте соединение и попробуйте ещё раз.';
+      pop('Не удалось создать стол',message,true);
+    }finally{if(button)button.disabled=false;}
+  };
 })();
 </script>
 
