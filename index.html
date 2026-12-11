@@ -3396,6 +3396,7 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
 @media(max-width:420px){#tabTour .raut-switch{flex-direction:column}#tabTour .raut-switch button{width:100%}}
 </style>
   <link rel="preload" as="image" href="board-madem-preview.webp" fetchpriority="high" />
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 </head>
 <body>
 <!-- СТАРТОВАЯ ЗАСТАВКА -->
@@ -9149,5 +9150,256 @@ setInterval(tick,15000);window.addEventListener('focus',tick);
   transform-origin:center center!important;
 }
 </style>
+
+<script id="galma-supabase-auth-bridge">
+window.GALMA_SUPABASE_CONFIG = { url: '', anonKey: '' };
+window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonKey && window.supabase)
+  ? window.supabase.createClient(GALMA_SUPABASE_CONFIG.url, GALMA_SUPABASE_CONFIG.anonKey)
+  : null;
+
+(function () {
+  const sb = window.galmaSupabase;
+  if (!sb) return;
+
+  const modes = ['total', 'm3x3', 'm3x4', 'tri'];
+  const slugifyNick = value => {
+    const translit = String(value || '').trim().toLocaleLowerCase('ru-RU')
+      .replace(/[а-яё]/g, ch => ({
+        а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'e',ж:'zh',з:'z',и:'i',й:'y',
+        к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',
+        х:'h',ц:'ts',ч:'ch',ш:'sh',щ:'sch',ъ:'',ы:'y',ь:'',э:'e',ю:'yu',я:'ya'
+      }[ch] || ''));
+    return translit.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'player';
+  };
+  const technicalEmail = nick => slugifyNick(nick) + '@galma.club';
+  const emptyStats = () => ({
+    total:{r:50,w:0,l:0,d:0}, m3x3:{r:50,w:0,l:0,d:0},
+    m3x4:{r:50,w:0,l:0,d:0}, tri:{r:50,w:0,l:0,d:0}
+  });
+
+  function applyRatingRows(target, rows) {
+    target.rat = target.rat && typeof target.rat === 'object' ? target.rat : emptyStats();
+    modes.forEach(mode => {
+      if (!target.rat[mode] || typeof target.rat[mode] !== 'object')
+        target.rat[mode] = {r:50,w:0,l:0,d:0};
+    });
+    (rows || []).forEach(row => {
+      const mode = String(row.mode || '');
+      if (modes.includes(mode)) target.rat[mode].r = Number(row.rating ?? 50);
+    });
+  }
+
+  function profileToPlayer(profile, ratingRows) {
+    const p = {
+      id: profile.id,
+      nick: profile.nickname || '',
+      name: profile.display_name || profile.nickname || '',
+      city: profile.city || '',
+      avaT: profile.avatar_type || 'e',
+      avaV: profile.avatar_value || '👑',
+      role: profile.role || 'player',
+      hide: Boolean(profile.hide_stats),
+      contacts: Array.isArray(profile.contacts) ? profile.contacts : [],
+      penaltyUntil: Number(profile.penalty_until ?? profile.penaltyUntil) || 0,
+      lastSeen: Date.now()
+    };
+    p.rat = emptyStats();
+    applyRatingRows(p, ratingRows);
+    return p;
+  }
+
+  async function fetchOwnPlayer(userId) {
+    const [profileResult, ratingsResult] = await Promise.all([
+      sb.from('profiles').select('*').eq('id', userId).single(),
+      sb.from('ratings').select('*').eq('user_id', userId)
+    ]);
+    if (profileResult.error) throw profileResult.error;
+    if (ratingsResult.error) throw ratingsResult.error;
+    const player = profileToPlayer(profileResult.data, ratingsResult.data || []);
+    if (typeof ensureRatingStats === 'function') ensureRatingStats(player);
+    if (typeof GALMA_LEAGUE_MODES !== 'undefined' && typeof ensureLeagueHistory === 'function')
+      GALMA_LEAGUE_MODES.forEach(mode => ensureLeagueHistory(player, mode));
+    return player;
+  }
+
+  async function syncCurrentProfile() {
+    if (!me || !me.id || !me.role && !me.nick) return;
+    const { error } = await sb.from('profiles').update({
+      nickname: me.nick,
+      display_name: me.name || me.nick,
+      avatar_type: me.avaT || 'e',
+      avatar_value: me.avaV || '👑',
+      city: me.city || '',
+      hide_stats: Boolean(me.hide),
+      contacts: Array.isArray(me.contacts) ? me.contacts : []
+    }).eq('id', me.id);
+    if (error) {
+      console.error('Galma profile sync failed:', error);
+      pop('Не удалось синхронизировать профиль', error.message || 'Проверьте таблицу profiles и её RLS-политики.', true);
+      return false;
+    }
+    return true;
+  }
+
+  async function loadRegisteredPlayers() {
+    const [profilesResult, ratingsResult] = await Promise.all([
+      sb.from('profiles').select('*'),
+      sb.from('ratings').select('*')
+    ]);
+    if (profilesResult.error || ratingsResult.error) {
+      console.warn('Galma public roster could not be loaded:', profilesResult.error || ratingsResult.error);
+      return;
+    }
+    const grouped = new Map();
+    (ratingsResult.data || []).forEach(row => {
+      const id = String(row.user_id || '');
+      if (!grouped.has(id)) grouped.set(id, []);
+      grouped.get(id).push(row);
+    });
+    (profilesResult.data || []).forEach(profile => {
+      if (!profile.id || String(profile.id) === String(me.id)) return;
+      const player = profileToPlayer(profile, grouped.get(String(profile.id)) || []);
+      const same = bots.findIndex(p => String(p.id) === String(player.id) ||
+        String(p.nick || '').toLocaleLowerCase('ru-RU') === String(player.nick || '').toLocaleLowerCase('ru-RU'));
+      if (same >= 0) bots.splice(same, 1);
+      bots.push(player);
+    });
+    if (typeof drawHall === 'function') drawHall();
+  }
+
+  async function enterServerPlayer(player) {
+    me = player;
+    cur = me;
+    isGuest = false;
+    if (typeof markProfileActive === 'function') markProfileActive(me);
+    if (typeof saveM === 'function') saveM();
+    hide('vAuth');
+    show('vClub');
+    if (typeof drawHall === 'function') drawHall();
+    await loadRegisteredPlayers();
+    if (typeof showMademWelcomeOnce === 'function') showMademWelcomeOnce();
+  }
+
+  const localDoAuth = window.doAuth;
+  window.doAuth = async function () {
+    const nickname = $('inNick').value.trim();
+    const displayName = $('inName') ? $('inName').value.trim() : '';
+    const password = $('inPass').value;
+    if (!nickname) return pop('Ошибка','У каждого гостя должно быть имя. Как к вам обращаться?',true);
+    if (!password) return pop('Ошибка','Введите пароль',true);
+    const email = technicalEmail(nickname);
+    try {
+      if (authMode === 'reg') {
+        if (typeof isReservedAdminNick === 'function' && isReservedAdminNick(nickname))
+          return pop('Ник зарезервирован','Ники администрации недоступны для регистрации.',true);
+        const { data, error } = await sb.auth.signUp({ email, password });
+        if (error) throw error;
+        const user = data && data.user;
+        if (!user) throw new Error('Supabase не вернул пользователя. Проверьте настройки Auth.');
+        const profile = {
+          id:user.id, nickname, display_name:displayName || nickname,
+          avatar_type:'e', avatar_value:'👑', role:'player'
+        };
+        const { error: profileError } = await sb.from('profiles').insert(profile);
+        if (profileError) throw profileError;
+        const { error: ratingsError } = await sb.from('ratings').insert(
+          modes.map(mode => ({ user_id:user.id, mode, rating:50 }))
+        );
+        if (ratingsError) throw ratingsError;
+        const player = profileToPlayer(profile, modes.map(mode => ({mode,rating:50})));
+        player.tNick = 0; player.tAva = 0;
+        await enterServerPlayer(player);
+        pop('Добро пожаловать в Galma Club Privé','Ваш профиль и четыре стартовых рейтинга созданы на сервере.',false);
+        if (!data.session) pop('Почти готово','Аккаунт создан. Если в Supabase включено подтверждение email, подтвердите адрес и затем войдите.',false);
+        return;
+      }
+
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      if (!data.user) throw new Error('Supabase не вернул пользователя.');
+      const player = await fetchOwnPlayer(data.user.id);
+      await enterServerPlayer(player);
+    } catch (error) {
+      console.error('Galma Supabase authentication failed:', error);
+      pop('Не удалось выполнить вход',error.message || 'Проверьте ник, пароль и настройки Supabase.',true);
+    }
+  };
+
+  const localSaveP = window.saveP;
+  window.saveP = function () {
+    const result = localSaveP.apply(this, arguments);
+    if (me && me.id && !isGuest) syncCurrentProfile();
+    return result;
+  };
+
+  const localTogHide = window.togHide;
+  window.togHide = function () {
+    const result = localTogHide.apply(this, arguments);
+    if (me && me.id && !isGuest) syncCurrentProfile();
+    return result;
+  };
+
+  const localLogout = window.logoutAccount;
+  window.logoutAccount = async function () {
+    try {
+      const { error } = await sb.auth.signOut();
+      if (error) console.warn('Supabase sign-out failed:', error);
+    } finally {
+      return localLogout.apply(this, arguments);
+    }
+  };
+
+  const localReservedAdminNick = window.isReservedAdminNick;
+  window.isReservedAdminNick = function (nickname) {
+    return Boolean((typeof me !== 'undefined' && me && me.role === 'admin') ||
+      (localReservedAdminNick && localReservedAdminNick(nickname)));
+  };
+
+  window.openAdminDoor = function () {
+    if (!isGuest && me && me.role === 'admin') {
+      door = true;
+      window.galmaAdminDoorUnlocked = true;
+      openAdminPanel();
+      return;
+    }
+    if (localReservedAdminNick && !isGuest && localReservedAdminNick(me.nick)) {
+      door = true;
+      openAdminPanel();
+      return;
+    }
+    $('adminDoorPassword').value = '';
+    $('adminDoorError').textContent = '';
+    show('mAdminDoor');
+  };
+
+  const localUnlockAdminDoor = window.unlockAdminDoor;
+  window.unlockAdminDoor = function () {
+    if (!isGuest && me && me.role === 'admin') {
+      door = true;
+      window.galmaAdminDoorUnlocked = true;
+      hide('mAdminDoor');
+      openAdminPanel();
+      return;
+    }
+    return localUnlockAdminDoor.apply(this, arguments);
+  };
+
+  async function restoreServerSession() {
+    try {
+      const { data, error } = await sb.auth.getSession();
+      if (error) throw error;
+      const user = data && data.session && data.session.user;
+      if (!user) return;
+      const player = await fetchOwnPlayer(user.id);
+      await enterServerPlayer(player);
+    } catch (error) {
+      console.error('Galma session restoration failed:', error);
+      pop('Не удалось восстановить профиль',error.message || 'Проверьте таблицы profiles/ratings и политики доступа.',true);
+    }
+  }
+  restoreServerSession();
+})();
+</script>
+
 </body>
 </html>
