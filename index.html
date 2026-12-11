@@ -9098,34 +9098,148 @@ setInterval(tick,15000);window.addEventListener('focus',tick);
 </script>
 
 
-<style id="madem-ruby-onyx-final-board">
-.board-wrap.th-madem{position:relative!important;isolation:isolate!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;overflow:hidden!important;container-type:inline-size}
-.board-wrap.th-madem .grid{position:absolute!important;inset:7.50% 8.29% 8.37% 7.97%!important;width:auto!important;height:auto!important;border:0!important;border-radius:0!important;z-index:1!important;overflow:hidden!important;gap:0!important;background:transparent!important}
-.board-wrap.th-madem .cell{box-sizing:border-box!important;min-width:0!important;min-height:0!important;overflow:hidden!important;border:0!important;border-radius:0!important;transform:none!important;background-size:100% 100%!important;background-position:center!important;background-repeat:no-repeat!important}
-.board-wrap.th-madem:after{content:""!important;position:absolute!important;inset:0!important;z-index:5!important;pointer-events:none!important;background:url('./board-frame-classic.webp') center/100% 100% no-repeat!important}
-.board-wrap.th-madem #ranksCol{left:0!important;width:7.97%!important;top:7.50%!important;bottom:8.37%!important;align-items:center!important;justify-content:space-around!important;z-index:7!important;font-family:'GalmaSerif',Georgia,serif!important;font-size:4.1cqw!important;font-weight:400!important;line-height:1!important;color:#e8bd72!important;text-shadow:0 1px 3px #160800,0 0 2px #000!important}
-.board-wrap.th-madem #filesRow{left:7.97%!important;right:8.29%!important;bottom:0!important;height:8.37%!important;align-items:center!important;justify-content:space-around!important;z-index:7!important;font-family:'GalmaSerif',Georgia,serif!important;font-size:4.1cqw!important;font-weight:400!important;color:#e8bd72!important;text-transform:uppercase!important;text-shadow:0 1px 3px #160800,0 0 2px #000!important}
-.board-wrap.th-madem #ranksCol>span,.board-wrap.th-madem #filesRow>span{font-family:'GalmaSerif',Georgia,serif!important;font-size:inherit!important;font-weight:400!important;line-height:1!important;display:flex!important;align-items:center!important;justify-content:center!important}
-.board-wrap.th-madem #boardBrand{position:absolute!important;top:0!important;left:7.97%!important;right:8.29%!important;height:7.50%!important;display:flex!important;align-items:center!important;justify-content:center!important;z-index:6!important;pointer-events:none!important;color:#e8bd72!important;font-family:'GalmaSerif',Georgia,serif!important;font-size:4.1cqw!important;font-weight:400!important;letter-spacing:.14em!important;white-space:nowrap!important;text-shadow:0 1px 3px #160800,0 0 2px #000!important}
-.board-wrap.th-madem #boardBrand:before,.board-wrap.th-madem #boardBrand:after{content:none!important;display:none!important}
-.board-wrap.th-madem .cell.ruby-light-tex-0:not(.dk){background-color:#ead4b9!important;background-image:linear-gradient(rgba(255,176,96,.23),rgba(255,176,96,.23)),url('./ruby-light-tile-01.webp')!important}
-.board-wrap.th-madem .cell.ruby-light-tex-1:not(.dk){background-color:#ead4b9!important;background-image:linear-gradient(rgba(255,176,96,.23),rgba(255,176,96,.23)),url('./ruby-light-tile-02.webp')!important}
-.board-wrap.th-madem .cell.ruby-light-tex-2:not(.dk){background-color:#ead4b9!important;background-image:linear-gradient(rgba(255,176,96,.23),rgba(255,176,96,.23)),url('./ruby-light-tile-03.webp')!important}
-.board-wrap.th-madem .cell.ruby-light-tex-3:not(.dk){background-color:#ead4b9!important;background-image:linear-gradient(rgba(255,176,96,.23),rgba(255,176,96,.23)),url('./ruby-dark-tile-04.webp')!important}
-.board-wrap.th-madem .cell.dk.ruby-dark-tex-0{background-color:#21130d!important;background-image:linear-gradient(rgba(132,67,39,.045),rgba(132,67,39,.045)),url('./ruby-dark-tile-01.webp')!important}
-.board-wrap.th-madem .cell.dk.ruby-dark-tex-1{background-color:#21130d!important;background-image:linear-gradient(rgba(132,67,39,.045),rgba(132,67,39,.045)),url('./ruby-dark-tile-02.webp')!important}
-.board-wrap.th-madem .cell.dk.ruby-dark-tex-2{background-color:#21130d!important;background-image:linear-gradient(rgba(132,67,39,.045),rgba(132,67,39,.045)),url('./ruby-dark-tile-03.webp')!important}
-.board-wrap.th-madem .cell.dk.ruby-dark-tex-3{background-color:#21130d!important;background-image:linear-gradient(rgba(132,67,39,.045),rgba(132,67,39,.045)),url('./ruby-light-tile-04.webp')!important}
+<style id="ruby-onyx-single-table-piece-visibility">
+/* Ruby/Onyx demo table: keep the classic board intact and guarantee visible pieces. */
+.board-wrap.th-classic .cell .p-img.ruby-piece,
+.board-wrap.th-classic .cell .p-img.onyx-piece{
+  display:block!important;visibility:visible!important;opacity:1!important;
+  width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;
+  object-fit:contain!important;position:relative!important;z-index:8!important;
+  transform:scale(1.12)!important;transform-origin:center center!important;
+  filter:none!important;border-radius:0!important;
+}
+.board-wrap.th-classic .cell .p-img.ruby-piece.sel,
+.board-wrap.th-classic .cell .p-img.onyx-piece.sel{
+  transform:scale(1.12)!important;filter:drop-shadow(0 0 5px rgba(255,215,110,.9))!important;
+}
+.board-wrap.th-classic .cell .p-fb.ruby-piece,
+.board-wrap.th-classic .cell .p-fb.onyx-piece{
+  display:block!important;visibility:visible!important;opacity:1!important;
+  width:86%!important;height:86%!important;position:relative!important;z-index:8!important;
+  transform:none!important;
+}
+/* Madem's Ruby/Onyx pieces: slightly reduce the dark Onyx without changing move speed. */
 .board-wrap.th-madem .cell .p-img.ruby-piece{width:100%!important;height:100%!important;transform:scale(1.15)!important;transform-origin:center center!important}
 .board-wrap.th-madem .cell .p-img.onyx-piece{width:100%!important;height:100%!important;transform:scale(.98)!important;transform-origin:center center!important}
-.board-wrap.th-madem .cell .p-img.ruby-piece.sel{transform:scale(1.23)!important}
-.board-wrap.th-madem .cell .p-img.onyx-piece.sel{transform:scale(1.05)!important}
+.board-wrap.th-madem .cell .p-img.ruby-piece.sel{transform:scale(1.19)!important}
+.board-wrap.th-madem .cell .p-img.onyx-piece.sel{transform:scale(1.02)!important}
 .board-wrap.th-madem .cell .p-fb.onyx-piece{transform:scale(.92)!important}
-.board-wrap.th-madem .p-img.sel,.board-wrap.th-madem .p-fb.sel{outline:none!important;border-radius:50%!important;filter:drop-shadow(0 0 4px rgba(255,215,0,.68))!important}
-.board-wrap.th-madem .cell.hint{box-shadow:none!important}
-.board-wrap.th-madem .cell.hint:before{content:none!important;display:none!important}
-.board-wrap.th-madem .cell.hint:after{color:#d5a45f!important;-webkit-text-stroke:0!important;text-shadow:0 0 3px rgba(255,224,166,.62),0 0 7px rgba(190,126,54,.42)!important;opacity:.96!important;animation:galmaStarPulse 1.8s ease-in-out infinite alternate!important}
-@media(prefers-reduced-motion:reduce){.board-wrap.th-madem .cell.hint:after{animation:none!important}}
+</style>
+
+<style id="ruby-onyx-board-textures">
+/* Ruby/Onyx textures apply to the demo classic board and the dedicated Madem theme. */
+.board-wrap.th-classic .cell.ruby-light-tex-0:not(.dk),.board-wrap.th-madem .cell.ruby-light-tex-0:not(.dk){background-color:#ead4b9!important;background-image:url('./ruby-light-tile-01.webp')!important;background-size:100% 100%!important;background-position:center!important;background-repeat:no-repeat!important}
+.board-wrap.th-classic .cell.ruby-light-tex-1:not(.dk),.board-wrap.th-madem .cell.ruby-light-tex-1:not(.dk){background-color:#ead4b9!important;background-image:url('./ruby-light-tile-02.webp')!important;background-size:100% 100%!important;background-position:center!important;background-repeat:no-repeat!important}
+.board-wrap.th-classic .cell.ruby-light-tex-2:not(.dk),.board-wrap.th-madem .cell.ruby-light-tex-2:not(.dk){background-color:#ead4b9!important;background-image:url('./ruby-light-tile-03.webp')!important;background-size:100% 100%!important;background-position:center!important;background-repeat:no-repeat!important}
+.board-wrap.th-classic .cell.ruby-light-tex-3:not(.dk),.board-wrap.th-madem .cell.ruby-light-tex-3:not(.dk){background-color:#ead4b9!important;background-image:url('./ruby-dark-tile-04.webp')!important;background-size:100% 100%!important;background-position:center!important;background-repeat:no-repeat!important}
+.board-wrap.th-classic .cell.dk.ruby-dark-tex-0,.board-wrap.th-madem .cell.dk.ruby-dark-tex-0{background-color:#21130d!important;background-image:url('./ruby-dark-tile-01.webp')!important;background-size:100% 100%!important;background-position:center!important;background-repeat:no-repeat!important}
+.board-wrap.th-classic .cell.dk.ruby-dark-tex-1,.board-wrap.th-madem .cell.dk.ruby-dark-tex-1{background-color:#21130d!important;background-image:url('./ruby-dark-tile-02.webp')!important;background-size:100% 100%!important;background-position:center!important;background-repeat:no-repeat!important}
+.board-wrap.th-classic .cell.dk.ruby-dark-tex-2,.board-wrap.th-madem .cell.dk.ruby-dark-tex-2{background-color:#21130d!important;background-image:url('./ruby-dark-tile-03.webp')!important;background-size:100% 100%!important;background-position:center!important;background-repeat:no-repeat!important}
+.board-wrap.th-classic .cell.dk.ruby-dark-tex-3,.board-wrap.th-madem .cell.dk.ruby-dark-tex-3{background-color:#21130d!important;background-image:url('./ruby-light-tile-04.webp')!important;background-size:100% 100%!important;background-position:center!important;background-repeat:no-repeat!important}
+</style>
+
+<style id="madem-ruby-soft-gold-hints">
+/* Board frame and coordinate layout retained. */
+/* Restore the classic-style inset frame around the Ruby/Onyx board. */
+.board-wrap.th-madem{
+  position:relative!important;isolation:isolate!important;padding:0!important;
+  border:0!important;border-radius:0!important;background:transparent!important;
+  box-shadow:none!important;overflow:hidden!important;container-type:inline-size;
+}
+.board-wrap.th-madem .grid{
+  position:absolute!important;inset:7.50% 8.29% 8.37% 7.97%!important;
+  width:auto!important;height:auto!important;border:0!important;border-radius:0!important;
+  z-index:1!important;overflow:hidden!important;gap:0!important;background:transparent!important;
+}
+.board-wrap.th-madem:after{
+  content:""!important;position:absolute!important;inset:0!important;z-index:5!important;
+  pointer-events:none!important;background:url('./board-frame-classic.webp') center/100% 100% no-repeat!important;
+}
+.board-wrap.th-madem #ranksCol{
+  left:0!important;width:7.97%!important;top:7.50%!important;bottom:8.37%!important;
+  align-items:center!important;justify-content:space-around!important;z-index:7!important;
+  font-family:'GalmaSerif',Georgia,serif!important;font-size:4.1cqw!important;
+  font-weight:400!important;line-height:1!important;color:#e8bd72!important;
+  text-shadow:0 1px 3px #160800,0 0 2px #000!important;
+}
+.board-wrap.th-madem #filesRow{
+  left:7.97%!important;right:8.29%!important;bottom:0!important;height:8.37%!important;
+  align-items:center!important;justify-content:space-around!important;z-index:7!important;
+  font-family:'GalmaSerif',Georgia,serif!important;font-size:4.1cqw!important;
+  font-weight:400!important;color:#e8bd72!important;text-transform:uppercase!important;
+  text-shadow:0 1px 3px #160800,0 0 2px #000!important;
+}
+.board-wrap.th-madem #ranksCol>span,.board-wrap.th-madem #filesRow>span{
+  font-family:'GalmaSerif',Georgia,serif!important;font-size:inherit!important;
+  font-weight:400!important;line-height:1!important;display:flex!important;
+  align-items:center!important;justify-content:center!important;
+}
+.board-wrap.th-madem #boardBrand{
+  position:absolute!important;top:0!important;left:7.97%!important;right:8.29%!important;
+  height:7.50%!important;display:flex!important;align-items:center!important;
+  justify-content:center!important;z-index:6!important;pointer-events:none!important;
+  color:#e8bd72!important;font-family:'GalmaSerif',Georgia,serif!important;
+  font-size:4.1cqw!important;font-weight:400!important;letter-spacing:.14em!important;
+  white-space:nowrap!important;text-shadow:0 1px 3px #160800,0 0 2px #000!important;
+}
+.board-wrap.th-madem #boardBrand:before,.board-wrap.th-madem #boardBrand:after{content:none!important;display:none!important}
+
+/* Keep the selected-piece glow close to the original classic gold, without the strong amber layers. */
+.board-wrap.th-madem .p-img.sel,.board-wrap.th-madem .p-fb.sel{
+  outline:none!important;border-radius:50%!important;
+  filter:drop-shadow(0 0 4px rgba(255,215,0,.68))!important;
+}
+/* Available destination: a clear star only, no square glow or radial haze. */
+.board-wrap.th-madem .cell.hint{
+  box-shadow:none!important;
+}
+.board-wrap.th-madem .cell.hint::before{
+  content:none!important;display:none!important;
+}
+.board-wrap.th-madem .cell.hint::after{
+  color:#ffe2a0!important;-webkit-text-stroke:0!important;
+  text-shadow:none!important;animation:none!important;
+  opacity:1!important;
+}
+/* Restore the classic theme's restrained star shimmer on Ruby/Onyx. */
+.board-wrap.th-madem .cell.hint::after{
+  color:#d5a45f!important;
+  -webkit-text-stroke:0!important;
+  text-shadow:0 0 3px rgba(255,224,166,.62),0 0 7px rgba(190,126,54,.42)!important;
+  opacity:.96!important;
+  animation:galmaStarPulse 1.8s ease-in-out infinite alternate!important;
+}
+/* Keep the Ruby/Onyx proportions, but make the selected checker visibly grow like classic. */
+.board-wrap.th-madem .cell .p-img.ruby-piece.sel{transform:scale(1.23)!important;}
+.board-wrap.th-madem .cell .p-img.onyx-piece.sel{transform:scale(1.05)!important;}
+</style>
+
+<style id="madem-warm-light-squares">
+/* Warm only the light Ruby/Onyx squares; preserve each assigned texture and leave dark squares untouched. */
+.board-wrap.th-madem .cell.ruby-light-tex-0:not(.dk){background-image:linear-gradient(rgba(255,184,112,.16),rgba(255,184,112,.16)),url('./ruby-light-tile-01.webp')!important}
+.board-wrap.th-madem .cell.ruby-light-tex-1:not(.dk){background-image:linear-gradient(rgba(255,184,112,.16),rgba(255,184,112,.16)),url('./ruby-light-tile-02.webp')!important}
+.board-wrap.th-madem .cell.ruby-light-tex-2:not(.dk){background-image:linear-gradient(rgba(255,184,112,.16),rgba(255,184,112,.16)),url('./ruby-light-tile-03.webp')!important}
+.board-wrap.th-madem .cell.ruby-light-tex-3:not(.dk){background-image:linear-gradient(rgba(255,184,112,.16),rgba(255,184,112,.16)),url('./ruby-dark-tile-04.webp')!important}
+</style>
+
+<style id="madem-warm-both-squares-v2">
+/* Slightly stronger warmth on light squares and a restrained warm tint on dark squares. Texture files and assignments stay unchanged. */
+.board-wrap.th-madem .cell.ruby-light-tex-0:not(.dk){background-image:linear-gradient(rgba(255,176,96,.23),rgba(255,176,96,.23)),url('./ruby-light-tile-01.webp')!important}
+.board-wrap.th-madem .cell.ruby-light-tex-1:not(.dk){background-image:linear-gradient(rgba(255,176,96,.23),rgba(255,176,96,.23)),url('./ruby-light-tile-02.webp')!important}
+.board-wrap.th-madem .cell.ruby-light-tex-2:not(.dk){background-image:linear-gradient(rgba(255,176,96,.23),rgba(255,176,96,.23)),url('./ruby-light-tile-03.webp')!important}
+.board-wrap.th-madem .cell.ruby-light-tex-3:not(.dk){background-image:linear-gradient(rgba(255,176,96,.23),rgba(255,176,96,.23)),url('./ruby-dark-tile-04.webp')!important}
+.board-wrap.th-madem .cell.dk.ruby-dark-tex-0{background-image:linear-gradient(rgba(176,91,48,.15),rgba(176,91,48,.15)),url('./ruby-dark-tile-01.webp')!important}
+.board-wrap.th-madem .cell.dk.ruby-dark-tex-1{background-image:linear-gradient(rgba(176,91,48,.15),rgba(176,91,48,.15)),url('./ruby-dark-tile-02.webp')!important}
+.board-wrap.th-madem .cell.dk.ruby-dark-tex-2{background-image:linear-gradient(rgba(176,91,48,.15),rgba(176,91,48,.15)),url('./ruby-dark-tile-03.webp')!important}
+.board-wrap.th-madem .cell.dk.ruby-dark-tex-3{background-image:linear-gradient(rgba(176,91,48,.15),rgba(176,91,48,.15)),url('./ruby-light-tile-04.webp')!important}
+</style>
+
+<style id="madem-dark-squares-tone-correction">
+/* Keep dark-square luminance close to the original; add only a faint warm brown tint. */
+.board-wrap.th-madem .cell.dk.ruby-dark-tex-0{background-image:linear-gradient(rgba(132,67,39,.045),rgba(132,67,39,.045)),url('./ruby-dark-tile-01.webp')!important}
+.board-wrap.th-madem .cell.dk.ruby-dark-tex-1{background-image:linear-gradient(rgba(132,67,39,.045),rgba(132,67,39,.045)),url('./ruby-dark-tile-02.webp')!important}
+.board-wrap.th-madem .cell.dk.ruby-dark-tex-2{background-image:linear-gradient(rgba(132,67,39,.045),rgba(132,67,39,.045)),url('./ruby-dark-tile-03.webp')!important}
+.board-wrap.th-madem .cell.dk.ruby-dark-tex-3{background-image:linear-gradient(rgba(132,67,39,.045),rgba(132,67,39,.045)),url('./ruby-light-tile-04.webp')!important}
 </style>
 
 </body>
