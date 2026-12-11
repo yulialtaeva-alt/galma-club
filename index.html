@@ -4417,6 +4417,7 @@ function tickAllTableClocks(){
   const waitingExpired=tbls.filter(t=>{const st=t.state;return (Boolean(t.p1)!==Boolean(t.p2))&&st&&Number(st.waitDeadline)>0&&Number(st.waitDeadline)<=now;}).map(t=>t.id);
   waitingExpired.forEach(id=>expireWaitingTable(id));
   for(const t of [...tbls]){
+    if(t.serverBacked){if(window.galmaServerClockTick)window.galmaServerClockTick(t);continue;}
     const st=t.state;if(!st)continue;
     // Удаление стола после результата — дедлайн хранится в самом столе и работает в фоне.
     if(Number(st.postGameDeadline)>0&&st.gameLive===false&&t.p1&&t.p2){
@@ -9682,7 +9683,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       syncServerActive(serverRows);
       const uid=String(me&&me.id||'');
       if(!curT&&$('vClub')&&!$('vClub').classList.contains('hidden')){
-        const incoming=serverRows.find(t=>t.serverStatus==='challenge'&&String(t.challengerId||'')!==uid&&(String(t.p1||'')===uid||String(t.p2||'')===uid));
+        const incoming=serverRows.find(t=>t.serverStatus==='challenge'&&String(t.challengerId||'')!==uid&&(t.p1==='me'||t.p2==='me'));
         if(incoming)enterServerTable(data.find(x=>String(x.id)===incoming.id),'player');
       }
       if(typeof drawHall==='function'&&$('vClub')&&!$('vClub').classList.contains('hidden'))drawHall();
@@ -10027,6 +10028,31 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       finally{tbls=keep;}
     };
   }
+  const timeoutClaims=new Set();
+  window.galmaServerClockTick=function(table){
+    if(!table||!table.serverBacked||table.serverStatus!=='playing'||!table.state)return;
+    const st=table.state,elapsed=Math.max(0,Math.floor((Date.now()-(Number(st.clockUpdatedAt)||Date.now()))/1000));
+    const side=Number(st.turn)===2?2:1,turnKey='t'+side,roundKey='r'+side;
+    const turnStart=Math.max(0,Number(st.tms?.[turnKey])||0),roundStart=Math.max(0,Number(st.tms?.[roundKey])||0);
+    const turnSpent=Math.min(elapsed,turnStart),roundSpent=Math.max(0,elapsed-turnSpent);
+    const liveTms={...st.tms,[turnKey]:Math.max(0,turnStart-turnSpent),[roundKey]:Math.max(0,roundStart-roundSpent)};
+    if(curT&&String(curT.id)===String(table.id)){
+      tms=liveTms;updBars();
+    }
+    if((roundStart<=0||roundSpent>=roundStart)&&!timeoutClaims.has(String(table.id))){
+      timeoutClaims.add(String(table.id));
+      sb.rpc('galma_claim_timeout',{p_table_id:table.serverId,p_expected_revision:Number(table.serverRevision)||0})
+        .then(({data,error})=>{
+          if(error)throw error;
+          applyServerState(data);
+          showServerChallengeResult(data);
+        }).catch(error=>{
+          console.warn('Server timeout check:',error);
+          timeoutClaims.delete(String(table.id));
+          refreshServerHall();
+        });
+    }
+  };
   function showServerChallengeResult(row){
     const result=row.state&&row.state.result||{},winner=Number(result.winner_side)||0;
     gameLive=false;stopOpponentWait();hide('mMatchReply');
