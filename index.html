@@ -3862,13 +3862,14 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
 const boardThemes=new Array(
   {k:'th-classic',t:'Классическая',d:'Мрамор, изумруд и золото',img:'board-classic-preview.webp',c1:'#ebd5b3',c2:'#633b20'},
   {k:'th-glam',t:'Гламурная',d:'Розовый перламутр, бордо и золото',img:'board-glam-preview.webp',c1:'#f7e4ec',c2:'#7a2952'},
-  {k:'th-madem',t:'Рубин и оникс',d:'Личный подарок от Ари · только для МАДЕМ',img:'board-madem-preview.webp',c1:'#ead8bf',c2:'#34221b'}
+  {k:'th-madem',t:'Рубин и оникс',d:'Личный подарок Мадему · доступ Ари для тестирования',img:'board-madem-preview.webp',c1:'#ead8bf',c2:'#34221b'}
 );
 function isMademNick(nick){return String(nick||'').trim().toLocaleLowerCase('ru-RU')==='мадем';}
+function canUseRubyOnyx(profile){const nick=String(profile&&profile.nick||'').trim().toLocaleLowerCase('ru-RU');return nick==='мадем'||nick==='ари'||nick==='ari';}
 const defMe={id:'me',nick:'',name:'',city:'',reg:new Date().toLocaleDateString('ru-RU'),sex:'',year:'',avaT:'e',avaV:'👑',bTheme:'th-classic',hide:false,tNick:0,tAva:0,contacts:new Array(),pm:{},unread:0,rat:{total:{r:50,w:0,l:0,d:0},m3x3:{r:0,w:0,l:0,d:0},m3x4:{r:0,w:0,l:0,d:0},tri:{r:0,w:0,l:0,d:0}},ch:{total:new Array({t:'Осенний Кубок',p:2}),m3x3:new Array({t:'Кубок 3×3',p:2}),m3x4:new Array(),tri:new Array()},tr:{total:{a:1,b:2,c:1},m3x3:{a:1,b:1,c:0},m3x4:{a:0,b:1,c:1},tri:{a:0,b:0,c:0}}};
 let savedMe=null;try{const rawMe=localStorage.getItem('g_full3');if(rawMe)savedMe=JSON.parse(rawMe);}catch(e){savedMe=null;}
 let me=JSON.parse(JSON.stringify(defMe));if(savedMe&&typeof savedMe==='object'&&!Array.isArray(savedMe)){me={...me,...savedMe};me.rat={...defMe.rat,...(savedMe.rat&&typeof savedMe.rat==='object'&&!Array.isArray(savedMe.rat)?savedMe.rat:{})};me.ch={...defMe.ch,...(savedMe.ch&&typeof savedMe.ch==='object'&&!Array.isArray(savedMe.ch)?savedMe.ch:{})};me.tr={...defMe.tr,...(savedMe.tr&&typeof savedMe.tr==='object'&&!Array.isArray(savedMe.tr)?savedMe.tr:{})};me.pm={...defMe.pm,...(savedMe.pm&&typeof savedMe.pm==='object'&&!Array.isArray(savedMe.pm)?savedMe.pm:{})};}
-if(!me.bTheme||me.bTheme==='th-sea')me.bTheme='th-classic';if(me.bTheme==='th-madem'&&!isMademNick(me.nick))me.bTheme='th-classic';if(!me.pm||typeof me.pm!=='object'||Array.isArray(me.pm))me.pm={};if(!Array.isArray(me.contacts))me.contacts=[];me.contacts=[...new Set(me.contacts)].slice(0,10);
+if(!me.bTheme||me.bTheme==='th-sea')me.bTheme='th-classic';if(me.bTheme==='th-madem'&&!canUseRubyOnyx(me))me.bTheme='th-classic';if(!me.pm||typeof me.pm!=='object'||Array.isArray(me.pm))me.pm={};if(!Array.isArray(me.contacts))me.contacts=[];me.contacts=[...new Set(me.contacts)].slice(0,10);
 if(me.nick&&!localStorage.getItem('g_profileCooldownV2')){me.tNick=0;me.tAva=0;localStorage.setItem('g_profileCooldownV2','1');}
 
 const bots=[];
@@ -4856,7 +4857,7 @@ function createTable(){
   const parsedMin=rawMin===''?0:Number(rawMin);if(!isGuest&&(!Number.isSafeInteger(parsedMin)||parsedMin<0||parsedMin>1000000))return pop('Настройки стола','Минимальный рейтинг должен быть целым числом от 0 до 1 000 000.',true);
   const tp=timePreset.split('|').map(Number),col=Number(colorRaw),min=isGuest?0:parsedMin,swap=Boolean($('crSwap').checked),homeLim=Number(homeRaw);
   let id=Date.now();while(tbls.some(t=>t.id===id))id++;
-  const lbl=m==='m3x3'?'3×3':m==='m3x4'?'3×4':'Треуг';const tableTheme=isMademNick(me.nick)&&me.bTheme==='th-madem'?'th-madem':(me.bTheme||'th-classic');
+  const lbl=m==='m3x3'?'3×3':m==='m3x4'?'3×4':'Треуг';const tableTheme=canUseRubyOnyx(me)&&me.bTheme==='th-madem'?'th-madem':(me.bTheme||'th-classic');
   const nt={id,owner:'me',n:`№${tbls.length+1} • ${lbl}`,m,tSec:tp[0],rSec:tp[1]*60,homeLim,swap,min,cCol:col,bTheme:tableTheme,p1:'me',p2:null,sp:[],state:null};
   tbls.push(nt);hide('mCreate');myCol=col;curT=nt;joinTable('player');
 }
@@ -4979,7 +4980,7 @@ function setSub(k,n){sub=k;if(n===2)p2();if(n===3)p3();if(n===4)p4()}
 function openBoardsModal(){
   const boardModal=$('mBoards');if(boardModal&&boardModal.parentElement!==document.body)document.body.appendChild(boardModal);if(boardModal){boardModal.style.zIndex='3200';boardModal.style.position='fixed';}
   const curTh=dTheme||me.bTheme;
-  $('boardsList').innerHTML=boardThemes.filter(b=>b.k==='th-classic'||(b.k==='th-madem'&&isMademNick(me.nick))).map(b=>{
+  $('boardsList').innerHTML=boardThemes.filter(b=>b.k==='th-classic'||(b.k==='th-madem'&&canUseRubyOnyx(me))).map(b=>{
     const fallbackThumb=`<div class=\"th-thumb\"><div style=\"background:${b.c1}\"></div><div style=\"background:${b.c2}\"></div><div style=\"background:${b.c2}\"></div><div style=\"background:${b.c1}\"></div></div>`;
     const pic=b.img?`<img loading=\"eager\" decoding=\"async\" src=\"${b.img}\" onerror=\"this.style.display='none';this.nextElementSibling.style.display='grid'\" style=\"width:84px;height:84px;object-fit:contain;background:#120a06;border-radius:8px;border:1px solid #d4af37;flex-shrink:0\"><div class=\"th-thumb\" style=\"display:none\"><div style=\"background:${b.c1}\"></div><div style=\"background:${b.c2}\"></div><div style=\"background:${b.c2}\"></div><div style=\"background:${b.c1}\"></div></div>`:fallbackThumb;
     return `<div class="th-card ${curTh===b.k?'active':''}" onclick="dTheme='${b.k}';hide('mBoards');p1()">${pic}<div><b style="color:#f3c677;font-size:14px">${b.t}</b><div style="font-size:11px;color:#d1bfa7;margin-top:3px">${b.d}</div></div></div>`;
@@ -5022,7 +5023,7 @@ function p1(){
     }
     const dirty=Boolean(dAva||dTheme);
     $('cEdit').innerHTML=`<div style="font-size:11px;color:#d1bfa7;margin-bottom:6px">📅 Регистрация: <b>${escChat(me.reg)}</b></div>
-    <button class="sec" style="width:100%;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center" onclick="openBoardsModal()"><span>🎨 Стиль доски: <b>${escChat(thObj.t)}</b></span><span>Образцы ↗</span></button>
+    ${canUseRubyOnyx(me)?`<div style="margin-bottom:8px;padding:8px;border:1px solid rgba(212,175,55,.2);border-radius:9px;background:rgba(12,9,7,.35)"><div class="fld-lbl" style="margin-bottom:6px">ТЕМА ИГРОВОЙ ДОСКИ</div><div style="display:flex;gap:6px"><button type="button" class="${(dTheme||me.bTheme)==='th-classic'?'':'sec'}" style="flex:1;padding:8px 5px;font-size:11px" aria-pressed="${(dTheme||me.bTheme)==='th-classic'}" onclick="dTheme='th-classic';p1()">Классическая</button><button type="button" class="${(dTheme||me.bTheme)==='th-madem'?'':'sec'}" style="flex:1;padding:8px 5px;font-size:11px" aria-pressed="${(dTheme||me.bTheme)==='th-madem'}" onclick="dTheme='th-madem';p1()">Рубин и оникс</button></div><button type="button" class="sec" style="width:100%;margin-top:6px;padding:6px;font-size:10px" onclick="openBoardsModal()">Образцы досок ↗</button></div>`:`<button class="sec" style="width:100%;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center" onclick="openBoardsModal()"><span>🎨 Стиль доски: <b>${escChat(thObj.t)}</b></span><span>Образцы ↗</span></button>`}
     <label class="fld-lbl">Никнейм (смена 1 раз в 14 дней)</label><input id="eNick" value="${escChat(me.nick)}" maxlength="12" oninput="if(this.value.length>12)this.value=this.value.slice(0,12);$('btnSave').classList.remove('hidden')">
     <label class="fld-lbl">Имя *</label><input id="eName" value="${escChat(me.name)}" placeholder="Ваше имя" oninput="$('btnSave').classList.remove('hidden')">
     <label class="fld-lbl">Город</label><input id="eCity" value="${escChat(me.city)}" placeholder="Город" oninput="$('btnSave').classList.remove('hidden')">
@@ -5056,13 +5057,14 @@ function saveP(){
   if(year&&(!/^\d{4}$/.test(year)||Number(year)<1900||Number(year)>new Date().getFullYear()))return pop('Ошибка','Укажите корректный год рождения.',true);
   if(sex&&!['Женский','Мужской'].includes(sex))return pop('Ошибка','Некорректное значение пола.',true);
   const nickChanged=nn!==me.nick,avaChanged=Boolean(dAva);
+  if(dTheme==='th-madem'&&!canUseRubyOnyx({...me,nick:nn}))return pop('Тема недоступна','Рубиновая тема доступна Мадему и Ари для тестирования.',true);
   if(nickChanged){
     if(me.tNick&&now-me.tNick<DAY14)return pop('Ограничение',`Сменить ник можно через ${Math.ceil((DAY14-(now-me.tNick))/864e5)} дн.`,true);
     if(isReservedAdminNick(nn)||isNickOccupied(nn))return pop('Занято','Ники Ари и Морти зарезервированы администрацией и недоступны для смены.',true);
   }
   if(avaChanged&&me.tAva&&now-me.tAva<DAY7)return pop('Ограничение',`Сменить аватарку можно через ${Math.ceil((DAY7-(now-me.tAva))/864e5)} дн.`,true);
   // Commit only after every validation passed; failed saves leave the profile and cooldowns untouched.
-  if(nickChanged){me.nick=nn;me.tNick=now;if(!isMademNick(me.nick)&&me.bTheme==='th-madem')me.bTheme='th-classic';}
+  if(nickChanged){me.nick=nn;me.tNick=now;if(!canUseRubyOnyx(me)&&me.bTheme==='th-madem')me.bTheme='th-classic';}
   if(avaChanged){me.avaT=dAva.avaT;me.avaV=dAva.avaV;me.tAva=now;}
   if(dTheme){me.bTheme=dTheme;applyBoardTheme();}
   me.name=nm;me.city=city;me.sex=sex;me.year=year;if(newPassword)me.password=newPassword;markProfileActive(me);
@@ -5482,34 +5484,36 @@ function drawBoard(){
   if(rankText!==ranks.join(''))$('ranksCol').innerHTML=ranks.map(x=>`<span>${x}</span>`).join('');
   const fileText=Array.from($('filesRow').children).map(x=>x.textContent).join('');
   if(fileText!==files.join(''))$('filesRow').innerHTML=files.map(x=>`<span>${x}</span>`).join('');
-  const g=$('bGrid'),activeTheme=(curT&&curT.bTheme)||'th-classic',existing=new Map(Array.from(g.children).map(el=>[el.dataset.r+','+el.dataset.c,el]));
-  // Fixed shuffled map: each of four classic textures is used exactly 16 times.
+  const g=$('bGrid'),activeTheme=(curT&&curT.bTheme)||'th-classic',rubyOnyx=activeTheme==='th-madem',existing=new Map(Array.from(g.children).map(el=>[el.dataset.r+','+el.dataset.c,el]));
+  // Classic keeps its original shuffled texture map. Ruby/Onyx uses an independent 2×2 texture formula for each square color.
   const textureMap=[2,0,3,1,1,3,0,2,0,2,1,3,3,1,2,0,1,0,2,3,2,3,1,0,3,2,0,1,0,1,3,2,2,1,3,0,1,0,2,3,0,3,2,1,3,2,1,0,1,2,0,3,2,0,3,1,3,0,1,2,0,2,1,3];
   for(let vr=0;vr<8;vr++)for(let vc=0;vc<8;vc++){
     const r=vSide===1?vr:7-vr,c=vSide===1?vc:7-vc,val=brd.at(r).at(c),key=r+','+c;
     const textureTurn=textureMap[r*8+c];
+    const rubyColorParity=(r+c)%2,rubyU=(r+c-rubyColorParity)/2,rubyV=(r-c-rubyColorParity)/2;
+    const rubyTextureTurn=(((rubyU%2)+2)%2)*2+(((rubyV%2)+2)%2);
     let cl=existing.get(key);
     if(!cl){cl=document.createElement('div');cl.dataset.r=r;cl.dataset.c=c;cl.onclick=()=>tap(Number(cl.dataset.r),Number(cl.dataset.c));}
-    cl.className='cell'+((r+c)%2===1?' dk':'')+((activeTheme==='th-glam'||activeTheme==='th-classic')?' tex-'+textureTurn:'')+(hints.includes(key)?' hint':'');
+    cl.className='cell'+((r+c)%2===1?' dk':'')+((activeTheme==='th-glam'||activeTheme==='th-classic')?' tex-'+textureTurn:'')+(rubyOnyx?(((r+c)%2===0?' ruby-light-tex-':' ruby-dark-tex-')+rubyTextureTurn):'')+(hints.includes(key)?' hint':'');
     const imgPiece=cl.querySelector('.p-img'),fbPiece=cl.querySelector('.p-fb');
     let piece=imgPiece||fbPiece;
     if(val===0){cl.querySelectorAll('.p-img,.p-fb').forEach(el=>el.remove());piece=null;}
     else{
       const isClassic=activeTheme==='th-classic';
-      const src=activeTheme==='th-madem'?(val===1?'IMG_2455.png':'IMG_2456.png'):(activeTheme==='th-glam'?(val===1?'piece-pearl.png':'piece-pink.png'):(val===1?'classic-white.png?v=3':'classic-green.png?v=3'));
+      const src=rubyOnyx?(val===1?'IMG_2455.png':'IMG_2504.png'):(activeTheme==='th-glam'?(val===1?'piece-pearl.png':'piece-pink.png'):(val===1?'classic-white.png?v=3':'classic-green.png?v=3'));
       if(imgPiece&&imgPiece.getAttribute('src')!==src){cl.querySelectorAll('.p-img,.p-fb').forEach(el=>el.remove());piece=null;}
       else if(imgPiece&&fbPiece)piece=fbPiece;
       if(!piece){
         const img=document.createElement('img');img.src=src;img.decoding='sync';img.loading='eager';img.draggable=false;
-        img.className='p-img'+(activeTheme==='th-glam'?' glam-piece':'');
+        img.className='p-img'+(activeTheme==='th-glam'?' glam-piece':'')+(rubyOnyx?(val===1?' ruby-piece':' onyx-piece'):'');
         img.onerror=()=>{
           img.style.display='none';
-          if(!cl.querySelector('.p-fb')){const fb=document.createElement('div');fb.className='p-fb '+(val===1?'w':'b');cl.appendChild(fb);}
+          if(!cl.querySelector('.p-fb')){const fb=document.createElement('div');fb.className='p-fb '+(val===1?'w':'b')+(rubyOnyx?(val===1?' ruby-piece':' onyx-piece'):'');cl.appendChild(fb);}
         };
         cl.appendChild(img);piece=img;
       }
-      if(piece.classList.contains('p-img'))piece.className='p-img'+(activeTheme==='th-glam'?' glam-piece':'')+(sel&&sel.r===r&&sel.c===c?' sel':'');
-      if(piece.classList.contains('p-fb'))piece.className='p-fb '+(val===1?'w':'b')+(sel&&sel.r===r&&sel.c===c?' sel':'');
+      if(piece.classList.contains('p-img'))piece.className='p-img'+(activeTheme==='th-glam'?' glam-piece':'')+(rubyOnyx?(val===1?' ruby-piece':' onyx-piece'):'')+(sel&&sel.r===r&&sel.c===c?' sel':'');
+      if(piece.classList.contains('p-fb'))piece.className='p-fb '+(val===1?'w':'b')+(rubyOnyx?(val===1?' ruby-piece':' onyx-piece'):'')+(sel&&sel.r===r&&sel.c===c?' sel':'');
     }
     g.appendChild(cl);
   }
@@ -9092,6 +9096,37 @@ setInterval(tick,15000);window.addEventListener('focus',tick);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
 })();
 </script>
+
+
+<style id="madem-ruby-onyx-final-board">
+.board-wrap.th-madem{position:relative!important;isolation:isolate!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;overflow:hidden!important;container-type:inline-size}
+.board-wrap.th-madem .grid{position:absolute!important;inset:7.50% 8.29% 8.37% 7.97%!important;width:auto!important;height:auto!important;border:0!important;border-radius:0!important;z-index:1!important;overflow:hidden!important;gap:0!important;background:transparent!important}
+.board-wrap.th-madem .cell{box-sizing:border-box!important;min-width:0!important;min-height:0!important;overflow:hidden!important;border:0!important;border-radius:0!important;transform:none!important;background-size:100% 100%!important;background-position:center!important;background-repeat:no-repeat!important}
+.board-wrap.th-madem:after{content:""!important;position:absolute!important;inset:0!important;z-index:5!important;pointer-events:none!important;background:url('./board-frame-classic.webp') center/100% 100% no-repeat!important}
+.board-wrap.th-madem #ranksCol{left:0!important;width:7.97%!important;top:7.50%!important;bottom:8.37%!important;align-items:center!important;justify-content:space-around!important;z-index:7!important;font-family:'GalmaSerif',Georgia,serif!important;font-size:4.1cqw!important;font-weight:400!important;line-height:1!important;color:#e8bd72!important;text-shadow:0 1px 3px #160800,0 0 2px #000!important}
+.board-wrap.th-madem #filesRow{left:7.97%!important;right:8.29%!important;bottom:0!important;height:8.37%!important;align-items:center!important;justify-content:space-around!important;z-index:7!important;font-family:'GalmaSerif',Georgia,serif!important;font-size:4.1cqw!important;font-weight:400!important;color:#e8bd72!important;text-transform:uppercase!important;text-shadow:0 1px 3px #160800,0 0 2px #000!important}
+.board-wrap.th-madem #ranksCol>span,.board-wrap.th-madem #filesRow>span{font-family:'GalmaSerif',Georgia,serif!important;font-size:inherit!important;font-weight:400!important;line-height:1!important;display:flex!important;align-items:center!important;justify-content:center!important}
+.board-wrap.th-madem #boardBrand{position:absolute!important;top:0!important;left:7.97%!important;right:8.29%!important;height:7.50%!important;display:flex!important;align-items:center!important;justify-content:center!important;z-index:6!important;pointer-events:none!important;color:#e8bd72!important;font-family:'GalmaSerif',Georgia,serif!important;font-size:4.1cqw!important;font-weight:400!important;letter-spacing:.14em!important;white-space:nowrap!important;text-shadow:0 1px 3px #160800,0 0 2px #000!important}
+.board-wrap.th-madem #boardBrand:before,.board-wrap.th-madem #boardBrand:after{content:none!important;display:none!important}
+.board-wrap.th-madem .cell.ruby-light-tex-0:not(.dk){background-color:#ead4b9!important;background-image:linear-gradient(rgba(255,176,96,.23),rgba(255,176,96,.23)),url('./ruby-light-tile-01.webp')!important}
+.board-wrap.th-madem .cell.ruby-light-tex-1:not(.dk){background-color:#ead4b9!important;background-image:linear-gradient(rgba(255,176,96,.23),rgba(255,176,96,.23)),url('./ruby-light-tile-02.webp')!important}
+.board-wrap.th-madem .cell.ruby-light-tex-2:not(.dk){background-color:#ead4b9!important;background-image:linear-gradient(rgba(255,176,96,.23),rgba(255,176,96,.23)),url('./ruby-light-tile-03.webp')!important}
+.board-wrap.th-madem .cell.ruby-light-tex-3:not(.dk){background-color:#ead4b9!important;background-image:linear-gradient(rgba(255,176,96,.23),rgba(255,176,96,.23)),url('./ruby-dark-tile-04.webp')!important}
+.board-wrap.th-madem .cell.dk.ruby-dark-tex-0{background-color:#21130d!important;background-image:linear-gradient(rgba(132,67,39,.045),rgba(132,67,39,.045)),url('./ruby-dark-tile-01.webp')!important}
+.board-wrap.th-madem .cell.dk.ruby-dark-tex-1{background-color:#21130d!important;background-image:linear-gradient(rgba(132,67,39,.045),rgba(132,67,39,.045)),url('./ruby-dark-tile-02.webp')!important}
+.board-wrap.th-madem .cell.dk.ruby-dark-tex-2{background-color:#21130d!important;background-image:linear-gradient(rgba(132,67,39,.045),rgba(132,67,39,.045)),url('./ruby-dark-tile-03.webp')!important}
+.board-wrap.th-madem .cell.dk.ruby-dark-tex-3{background-color:#21130d!important;background-image:linear-gradient(rgba(132,67,39,.045),rgba(132,67,39,.045)),url('./ruby-light-tile-04.webp')!important}
+.board-wrap.th-madem .cell .p-img.ruby-piece{width:100%!important;height:100%!important;transform:scale(1.15)!important;transform-origin:center center!important}
+.board-wrap.th-madem .cell .p-img.onyx-piece{width:100%!important;height:100%!important;transform:scale(.98)!important;transform-origin:center center!important}
+.board-wrap.th-madem .cell .p-img.ruby-piece.sel{transform:scale(1.23)!important}
+.board-wrap.th-madem .cell .p-img.onyx-piece.sel{transform:scale(1.05)!important}
+.board-wrap.th-madem .cell .p-fb.onyx-piece{transform:scale(.92)!important}
+.board-wrap.th-madem .p-img.sel,.board-wrap.th-madem .p-fb.sel{outline:none!important;border-radius:50%!important;filter:drop-shadow(0 0 4px rgba(255,215,0,.68))!important}
+.board-wrap.th-madem .cell.hint{box-shadow:none!important}
+.board-wrap.th-madem .cell.hint:before{content:none!important;display:none!important}
+.board-wrap.th-madem .cell.hint:after{color:#d5a45f!important;-webkit-text-stroke:0!important;text-shadow:0 0 3px rgba(255,224,166,.62),0 0 7px rgba(190,126,54,.42)!important;opacity:.96!important;animation:galmaStarPulse 1.8s ease-in-out infinite alternate!important}
+@media(prefers-reduced-motion:reduce){.board-wrap.th-madem .cell.hint:after{animation:none!important}}
+</style>
 
 </body>
 </html>
