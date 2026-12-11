@@ -5534,7 +5534,7 @@ function drawBoard(){
   const textureMap=[2,0,3,1,1,3,0,2,0,2,1,3,3,1,2,0,1,0,2,3,2,3,1,0,3,2,0,1,0,1,3,2,2,1,3,0,1,0,2,3,0,3,2,1,3,2,1,0,1,2,0,3,2,0,3,1,3,0,1,2,0,2,1,3];
   for(let vr=0;vr<8;vr++)for(let vc=0;vc<8;vc++){
     const r=vSide===1?vr:7-vr,c=vSide===1?vc:7-vc,val=brd.at(r).at(c),key=r+','+c;
-    const textureTurn=textureMap[r*8+c];
+    const textureTurn=rubyOnyx?((Math.floor(r/2)*2+Math.floor(c/2))%4):textureMap[r*8+c];
     let cl=existing.get(key);
     if(!cl){cl=document.createElement('div');cl.dataset.r=r;cl.dataset.c=c;cl.onclick=()=>tap(Number(cl.dataset.r),Number(cl.dataset.c));}
     cl.className='cell'+((r+c)%2===1?' dk':'')+((activeTheme==='th-glam'||activeTheme==='th-classic')?' tex-'+textureTurn:'')+(hints.includes(key)?' hint':'');
