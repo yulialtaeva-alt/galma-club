@@ -5723,7 +5723,7 @@ function animateMovePath(path,index=0,token=moveToken){
      sel=null;hints=[];moveBusy=false;checkEnd();drawBoard();saveActiveTableState();
   };
   if(typeof ghost.animate!=='function'){
-    setTimeout(commit,totalMs);return;
+    cleanupTrail();setTimeout(commit,totalMs);return;
   }
   /* The actual piece keeps its original travel time; only its soft shadow lingers behind. */
   trailAnim=trail.animate(frames,{duration:totalMs+180,easing:'linear',fill:'forwards'});
