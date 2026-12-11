@@ -9884,8 +9884,15 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const row=(rows||[]).find(x=>String(x.id)===String(curT.id));
     if(!row)return;
     if(moveBusy){pendingServerRow=row;return;}
-    const wasStatus=curT.serverStatus;
+    const wasStatus=curT.serverStatus,wasChallenger=String(curT.challengerId||'')===String(me&&me.id||'');
     const target=applyServerState(row);
+    const uid=String(me&&me.id||''),stillMember=String(row.player1_id||'')===uid||String(row.player2_id||'')===uid||(Array.isArray(row.spectators)&&row.spectators.some(x=>String(x)===uid));
+    if(wasStatus==='challenge'&&wasChallenger&&!stillMember&&row.status!=='challenge'){
+      if(serverChallengeTimer)clearInterval(serverChallengeTimer);
+      serverChallengeTimer=null;matchInvitePending=false;hide('mMatchReply');clearRegularTableSession();
+      stopOpponentWait();hide('vGame');$('mainWrap').classList.add('hall-wide');show('vClub');curT=null;activeTableId=null;role='spectator';
+      pop('Вызов не принят','Вы больше не занимаете место за этим столом.',false);return;
+    }
     if(row.status==='challenge')showServerChallenge(row);
     else if(row.status==='postgame'&&wasStatus!=='postgame')showServerChallengeResult(row);
     else if(wasStatus==='challenge'&&row.status==='playing'){
@@ -10014,11 +10021,12 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         },duration);
       }catch(error){
         console.error('Galma server move failed:',error);
-        moveBusy=false;sel=null;hints=[];drawBoard();
+        moveBusy=false;sel=null;hints=[];pendingServerRow=null;drawBoard();
         await refreshServerHall();
         const detail=String(error&&error.message||'');
         const message=/outdated|revision/i.test(detail)?'Позиция уже изменилась. Доска обновлена.':
           /not your turn/i.test(detail)?'Сейчас ход соперника.':
+          /mirror reply/i.test(detail)?'Зеркальный ответ на этом ходу запрещён.':
           /illegal move/i.test(detail)?'Сервер отклонил этот ход.':
           'Не удалось отправить ход. Проверьте соединение.';
         pop('Ход не принят',message,true);
