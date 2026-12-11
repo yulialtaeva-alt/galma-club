@@ -10128,8 +10128,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       if(data&&data.status==='completed'){
         stopServerResultPolling();
         await refreshServerMatchRatings(meta.opponentId);
-        const delta=data.rating_deltas||{};
-        const modeDelta=Number(delta.player1_mode)||0,totalDelta=Number(delta.player1_total)||0;
+        const callerDelta=data.player_rating_deltas||{};
+        const modeDelta=Number(callerDelta.mode)||0,totalDelta=Number(callerDelta.total)||0;
         const resultText=data.rated
           ?'Результат подтверждён обоими игроками. Рейтинг обновлён: '+(modeDelta>=0?'+':'')+modeDelta+' в режиме и '+(totalDelta>=0?'+':'')+totalDelta+' к общему рейтингу.'
           :'Результат подтверждён. Эта партия не участвовала в рейтинге по условиям рейтингового зачёта.';
@@ -10150,7 +10150,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
             if(check&&check.status==='completed'){
               stopServerResultPolling();
               await refreshServerMatchRatings(meta.opponentId);
-              const delta=check.rating_deltas||{},md=Number(delta.player1_mode)||0,td=Number(delta.player1_total)||0;
+              const callerDelta=check.player_rating_deltas||{},md=Number(callerDelta.mode)||0,td=Number(callerDelta.total)||0;
               if($('resB'))$('resB').innerHTML='<div style="margin:8px 0;color:#e8d5b5">Соперник подтвердил результат. '+(check.rated?'Рейтинг обновлён: '+(md>=0?'+':'')+md+' в режиме, '+(td>=0?'+':'')+td+' к общему.':'Партия сохранена без рейтингового начисления.')+'</div><button type="button" onclick="closeRes()" style="width:100%;margin-top:10px">Продолжить</button>';
               show('mRes');
             }
