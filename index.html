@@ -4459,7 +4459,19 @@ function loadTableState(t){
 }
 
 
-function pop(t,m,err){$('alT').innerText=t;$('alT').style.color=err?'#e74c3c':'#2ecc71';$('alM').innerText=m;show('mAl')}
+function pop(t,m,err){
+ const alert=$('mAl');
+ $('alT').innerText=t;
+ $('alT').style.color=err?'#e74c3c':'#2ecc71';
+ $('alM').innerText=m;
+ if(alert){
+  if(alert.parentElement!==document.body)document.body.appendChild(alert);
+  alert.style.setProperty('position','fixed','important');
+  alert.style.setProperty('inset','0','important');
+  alert.style.setProperty('z-index','2147483647','important');
+ }
+ show('mAl');
+}
 function getRatingStyle(r,mode){
   const rating=Number(r)||0;
   if(rating>=750)return{c:'ring-blue',l:'🔵 Первая лига'};
