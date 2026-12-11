@@ -4380,7 +4380,7 @@ function tickAllTableClocks(){
 }
 setInterval(tickAllTableClocks,1000);
 
-let isGuest=false,authMode='reg',page=1,cur=me,sub='total',topMode='total',dAva=null,dTheme=null,curT=null,role='player',myCol=1,vSide=1,brd=new Array(),turn=1,sel=null,hints=new Array(),m1=0,m2=0,tms={t1:10,r1:120,t2:10,r2:120},iv=null,tMsgs=new Array(),fs=false,gameLive=false,pmPeerId='morty',matchScore={p1:0,p2:0,draws:0,games:0,version:2},matchP1Id=null,matchP2Id=null,matchRecorded=false,matchInvitePending=false,matchInviteDirection='outgoing',postGameInterval=null,postGameDeadline=0,postGameActionLabel='Ещё',matchReplyInterval=null,matchReplyDeadline=0,matchReplyGeneration=0,waitOpponentInterval=null,waitOpponentDeadline=0,activeTableId=null,moveBusy=false,moveToken=0,moveAnim=null,moveGhost=null,moveHiddenPiece=null,drawOfferPending=false,drawCooldown=null,moveHistory=[];
+let isGuest=false,authMode='reg',page=1,cur=me,sub='total',topMode='total',dAva=null,dTheme=null,curT=null,role='player',myCol=1,vSide=1,brd=new Array(),turn=1,sel=null,hints=new Array(),m1=0,m2=0,tms={t1:10,r1:120,t2:10,r2:120},iv=null,tMsgs=new Array(),fs=false,gameLive=false,pmPeerId='morty',matchScore={p1:0,p2:0,draws:0,games:0,version:2},matchP1Id=null,matchP2Id=null,matchRecorded=false,matchInvitePending=false,matchInviteDirection='outgoing',postGameInterval=null,postGameDeadline=0,postGameActionLabel='Ещё',matchReplyInterval=null,matchReplyDeadline=0,matchReplyGeneration=0,waitOpponentInterval=null,waitOpponentDeadline=0,activeTableId=null,moveBusy=false,moveToken=0,moveAnim=null,moveGhost=null,moveTrail=null,moveHiddenPiece=null,drawOfferPending=false,drawCooldown=null,moveHistory=[];
 let hallFreeOnly=false,hallLeagueFilter='all',hallTypeFilter='all';
 const $=id=>document.getElementById(id),show=id=>{const el=$(id);if(!el)return;if(id==='vClub')document.body.classList.add('in-hall');else if(id==='vAuth'||id==='vGame')document.body.classList.remove('in-hall');el.classList.remove('hidden');},hide=id=>{const el=$(id);if(!el)return;el.classList.add('hidden');if(id==='vClub')document.body.classList.remove('in-hall');};
 function emptyBoard(){return Array.from({length:8},()=>Array.from({length:8},()=>0))}
@@ -5316,6 +5316,7 @@ function cancelMoveAnimation(){
   if(moveAnim){const a=moveAnim;moveAnim=null;a.onfinish=null;a.oncancel=null;try{a.cancel()}catch(e){}}
   if(moveHiddenPiece){moveHiddenPiece.style.visibility='';moveHiddenPiece=null;}
   if(moveGhost){moveGhost.remove();moveGhost=null;}
+  if(moveTrail){moveTrail.remove();moveTrail=null;}
 }
 function resetMatchState(table=curT){
   if(!table)return;
@@ -5650,13 +5651,21 @@ function animateMovePath(path,index=0,token=moveToken){
     /* A 65 ms hold on intermediate squares only; never pause on the final square. */
     if(i<path.length)frames.push({transform:landedTransform,offset:(i*stepMs+i*holdMs)/totalMs});
   }
-  let finished=false,anim=null;
+  let finished=false,anim=null,trailAnim=null;
   const cleanup=()=>{
     if(moveAnim===anim)moveAnim=null;
     if(moveGhost===ghost)moveGhost=null;
     if(moveHiddenPiece===piece)moveHiddenPiece=null;
     piece.style.visibility='';ghost.remove();
   };
+  const useRubyTrail=Boolean(curT&&curT.bTheme==='th-madem');
+  const trail=useRubyTrail?ghost.cloneNode(true):null;
+  if(trail){
+    trail.style.zIndex='99998';trail.style.opacity='.13';trail.style.filter='blur(1.2px) brightness(.58)';
+    trail.style.transform='translate3d(0,0,0) scale(.98)';
+    document.body.appendChild(trail);moveTrail=trail;
+  }
+  const cleanupTrail=()=>{if(!trail)return;if(moveTrail===trail)moveTrail=null;trail.remove();};
   const commit=()=>{
     if(finished)return;finished=true;cleanup();
     if(token!==moveToken)return;
@@ -5668,10 +5677,15 @@ function animateMovePath(path,index=0,token=moveToken){
      sel=null;hints=[];moveBusy=false;checkEnd();drawBoard();saveActiveTableState();
   };
   if(typeof ghost.animate!=='function'){
-    setTimeout(commit,totalMs);return;
+    cleanupTrail();setTimeout(commit,totalMs);return;
+  }
+  /* The actual piece keeps its original travel time; only its soft shadow lingers behind. */
+  if(trail){
+    trailAnim=trail.animate(frames,{duration:totalMs+45,easing:'linear',fill:'forwards'});
+    trailAnim.onfinish=cleanupTrail;trailAnim.oncancel=cleanupTrail;
   }
   anim=ghost.animate(frames,{duration:totalMs,easing:'linear',fill:'forwards'});
-  moveAnim=anim;anim.onfinish=commit;anim.oncancel=()=>{if(!finished)cleanup();};
+  moveAnim=anim;anim.onfinish=commit;anim.oncancel=()=>{if(!finished)cleanup();cleanupTrail();};
 }
 function mirrorMove(move){
   if(!move||typeof move.from!=='string'||typeof move.to!=='string')return null;
