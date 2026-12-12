@@ -5826,7 +5826,7 @@ function playMoveSound(delaySec = 0){
     src.start(startAt,0);src.stop(startAt+0.37);
   }catch(e){}
 }
-let gambitBonusAudioBuffer=null,gambitBonusAudioLoading=false;
+let gambitBonusAudioBuffer=null,gambitBonusAudioLoading=false,gambitBonusAudioPending=0;
 window.playGalmaGambitSound=function(kind){
   if(!soundEnabled)return;
   const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;
@@ -5836,18 +5836,29 @@ window.playGalmaGambitSound=function(kind){
     try{
       const src=ac.createBufferSource(),gain=ac.createGain(),start=ac.currentTime;
       src.buffer=gambitBonusAudioBuffer;gain.gain.setValueAtTime(.72,start);
-      gain.gain.setValueAtTime(.72,start+.72);gain.gain.linearRampToValueAtTime(.001,start+.95);
+      gain.gain.setValueAtTime(.72,start+1.72);gain.gain.linearRampToValueAtTime(.001,start+1.96);
       src.connect(gain);gain.connect(ac.destination);src.onended=()=>{try{src.disconnect();gain.disconnect()}catch(e){}};
-      src.start(start,0,.96);
+      src.start(start,0,1.96);
     }catch(e){}
   };
   if(kind==='bonus'){
-    if(gambitBonusAudioBuffer){if(ac.state==='suspended')ac.resume().then(playBonus).catch(()=>{});else playBonus();return}
+    gambitBonusAudioPending++;
+    if(gambitBonusAudioBuffer){
+      gambitBonusAudioPending--;
+      if(ac.state==='suspended')ac.resume().then(playBonus).catch(()=>{});else playBonus();
+      return;
+    }
     if(!gambitBonusAudioLoading){
       gambitBonusAudioLoading=true;
-      fetch('assets/mixkit-achievement-bell-600.wav').then(r=>{if(!r.ok)throw new Error('audio');return r.arrayBuffer()})
-        .then(data=>ac.decodeAudioData(data)).then(buffer=>{gambitBonusAudioBuffer=buffer;gambitBonusAudioLoading=false;if(ac.state==='suspended')ac.resume().then(playBonus).catch(()=>{});else playBonus()})
-        .catch(()=>{gambitBonusAudioLoading=false});
+      fetch('assets/gambit-bonus-short.wav').then(r=>{if(!r.ok)throw new Error('audio');return r.arrayBuffer()})
+        .then(data=>ac.decodeAudioData(data)).then(buffer=>{
+          gambitBonusAudioBuffer=buffer;gambitBonusAudioLoading=false;
+          const queued=gambitBonusAudioPending;gambitBonusAudioPending=0;
+          if(!soundEnabled)return;
+          const playQueued=()=>{for(let i=0;i<queued;i++)playBonus()};
+          if(ac.state==='suspended')ac.resume().then(playQueued).catch(()=>{});else playQueued();
+        })
+        .catch(()=>{gambitBonusAudioLoading=false;gambitBonusAudioPending=0});
     }
     return;
   }
