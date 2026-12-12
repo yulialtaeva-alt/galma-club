@@ -10661,15 +10661,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     let state=row.state||{},result=state.result||{},winner=Number(result.winner_side)||0;
     const matchId=String(state.match_id||'');
     if(!matchId||shownPostgameMatchId===matchId)return;
-    try{
-      const {data:seriesRow,error:seriesError}=await sb.rpc('galma_record_match_series_result',{
-        p_table_id:row.id,p_match_id:matchId,p_winner_side:winner
-      });
-      if(seriesError)throw seriesError;
-      if(seriesRow){row=seriesRow;state=row.state||{};result=state.result||{};}
-    }catch(error){
-      console.error('Galma match series save failed:',error);
-    }
+    // Match series are recorded by the database trigger when the game enters postgame.
     shownPostgameMatchId=matchId;
     applyServerMatchSeries(row);
     const reason=String(result.reason||'');
