@@ -10575,6 +10575,18 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if(!matchId||shownPostgameMatchId===matchId)return;
     shownPostgameMatchId=matchId;
     const reason=String(result.reason||'');
+    if(reason==='draw_agreement'&&curT&&curT.serverBacked&&role==='player'){
+      serverDrawPresentedMatchId=matchId;
+      gameLive=true;if(curT.state)curT.state.gameLive=true;
+      const serverDeadline=Date.parse(row.post_game_expires_at||'')||Date.now()+40000;
+      if(curT.state)curT.state.postGameDeadline=serverDeadline;
+      endG(0,'Предложение ничьей принято обоими игроками.');
+      const left=Math.max(0,Math.ceil((serverDeadline-Date.now())/1000));
+      const postStatus=$('postGameStatus');
+      if(postStatus){postStatus.innerText='⏳ '+left+' сек.';postStatus.classList.remove('hidden');}
+      confirmServerMatchResult(row);
+      return;
+    }
     const text=reason==='resignation'
       ?'Победа присуждена '+(winner===1?'Белым':'Чёрным')+' — соперник покинул партию.'
       :(winner===0?'Ничья':('Победили '+(winner===1?'Белые':'Чёрные')));
