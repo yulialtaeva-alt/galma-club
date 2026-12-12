@@ -10407,7 +10407,7 @@ async function beginGalmaWelcomeTransition(enterClub){
  const PRESENCE_KEYS={'galma_gambit_active_v1':'active','galma_gambit_winner_v1':'winner'};
  const GLOBAL_KEYS={'galma_gambit_stage_v1':'stage','galma_gambit_season_control_v1':'season_control','galma_gambit_season_history_v1':'season_history','galma_gambit_champions_v1':'champions','galma_gambit_club_records_v1':'club_records'};
  const original={get:Storage.prototype.getItem,set:Storage.prototype.setItem,remove:Storage.prototype.removeItem};
- let uid=null,ready=false,writing=false,channel=null,remotePlayers=[],ownPrivate=null,remoteSeason=null,profileAdmin=false,remoteProfileCache={};
+ let uid=null,ready=false,writing=false,channel=null,loadingUid=null,remotePlayers=[],ownPrivate=null,remoteSeason=null,profileAdmin=false,remoteProfileCache={};
  const local=(k,v)=>{writing=true;try{if(v===null)original.remove.call(localStorage,k);else original.set.call(localStorage,k,typeof v==='string'?v:JSON.stringify(v));}finally{writing=false}};
  const parse=(v,fallback=null)=>{try{return v==null?fallback:JSON.parse(v)}catch(e){return fallback}};
  const admin=()=>profileAdmin||Boolean(me&&((me.role||'')==='admin'||me.nick==='Ари'));
@@ -10519,7 +10519,7 @@ async function beginGalmaWelcomeTransition(enterClub){
  }
  async function loadState(){
   const {data:sessionData}=await sb.auth.getSession(),session=sessionData&&sessionData.session;if(!session||!session.user)return;
-  const nextUid=String(session.user.id);if(uid===nextUid&&ready)return;uid=nextUid;ready=false;
+  const nextUid=String(session.user.id);if(uid===nextUid&&ready)return;if(loadingUid===nextUid)return;loadingUid=nextUid;uid=nextUid;ready=false;
   const cachedUid=original.get.call(localStorage,'galma_gambit_cache_uid_v1');
   if(cachedUid&&cachedUid!==nextUid)[...Object.keys(PLAYER_KEYS),...Object.keys(GLOBAL_KEYS)].forEach(key=>original.remove.call(localStorage,key));
   const [privateResult,presenceResult,seasonResult,profileResult]=await Promise.all([
@@ -10544,7 +10544,7 @@ async function beginGalmaWelcomeTransition(enterClub){
    const oldStage=parse(original.get.call(localStorage,'galma_gambit_stage_v1'));
    if(oldStage){const {error}=await sb.from('galma_gambit_season_state').update({stage:oldStage}).eq('id',true);if(error)throw error;remoteSeason.stage=oldStage}
   }
-  ready=true;original.set.call(localStorage,'galma_gambit_cache_uid_v1',nextUid);installStorageBridge();extendGambitHallMarkup();await refreshRemoteProfiles();applyRemote();
+  ready=true;loadingUid=null;original.set.call(localStorage,'galma_gambit_cache_uid_v1',nextUid);installStorageBridge();extendGambitHallMarkup();await refreshRemoteProfiles();applyRemote();
   const oldStart=window.startGoldGambit;
   if(oldStart&&!window.galmaGambitStartGuarded){window.startGoldGambit=function(){if(uid&&!ready){if(typeof pop==='function')pop('Подключаем Гамбит','Подождите секунду — загружаем состояние испытания.',true);return}if(uid&&!remoteSeason?.stage&&!admin()){if(typeof pop==='function')pop('Сезон ещё не открыт','Сначала организатор должен синхронизировать текущий этап.',true);return}return oldStart.apply(this,arguments)};window.galmaGambitStartGuarded=true}
   if(channel)sb.removeChannel(channel);
@@ -10561,10 +10561,10 @@ async function beginGalmaWelcomeTransition(enterClub){
    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'galma_gambit_season_state'},payload=>{remoteSeason=payload.new||remoteSeason;applyRemote()}).subscribe();
  }
  sb.auth.onAuthStateChange((event,session)=>{
-  if(session&&session.user)loadState().catch(e=>console.warn('Galma Gambit state load failed:',e));
+  if(session&&session.user)loadState().catch(e=>{loadingUid=null;console.warn('Galma Gambit state load failed:',e)});
   else{uid=null;ready=false;remotePlayers=[];ownPrivate=null;remoteSeason=null;remoteProfileCache={};if(channel){sb.removeChannel(channel);channel=null}[...Object.keys(PLAYER_KEYS),...Object.keys(GLOBAL_KEYS)].forEach(key=>original.remove.call(localStorage,key))}
  });
- loadState().catch(e=>console.warn('Galma Gambit state load failed:',e));
+ loadState().catch(e=>{loadingUid=null;console.warn('Galma Gambit state load failed:',e)});
  window.galmaGambitServerState={get ready(){return ready},get userId(){return uid},refresh:()=>loadState()};
 })();
 </script>
