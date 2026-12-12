@@ -10995,44 +10995,36 @@ async function beginGalmaWelcomeTransition(enterClub){
 </style>
 
 
-<style id="galma-landscape-tablet-create-button-final">
-/* Финальная геометрия кнопки зала: только сенсорный планшет горизонтально. */
+<style id="galma-landscape-tablet-create-button-correction">
+/* Возвращаем исходную геометрию кожи и рамки; только горизонтальный сенсорный планшет. */
 @media (min-width:768px) and (max-width:1366px) and (orientation:landscape) and (pointer:coarse){
-  #tabHall .hall-actions{
-    width:100%!important;display:flex!important;justify-content:stretch!important;
-    padding:0!important;box-sizing:border-box!important;overflow:visible!important;
-  }
+  #tabHall .hall-actions{width:100%!important;display:flex!important;justify-content:center!important}
   #tabHall .hall-actions button{
-    width:100%!important;min-width:100%!important;max-width:100%!important;
-    height:46px!important;min-height:46px!important;max-height:46px!important;
-    margin:0!important;padding:0 14px!important;box-sizing:border-box!important;
-    border:0!important;border-radius:0!important;overflow:visible!important;
-    clip-path:none!important;-webkit-clip-path:none!important;
-    background:transparent!important;
+    width:93%!important;min-width:93%!important;max-width:93%!important;
+    height:42px!important;min-height:42px!important;max-height:42px!important;
+    margin:0 auto!important;padding:0 12px!important;box-sizing:border-box!important;
+    position:relative!important;overflow:hidden!important;border:0!important;
+    border-radius:0!important;background:transparent!important;
   }
-  /* Кожу отводим внутрь рамки; она больше не обрезает золотой контур. */
   #tabHall .hall-actions button::before{
-    content:""!important;position:absolute!important;inset:5px 9px!important;
-    border:0!important;border-radius:0!important;clip-path:none!important;
+    content:""!important;position:absolute!important;inset:1px 2px!important;
+    z-index:0!important;border-radius:10px!important;pointer-events:none!important;
     background-image:url('burgundy_leather.webp?v=2')!important;
-    background-position:center!important;background-size:cover!important;
-    background-repeat:no-repeat!important;opacity:1!important;
+    background-position:center!important;background-size:80% auto!important;
+    background-repeat:repeat!important;opacity:1!important;
   }
-  /* Рамка рисуется целиком поверх кожи, без скругления внешним контейнером. */
   #tabHall .hall-actions button::after{
     content:""!important;position:absolute!important;inset:0!important;
-    border:0!important;border-radius:0!important;clip-path:none!important;
-    background-image:url('btn_frame_gold.webp?v=3')!important;
+    z-index:1!important;border:0!important;border-radius:0!important;
+    pointer-events:none!important;background-image:url('btn_frame_gold.webp?v=3')!important;
     background-position:center!important;background-size:100% 100%!important;
-    background-repeat:no-repeat!important;pointer-events:none!important;
+    background-repeat:no-repeat!important;
   }
   #tabHall .hall-actions .hall-create-icon{
-    width:54px!important;height:42px!important;flex:0 0 54px!important;
-    object-fit:contain!important;margin:0 10px 0 0!important;
+    position:relative!important;z-index:2!important;width:46px!important;height:40px!important;
+    flex:0 0 46px!important;object-fit:contain!important;margin:0 9px 0 0!important;
   }
-  #tabHall .hall-actions button>span{
-    position:relative!important;z-index:2!important;
-  }
+  #tabHall .hall-actions button>span{position:relative!important;z-index:2!important}
 }
 </style>
 
