@@ -3992,6 +3992,7 @@ if(!me.bTheme||me.bTheme==='th-sea')me.bTheme='th-classic';if(me.bTheme==='th-ma
 if(me.nick&&!localStorage.getItem('g_profileCooldownV2')){me.tNick=0;me.tAva=0;localStorage.setItem('g_profileCooldownV2','1');}
 
 const bots=[];
+const GALMA_TEST_BOT={id:'demo19',nick:'Орхидея',name:'Орхидея',role:'bot',isBot:true,city:'Клуб Гальма',reg:'12.12.2026',avaT:'e',avaV:'🌺',hide:false,rat:{total:{r:1500,w:0,l:0,d:0},m3x3:{r:1500,w:0,l:0,d:0},m3x4:{r:1500,w:0,l:0,d:0},tri:{r:1500,w:0,l:0,d:0}},ch:{total:[],m3x3:[],m3x4:[],tri:[]},tr:{total:{a:0,b:0,c:0},m3x3:{a:0,b:0,c:0},m3x4:{a:0,b:0,c:0},tri:{a:0,b:0,c:0}}};
 let tbls=[];
 const GALMA_LEAGUE_RULES=[
  {rank:3,key:'third',name:'Третья лига',color:'ring-yellow',stages:[{key:'thirdBronze',name:'Бронза',rating:200,icon:'🥉'},{key:'thirdSilver',name:'Серебро',rating:300,icon:'🥈'},{key:'thirdGold',name:'Золото',rating:400,icon:'🥇'}],promotion:{key:'secondLeague',rating:450,name:'Вторая лига'}},
@@ -4492,6 +4493,17 @@ function ensureTableState(t){
   return t.state;
 }
 
+function isRubyTestTable(t){return Boolean(t&&t.demo&&Number(t.id)===1019);}
+function isSoloBotMatch(t){if(!t)return false;const sides=[t.p1,t.p2];return sides.includes('me')&&sides.some(id=>id&&id!=='me'&&Boolean(findP(id)?.isBot||findP(id)?.role==='bot'));}
+function ensureRubyTestTable(){
+  const existing=tbls.find(t=>isRubyTestTable(t));
+  if(!canUseRubyOnyx(me)){if(existing)tbls=tbls.filter(t=>!isRubyTestTable(t));return;}
+  if(existing)return;
+  const table={id:1019,demo:true,owner:GALMA_TEST_BOT.id,n:'№1019 · Тестовая доска Мадема',m:'m3x3',tSec:15,rSec:180,homeLim:30,swap:true,min:0,cCol:1,bTheme:'th-classic',p1:GALMA_TEST_BOT.id,p2:null,sp:[],state:null};
+  const state=ensureTableState(table);state.gameLive=false;state.board=emptyBoard();state.tms={t1:15,r1:180,t2:15,r2:180};state.turn=1;
+  tbls.push(table);
+}
+
 
 function saveRegularTableSession(){
   if(!curT||!curT.id)return;
@@ -4577,7 +4589,7 @@ function avaH(p){
 }
 
 function readLegionPenalties(){try{const v=JSON.parse(localStorage.getItem('galma_legion_penalties_v1')||'{}');return v&&typeof v==='object'?v:{}}catch(e){return {}}}
-function findP(id){const key=String(id??'');const myIds=[String(me.id??''),'me'].filter(Boolean);const p=myIds.includes(key)?me:bots.find(x=>String(x.id)===key);if(p){const penalties=readLegionPenalties(),saved=Number(penalties[key]||penalties[String(p.id)]||0);if(saved>Date.now())p.penaltyUntil=Math.max(Number(p.penaltyUntil)||0,saved);}return p}
+function findP(id){const key=String(id??'');const myIds=[String(me.id??''),'me'].filter(Boolean);const p=myIds.includes(key)?me:(key===GALMA_TEST_BOT.id?GALMA_TEST_BOT:bots.find(x=>String(x.id)===key));if(p){const penalties=readLegionPenalties(),saved=Number(penalties[key]||penalties[String(p.id)]||0);if(saved>Date.now())p.penaltyUntil=Math.max(Number(p.penaltyUntil)||0,saved);}return p}
 function playerRating(p){return Math.round(Number(p?.rat?.total?.r)||0)}
 function displayRating(p){return p&&p.id!=='me'&&p.hide?'':playerRating(p)}
 function publicRatingStyle(p,mode='total'){if(p&&(p.id==='me'?me.hide===true:p.hide===true))return {c:'ring-black',l:'🃏 Джокер · вне лиг'};if(p&&Number(p.penaltyUntil)>Date.now())return {c:'',l:'Кольцо временно снято'};if(p?.legionDemotion&&(!GALMA_LEAGUE_MODES.includes(mode)||p.legionDemotion.mode===mode)){const d=p.legionDemotion,rank=d.rank||'league';if(rank==='premier')return {c:'ring-green',l:'🟢 Претендент · Премьер-лига'};if(rank==='super')return {c:'ring-purple',l:'🟣 Претендент · Суперлига'};return {c:'ring-blue',l:'🔵 Первая лига · квалификация обнулена'};}const seat=legionSeatForPlayer(p,GALMA_LEAGUE_MODES.includes(mode)?mode:null);if(seat){const cfg=LEGION_RANKS.find(x=>x.rank===seat.rank);return {c:cfg.ring,l:cfg.label};}if(GALMA_LEAGUE_MODES.includes(mode)){const league=leagueForRating(p?.rat?.[mode]?.r);return {c:league.color,l:league.name};}return overallLeagueStyle(p)}
@@ -4785,6 +4797,7 @@ function syncHallContactRows(){
   });
 }
 function drawHall(){
+  ensureRubyTestTable();
   syncLobbyChatDay();
   updateHdr();
   const last=lMsgs.at(-1);$('tickTxt').innerText=last?last.s+': '+last.t:'Новости клуба';updateLobbyUnreadBadge();
@@ -5342,7 +5355,7 @@ function homes(m){
   else{for(let i=0;i<4;i++)for(let j=0;j<4-i;j++){p1S.push((7-i)+','+j);p2T.push((7-i)+','+j);p2S.push(i+','+(7-j));p1T.push(i+','+(7-j))}}
   return{p1S,p1T,p2S,p2T};
 }
-function applyBoardTheme(){const bw=$('boardWrap');if(bw)bw.className='board-wrap '+((curT&&curT.bTheme)||'th-classic')}
+function applyBoardTheme(){const bw=$('boardWrap');if(bw)bw.className='board-wrap '+(isRubyTestTable(curT)?'th-madem':(isSoloBotMatch(curT)?'th-classic':((curT&&curT.bTheme)||'th-classic')))}
 
 function waitingTableExpired(target,deadline,now=Date.now()){return Boolean(target&&((Boolean(target.p1)!==Boolean(target.p2)))&&deadline>0&&deadline<=now)}
 
@@ -5623,7 +5636,7 @@ function drawBoard(){
   if(rankText!==ranks.join(''))$('ranksCol').innerHTML=ranks.map(x=>`<span>${x}</span>`).join('');
   const fileText=Array.from($('filesRow').children).map(x=>x.textContent).join('');
   if(fileText!==files.join(''))$('filesRow').innerHTML=files.map(x=>`<span>${x}</span>`).join('');
-  const g=$('bGrid'),activeTheme=(curT&&curT.bTheme)||'th-classic',rubyOnyx=activeTheme==='th-madem',existing=new Map(Array.from(g.children).map(el=>[el.dataset.r+','+el.dataset.c,el]));
+  const g=$('bGrid'),activeTheme=isRubyTestTable(curT)?'th-madem':(isSoloBotMatch(curT)?'th-classic':((curT&&curT.bTheme)||'th-classic')),rubyOnyx=activeTheme==='th-madem',existing=new Map(Array.from(g.children).map(el=>[el.dataset.r+','+el.dataset.c,el]));
   // Classic keeps its original shuffled texture map. Ruby/Onyx uses an independent 2×2 texture formula for each square color.
   const textureMap=[2,0,3,1,1,3,0,2,0,2,1,3,3,1,2,0,1,0,2,3,2,3,1,0,3,2,0,1,0,1,3,2,2,1,3,0,1,0,2,3,0,3,2,1,3,2,1,0,1,2,0,3,2,0,3,1,3,0,1,2,0,2,1,3];
   for(let vr=0;vr<8;vr++)for(let vc=0;vc<8;vc++){
