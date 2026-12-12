@@ -9640,7 +9640,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
 (function(){
   const sb=window.galmaSupabase;
   if(!sb)return;
-  let channel=null,activeUid=null,refreshTimer=null,loading=false,refreshQueued=false;
+  let channel=null,activeUid=null,refreshTimer=null,loading=false,refreshQueued=false,remoteMoveAnimating=false,pendingRemoteRow=null,syncPollTimer=null;
   const localCreateTable=window.createTable;
   const labelMode=m=>m==='m3x3'?'3×3':m==='m3x4'?'3×4':'Треуг';
   function mapServerTable(row){
@@ -9672,6 +9672,24 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       challengerId:row.challenger_id||null,state:mappedState
     };
   }
+  async function withServerMoveHistory(row){
+    if(!row||!row.state||!row.state.match_id)return row;
+    try{
+      const {data,error}=await sb.from('galma_table_moves')
+        .select('seq,actor_id,side,from_row,from_col,to_row,to_col,path,revision')
+        .eq('table_id',row.id).eq('match_id',row.state.match_id).order('seq',{ascending:true});
+      if(error)throw error;
+      const moveHistory=(data||[]).map(move=>({
+        seq:Number(move.seq)||0,actor_id:String(move.actor_id||''),side:Number(move.side)||0,
+        from:`${move.from_row},${move.from_col}`,to:`${move.to_row},${move.to_col}`,
+        path:Array.isArray(move.path)?move.path:[],revision:Number(move.revision)||0
+      }));
+      return {...row,state:{...(row.state||{}),move_history:moveHistory}};
+    }catch(error){
+      console.warn('Galma move history sync failed:',error);
+      return row;
+    }
+  }
   async function refreshServerHall(){
     if(!activeUid||!me||String(me.id)!==activeUid)return;
     if(loading){refreshQueued=true;return;}
@@ -9679,10 +9697,25 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     try{
       const {data,error}=await sb.from('galma_tables').select('*').order('created_at',{ascending:false});
       if(error)throw error;
-      const serverRows=(data||[]).filter(row=>row.status!=='closed').map(mapServerTable);
-      tbls=[...serverRows,...tbls.filter(t=>!t.serverBacked)];
-      syncServerActive(data||[]);
+      let syncedRows=data||[];
       const uid=String(me&&me.id||'');
+      let historyTarget=curT&&curT.serverBacked?syncedRows.find(row=>String(row.id)===String(curT.id)):null;
+      if(!historyTarget){
+        const activeCandidates=syncedRows.filter(row=>row.status!=='closed'&&(
+          String(row.player1_id||'')===uid||String(row.player2_id||'')===uid||
+          (Array.isArray(row.spectators)&&row.spectators.some(id=>String(id)===uid))
+        ));
+        const priority={playing:0,challenge:1,postgame:2,waiting:3};
+        activeCandidates.sort((a,b)=>(priority[a.status]??9)-(priority[b.status]??9));
+        historyTarget=activeCandidates[0]||null;
+      }
+      if(historyTarget&&historyTarget.state&&historyTarget.state.match_id){
+        const enriched=await withServerMoveHistory(historyTarget);
+        syncedRows=syncedRows.map(row=>String(row.id)===String(enriched.id)?enriched:row);
+      }
+      const serverRows=syncedRows.filter(row=>row.status!=='closed').map(mapServerTable);
+      tbls=[...serverRows,...tbls.filter(t=>!t.serverBacked)];
+      syncServerActive(syncedRows);
       // Restore the authenticated user's actual server table, even on a device
       // that has no saved browser session. The server row is authoritative.
       if(!curT||!curT.serverBacked){
@@ -9693,7 +9726,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         activeRows.sort((a,b)=>(priority[a.serverStatus]??9)-(priority[b.serverStatus]??9));
         const active=activeRows[0];
         if(active){
-          const row=(data||[]).find(x=>String(x.id)===String(active.serverId));
+          const row=syncedRows.find(x=>String(x.id)===String(active.serverId));
           if(row)enterServerTable(row,(active.p1==='me'||active.p2==='me')?'player':'spectator');
         }else if(curT&&!curT.serverBacked){
           // Do not let an old local snapshot masquerade as an authenticated server game.
@@ -9723,9 +9756,16 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         clearTimeout(refreshTimer);
         refreshTimer=setTimeout(refreshServerHall,180);
       })
+      .on('postgres_changes',{event:'INSERT',schema:'public',table:'galma_table_moves'},payload=>{
+        if(curT&&curT.serverBacked&&String(payload.new?.table_id||'')===String(curT.id)){
+          clearTimeout(refreshTimer);refreshTimer=setTimeout(refreshServerHall,80);
+        }
+      })
       .subscribe(status=>{
         if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')console.warn('Galma hall realtime status:',status);
       });
+    if(syncPollTimer)clearInterval(syncPollTimer);
+    syncPollTimer=setInterval(()=>{if(curT&&curT.serverBacked)refreshServerHall();},3500);
     waitForPlayer(uid);
   }
   sb.auth.onAuthStateChange((event,session)=>{
@@ -9733,6 +9773,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if(uid)startRealtime(uid);
     else if(event==='SIGNED_OUT'){
       activeUid=null;
+      if(syncPollTimer){clearInterval(syncPollTimer);syncPollTimer=null;}
       if(channel){sb.removeChannel(channel);channel=null;}
       tbls=tbls.filter(t=>!t.serverBacked);
       if(typeof drawHall==='function')drawHall();
@@ -9793,15 +9834,64 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   const localJoinTable=window.joinTable,localSitAtCurrentTable=window.sitAtCurrentTable;
   const localAnswerMatchInvite=window.answerMatchInvite,localTimeoutMatchInvite=window.timeoutMatchInvite;
   const localQuitT=window.quitT,localTap=window.tap,localCheckEnd=window.checkEnd;
+  function animateServerRemoteMove(move){
+    return new Promise(resolve=>{
+      const from=String(move&&move.from||'').split(',').map(Number);
+      const path=Array.isArray(move&&move.path)?move.path:[];
+      if(from.length!==2||!from.every(Number.isFinite)||!path.length){resolve(false);return;}
+      const points=[{r:from[0],c:from[1]},...path.map(point=>({r:Number(point[0]),c:Number(point[1])}))];
+      const cells=points.map(point=>document.querySelector(`.cell[data-r="${point.r}"][data-c="${point.c}"]`));
+      const piece=cells[0]?.querySelector('.p-img,.p-fb');
+      if(!piece||cells.some(cell=>!cell)){resolve(false);return;}
+      const start=piece.getBoundingClientRect(),base=cells[0].getBoundingClientRect();
+      const ghost=piece.cloneNode(true);ghost.removeAttribute('id');ghost.className='moving-piece-ghost';
+      Object.assign(ghost.style,{position:'fixed',left:start.left+'px',top:start.top+'px',width:start.width+'px',height:start.height+'px',minWidth:start.width+'px',minHeight:start.height+'px',maxWidth:start.width+'px',maxHeight:start.height+'px',margin:'0',zIndex:'99999',pointerEvents:'none',transform:'translate3d(0,0,0)',willChange:'transform',visibility:'visible',objectFit:'contain',filter:getComputedStyle(piece).filter,borderRadius:getComputedStyle(piece).borderRadius});
+      document.body.appendChild(ghost);piece.style.visibility='hidden';
+      const stepMs=310,holdMs=65,leadMs=60,soundLeadMs=350,totalMs=path.length*stepMs+Math.max(0,path.length-1)*holdMs;
+      for(let i=1;i<=path.length;i++){const landMs=leadMs+i*stepMs+(i-1)*holdMs-soundLeadMs;playMoveSound(Math.max(0,landMs)/1000);}
+      const frames=[{transform:'translate3d(0,0,0) scale(1)',offset:0}];
+      for(let i=1;i<cells.length;i++){
+        const rect=cells[i].getBoundingClientRect(),dx=(rect.left+rect.width/2)-(base.left+base.width/2),dy=(rect.top+rect.height/2)-(base.top+base.height/2);
+        const offset=(i*stepMs+(i-1)*holdMs)/totalMs,transform=`translate3d(${dx}px,${dy}px,0) scale(1.035)`;
+        frames.push({transform,offset,easing:'cubic-bezier(.16,.84,.32,1)'});
+        if(i<path.length)frames.push({transform,offset:(i*stepMs+i*holdMs)/totalMs});
+      }
+      let done=false;const finish=()=>{if(done)return;done=true;piece.style.visibility='';ghost.remove();resolve(true);};
+      if(typeof ghost.animate!=='function'){setTimeout(finish,totalMs);return;}
+      try{const animation=ghost.animate(frames,{duration:totalMs,easing:'linear',fill:'forwards'});animation.onfinish=finish;animation.oncancel=finish;}
+      catch(error){finish();}
+    });
+  }
   function replaceServerRow(row){
     const mapped=mapServerTable(row);
     const idx=tbls.findIndex(t=>t.serverBacked&&String(t.id)===String(mapped.id));
     if(idx>=0)tbls[idx]=mapped;else tbls.unshift(mapped);
     return mapped;
   }
-  function applyServerState(row){
+  function applyServerState(row,skipRemoteAnimation=false){
+    const previous=curT&&String(curT.id)===String(row.id)?curT:null;
     const target=replaceServerRow(row);
     if(!curT||String(curT.id)!==String(target.id))return target;
+    if(!skipRemoteAnimation&&!remoteMoveAnimating&&previous&&previous.serverStatus==='playing'&&['playing','postgame'].includes(target.serverStatus)){
+      const oldHistory=Array.isArray(previous.state?.moveHistory)?previous.state.moveHistory:[];
+      const nextHistory=Array.isArray(target.state?.moveHistory)?target.state.moveHistory:[];
+      const oldLast=oldHistory[oldHistory.length-1];
+      const oldSeq=Number(oldLast?.seq)||oldHistory.length;
+      const added=nextHistory.filter((move,index)=>(Number(move.seq)||index+1)>oldSeq);
+      const remote=added.length===1?added[0]:null;
+      const sameMatch=String(previous.state?.matchId||'')===String(target.state?.matchId||'');
+      const ownMove=remote&&String(remote.actor_id||'')===String(me&&me.id||'');
+      if(sameMatch&&remote&&!ownMove&&Array.isArray(remote.path)&&remote.path.length){
+        remoteMoveAnimating=true;
+        animateServerRemoteMove(remote).then(()=>{
+          remoteMoveAnimating=false;
+          const latest=pendingRemoteRow||row;pendingRemoteRow=null;
+          applyServerState(latest,true);
+        });
+        return target;
+      }
+    }
+    if(remoteMoveAnimating&&!skipRemoteAnimation){pendingRemoteRow=row;return target;}
     curT=target;
     const uid=String(me&&me.id||'');
     myCol=String(row.player1_id||'')===uid?1:String(row.player2_id||'')===uid?2:myCol;
@@ -10030,12 +10120,13 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
           p_from_row:from.r,p_from_col:from.c,p_to_row:to.r,p_to_col:to.c
         });
         if(error)throw error;
-        pendingServerRow=data;
+        const enriched=await withServerMoveHistory(data);
+        pendingServerRow=enriched;
         sel=from;
         animateMovePath(path,0,++moveToken);
         const duration=path.length*310+Math.max(0,path.length-1)*65+180;
         setTimeout(()=>{
-          const latest=pendingServerRow||data;pendingServerRow=null;
+          const latest=pendingServerRow||enriched;pendingServerRow=null;
           moveBusy=false;applyServerState(latest);
           if(latest.status==='postgame')showServerChallengeResult(latest);
         },duration);
