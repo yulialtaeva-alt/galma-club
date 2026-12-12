@@ -9974,8 +9974,11 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       if(fetchError)throw fetchError;
       const created=mapServerTable(createdRow);
       tbls=[created,...tbls.filter(t=>!t.serverBacked)];
-      curT=created;
-      await serverJoin('player');
+      // galma_create_table already assigns its creator to player1_id.
+      // Enter that newly created table directly; a second join RPC is redundant
+      // and can race the first render/realtime refresh.
+      enterServerTable(createdRow,'player');
+      await refreshServerHall();
     }catch(error){
       console.error('Galma server table creation failed:',error);
       const detail=String(error&&error.message||'');
@@ -11092,6 +11095,16 @@ function closeLoungeSearch(){
     line-height:1.1!important;
     transform:perspective(220px) rotateY(30deg) rotateX(-4deg) rotateZ(9deg) scale(1.16)!important;
     transform-origin:left center!important;
+  }
+}
+</style>
+<style id="galma-tablet-create-button-no-shadow">
+/* На горизонтальном планшете убираем внешнюю тень кнопки, не меняя её текстуру и рамку. */
+@media (min-width:768px) and (max-width:1366px) and (orientation:landscape) and (pointer:coarse){
+  #tabHall .hall-actions button,
+  #tabHall .hall-actions button:active{
+    box-shadow:none!important;
+    filter:none!important;
   }
 }
 </style>
