@@ -9684,6 +9684,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   const sb=window.galmaSupabase;
   if(!sb)return;
   let channel=null,activeUid=null,refreshTimer=null,loading=false,refreshQueued=false,remoteMoveAnimating=false,pendingRemoteRow=null,syncPollTimer=null;
+  const locallyExitedServerTables=new Set();
   const localCreateTable=window.createTable;
   const labelMode=m=>m==='m3x3'?'3×3':m==='m3x4'?'3×4':'Треуг';
   function mapServerTable(row){
@@ -9779,7 +9780,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       // that has no saved browser session. The server row is authoritative.
       if(!curT||!curT.serverBacked){
         const activeRows=serverRows.filter(t=>
-          t.p1==='me'||t.p2==='me'||(t.sp||[]).includes('me')
+          !locallyExitedServerTables.has(String(t.id))&&
+          (t.p1==='me'||t.p2==='me'||(t.sp||[]).includes('me'))
         );
         const priority={playing:0,challenge:1,postgame:2,waiting:3};
         activeRows.sort((a,b)=>(priority[a.serverStatus]??9)-(priority[b.serverStatus]??9));
@@ -10277,8 +10279,10 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       serverChallengeTimer=null;matchInvitePending=false;hide('mMatchReply');
       const mapped=replaceServerRow(data);
       if(data.status==='postgame'&&data.state?.result?.reason==='resignation'){
-        // The resigning player supplies their side of the result confirmation;
-        // the opponent sees the result and confirms from their own device.
+        // Keep this device in the hall after resignation; the other participant
+        // and spectators still receive the server result through table sync.
+        locallyExitedServerTables.add(String(leaving.serverId));
+        // The resigning player supplies their side of the result confirmation.
         confirmServerMatchResult(data);
       }
       curT=mapped;
@@ -10586,7 +10590,9 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const details='<div style="margin-bottom:8px">Партия завершена. Ходов: <b>'+moveCount+'</b>. Время: <b>'+duration+' сек.</b></div>';
     const confirmation=spectator
       ?'<div style="color:#d8c29f;font-size:12px">Результат партии. Рейтинговое подтверждение выполняют только игроки.</div>'
-      :'<div style="color:#d8c29f;font-size:12px;margin-bottom:12px">Для сохранения результата оба игрока должны подтвердить его.</div><button type="button" id="serverMatchConfirmBtn" onclick="confirmServerMatchResult()" style="width:100%">Подтвердить результат</button>';
+      :(reason==='resignation'
+        ?'<div style="color:#d8c29f;font-size:12px;margin-bottom:12px">Соперник уже подтвердил поражение. Подтвердите результат, чтобы пересчитать рейтинг.</div><button type="button" id="serverMatchConfirmBtn" onclick="confirmServerMatchResult()" style="width:100%">Подтвердить результат</button>'
+        :'<div style="color:#d8c29f;font-size:12px;margin-bottom:12px">Для сохранения результата оба игрока должны подтвердить его.</div><button type="button" id="serverMatchConfirmBtn" onclick="confirmServerMatchResult()" style="width:100%">Подтвердить результат</button>');
     if($('resB'))$('resB').innerHTML=details+confirmation;
     show('mRes');
     serverResultModalDismissed=false;
