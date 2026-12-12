@@ -4961,9 +4961,12 @@ function toggleLobbyPin(messageId){
  drawLobbyMessages();
 }
 function lobbyHighlight(text,query,candidates){
- const safe=renderLobbyMessageText(String(text||''),candidates);if(!query)return safe;
- const escaped=String(query).replace(/[.*+?^\${}()|[\]\\]/g,'\\$&');
- try{return safe.replace(new RegExp('('+escaped+')','giu'),'<mark class="lobby-search-hit">$1</mark>');}catch(e){return safe;}
+ let safe=renderLobbyMessageText(String(text||''),candidates);
+ if(query){
+  const escaped=String(query).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  try{safe=safe.replace(new RegExp('('+escaped+')','giu'),'<mark class="lobby-search-hit">$1</mark>');}catch(e){}
+ }
+ return safe.replace(/(\p{Extended_Pictographic}(?:\uFE0F|\uFE0E)?(?:\u200D\p{Extended_Pictographic}(?:\uFE0F|\uFE0E)?)*)/gu,'<span class="lobby-inline-emoji">$1</span>');
 }
 
 function drawLobbyMessages(){
@@ -4977,10 +4980,10 @@ function drawLobbyMessages(){
   const voice=isAri?' chat-row-ari':isMorty?' chat-row-morty':'',stamp=Number(x.ts)?'<small class="chat-row-time">'+new Date(Number(x.ts)).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+'</small>':'';
   const nickPalette=['#e6b56f','#b8c98d','#c69bd4','#83c5c8','#e59a9a','#9db7e5','#d7b18c','#b6a4d8','#9fc6a8','#d4c17e'];let nickHash=0;for(const ch of String(x.id||x.s||''))nickHash=(nickHash*31+ch.charCodeAt(0))>>>0;const nickColor=isAri?'#dca39b':isMorty?'#d8b979':nickPalette[nickHash%nickPalette.length];
   const reply=x.replyToId?messageById.get(x.replyToId):null,replyHTML=reply?'<div class="lobby-reply-quote">↳ '+escChat(reply.authorName)+': '+escChat(reply.text.slice(0,130))+'</div>':'';
-  const counts=lobbyReactionSummary(x,state),reactions=Object.entries(counts).map(([emoji,count])=>'<button type="button" class="lobby-reaction" data-chat-action="react" data-message-id="'+escChat(x.messageId)+'" data-code="'+emoji+'">'+emoji+' '+count+'</button>').join('');
+  const counts=lobbyReactionSummary(x,state),reactions=Object.entries(counts).map(([emoji,count])=>'<button type="button" class="lobby-reaction" data-chat-action="react" data-message-id="'+escChat(x.messageId)+'" data-code="'+emoji+'"><span class="lobby-reaction-emoji">'+emoji+'</span> '+count+'</button>').join('');
   const pinned=state.pinnedMessageId===x.messageId||Boolean(x.pinnedAt);
   const imageHTML=x.img?'<div class="lobby-board-photo"><img src="'+x.img+'" alt="Миниатюра снимка игровой доски" loading="lazy"></div>':'';
-  return '<div class="chat-row'+(featured?' chat-row-featured':'')+voice+'" data-message-id="'+escChat(x.messageId)+'"><div class="ava-xs '+ring+' chat-row-ava" '+(p?'onclick="openCard(\''+escChat(p.id)+'\')"':'')+'>'+avaH(p||{avaT:'t',avaV:authorId==='ari'?'А':authorId==='morty'?'М':'?'})+'</div><div class="chat-row-text"><b style="color:'+nickColor+'">'+escChat(x.s)+'</b> '+stamp+'<div class="lobby-message-body">'+replyHTML+lobbyHighlight(x.t,query,mentionCandidates)+imageHTML+'</div><div class="lobby-message-actions"><button type="button" data-chat-action="reply" data-message-id="'+escChat(x.messageId)+'">↩ Ответить</button><button type="button" data-chat-action="react" data-message-id="'+escChat(x.messageId)+'" data-code="👍">👍</button><button type="button" data-chat-action="react" data-message-id="'+escChat(x.messageId)+'" data-code="❤️">❤️</button><button type="button" data-chat-action="pin" data-message-id="'+escChat(x.messageId)+'">'+(pinned?'Открепить':'Закрепить')+'</button></div><div class="lobby-reactions">'+reactions+'</div></div></div>';
+  return '<div class="chat-row'+(featured?' chat-row-featured':'')+voice+'" data-message-id="'+escChat(x.messageId)+'"><div class="ava-xs '+ring+' chat-row-ava" '+(p?'onclick="openCard(\''+escChat(p.id)+'\')"':'')+'>'+avaH(p||{avaT:'t',avaV:authorId==='ari'?'А':authorId==='morty'?'М':'?'})+'</div><div class="chat-row-text"><b style="color:'+nickColor+'">'+escChat(x.s)+'</b> '+stamp+'<div class="lobby-message-body">'+replyHTML+lobbyHighlight(x.t,query,mentionCandidates)+imageHTML+'</div><div class="lobby-message-actions"><button type="button" data-chat-action="reply" data-message-id="'+escChat(x.messageId)+'">↩ Ответить</button><button type="button" data-chat-action="react" data-message-id="'+escChat(x.messageId)+'" data-code="👍"><span class="lobby-action-emoji">👍</span></button><button type="button" data-chat-action="react" data-message-id="'+escChat(x.messageId)+'" data-code="❤️"><span class="lobby-action-emoji">❤️</span></button><button type="button" data-chat-action="pin" data-message-id="'+escChat(x.messageId)+'">'+(pinned?'Открепить':'Закрепить')+'</button></div><div class="lobby-reactions">'+reactions+'</div></div></div>';
  }).join('')||'<div style="padding:16px;text-align:center;color:#bda98d;font-size:11px">'+(query?'Ничего не найдено.':'Пока сообщений нет.')+'</div>';
  const pinnedId=state.pinnedMessageId,pinned=pinnedId&&messageById.get(pinnedId),bar=$('lobbyPinnedBar');
  if(bar){if(pinned){bar.innerHTML='<b>ЗАКРЕПЛЕНО</b> · '+escChat(pinned.authorName)+': '+escChat(pinned.text.slice(0,150));bar.classList.remove('hidden');}else{bar.classList.add('hidden');bar.innerHTML='';}}
@@ -11007,46 +11010,7 @@ async function beginGalmaWelcomeTransition(enterClub){
 </style>
 
 
-<style id="galma-landscape-tablet-create-button-final">
-/* Финальная геометрия кнопки зала: только сенсорный планшет горизонтально. */
-@media (min-width:768px) and (max-width:1366px) and (orientation:landscape) and (pointer:coarse){
-  #tabHall .hall-actions{
-    width:100%!important;display:flex!important;justify-content:stretch!important;
-    padding:0!important;box-sizing:border-box!important;overflow:visible!important;
-  }
-  #tabHall .hall-actions button{
-    width:100%!important;min-width:100%!important;max-width:100%!important;
-    height:46px!important;min-height:46px!important;max-height:46px!important;
-    margin:0!important;padding:0 14px!important;box-sizing:border-box!important;
-    border:0!important;border-radius:0!important;overflow:visible!important;
-    clip-path:none!important;-webkit-clip-path:none!important;
-    background:transparent!important;
-  }
-  /* Кожу отводим внутрь рамки; она больше не обрезает золотой контур. */
-  #tabHall .hall-actions button::before{
-    content:""!important;position:absolute!important;inset:5px 9px!important;
-    border:0!important;border-radius:0!important;clip-path:none!important;
-    background-image:url('burgundy_leather.webp?v=2')!important;
-    background-position:center!important;background-size:cover!important;
-    background-repeat:no-repeat!important;opacity:1!important;
-  }
-  /* Рамка рисуется целиком поверх кожи, без скругления внешним контейнером. */
-  #tabHall .hall-actions button::after{
-    content:""!important;position:absolute!important;inset:0!important;
-    border:0!important;border-radius:0!important;clip-path:none!important;
-    background-image:url('btn_frame_gold.webp?v=3')!important;
-    background-position:center!important;background-size:100% 100%!important;
-    background-repeat:no-repeat!important;pointer-events:none!important;
-  }
-  #tabHall .hall-actions .hall-create-icon{
-    width:54px!important;height:42px!important;flex:0 0 54px!important;
-    object-fit:contain!important;margin:0 10px 0 0!important;
-  }
-  #tabHall .hall-actions button>span{
-    position:relative!important;z-index:2!important;
-  }
-}
-</style>
+
 
 
 <script id="galma-lounge-search-popup-runtime">
@@ -11072,14 +11036,51 @@ function closeLoungeSearch(){
 </style>
 
 
-<style id="galma-tablet-lounge-emoji-scale">
-/* Смайлики в общем чате: вдвое крупнее только на сенсорных планшетах. */
-@media (min-width:768px) and (pointer:coarse){
-  #tabLounge #lEmoji.emoji-picker{gap:10px!important;padding:12px!important}
-  #tabLounge #lEmoji.emoji-picker button{
-    width:84px!important;height:80px!important;min-width:84px!important;
-    padding:4px!important;font-size:48px!important;line-height:1!important;
+
+
+
+<style id="galma-landscape-tablet-create-button-correction">
+/* Возвращаем исходную геометрию кожи и рамки; только горизонтальный сенсорный планшет. */
+@media (min-width:768px) and (max-width:1366px) and (orientation:landscape) and (pointer:coarse){
+  #tabHall .hall-actions{width:100%!important;display:flex!important;justify-content:center!important}
+  #tabHall .hall-actions button{
+    width:93%!important;min-width:93%!important;max-width:93%!important;
+    height:42px!important;min-height:42px!important;max-height:42px!important;
+    margin:0 auto!important;padding:0 12px!important;box-sizing:border-box!important;
+    position:relative!important;overflow:hidden!important;border:0!important;
+    border-radius:0!important;background:transparent!important;
   }
+  #tabHall .hall-actions button::before{
+    content:""!important;position:absolute!important;inset:1px 2px!important;
+    z-index:0!important;border-radius:10px!important;pointer-events:none!important;
+    background-image:url('burgundy_leather.webp?v=2')!important;
+    background-position:center!important;background-size:80% auto!important;
+    background-repeat:repeat!important;opacity:1!important;
+  }
+  #tabHall .hall-actions button::after{
+    content:""!important;position:absolute!important;inset:0!important;
+    z-index:1!important;border:0!important;border-radius:0!important;
+    pointer-events:none!important;background-image:url('btn_frame_gold.webp?v=3')!important;
+    background-position:center!important;background-size:100% 100%!important;
+    background-repeat:no-repeat!important;
+  }
+  #tabHall .hall-actions .hall-create-icon{
+    position:relative!important;z-index:2!important;width:46px!important;height:40px!important;
+    flex:0 0 46px!important;object-fit:contain!important;margin:0 9px 0 0!important;
+  }
+  #tabHall .hall-actions button>span{position:relative!important;z-index:2!important}
+}
+</style>
+<style id="galma-landscape-tablet-lounge-message-emojis">
+/* Увеличиваем сами эмодзи в сообщениях и реакциях, не панель выбора. */
+@media (min-width:768px) and (max-width:1366px) and (orientation:landscape) and (pointer:coarse){
+  #tabLounge .lobby-message-body .lobby-inline-emoji{font-size:2em!important;line-height:1!important;vertical-align:-.18em!important}
+  #tabLounge .lobby-reaction .lobby-reaction-emoji,
+  #tabLounge .lobby-message-actions .lobby-action-emoji{
+    display:inline-block!important;font-size:2em!important;line-height:1!important;
+    vertical-align:-.18em!important;
+  }
+  #tabLounge .lobby-reaction{font-size:10px!important}
 }
 </style>
 
