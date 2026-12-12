@@ -9934,6 +9934,18 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   function applyServerState(row,skipRemoteAnimation=false){
     const previous=curT&&String(curT.id)===String(row.id)?curT:null;
     const target=replaceServerRow(row);
+    // A routine hall refresh can return the same persisted clock snapshot.
+    // Keep the existing local clock baseline while the authoritative game
+    // revision and turn have not changed; otherwise the countdown jumps back.
+    if(previous&&previous.serverStatus==='playing'&&target.serverStatus==='playing'&&
+       Number(previous.serverRevision)===Number(target.serverRevision)&&
+       String(previous.state?.matchId||'')===String(target.state?.matchId||'')&&
+       Number(previous.state?.turn)===Number(target.state?.turn)&&
+       Number(previous.state?.m1)===Number(target.state?.m1)&&
+       Number(previous.state?.m2)===Number(target.state?.m2)){
+      target.state.tms={...previous.state.tms};
+      target.state.clockUpdatedAt=previous.state.clockUpdatedAt;
+    }
     if(!curT||String(curT.id)!==String(target.id))return target;
     if(!skipRemoteAnimation&&!remoteMoveAnimating&&previous&&previous.serverStatus==='playing'&&['playing','postgame'].includes(target.serverStatus)){
       const oldHistory=Array.isArray(previous.state?.moveHistory)?previous.state.moveHistory:[];
