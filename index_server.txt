@@ -10066,6 +10066,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       return;
     }
     const uid=String(me&&me.id||''),proposer=String(offer.proposer_id||'');
+    const seated=uid===String(row.player1_id||'')||uid===String(row.player2_id||'');
+    if(role!=='player'||!seated)return;
     const key=String(row.id)+'|'+proposer+'|'+String(offer.created_at||'');
     window.galmaServerDrawOfferUiKey=key;
     if(uid===proposer){
