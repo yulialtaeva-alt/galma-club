@@ -10149,6 +10149,14 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       stopOpponentWait();hide('vGame');$('mainWrap').classList.add('hall-wide');show('vClub');curT=null;activeTableId=null;role='spectator';
       return;
     }
+    if((row.status==='challenge'||row.status==='playing')&&wasStatus==='postgame'){
+      // A rematch has replaced the finished game: dismiss its result on every device.
+      hide('mRes');
+      stopServerResultPolling();
+      serverResultMatchId=null;
+      serverResultModalDismissed=true;
+      serverDrawPresentedMatchId=null;
+    }
     if(row.status==='challenge'&&role==='player')showServerChallenge(row);
     else if(wasStatus==='challenge'||row.status!=='challenge'){
       if(serverChallengeTimer)clearInterval(serverChallengeTimer);
@@ -10268,6 +10276,11 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       if(serverChallengeTimer)clearInterval(serverChallengeTimer);
       serverChallengeTimer=null;matchInvitePending=false;hide('mMatchReply');
       const mapped=replaceServerRow(data);
+      if(data.status==='postgame'&&data.state?.result?.reason==='resignation'){
+        // The resigning player supplies their side of the result confirmation;
+        // the opponent sees the result and confirms from their own device.
+        confirmServerMatchResult(data);
+      }
       curT=mapped;
       localQuitT();
       await refreshServerHall();
@@ -10404,6 +10417,12 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const turnStart=Math.max(0,Number(st.tms?.[turnKey])||0),roundStart=Math.max(0,Number(st.tms?.[roundKey])||0);
     const turnSpent=Math.min(elapsed,turnStart),roundSpent=Math.max(0,elapsed-turnSpent);
     const liveTms={...st.tms,[turnKey]:Math.max(0,turnStart-turnSpent),[roundKey]:Math.max(0,roundStart-roundSpent)};
+    // Advance the local baseline together with the remaining seconds. Otherwise
+    // hall refreshes reload an old snapshot and visually rewind the progress bars.
+    if(elapsed>0){
+      st.tms=liveTms;
+      st.clockUpdatedAt=(Number(st.clockUpdatedAt)||now)+elapsed*1000;
+    }
     if(curT&&String(curT.id)===String(table.id)){
       tms=liveTms;updBars();
     }
@@ -10555,12 +10574,20 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       return;
     }
     gameLive=false;stopOpponentWait();hide('mMatchReply');
-    const text=winner===0?'Ничья':('Победили '+(winner===1?'Белые':'Чёрные'));
+    const reason=String(result.reason||'');
+    const text=reason==='resignation'
+      ?'Победа присуждена '+(winner===1?'Белым':'Чёрным')+' — соперник покинул партию.'
+      :(winner===0?'Ничья':('Победили '+(winner===1?'Белые':'Чёрные')));
     if($('resT'))$('resT').innerText=text;
     const state=row.state||{},moveCount=Number(state.move_count)||0;
     const started=Date.parse(state.game_started_at||''),ended=Date.parse(state.ended_at||'');
     const duration=Number.isFinite(started)&&Number.isFinite(ended)?Math.max(0,Math.round((ended-started)/1000)):0;
-    if($('resB'))$('resB').innerHTML='<div style="margin-bottom:8px">Партия завершена. Ходов: <b>'+moveCount+'</b>. Время: <b>'+duration+' сек.</b></div><div style="color:#d8c29f;font-size:12px;margin-bottom:12px">Для сохранения результата оба игрока должны подтвердить его.</div><button type="button" id="serverMatchConfirmBtn" onclick="confirmServerMatchResult()" style="width:100%">Подтвердить результат</button>';
+    const spectator=role==='spectator';
+    const details='<div style="margin-bottom:8px">Партия завершена. Ходов: <b>'+moveCount+'</b>. Время: <b>'+duration+' сек.</b></div>';
+    const confirmation=spectator
+      ?'<div style="color:#d8c29f;font-size:12px">Результат партии. Рейтинговое подтверждение выполняют только игроки.</div>'
+      :'<div style="color:#d8c29f;font-size:12px;margin-bottom:12px">Для сохранения результата оба игрока должны подтвердить его.</div><button type="button" id="serverMatchConfirmBtn" onclick="confirmServerMatchResult()" style="width:100%">Подтвердить результат</button>';
+    if($('resB'))$('resB').innerHTML=details+confirmation;
     show('mRes');
     serverResultModalDismissed=false;
     if(serverResultMatchId!==String(state.match_id||''))stopServerResultPolling();
