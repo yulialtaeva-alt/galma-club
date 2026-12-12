@@ -5550,6 +5550,58 @@ function matchScoreText(){
   const fmt=n=>Number.isInteger(n)?String(n):n.toFixed(1).replace('.',',');
   return `${fmt(matchScore.p1+half)} : ${fmt(matchScore.p2+half)}`;
 }
+const GALMA_SERVER_MATCH_SERIES_KEY='galma_server_match_series_v1';
+function serverMatchSeriesKey(row){
+  const ids=[String(row?.player1_id||''),String(row?.player2_id||'')].sort();
+  return String(row?.id||'')+'|'+ids.join('|');
+}
+function readServerMatchSeries(row){
+  try{
+    const all=JSON.parse(localStorage.getItem(GALMA_SERVER_MATCH_SERIES_KEY)||'{}');
+    const saved=all&&typeof all==='object'?all[serverMatchSeriesKey(row)]:null;
+    const ids=[String(row?.player1_id||''),String(row?.player2_id||'')];
+    if(!saved||!Array.isArray(saved.playerIds)||saved.playerIds.length!==2||
+       !ids.every(id=>saved.playerIds.includes(id)))return null;
+    return saved;
+  }catch(e){return null;}
+}
+function applyServerMatchSeries(row){
+  if(!row||!row.player1_id||!row.player2_id)return;
+  const saved=readServerMatchSeries(row);
+  matchP1Id=String(row.player1_id);matchP2Id=String(row.player2_id);
+  matchScore=normalizeMatchScore(saved?.score||{});
+  matchRecorded=false;
+  const st=curT?ensureTableState(curT):null;
+  if(st){st.matchScore={...matchScore};st.matchP1Id=matchP1Id;st.matchP2Id=matchP2Id;st.matchRecorded=false;}
+}
+function recordServerMatchSeriesResult(row,winnerSide){
+  if(!row||!row.id||!row.player1_id||!row.player2_id)return;
+  const matchId=String(row.state?.match_id||'');
+  if(!matchId)return;
+  const key=serverMatchSeriesKey(row),ids=[String(row.player1_id),String(row.player2_id)];
+  let all={};try{const parsed=JSON.parse(localStorage.getItem(GALMA_SERVER_MATCH_SERIES_KEY)||'{}');if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed))all=parsed;}catch(e){}
+  let saved=all[key];
+  if(!saved||!Array.isArray(saved.playerIds)||!ids.every(id=>saved.playerIds.includes(id)))
+    saved={playerIds:ids,score:{p1:0,p2:0,draws:0},processedMatchIds:[]};
+  const processed=Array.isArray(saved.processedMatchIds)?saved.processedMatchIds.map(String):[];
+  if(!processed.includes(matchId)){
+    const winnerId=winnerSide===1?ids[0]:winnerSide===2?ids[1]:null;
+    saved.score=addMatchResult(saved.score,winnerId,ids[0],ids[1],winnerSide===0);
+    processed.push(matchId);
+    saved.processedMatchIds=processed.slice(-100);
+    all[key]=saved;
+    try{localStorage.setItem(GALMA_SERVER_MATCH_SERIES_KEY,JSON.stringify(all));}
+    catch(e){console.warn('Server match series could not be saved locally',e);}
+  }
+  matchP1Id=ids[0];matchP2Id=ids[1];matchScore=normalizeMatchScore(saved.score);matchRecorded=true;
+  if(curT){const st=ensureTableState(curT);st.matchScore={...matchScore};st.matchP1Id=matchP1Id;st.matchP2Id=matchP2Id;st.matchRecorded=true;}
+}
+function serverMatchScoreHtml(row){
+  const p1=findP(row.player1_id),p2=findP(row.player2_id);
+  const name1=escChat(p1?.nick||'Игрок 1'),name2=escChat(p2?.nick||'Игрок 2');
+  const score=matchScoreText();
+  return `<div class="galma-result-score">Счёт матча: ${name1} <span style="white-space:nowrap;display:inline-block">${score}</span> ${name2} (${matchScore.games} ${matchScore.games===1?'партия':matchScore.games>=2&&matchScore.games<=4?'партии':'партий'})</div>`;
+}
 function startMatch(){
   initMoveAudio();
   if(!curT)return;
@@ -5558,6 +5610,7 @@ function startMatch(){
   stopOpponentWait();
   const st=ensureTableState(curT);st.cameraShotAt=0;st.waitDeadline=0;st.postGameDeadline=0;st.gameStartedAt=Date.now();waitOpponentDeadline=0;
   if(matchP1Id&&matchP2Id&&!matchPairMatchesCurrent())resetMatchState(curT);
+  matchRecorded=false;st.matchRecorded=false;
   ensureTableState(curT).gameStartedAt=Date.now();
   if(!matchP1Id&&curT.p1)matchP1Id=curT.p1;if(!matchP2Id&&curT.p2)matchP2Id=curT.p2;
   brd=boardForTable(curT);turn=1;m1=0;m2=0;sel=null;hints=[];drawCooldown=null;moveHistory=[];st.drawCooldown=null;st.moveHistory=[];st.reactionUsed={};tms={t1:curT.tSec,r1:curT.rSec,t2:curT.tSec,r2:curT.rSec};gameLive=true;
@@ -6229,8 +6282,9 @@ function endG(w,rsn){
   const scoreP1Name=findP(matchP1Id)?.nick||'Игрок 1';
   const scoreP2Name=findP(matchP2Id)?.nick||'Игрок 2';
   const scoreNums=matchScoreText();
-  const scoreText=`Счёт матча: ${scoreP1Name} ${scoreNums} ${scoreP2Name}${matchScore.draws?` · ничьих: ${matchScore.draws}`:''}`;
-  const scoreHtml=`Счёт матча: ${escChat(scoreP1Name)} <span style="white-space:nowrap;display:inline-block">${scoreNums}</span> ${escChat(scoreP2Name)}${matchScore.draws?` · ничьих: ${matchScore.draws}`:''}`;
+  const gamesLabel=matchScore.games===1?'партия':matchScore.games>=2&&matchScore.games<=4?'партии':'партий';
+  const scoreText=`Счёт матча: ${scoreP1Name} ${scoreNums} ${scoreP2Name} (${matchScore.games} ${gamesLabel})`;
+  const scoreHtml=`Счёт матча: ${escChat(scoreP1Name)} <span style="white-space:nowrap;display:inline-block">${scoreNums}</span> ${escChat(scoreP2Name)} (${matchScore.games} ${gamesLabel})`;
   $('resT').innerText=w===0?'Ничья':`Победа ${winner?winner.nick:(w===1?'Белых ⚪':'Черных 🟢')}`;
   const actionLabel=w===0?'Ещё':(w===myCol?'Ещё':'Реванш');postGameActionLabel=actionLabel;
   const actionHtml=role==='player'&&curT.p1&&curT.p2?`<button style="width:100%;margin-top:12px" onclick="requestMatchInvite()">${actionLabel}</button>`:'';
@@ -10041,6 +10095,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     }
     if(remoteMoveAnimating&&!skipRemoteAnimation){pendingRemoteRow=row;return target;}
     curT=target;
+    applyServerMatchSeries(row);
     const uid=String(me&&me.id||'');
     myCol=String(row.player1_id||'')===uid?1:String(row.player2_id||'')===uid?2:myCol;
     if(role==='spectator')vSide=target.cCol||1;else vSide=myCol||1;
@@ -10075,6 +10130,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const target=replaceServerRow(row),uid=String(me&&me.id||'');
     locallyExitedServerTables.delete(String(target.serverId));
     curT=target;role=requestedRole;myCol=String(row.player1_id||'')===uid?1:2;
+    applyServerMatchSeries(row);
     vSide=requestedRole==='spectator'?(target.cCol||1):myCol;
     activeTableId=target.id;
     clearInterval(iv);iv=null;stopOpponentWait();stopPostGameClock();stopMatchReplyClock();
@@ -10627,6 +10683,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const matchId=String(state.match_id||'');
     if(!matchId||shownPostgameMatchId===matchId)return;
     shownPostgameMatchId=matchId;
+    recordServerMatchSeriesResult(row,winner);
     const reason=String(result.reason||'');
     if(reason==='draw_agreement'&&curT&&curT.serverBacked&&role==='player'){
       serverDrawPresentedMatchId=matchId;
@@ -10649,7 +10706,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const started=Date.parse(state.game_started_at||''),ended=Date.parse(state.ended_at||'');
     const duration=Number.isFinite(started)&&Number.isFinite(ended)?Math.max(0,Math.round((ended-started)/1000)):0;
     const spectator=role==='spectator';
-    const details='<div style="margin-bottom:8px">Партия завершена. Ходов: <b>'+moveCount+'</b>. Время: <b>'+duration+' сек.</b></div>';
+    const details='<div style="margin-bottom:8px">Партия завершена. Ходов: <b>'+moveCount+'</b>. Время: <b>'+duration+' сек.</b></div>'+serverMatchScoreHtml(row);
     const confirmation=spectator
       ?'<div class="galma-server-result-note" style="color:#d8c29f;font-size:12px">Результат партии. Рейтинг игроков обновляется автоматически.</div>'
       :'<div class="galma-server-result-note" style="color:#d8c29f;font-size:12px">Сохраняем результат и пересчитываем рейтинг…</div><button type="button" id="serverRematchBtn" onclick="requestMatchInvite()" style="width:100%;margin-top:12px">Ещё / Реванш</button>';
