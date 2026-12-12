@@ -9872,6 +9872,16 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
           const row=syncedRows.find(x=>String(x.id)===String(active.serverId));
           if(row)enterServerTable(row,(active.p1==='me'||active.p2==='me')?'player':'spectator');
         }else if(curT){
+          // The server has closed the expired post-game table. Dismiss its unconfirmed
+          // result window and stop waiting for a confirmation that can no longer arrive.
+          if(curT.serverBacked&&curT.serverStatus==='postgame'){
+            stopServerResultPolling();
+            hide('mRes');
+            serverResultModalDismissed=true;
+            serverResultMatchId=null;
+            serverDrawPresentedMatchId=null;
+            shownPostgameMatchId=null;
+          }
           // Do not let an old local snapshot masquerade as an authenticated server game.
           clearRegularTableSession();curT=null;activeTableId=null;gameLive=false;
           hide('vGame');$('mainWrap').classList.add('hall-wide');show('vClub');
