@@ -9503,6 +9503,10 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
           modes.map(mode => ({ player_id:user.id, mode, rating:50 }))
         );
         if (ratingsError) throw ratingsError;
+        if (data.session) {
+          const { error: sessionError } = await sb.rpc('galma_claim_active_session');
+          if (sessionError) throw sessionError;
+        }
         const player = profileToPlayer(profile, modes.map(mode => ({mode,rating:50})));
         player.tNick = 0; player.tAva = 0;
         await beginGalmaWelcomeTransition(()=>enterServerPlayer(player));
@@ -9513,6 +9517,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       const { data, error } = await sb.auth.signInWithPassword({ email, password });
       if (error) throw error;
       if (!data.user) throw new Error('Supabase не вернул пользователя.');
+      const { error: sessionError } = await sb.rpc('galma_claim_active_session');
+      if (sessionError) throw sessionError;
       const player = await fetchOwnPlayer(data.user.id);
       await enterServerPlayer(player);
     } catch (error) {
@@ -9785,6 +9791,22 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if(me&&String(me.id)===uid){refreshServerHall();return;}
     if(attempt<40)setTimeout(()=>waitForPlayer(uid,attempt+1),250);
   }
+  let sessionWatchTimer=null,sessionKickout=false;
+  async function verifyGalmaActiveSession(){
+    if(sessionKickout||!activeUid)return;
+    try{
+      const {data,error}=await sb.rpc('galma_check_active_session');
+      if(error){console.warn('Galma active-session check failed:',error);return;}
+      if(data===true)return;
+      sessionKickout=true;
+      if(sessionWatchTimer){clearInterval(sessionWatchTimer);sessionWatchTimer=null;}
+      try{await sb.auth.signOut({scope:'local'});}catch(signOutError){console.warn('Galma local sign-out failed:',signOutError);}
+      if(typeof pop==='function')pop('Сессия завершена','Профиль автоматически перенесён на другое устройство.',true);
+      setTimeout(()=>location.reload(),1800);
+    }catch(error){
+      console.warn('Galma active-session check failed:',error);
+    }
+  }
   function startRealtime(uid){
     if(activeUid===uid&&channel)return;
     if(channel){sb.removeChannel(channel);channel=null;}
@@ -9804,6 +9826,10 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       });
     if(syncPollTimer)clearInterval(syncPollTimer);
     syncPollTimer=setInterval(()=>{if(curT&&curT.serverBacked)refreshServerHall();},3500);
+    if(sessionWatchTimer)clearInterval(sessionWatchTimer);
+    sessionKickout=false;
+    sessionWatchTimer=setInterval(verifyGalmaActiveSession,4000);
+    setTimeout(verifyGalmaActiveSession,1200);
     waitForPlayer(uid);
   }
   sb.auth.onAuthStateChange((event,session)=>{
@@ -9812,6 +9838,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     else if(event==='SIGNED_OUT'){
       activeUid=null;
       if(syncPollTimer){clearInterval(syncPollTimer);syncPollTimer=null;}
+      if(sessionWatchTimer){clearInterval(sessionWatchTimer);sessionWatchTimer=null;}
       if(channel){sb.removeChannel(channel);channel=null;}
       tbls=tbls.filter(t=>!t.serverBacked);
       if(typeof drawHall==='function')drawHall();
