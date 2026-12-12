@@ -10658,6 +10658,13 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   }
   window.syncServerMatchResult=syncServerMatchResult;
   async function showServerChallengeResult(row){
+    // Re-read the committed postgame row so the score shown to both players
+    // includes the database trigger's automatic match-series update.
+    try{
+      const {data:freshRow,error:freshError}=await sb.from('galma_tables').select('*').eq('id',row.id).maybeSingle();
+      if(!freshError&&freshRow)row=freshRow;
+      else if(freshError)console.warn('Could not refresh completed match score:',freshError);
+    }catch(error){console.warn('Could not refresh completed match score:',error);}
     let state=row.state||{},result=state.result||{},winner=Number(result.winner_side)||0;
     const matchId=String(state.match_id||'');
     if(!matchId||shownPostgameMatchId===matchId)return;
