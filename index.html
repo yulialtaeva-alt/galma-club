@@ -9640,7 +9640,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
 (function(){
   const sb=window.galmaSupabase;
   if(!sb)return;
-  let channel=null,activeUid=null,refreshTimer=null,loading=false;
+  let channel=null,activeUid=null,refreshTimer=null,loading=false,refreshQueued=false;
   const localCreateTable=window.createTable;
   const labelMode=m=>m==='m3x3'?'3×3':m==='m3x4'?'3×4':'Треуг';
   function mapServerTable(row){
@@ -9673,7 +9673,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     };
   }
   async function refreshServerHall(){
-    if(loading||!activeUid||!me||String(me.id)!==activeUid)return;
+    if(!activeUid||!me||String(me.id)!==activeUid)return;
+    if(loading){refreshQueued=true;return;}
     loading=true;
     try{
       const {data,error}=await sb.from('galma_tables').select('*').order('created_at',{ascending:false});
@@ -9682,15 +9683,32 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       tbls=[...serverRows,...tbls.filter(t=>!t.serverBacked)];
       syncServerActive(data||[]);
       const uid=String(me&&me.id||'');
-      if(!curT&&$('vClub')&&!$('vClub').classList.contains('hidden')){
-        const incoming=serverRows.find(t=>t.serverStatus==='challenge'&&String(t.challengerId||'')!==uid&&(t.p1==='me'||t.p2==='me'));
-        if(incoming)enterServerTable(data.find(x=>String(x.id)===incoming.id),'player');
+      // Restore the authenticated user's actual server table, even on a device
+      // that has no saved browser session. The server row is authoritative.
+      if(!curT||!curT.serverBacked){
+        const activeRows=serverRows.filter(t=>
+          t.p1==='me'||t.p2==='me'||(t.sp||[]).includes('me')
+        );
+        const priority={playing:0,challenge:1,postgame:2,waiting:3};
+        activeRows.sort((a,b)=>(priority[a.serverStatus]??9)-(priority[b.serverStatus]??9));
+        const active=activeRows[0];
+        if(active){
+          const row=(data||[]).find(x=>String(x.id)===String(active.serverId));
+          if(row)enterServerTable(row,(active.p1==='me'||active.p2==='me')?'player':'spectator');
+        }else if(curT&&!curT.serverBacked){
+          // Do not let an old local snapshot masquerade as an authenticated server game.
+          clearRegularTableSession();curT=null;activeTableId=null;gameLive=false;
+          hide('vGame');$('mainWrap').classList.add('hall-wide');show('vClub');
+        }
       }
       if(typeof drawHall==='function'&&$('vClub')&&!$('vClub').classList.contains('hidden'))drawHall();
     }catch(error){
       console.error('Galma server hall sync failed:',error);
       window.galmaServerHallError=error.message||'Ошибка загрузки серверного зала';
-    }finally{loading=false;}
+    }finally{
+      loading=false;
+      if(refreshQueued){refreshQueued=false;clearTimeout(refreshTimer);refreshTimer=setTimeout(refreshServerHall,0);}
+    }
   }
   function waitForPlayer(uid,attempt=0){
     if(me&&String(me.id)===uid){refreshServerHall();return;}
