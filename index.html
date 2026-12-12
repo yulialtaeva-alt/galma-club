@@ -5577,6 +5577,7 @@ function updRole(){
   $('spWrap').classList.toggle('hidden',role==='player');
   updateTableCameraButton();
   $('btnDraw').classList.toggle('hidden',role!=='player'||!gameLive);
+  $('btnDraw').disabled=role!=='player'||!gameLive||Number(turn)!==Number(myCol)||drawOfferPending;
   if($('btnSurr'))$('btnSurr').classList.toggle('hidden',role!=='player'||!gameLive||(myCol===1?m1:m2)<7);
   if($('btnContinueMatch')){const visible=role==='player'&&!gameLive&&Boolean(curT&&curT.p1&&curT.p2&&matchScore.games&&matchPairMatchesCurrent()&&!matchInvitePending);$('btnContinueMatch').classList.toggle('hidden',!visible);if(visible)$('btnContinueMatch').innerText=postGameActionLabel;}
   const oneSeat=Boolean(curT&&(Boolean(curT.p1)!==Boolean(curT.p2)));
@@ -5587,7 +5588,8 @@ function updRole(){
   drawTChat();
 }
 function offerDraw(){
-  if(!gameLive||moveBusy||role!=='player'||drawOfferPending||turn!==myCol){pop('Ничья','Предложить ничью можно только в свой ход.',true);return;}
+  if(Number(turn)!==Number(myCol))return;
+  if(!gameLive||moveBusy||role!=='player'||drawOfferPending)return;
   if(drawCooldown&&drawCooldown.side===myCol){
     const ownMoves=myCol===1?m1:m2;
     if(ownMoves<=drawCooldown.moves){pop('Повторное предложение ничьей','После отказа можно предложить ничью только после следующего своего хода.',true);return;}
@@ -10259,10 +10261,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   };
   window.offerDraw=async function(){
     if(!curT||!curT.serverBacked)return localOfferDraw.apply(this,arguments);
-    if(!gameLive||moveBusy||role!=='player'||drawOfferPending||Number(turn)!==Number(myCol)){
-      if(Number(turn)!==Number(myCol))pop('Ничья','Предложить ничью можно только в свой ход.',true);
-      return;
-    }
+    if(Number(turn)!==Number(myCol))return;
+    if(!gameLive||moveBusy||role!=='player'||drawOfferPending)return;
     hide('mDrawAsk');
     try{
       const {data,error}=await sb.rpc('galma_offer_table_draw',{p_table_id:curT.serverId});
