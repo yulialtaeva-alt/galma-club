@@ -10112,6 +10112,15 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     saveRegularTableSession();
     return target;
   }
+  function forceServerGameScreen(){
+    // galma-hq-open hides the entire application shell, not just the admin panel.
+    // Clear that state before exposing the server table.
+    document.body.classList.remove('galma-hq-open','in-hall');
+    hide('mAdminPanel');hide('vAuth');hide('vClub');hide('mCreate');hide('mPrev');
+    const main=$('mainWrap'),game=$('vGame');
+    if(main){main.classList.remove('hall-wide');main.style.display='block';}
+    if(game){game.classList.remove('hidden');game.style.display='block';}
+  }
   function enterServerTable(row,requestedRole){
     const target=replaceServerRow(row),uid=String(me&&me.id||'');
     locallyExitedServerTables.delete(String(target.serverId));
@@ -10120,10 +10129,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     activeTableId=target.id;
     clearInterval(iv);iv=null;stopOpponentWait();stopPostGameClock();stopMatchReplyClock();
     matchInvitePending=false;
-    hide('vClub');$('mainWrap').classList.remove('hall-wide');show('vGame');
-    document.body.classList.remove('galma-hq-open');
-    hide('vAuth');hide('mCreate');hide('mPrev');
-    const gameView=$('vGame');if(gameView)gameView.style.display='block';
+    forceServerGameScreen();
     applyBoardTheme();
     const st=ensureTableState(target);
     if(target.serverStatus==='waiting'){
@@ -10139,6 +10145,9 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     gameLive=Boolean(st.gameLive);moveHistory=Array.isArray(st.moveHistory)?st.moveHistory.slice():[];
     sel=null;hints=[];drawCooldown=null;
     applyBoardTheme();updRole();drawBoard();updBars();drawTChat();
+    // Reassert the screen after board/UI initialization, which can trigger
+    // legacy view helpers that restore the hall/admin visibility state.
+    forceServerGameScreen();
     if(target.serverStatus==='waiting'&&requestedRole==='player'){
       const el=$('waitOpponentStatus');if(el)el.classList.remove('hidden');
       startOpponentWait();
