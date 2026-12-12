@@ -5504,11 +5504,21 @@ function stopOpponentWait(){
   const el=$('waitOpponentStatus');if(el)el.classList.add('hidden');
 }
 function expireWaitingTable(tableId){
-  const isCurrent=Boolean(curT&&curT.id===tableId);
+  const expired=tbls.find(t=>String(t.id)===String(tableId));
+  const serverId=expired&&expired.serverBacked?String(expired.serverId||''):''; 
+  const isCurrent=Boolean(curT&&String(curT.id)===String(tableId));
   if(isCurrent){stopOpponentWait();stopMatchReplyClock();matchInvitePending=false;hide('mMatchReply');clearInterval(iv);iv=null;}
-  tbls=tbls.filter(t=>t.id!==tableId);
+  tbls=tbls.filter(t=>String(t.id)!==String(tableId));
   if(isCurrent){clearRegularTableSession();gameLive=false;curT=null;activeTableId=null;waitOpponentDeadline=0;hide('vGame');$('mainWrap').classList.add('hall-wide');show('vClub');drawHall();}
   else drawHall();
+  // A local countdown must also release the server seat; otherwise the next
+  // hall refresh republishes the still-waiting row and the owner appears seated.
+  if(serverId&&window.galmaSupabase&&me&&me.id&&!isGuest){
+    window.galmaSupabase.rpc('galma_leave_table',{p_table_id:serverId}).then(({error})=>{
+      if(error)console.warn('Galma expired waiting table could not be closed on server:',error);
+      if(typeof window.refreshGalmaServerHall==='function')window.refreshGalmaServerHall();
+    }).catch(error=>console.warn('Galma expired waiting table close failed:',error));
+  }
 }
 
 
@@ -6507,6 +6517,9 @@ initEmojiPickers();
   let saved=null,labSession=null;
   try{saved=JSON.parse(sessionStorage.getItem('galma_active_regular_table_v1')||'null');labSession=JSON.parse(sessionStorage.getItem('galma_active_session')||'null')}catch(e){}
   if(!saved||!saved.table||!saved.table.id||(labSession&&labSession.screen==='lab'&&labSession.tableId))return;
+  // Server-backed tables are restored only through the server hall flow.
+  // Never replay an old client snapshot over the authenticated server state.
+  if(saved.table.serverBacked){clearRegularTableSession();return;}
   const snap=saved.table,id=snap.id;
   let table=tbls.find(t=>String(t.id)===String(id));
   if(!table){table=snap;tbls.push(table)}else Object.assign(table,snap);
