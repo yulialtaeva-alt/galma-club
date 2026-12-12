@@ -3693,8 +3693,23 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
     <!-- ВКЛАДКИ ТУРНИРЫ И ЧЕМПИОНАТЫ -->
     <div id="tabTour" class="box hidden"><h3>⚔️ Турниры клуба</h3><p style="font-size:13px;color:#d1bfa7">Расписание ближайших турниров (3×3, 3×4, Треугольник).</p></div>
     <div id="tabChamp" class="box hidden"><h3>👑 Чемпионаты</h3><p style="font-size:13px;color:#d1bfa7">Сезонные чемпионаты и борьба за корону Гальмы.</p></div>
-    <div id="tabLounge" class="lounge-tab hidden"><div class="modal-head"><div><h3 style="margin:0;color:#f0d7b0">Клубная гостиная</h3><div style="font:9px Georgia,serif;letter-spacing:.16em;color:#b99662;margin-top:3px">GALMA CLUB PRIVÉ</div></div><button class="close-x" onclick="goTab('hall')">✕</button></div><div class="lounge-subtitle">МЕСТО ДЛЯ РАЗГОВОРОВ, ВЫЗОВОВ И КЛУБНЫХ НОВОСТЕЙ</div><div style="margin:-3px 0 7px;text-align:center;color:#8f7c68;font-size:9px">Ответы, реакции и закрепления — локально · поиск — по загруженной истории · «печатает…» появится после подключения сервера</div><div class="lobby-tools"><input id="lobbySearch" type="search" placeholder="Поиск по переписке…" oninput="drawLobbyMessages()" aria-label="Поиск по переписке"><button type="button" id="lobbySearchClear" onclick="clearLobbySearch()">Сбросить</button></div><div id="lobbyPinnedBar" class="lobby-pinned-bar hidden"></div><div id="lLog" class="modal-scroll" style="padding:8px;border-radius:8px;margin-bottom:8px;font-size:12px"></div><div id="lobbyReplyPreview" class="lobby-reply-preview hidden"></div><div id="lobbyTypingIndicator" class="lobby-typing-indicator" aria-live="polite"></div><div class="emoji-composer"><div class="emoji-input-row"><input id="lInp" placeholder="Написать в гостиную..." style="margin:0" oninput="updateLobbyMentionPicker();updateLobbyTyping(true)" onblur="updateLobbyTyping(false)" onkeydown="handleLobbyMentionKey(event)"><button type="button" class="emoji-toggle" onclick="toggleEmoji('lEmoji')" aria-label="Смайлики">😊</button><button onclick="sendL()">Отправить</button></div><div id="lMentionPicker" class="lobby-mention-picker hidden"></div><div id="lEmoji" class="emoji-picker hidden"></div></div></div>
-  </div>
+    <div id="tabLounge" class="lounge-tab hidden">
+<div class="modal-head"><div><h3 style="margin:0;color:#f0d7b0">Клубная гостиная</h3><div style="font:9px Georgia,serif;letter-spacing:.16em;color:#b99662;margin-top:3px">GALMA CLUB PRIVÉ</div></div><button class="close-x" onclick="goTab('hall')">✕</button></div>
+<div class="lounge-subtitle">МЕСТО ДЛЯ ОБЩЕНИЯ, ОБСУЖДЕНИЯ ПАРТИЙ, КЛУБНЫХ НОВОСТЕЙ И ВЫЗОВОВ</div>
+<div id="lobbyPinnedBar" class="lobby-pinned-bar hidden"></div>
+<div id="lLog" class="modal-scroll" style="padding:8px;border-radius:8px;margin-bottom:8px;font-size:12px"></div>
+<div id="lobbyReplyPreview" class="lobby-reply-preview hidden"></div>
+<div id="lobbyTypingIndicator" class="lobby-typing-indicator" aria-live="polite"></div>
+<div class="emoji-composer"><div class="emoji-input-row">
+<input id="lInp" placeholder="Написать в гостиную..." style="margin:0" oninput="updateLobbyMentionPicker();updateLobbyTyping(true)" onblur="updateLobbyTyping(false)" onkeydown="handleLobbyMentionKey(event)">
+<button type="button" class="lobby-search-trigger" onclick="openLoungeSearch()" aria-label="Поиск по истории" title="Поиск по истории">⌕</button>
+<button type="button" class="emoji-toggle" onclick="toggleEmoji('lEmoji')" aria-label="Смайлики">😊</button>
+<button onclick="sendL()">Отправить</button></div>
+<div id="lMentionPicker" class="lobby-mention-picker hidden"></div><div id="lEmoji" class="emoji-picker hidden"></div></div>
+<div id="lobbySearchPopup" class="lobby-search-popup hidden" role="dialog" aria-modal="true" aria-label="Поиск по истории">
+<div class="lobby-search-popup-head"><b>Поиск по истории</b><button type="button" class="close-x" onclick="closeLoungeSearch()" aria-label="Закрыть">✕</button></div>
+<div class="lobby-tools"><input id="lobbySearch" type="search" placeholder="Найти сообщение или участника…" oninput="drawLobbyMessages()" aria-label="Поиск по переписке"><button type="button" id="lobbySearchClear" onclick="clearLobbySearch()">Сбросить</button></div></div>
+</div>
   <!-- ИГРОВОЙ СТОЛ (ПАРТИЯ) -->
   <div id="vGame" class="hidden">
     <div id="gameTopBar" class="box" style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;gap:4px">
@@ -11031,6 +11046,29 @@ async function beginGalmaWelcomeTransition(enterClub){
     position:relative!important;z-index:2!important;
   }
 }
+</style>
+
+
+<script id="galma-lounge-search-popup-runtime">
+function openLoungeSearch(){
+ const popup=document.getElementById('lobbySearchPopup');
+ if(!popup)return;
+ popup.classList.remove('hidden');
+ requestAnimationFrame(()=>document.getElementById('lobbySearch')?.focus());
+}
+function closeLoungeSearch(){
+ const popup=document.getElementById('lobbySearchPopup');
+ if(popup)popup.classList.add('hidden');
+}
+</script>
+<style id="galma-lounge-search-popup-style">
+#tabLounge{position:relative!important}
+#tabLounge .lobby-search-trigger{flex:0 0 38px!important;width:38px!important;height:36px!important;padding:0!important;font-size:25px!important;line-height:1!important;background:linear-gradient(180deg,#421522,#1a080f)!important;border:1px solid rgba(201,164,103,.5)!important;color:#f0d7b0!important;border-radius:8px!important}
+#tabLounge .lobby-search-popup{position:absolute!important;z-index:80!important;left:8px!important;right:8px!important;bottom:62px!important;padding:11px!important;border:1px solid rgba(201,164,103,.55)!important;border-radius:11px!important;background:linear-gradient(155deg,#32111c,#10090c 78%)!important;box-shadow:0 10px 28px rgba(0,0,0,.78)!important}
+#tabLounge .lobby-search-popup.hidden{display:none!important}
+#tabLounge .lobby-search-popup-head{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;margin-bottom:8px!important;color:#f0d7b0!important;font:13px Georgia,serif!important}
+#tabLounge .lobby-search-popup .lobby-tools{margin:0!important}
+#tabLounge .lobby-search-popup input{font-size:13px!important;min-height:40px!important}
 </style>
 
 </body>
