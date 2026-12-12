@@ -572,6 +572,19 @@ body{background:#100904 url('hall.webp') center top/cover fixed no-repeat!import
   #vGame:not(.fs-layout) #tLog{
     height:260px!important;min-height:220px!important;max-height:320px!important;
   }
+  #tabHall .hall-actions button{
+    width:97%!important;border-radius:11px!important;overflow:hidden!important;
+  }
+  #tabHall .hall-actions button::before{
+    inset:1px 2px!important;border-radius:9px!important;
+  }
+  #tabHall .hall-actions button::after{
+    inset:0!important;border-radius:11px!important;
+  }
+  #tabHall .hall-actions .hall-create-icon{
+    width:54px!important;height:42px!important;flex-basis:54px!important;
+    object-fit:contain!important;
+  }
 }
 </style>
 <!-- CSS SECTION 15: Уголок игрока -->
@@ -3289,18 +3302,9 @@ body, #mainWrap {
 <style id="avatar-bank-fixes">
 #mAvatarBank{position:fixed!important;inset:0!important;z-index:3700!important;isolation:isolate!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important}
 #mAvatarBank .modal-win{position:relative;z-index:1}
-/* Выделение выбранного портрета повторяет круг аватара, а не прямоугольник кнопки. */
-#presetGrid .preset-item{
-  outline:none!important;border-radius:50%!important;
-  transition:border-color .12s ease,filter .12s ease,box-shadow .12s ease;
-}
-#presetGrid .preset-item.selected{
-  outline:none!important;border-color:#f3c677!important;
-  border-radius:50%!important;filter:brightness(1.12);
-  box-shadow:0 0 0 2px rgba(243,198,119,.42),0 0 15px 5px rgba(243,198,119,.58),inset 0 0 0 2px rgba(255,224,166,.48)!important;
-}
-#presetGrid .preset-item:focus-visible{outline:none!important;border-radius:50%!important;box-shadow:0 0 0 2px rgba(243,198,119,.5)!important}
-#presetGrid .preset-item img{display:block;border-radius:50%!important}
+#presetGrid .preset-item{outline:2px solid transparent;outline-offset:2px;transition:outline-color .12s ease,filter .12s ease}
+#presetGrid .preset-item.selected{outline-color:#f3c677;filter:brightness(1.08);box-shadow:0 0 0 2px rgba(243,198,119,.24),0 4px 14px #000b}
+#presetGrid .preset-item img{display:block}
 </style>
 
 
@@ -3701,7 +3705,7 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
 <button type="button" class="lobby-search-trigger" onclick="openLoungeSearch()" aria-label="Поиск по истории" title="Поиск по истории">⌕</button>
 <button type="button" class="emoji-toggle" onclick="toggleEmoji('lEmoji')" aria-label="Смайлики">😊</button>
 <button onclick="sendL()">Отправить</button></div>
-<div id="lMentionPicker" class="lobby-mention-picker hidden"></div><div id="lEmoji" class="emoji-picker hidden"><button type="button" onclick="insertChatEmoji(&quot;lInp&quot;,&quot;😀&quot;)" aria-label="😀">😀</button><button type="button" onclick="insertChatEmoji(&quot;lInp&quot;,&quot;😂&quot;)" aria-label="😂">😂</button><button type="button" onclick="insertChatEmoji(&quot;lInp&quot;,&quot;😉&quot;)" aria-label="😉">😉</button><button type="button" onclick="insertChatEmoji(&quot;lInp&quot;,&quot;😊&quot;)" aria-label="😊">😊</button><button type="button" onclick="insertChatEmoji(&quot;lInp&quot;,&quot;😍&quot;)" aria-label="😍">😍</button><button type="button" onclick="insertChatEmoji(&quot;lInp&quot;,&quot;🥰&quot;)" aria-label="🥰">🥰</button><button type="button" onclick="insertChatEmoji(&quot;lInp&quot;,&quot;😎&quot;)" aria-label="😎">😎</button><button type="button" onclick="insertChatEmoji(&quot;lInp&quot;,&quot;🤔&quot;)" aria-label="🤔">🤔</button><button type="button" onclick="insertChatEmoji(&quot;lInp&quot;,&quot;😢&quot;)" aria-label="😢">😢</button><button type="button" onclick="insertChatEmoji(&quot;lInp&quot;,&quot;😡&quot;)" aria-label="😡">😡</button><button type="button" onclick="insertChatEmoji(&quot;lInp&quot;,&quot;👍&quot;)" aria-label="👍">👍</button><button type="button" onclick="insertChatEmoji(&quot;lInp&quot;,&quot;👏&quot;)" aria-label="👏">👏</button><button type="button" onclick="insertChatEmoji(&quot;lInp&quot;,&quot;❤️&quot;)" aria-label="❤️">❤️</button><button type="button" onclick="insertChatEmoji(&quot;lInp&quot;,&quot;🔥&quot;)" aria-label="🔥">🔥</button><button type="button" onclick="insertChatEmoji(&quot;lInp&quot;,&quot;🎉&quot;)" aria-label="🎉">🎉</button><button type="button" onclick="insertChatEmoji(&quot;lInp&quot;,&quot;🤝&quot;)" aria-label="🤝">🤝</button><button type="button" onclick="insertChatEmoji(&quot;lInp&quot;,&quot;✌🏽&quot;)" aria-label="✌🏽">✌🏽</button><button type="button" onclick="insertChatEmoji(&quot;lInp&quot;,&quot;🤟&quot;)" aria-label="🤟">🤟</button><button type="button" onclick="insertChatEmoji(&quot;lInp&quot;,&quot;🖕&quot;)" aria-label="🖕">🖕</button></div></div>
+<div id="lMentionPicker" class="lobby-mention-picker hidden"></div><div id="lEmoji" class="emoji-picker hidden"></div></div>
 <div id="lobbySearchPopup" class="lobby-search-popup hidden" role="dialog" aria-modal="true" aria-label="Поиск по истории">
 <div class="lobby-search-popup-head"><b>Поиск по истории</b><button type="button" class="close-x" onclick="closeLoungeSearch()" aria-label="Закрыть">✕</button></div>
 <div class="lobby-tools"><input id="lobbySearch" type="search" placeholder="Найти сообщение или участника…" oninput="drawLobbyMessages()" aria-label="Поиск по переписке"><button type="button" id="lobbySearchClear" onclick="clearLobbySearch()">Сбросить</button></div></div>
@@ -4949,13 +4953,7 @@ function toggleLobbyReaction(messageId,code){
  Promise.resolve(GalmaClubChatTransport.setReaction({messageId:message.messageId,reactionCode:code,active})).catch(()=>{});
  drawLobbyMessages();
 }
-function canPinLobbyMessages(){
- if(isGuest||!me)return false;
- const nick=String(me.nick||'').trim().toLocaleLowerCase('ru-RU');
- return me.role==='admin'||nick==='тт'||nick==='полночный бред';
-}
 function toggleLobbyPin(messageId){
- if(!canPinLobbyMessages())return;
  const message=lMsgs.find(m=>m.messageId===String(messageId));if(!message)return;
  const state=lobbyInteractionState(),was=state.pinnedMessageId===message.messageId;
  state.pinnedMessageId=was?null:message.messageId;saveLobbyInteractionState(state);
@@ -4973,7 +4971,7 @@ function lobbyHighlight(text,query,candidates){
 
 function drawLobbyMessages(){
  const log=$('lLog');if(!log)return;
- const query=String($('lobbySearch')?.value||'').trim().toLocaleLowerCase('ru-RU'),state=lobbyInteractionState(),canPin=canPinLobbyMessages();
+ const query=String($('lobbySearch')?.value||'').trim().toLocaleLowerCase('ru-RU'),state=lobbyInteractionState();
  const filtered=lMsgs.filter(m=>!query||(m.text+' '+m.authorName).toLocaleLowerCase('ru-RU').includes(query));
  const messageById=new Map(lMsgs.map(m=>[m.messageId,m]));
  const mentionCandidates=lobbyMentionCandidates();
@@ -4984,15 +4982,14 @@ function drawLobbyMessages(){
   const reply=x.replyToId?messageById.get(x.replyToId):null,replyHTML=reply?'<div class="lobby-reply-quote">↳ '+escChat(reply.authorName)+': '+escChat(reply.text.slice(0,130))+'</div>':'';
   const counts=lobbyReactionSummary(x,state),reactions=Object.entries(counts).map(([emoji,count])=>'<button type="button" class="lobby-reaction" data-chat-action="react" data-message-id="'+escChat(x.messageId)+'" data-code="'+emoji+'"><span class="lobby-reaction-emoji">'+emoji+'</span> '+count+'</button>').join('');
   const pinned=state.pinnedMessageId===x.messageId||Boolean(x.pinnedAt);
-  const pinAction=canPin?'<button type="button" data-chat-action="pin" data-message-id="'+escChat(x.messageId)+'">'+(pinned?'Открепить':'Закрепить')+'</button>':'';
   const imageHTML=x.img?'<div class="lobby-board-photo"><img src="'+x.img+'" alt="Миниатюра снимка игровой доски" loading="lazy"></div>':'';
-  return '<div class="chat-row'+(featured?' chat-row-featured':'')+voice+'" data-message-id="'+escChat(x.messageId)+'"><div class="ava-xs '+ring+' chat-row-ava" '+(p?'onclick="openCard(\''+escChat(p.id)+'\')"':'')+'>'+avaH(p||{avaT:'t',avaV:authorId==='ari'?'А':authorId==='morty'?'М':'?'})+'</div><div class="chat-row-text"><b style="color:'+nickColor+'">'+escChat(x.s)+'</b> '+stamp+'<div class="lobby-message-body">'+replyHTML+lobbyHighlight(x.t,query,mentionCandidates)+imageHTML+'</div><div class="lobby-message-actions"><button type="button" data-chat-action="reply" data-message-id="'+escChat(x.messageId)+'">↩ Ответить</button><button type="button" data-chat-action="react" data-message-id="'+escChat(x.messageId)+'" data-code="👍"><span class="lobby-action-emoji">👍</span></button><button type="button" data-chat-action="react" data-message-id="'+escChat(x.messageId)+'" data-code="❤️"><span class="lobby-action-emoji">❤️</span></button>'+pinAction+'</div><div class="lobby-reactions">'+reactions+'</div></div></div>';
+  return '<div class="chat-row'+(featured?' chat-row-featured':'')+voice+'" data-message-id="'+escChat(x.messageId)+'"><div class="ava-xs '+ring+' chat-row-ava" '+(p?'onclick="openCard(\''+escChat(p.id)+'\')"':'')+'>'+avaH(p||{avaT:'t',avaV:authorId==='ari'?'А':authorId==='morty'?'М':'?'})+'</div><div class="chat-row-text"><b style="color:'+nickColor+'">'+escChat(x.s)+'</b> '+stamp+'<div class="lobby-message-body">'+replyHTML+lobbyHighlight(x.t,query,mentionCandidates)+imageHTML+'</div><div class="lobby-message-actions"><button type="button" data-chat-action="reply" data-message-id="'+escChat(x.messageId)+'">↩ Ответить</button><button type="button" data-chat-action="react" data-message-id="'+escChat(x.messageId)+'" data-code="👍"><span class="lobby-action-emoji">👍</span></button><button type="button" data-chat-action="react" data-message-id="'+escChat(x.messageId)+'" data-code="❤️"><span class="lobby-action-emoji">❤️</span></button><button type="button" data-chat-action="pin" data-message-id="'+escChat(x.messageId)+'">'+(pinned?'Открепить':'Закрепить')+'</button></div><div class="lobby-reactions">'+reactions+'</div></div></div>';
  }).join('')||'<div style="padding:16px;text-align:center;color:#bda98d;font-size:11px">'+(query?'Ничего не найдено.':'Пока сообщений нет.')+'</div>';
  const pinnedId=state.pinnedMessageId,pinned=pinnedId&&messageById.get(pinnedId),bar=$('lobbyPinnedBar');
  if(bar){if(pinned){bar.innerHTML='<b>ЗАКРЕПЛЕНО</b> · '+escChat(pinned.authorName)+': '+escChat(pinned.text.slice(0,150));bar.classList.remove('hidden');}else{bar.classList.add('hidden');bar.innerHTML='';}}
 }
 const lobbyLog=$('lLog');
-if(lobbyLog&&!lobbyLog.dataset.actionsBound){lobbyLog.dataset.actionsBound='1';lobbyLog.addEventListener('click',event=>{const button=event.target.closest('[data-chat-action]');if(!button)return;const id=button.dataset.messageId,action=button.dataset.chatAction;if(action==='reply')setLobbyReply(id);else if(action==='pin'&&canPinLobbyMessages())toggleLobbyPin(id);else if(action==='react')toggleLobbyReaction(id,button.dataset.code||'👍');});}
+if(lobbyLog&&!lobbyLog.dataset.actionsBound){lobbyLog.dataset.actionsBound='1';lobbyLog.addEventListener('click',event=>{const button=event.target.closest('[data-chat-action]');if(!button)return;const id=button.dataset.messageId,action=button.dataset.chatAction;if(action==='reply')setLobbyReply(id);else if(action==='pin')toggleLobbyPin(id);else if(action==='react')toggleLobbyReaction(id,button.dataset.code||'👍');});}
 function sendL(){
  const input=$('lInp'),v=String(input&&input.value||'').trim().slice(0,500);if(!v)return;
  const message={messageId:'lobby-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),channel:'lobby',authorId:String(me.id||'me'),authorName:me.nick,text:v,createdAt:Date.now(),kind:'message',mentions:extractLobbyMentionIds(v),replyToId:lobbyReplyToId};
@@ -5049,15 +5046,7 @@ function openPrev(id){
   const previewPlayer=(p,seat)=>p?`<span style="display:inline-flex;align-items:center;gap:10px;margin-right:16px;vertical-align:middle;min-height:40px"><span aria-label="${seat==='white'?'Белый':'Чёрный'} цвет" style="display:inline-block;width:11px;height:11px;flex:0 0 11px;border-radius:50%;background:${seat==='white'?'#fff':'#171717'};border:1px solid ${seat==='white'?'#bda878':'#8b806f'};box-shadow:0 0 3px rgba(0,0,0,.45)"></span><button type="button" aria-label="Открыть карточку игрока ${escChat(p.nick)}" style="display:inline-flex;align-items:center;justify-content:center;padding:0;border:0;background:none;cursor:pointer;border-radius:50%" onclick="event.stopPropagation();openCard('${p.id}')"><span class="ava-xs ${publicRatingStyle(p,'total').c}" style="display:inline-flex;vertical-align:middle;width:36px;height:36px">${avaH(p)}</span></button><b style="font-size:15px">${escChat(p.nick)}</b> <span style="font-size:14px">${displayRating(p)}</span></span>`:`${seat==='white'?'⚪':'⚫'} Свободно`;
   $('prBody').innerHTML=`${previewPlayer(p1,'white')}<br>${previewPlayer(p2,'black')}<br>👁️ Зрители (${spNames.length}): <b>${spNames.length?spNames.join(', '):'никого'}</b>`;
   $('convBody').innerHTML=`<b>Вид:</b> ${curT.n}<br><b>Время:</b> ${curT.tSec}с на ход + ${curT.rSec/60}м раунд<br><b>Покидание дома:</b> до ${curT.homeLim||40} хода<br><b>Смена цвета:</b> ${curT.swap?'Да':'Нет'}<br><b>Мин. рейтинг:</b> ${curT.min}`;
-  const alreadySeated=Boolean(target.p1==='me'||target.p2==='me');
-  const btn=$('btnSit');
-  if(full&&!alreadySeated){btn.classList.add('hidden')}
-  else{
-    btn.classList.remove('hidden');
-    btn.innerText=alreadySeated?'Вернуться за стол':'Сесть играть';
-    btn.disabled=!alreadySeated&&playerRating(me)<curT.min;
-    btn.title=!alreadySeated&&playerRating(me)<curT.min?'Для этого стола нужен более высокий рейтинг':'';
-  }
+  const btn=$('btnSit');if(full){btn.classList.add('hidden')}else{btn.classList.remove('hidden');btn.disabled=playerRating(me)<curT.min;btn.title=playerRating(me)<curT.min?'Для этого стола нужен более высокий рейтинг':''}
   curT=previousTable;myCol=previousCol;
   show('mPrev');
 }
@@ -6492,7 +6481,7 @@ function insertTableMention(inputId,nick){const input=$(inputId);if(!input)retur
 function drawTChat(){const v=role==='player'?tMsgs.filter(x=>!x.h):tMsgs;$('tLog').innerHTML=v.map(x=>{const p=findP(x.s);const sender=p?'<b onclick="insertTableMention(&quot;tInp&quot;,&quot;'+escChat(p.nick)+'&quot;)" style="color:#f3c677;cursor:pointer">'+escChat(x.s)+'</b>':'<b>'+escChat(x.s)+'</b>';return '<div class="table-chat-message">'+sender+(x.h?' [Зрителям]':'')+': '+(x.img?'<div class="table-chat-photo"><img src="'+x.img+'" alt="Снимок игровой доски"></div>':chatMentionMarkup(x.t))+'</div>'}).join('');$('tLog').scrollTop=$('tLog').scrollHeight;updateTableCameraButton();}
 // Компактная панель эмодзи для всех трёх чатов. Любые эмодзи с клавиатуры телефона тоже поддерживаются.
 const chatEmojiSet=['😀','😂','😉','😊','😍','🥰','😎','🤔','😢','😡','👍','👏','❤️','🔥','🎉','🤝','✌🏽','🤟','🖕'];
-function initEmojiPickers(){[['tEmoji','tInp'],['lEmoji','lInp'],['pmEmoji','pmIn'],['labEmoji','labChatInput']].forEach(([panel,input])=>{const el=$(panel);if(el&&!el.childElementCount)el.innerHTML=chatEmojiSet.map(e=>`<button type="button" onclick="insertChatEmoji('${input}','${e}')" aria-label="${e}">${e}</button>`).join('')})}
+function initEmojiPickers(){[['tEmoji','tInp'],['lEmoji','lInp'],['pmEmoji','pmIn'],['labEmoji','labChatInput']].forEach(([panel,input])=>{const el=$(panel);if(el)el.innerHTML=chatEmojiSet.map(e=>`<button type="button" onclick="insertChatEmoji('${input}','${e}')" aria-label="${e}">${e}</button>`).join('')})}
 function toggleEmoji(id){const panel=$(id);if(!panel)return;const wasHidden=panel.classList.contains('hidden');document.querySelectorAll('.emoji-picker').forEach(x=>x.classList.add('hidden'));if(wasHidden)panel.classList.remove('hidden')}
 function insertChatEmoji(inputId,emoji){const input=$(inputId);if(!input)return;input.value=emoji;const send=inputId==='tInp'?sendT:inputId==='lInp'?sendL:inputId==='labChatInput'?()=>window.labSendChat&&window.labSendChat():sendPM;send();const panel=inputId==='tInp'?'tEmoji':inputId==='lInp'?'lEmoji':inputId==='labChatInput'?'labEmoji':'pmEmoji';if($(panel))$(panel).classList.add('hidden')}
 initEmojiPickers();
@@ -9852,9 +9841,25 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       });
       tbls=[...serverRows,...tbls.filter(t=>!t.serverBacked)];
       syncServerActive(syncedRows);
-      // Keep the club hall as the landing view after login or page refresh.
-      // A server table is reopened only when the seated player explicitly chooses
-      // "Вернуться за стол" from its hall preview.
+      // Restore the authenticated user's actual server table, even on a device
+      // that has no saved browser session. The server row is authoritative.
+      if(!curT||!curT.serverBacked){
+        const activeRows=serverRows.filter(t=>
+          !locallyExitedServerTables.has(String(t.id))&&
+          (t.p1==='me'||t.p2==='me'||(t.sp||[]).includes('me'))
+        );
+        const priority={playing:0,challenge:1,postgame:2,waiting:3};
+        activeRows.sort((a,b)=>(priority[a.serverStatus]??9)-(priority[b.serverStatus]??9));
+        const active=activeRows[0];
+        if(active){
+          const row=syncedRows.find(x=>String(x.id)===String(active.serverId));
+          if(row)enterServerTable(row,(active.p1==='me'||active.p2==='me')?'player':'spectator');
+        }else if(curT&&!curT.serverBacked){
+          // Do not let an old local snapshot masquerade as an authenticated server game.
+          clearRegularTableSession();curT=null;activeTableId=null;gameLive=false;
+          hide('vGame');$('mainWrap').classList.add('hall-wide');show('vClub');
+        }
+      }
       if(typeof drawHall==='function'&&$('vClub')&&!$('vClub').classList.contains('hidden'))drawHall();
     }catch(error){
       console.error('Galma server hall sync failed:',error);
@@ -9927,24 +9932,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
 
   window.refreshGalmaServerHall=refreshServerHall;
   window.createTable=async function(){
-    if(!me||!me.id||isGuest)return localCreateTable.apply(this,arguments);
-    const currentUid=String(me.id);
-    // A registered account must never silently fall back to a local-only table
-    // while the auth/realtime bridge is still initializing.
-    if(!activeUid){
-      const {data:sessionData,error:sessionError}=await sb.auth.getSession();
-      if(sessionError)throw sessionError;
-      const sessionUid=String(sessionData&&sessionData.session&&sessionData.session.user&&sessionData.session.user.id||'');
-      if(!sessionUid||sessionUid!==currentUid){
-        pop('Сессия ещё загружается','Не удалось подтвердить вход на сервере. Обновите зал и повторите создание стола.',true);
-        return;
-      }
-      startRealtime(sessionUid);
-    }
-    if(String(activeUid)!==currentUid){
-      pop('Сессия не совпадает','Обновите страницу и войдите в клуб снова.',true);
-      return;
-    }
+    if(!me||!me.id||isGuest||!activeUid)return localCreateTable.apply(this,arguments);
     if(tbls.some(t=>t.serverBacked&&(t.owner==='me'||t.p1==='me'||t.p2==='me'||(t.sp||[]).includes('me'))))
       return pop('Стол уже существует','Сначала выйдите из текущего стола.',true);
     const m=$('crMode').value,timePreset=$('crTime').value,colorRaw=$('crColor').value;
@@ -9974,11 +9962,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       if(fetchError)throw fetchError;
       const created=mapServerTable(createdRow);
       tbls=[created,...tbls.filter(t=>!t.serverBacked)];
-      // galma_create_table already assigns its creator to player1_id.
-      // Enter that newly created table directly; a second join RPC is redundant
-      // and can race the first render/realtime refresh.
-      enterServerTable(createdRow,'player');
-      await refreshServerHall();
+      curT=created;
+      await serverJoin('player');
     }catch(error){
       console.error('Galma server table creation failed:',error);
       const detail=String(error&&error.message||'');
@@ -10105,7 +10090,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     vSide=requestedRole==='spectator'?(target.cCol||1):myCol;
     activeTableId=target.id;
     clearInterval(iv);iv=null;stopOpponentWait();stopPostGameClock();stopMatchReplyClock();
-    matchInvitePending=false;hide('mPrev');hide('vClub');hide('vAuth');
+    matchInvitePending=false;hide('mPrev');hide('vClub');
     $('mainWrap').classList.remove('hall-wide');show('vGame');applyBoardTheme();
     if(target.serverStatus==='postgame'){
       const st=ensureTableState(target);
@@ -11054,7 +11039,38 @@ function closeLoungeSearch(){
 
 
 
-
+<style id="galma-landscape-tablet-create-button-correction">
+/* Возвращаем исходную геометрию кожи и рамки; только горизонтальный сенсорный планшет. */
+@media (min-width:768px) and (max-width:1366px) and (orientation:landscape) and (pointer:coarse){
+  #tabHall .hall-actions{width:100%!important;display:flex!important;justify-content:center!important}
+  #tabHall .hall-actions button{
+    width:93%!important;min-width:93%!important;max-width:93%!important;
+    height:42px!important;min-height:42px!important;max-height:42px!important;
+    margin:0 auto!important;padding:0 12px!important;box-sizing:border-box!important;
+    position:relative!important;overflow:hidden!important;border:0!important;
+    border-radius:0!important;background:transparent!important;
+  }
+  #tabHall .hall-actions button::before{
+    content:""!important;position:absolute!important;inset:1px 2px!important;
+    z-index:0!important;border-radius:10px!important;pointer-events:none!important;
+    background-image:url('burgundy_leather.webp?v=2')!important;
+    background-position:center!important;background-size:80% auto!important;
+    background-repeat:repeat!important;opacity:1!important;
+  }
+  #tabHall .hall-actions button::after{
+    content:""!important;position:absolute!important;inset:0!important;
+    z-index:1!important;border:0!important;border-radius:0!important;
+    pointer-events:none!important;background-image:url('btn_frame_gold.webp?v=3')!important;
+    background-position:center!important;background-size:100% 100%!important;
+    background-repeat:no-repeat!important;
+  }
+  #tabHall .hall-actions .hall-create-icon{
+    position:relative!important;z-index:2!important;width:46px!important;height:40px!important;
+    flex:0 0 46px!important;object-fit:contain!important;margin:0 9px 0 0!important;
+  }
+  #tabHall .hall-actions button>span{position:relative!important;z-index:2!important}
+}
+</style>
 <style id="galma-landscape-tablet-lounge-message-emojis">
 /* Увеличиваем сами эмодзи в сообщениях и реакциях, не панель выбора. */
 @media (min-width:768px) and (max-width:1366px) and (orientation:landscape) and (pointer:coarse){
@@ -11068,45 +11084,5 @@ function closeLoungeSearch(){
 }
 </style>
 
-<style id="galma-global-text-input-focus">
-/* Единый Bordeaux + gold focus для всех полей ввода, не затрагивая переключатели и кнопки. */
-:where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),textarea,select,[contenteditable="true"]){
-  caret-color:#f3c677!important;
-  accent-color:#d9ad67;
-}
-:where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),textarea,select,[contenteditable="true"]):focus,
-:where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),textarea,select,[contenteditable="true"]):focus-visible{
-  outline:0!important;
-  border-color:#e8bd72!important;
-  box-shadow:0 0 0 2px rgba(232,189,114,.22),0 0 13px rgba(232,189,114,.18),inset 0 0 0 1px rgba(255,224,160,.08)!important;
-  -webkit-tap-highlight-color:transparent;
-}
-</style>
-<style id="galma-landscape-tablet-express-schedule-position">
-/* Кнопка расписания на табло Galma Express: только горизонтальный сенсорный планшет. */
-@media (min-width:768px) and (max-width:1366px) and (orientation:landscape) and (pointer:coarse){
-  #tabHall .hub-express-btn{
-    left:18.7%!important;
-    top:calc(36.5% + 78px)!important;
-    max-width:35%!important;
-    min-height:32px!important;
-    padding:6px 9px!important;
-    font-size:11px!important;
-    line-height:1.1!important;
-    transform:perspective(220px) rotateY(30deg) rotateX(-4deg) rotateZ(9deg) scale(1.16)!important;
-    transform-origin:left center!important;
-  }
-}
-</style>
-<style id="galma-tablet-create-button-no-shadow">
-/* На горизонтальном планшете убираем внешнюю тень кнопки, не меняя её текстуру и рамку. */
-@media (min-width:768px) and (max-width:1366px) and (orientation:landscape) and (pointer:coarse){
-  #tabHall .hall-actions button,
-  #tabHall .hall-actions button:active{
-    box-shadow:none!important;
-    filter:none!important;
-  }
-}
-</style>
 </body>
 </html>
