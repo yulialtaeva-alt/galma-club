@@ -5049,7 +5049,15 @@ function openPrev(id){
   const previewPlayer=(p,seat)=>p?`<span style="display:inline-flex;align-items:center;gap:10px;margin-right:16px;vertical-align:middle;min-height:40px"><span aria-label="${seat==='white'?'Белый':'Чёрный'} цвет" style="display:inline-block;width:11px;height:11px;flex:0 0 11px;border-radius:50%;background:${seat==='white'?'#fff':'#171717'};border:1px solid ${seat==='white'?'#bda878':'#8b806f'};box-shadow:0 0 3px rgba(0,0,0,.45)"></span><button type="button" aria-label="Открыть карточку игрока ${escChat(p.nick)}" style="display:inline-flex;align-items:center;justify-content:center;padding:0;border:0;background:none;cursor:pointer;border-radius:50%" onclick="event.stopPropagation();openCard('${p.id}')"><span class="ava-xs ${publicRatingStyle(p,'total').c}" style="display:inline-flex;vertical-align:middle;width:36px;height:36px">${avaH(p)}</span></button><b style="font-size:15px">${escChat(p.nick)}</b> <span style="font-size:14px">${displayRating(p)}</span></span>`:`${seat==='white'?'⚪':'⚫'} Свободно`;
   $('prBody').innerHTML=`${previewPlayer(p1,'white')}<br>${previewPlayer(p2,'black')}<br>👁️ Зрители (${spNames.length}): <b>${spNames.length?spNames.join(', '):'никого'}</b>`;
   $('convBody').innerHTML=`<b>Вид:</b> ${curT.n}<br><b>Время:</b> ${curT.tSec}с на ход + ${curT.rSec/60}м раунд<br><b>Покидание дома:</b> до ${curT.homeLim||40} хода<br><b>Смена цвета:</b> ${curT.swap?'Да':'Нет'}<br><b>Мин. рейтинг:</b> ${curT.min}`;
-  const btn=$('btnSit');if(full){btn.classList.add('hidden')}else{btn.classList.remove('hidden');btn.disabled=playerRating(me)<curT.min;btn.title=playerRating(me)<curT.min?'Для этого стола нужен более высокий рейтинг':''}
+  const alreadySeated=Boolean(target.p1==='me'||target.p2==='me');
+  const btn=$('btnSit');
+  if(full&&!alreadySeated){btn.classList.add('hidden')}
+  else{
+    btn.classList.remove('hidden');
+    btn.innerText=alreadySeated?'Вернуться за стол':'Сесть играть';
+    btn.disabled=!alreadySeated&&playerRating(me)<curT.min;
+    btn.title=!alreadySeated&&playerRating(me)<curT.min?'Для этого стола нужен более высокий рейтинг':'';
+  }
   curT=previousTable;myCol=previousCol;
   show('mPrev');
 }
@@ -9935,7 +9943,24 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
 
   window.refreshGalmaServerHall=refreshServerHall;
   window.createTable=async function(){
-    if(!me||!me.id||isGuest||!activeUid)return localCreateTable.apply(this,arguments);
+    if(!me||!me.id||isGuest)return localCreateTable.apply(this,arguments);
+    const currentUid=String(me.id);
+    // A registered account must never silently fall back to a local-only table
+    // while the auth/realtime bridge is still initializing.
+    if(!activeUid){
+      const {data:sessionData,error:sessionError}=await sb.auth.getSession();
+      if(sessionError)throw sessionError;
+      const sessionUid=String(sessionData&&sessionData.session&&sessionData.session.user&&sessionData.session.user.id||'');
+      if(!sessionUid||sessionUid!==currentUid){
+        pop('Сессия ещё загружается','Не удалось подтвердить вход на сервере. Обновите зал и повторите создание стола.',true);
+        return;
+      }
+      startRealtime(sessionUid);
+    }
+    if(String(activeUid)!==currentUid){
+      pop('Сессия не совпадает','Обновите страницу и войдите в клуб снова.',true);
+      return;
+    }
     if(tbls.some(t=>t.serverBacked&&(t.owner==='me'||t.p1==='me'||t.p2==='me'||(t.sp||[]).includes('me'))))
       return pop('Стол уже существует','Сначала выйдите из текущего стола.',true);
     const m=$('crMode').value,timePreset=$('crTime').value,colorRaw=$('crColor').value;
