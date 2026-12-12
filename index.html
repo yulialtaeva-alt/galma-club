@@ -5826,20 +5826,41 @@ function playMoveSound(delaySec = 0){
     src.start(startAt,0);src.stop(startAt+0.37);
   }catch(e){}
 }
+let gambitBonusAudioBuffer=null,gambitBonusAudioLoading=false;
 window.playGalmaGambitSound=function(kind){
   if(!soundEnabled)return;
   const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;
   let ac=audioCtx;try{if(!ac)ac=audioCtx=new Ctx()}catch(e){return}
+  const playBonus=()=>{
+    if(!soundEnabled||!gambitBonusAudioBuffer)return;
+    try{
+      const src=ac.createBufferSource(),gain=ac.createGain(),start=ac.currentTime;
+      src.buffer=gambitBonusAudioBuffer;gain.gain.setValueAtTime(.72,start);
+      gain.gain.setValueAtTime(.72,start+.72);gain.gain.linearRampToValueAtTime(.001,start+.95);
+      src.connect(gain);gain.connect(ac.destination);src.onended=()=>{try{src.disconnect();gain.disconnect()}catch(e){}};
+      src.start(start,0,.96);
+    }catch(e){}
+  };
+  if(kind==='bonus'){
+    if(gambitBonusAudioBuffer){if(ac.state==='suspended')ac.resume().then(playBonus).catch(()=>{});else playBonus();return}
+    if(!gambitBonusAudioLoading){
+      gambitBonusAudioLoading=true;
+      fetch('assets/mixkit-achievement-bell-600.wav').then(r=>{if(!r.ok)throw new Error('audio');return r.arrayBuffer()})
+        .then(data=>ac.decodeAudioData(data)).then(buffer=>{gambitBonusAudioBuffer=buffer;gambitBonusAudioLoading=false;if(ac.state==='suspended')ac.resume().then(playBonus).catch(()=>{});else playBonus()})
+        .catch(()=>{gambitBonusAudioLoading=false});
+    }
+    return;
+  }
   const play=()=>{
     if(!soundEnabled)return;
-    const now=ac.currentTime,notes=kind==='record'?[523.25,659.25,783.99,1046.5,1318.51]:[739.99,987.77,1174.66];
+    const now=ac.currentTime,notes=[523.25,659.25,783.99,1046.5,1318.51];
     notes.forEach((hz,i)=>{
-      const start=now+i*(kind==='record'?.105:.075),duration=kind==='record'?.34:.22;
+      const start=now+i*.105,duration=.34;
       const osc=ac.createOscillator(),gain=ac.createGain(),tone=ac.createOscillator(),toneGain=ac.createGain();
       osc.type='triangle';osc.frequency.setValueAtTime(hz,start);
       tone.type='sine';tone.frequency.setValueAtTime(hz*2,start);
-      gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(kind==='record'?.13:.095,start+.018);gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
-      toneGain.gain.setValueAtTime(.0001,start);toneGain.gain.exponentialRampToValueAtTime(kind==='record'?.035:.022,start+.018);toneGain.gain.exponentialRampToValueAtTime(.0001,start+duration*.8);
+      gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(.13,start+.018);gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
+      toneGain.gain.setValueAtTime(.0001,start);toneGain.gain.exponentialRampToValueAtTime(.035,start+.018);toneGain.gain.exponentialRampToValueAtTime(.0001,start+duration*.8);
       osc.connect(gain);gain.connect(ac.destination);tone.connect(toneGain);toneGain.connect(ac.destination);
       osc.start(start);tone.start(start);osc.stop(start+duration+.02);tone.stop(start+duration+.02);
       osc.onended=()=>{try{osc.disconnect();gain.disconnect();tone.disconnect();toneGain.disconnect()}catch(e){}};
