@@ -10420,10 +10420,10 @@ async function beginGalmaWelcomeTransition(enterClub){
   set:Storage.prototype.setItem,
   remove:Storage.prototype.removeItem
  };
- let uid=null,ready=false,writing=false,channel=null,remotePlayers=[],remoteSeason=null;
+ let uid=null,ready=false,writing=false,channel=null,remotePlayers=[],remoteSeason=null,profileAdmin=false;
  const local=(k,v)=>{writing=true;try{if(v===null)original.remove.call(localStorage,k);else original.set.call(localStorage,k,typeof v==='string'?v:JSON.stringify(v));}finally{writing=false}};
  const parse=(v,fallback=null)=>{try{return v==null?fallback:JSON.parse(v)}catch(e){return fallback}};
- const admin=()=>Boolean(me&&((me.role||'')==='admin'||me.nick==='Ари'));
+ const admin=()=>profileAdmin||Boolean(me&&((me.role||'')==='admin'||me.nick==='Ари'));
  const ownPlayer=()=>remotePlayers.find(x=>String(x.user_id)===String(uid))||null;
  function aggregate(key){
   const field=PLAYER_KEYS[key];
@@ -10523,12 +10523,15 @@ async function beginGalmaWelcomeTransition(enterClub){
   const nextUid=String(session.user.id);
   if(uid===nextUid&&ready)return;
   uid=nextUid;ready=false;
-  const [playersResult,seasonResult]=await Promise.all([
+  const [playersResult,seasonResult,profileResult]=await Promise.all([
    sb.from('galma_gambit_player_state').select('*'),
-   sb.from('galma_gambit_season_state').select('*').eq('id',true).maybeSingle()
+   sb.from('galma_gambit_season_state').select('*').eq('id',true).maybeSingle(),
+   sb.from('profiles').select('role,nickname').eq('id',uid).maybeSingle()
   ]);
   if(playersResult.error)throw playersResult.error;
   if(seasonResult.error)throw seasonResult.error;
+  if(profileResult.error)throw profileResult.error;
+  profileAdmin=Boolean(profileResult.data&&(profileResult.data.role==='admin'||profileResult.data.nickname==='Ари'));
   remotePlayers=playersResult.data||[];
   remoteSeason=seasonResult.data||{id:true};
   const own=ownPlayer();
@@ -10538,7 +10541,7 @@ async function beginGalmaWelcomeTransition(enterClub){
   const oldWinner=parse(original.get.call(localStorage,'galma_gambit_winner_v1'));
   if(!own&&(oldActive||oldAttempt||oldWorkshop.length||oldWinner)){
    const migrated={user_id:uid,active:oldActive?{...oldActive,playerId:uid}:null,attempt:oldAttempt,
-    workshop:(Array.isArray(oldWorkshop)?oldWorkshop:[]).map(x=>({...x,playerId:uid})),winner:oldWinner,updated_at:new Date().toISOString()};
+    workshop:(Array.isArray(oldWorkshop)?oldWorkshop:[]).map(x=>({...x,playerId:uid})),winner:oldWinner?{...oldWinner,playerId:uid}:null,updated_at:new Date().toISOString()};
    const {error}=await sb.from('galma_gambit_player_state').upsert(migrated,{onConflict:'user_id'});
    if(error)throw error;
    remotePlayers.push(migrated);
