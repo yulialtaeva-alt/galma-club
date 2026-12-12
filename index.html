@@ -5569,19 +5569,6 @@ function applyServerMatchSeries(row){
   const st=curT?ensureTableState(curT):null;
   if(st){st.matchScore={...matchScore};st.matchP1Id=matchP1Id;st.matchP2Id=matchP2Id;st.matchRecorded=matchRecorded;}
 }
-async function recordServerMatchSeriesResult(row,winnerSide){
-  if(!row||!row.id||!row.player1_id||!row.player2_id)return row;
-  const matchId=String(row.state?.match_id||'');
-  if(!matchId)return row;
-  const {data,error}=await sb.rpc('galma_record_match_series_result',{
-    p_table_id:row.id,p_match_id:matchId,p_winner_side:winnerSide===1?1:winnerSide===2?2:0
-  });
-  if(error)throw error;
-  const updated=Array.isArray(data)?data[0]:data;
-  const resultRow=updated&&updated.state?updated:row;
-  applyServerMatchSeries(resultRow);
-  return resultRow;
-}
 function serverMatchScoreHtml(row){
   const p1=findP(row.player1_id),p2=findP(row.player2_id);
   const name1=escChat(p1?.nick||'Игрок 1'),name2=escChat(p2?.nick||'Игрок 2');
@@ -10671,9 +10658,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const matchId=String(state.match_id||'');
     if(!matchId||shownPostgameMatchId===matchId)return;
     shownPostgameMatchId=matchId;
-    let seriesSaved=true;
-    try{row=await recordServerMatchSeriesResult(row,winner);state=row.state||state;result=state.result||result;}
-    catch(error){seriesSaved=false;console.error('Galma server match series save failed:',error);}
+    applyServerMatchSeries(row);
     const reason=String(result.reason||'');
     if(reason==='draw_agreement'&&curT&&curT.serverBacked&&role==='player'){
       serverDrawPresentedMatchId=matchId;
@@ -10696,7 +10681,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const started=Date.parse(state.game_started_at||''),ended=Date.parse(state.ended_at||'');
     const duration=Number.isFinite(started)&&Number.isFinite(ended)?Math.max(0,Math.round((ended-started)/1000)):0;
     const spectator=role==='spectator';
-    const details='<div style="margin-bottom:8px">Партия завершена. Ходов: <b>'+moveCount+'</b>. Время: <b>'+duration+' сек.</b></div>'+(seriesSaved?serverMatchScoreHtml(row):'<div class="galma-result-score">Не удалось сохранить счёт матча на сервере. Обновите стол перед реваншем.</div>');
+    const details='<div style="margin-bottom:8px">Партия завершена. Ходов: <b>'+moveCount+'</b>. Время: <b>'+duration+' сек.</b></div>'+serverMatchScoreHtml(row);
     const confirmation=spectator
       ?'<div class="galma-server-result-note" style="color:#d8c29f;font-size:12px">Результат партии. Рейтинг игроков обновляется автоматически.</div>'
       :'<div class="galma-server-result-note" style="color:#d8c29f;font-size:12px">Сохраняем результат и пересчитываем рейтинг…</div><button type="button" id="serverRematchBtn" onclick="requestMatchInvite()" style="width:100%;margin-top:12px">Ещё / Реванш</button>';
