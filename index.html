@@ -9987,11 +9987,11 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       if(fetchError)throw fetchError;
       const created=mapServerTable(createdRow);
       tbls=[created,...tbls.filter(t=>!t.serverBacked)];
-      // galma_create_table already assigns its creator to player1_id.
-      // Enter that newly created table directly; a second join RPC is redundant
-      // and can race the first render/realtime refresh.
-      enterServerTable(createdRow,'player');
-      await refreshServerHall();
+      // Use the same authoritative server-entry path as every other player.
+      // The creator is already seated by galma_create_table; galma_join_table
+      // returns that existing seat and supplies the canonical server row.
+      curT=created;
+      await serverJoin('player');
     }catch(error){
       console.error('Galma server table creation failed:',error);
       const detail=String(error&&error.message||'');
