@@ -10502,8 +10502,22 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         if(status){status.innerText=left>0?'⏳ '+left+' сек.':'Партия завершена';status.classList.remove('hidden');}
       }
       if(deadline&&now>=deadline&&!serverPostgameRefreshes.has(String(table.id))){
-        serverPostgameRefreshes.add(String(table.id));
-        setTimeout(()=>refreshServerHall().finally(()=>serverPostgameRefreshes.delete(String(table.id))),1200);
+        const tableKey=String(table.id);
+        serverPostgameRefreshes.add(tableKey);
+        // Ask the server to close only this expired post-game table.
+        // The RPC rechecks the deadline and locks the row against rematch requests.
+        setTimeout(()=>{
+          sb.rpc('galma_close_expired_postgame_table',{p_table_id:table.serverId})
+            .then(({error})=>{
+              if(error)throw error;
+              return refreshServerHall();
+            })
+            .catch(error=>{
+              console.warn('Server post-game close:',error);
+              refreshServerHall();
+            })
+            .finally(()=>setTimeout(()=>serverPostgameRefreshes.delete(tableKey),2500));
+        },1200);
       }
       return;
     }
