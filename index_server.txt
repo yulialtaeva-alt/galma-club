@@ -9985,12 +9985,26 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     updRole();drawBoard();updBars();drawTChat();
     if(target.serverStatus==='waiting'&&requestedRole==='player'){
       const el=$('waitOpponentStatus');if(el)el.classList.remove('hidden');
+      startOpponentWait();
     }else if(target.serverStatus==='playing'){
       const el=$('waitOpponentStatus');if(el)el.classList.add('hidden');
     }
     saveRegularTableSession();
     if(target.serverStatus==='challenge'&&requestedRole==='player')showServerChallenge(row);
     if(target.serverStatus==='postgame')showServerChallengeResult(row);
+  }
+  function routeResolvedServerChallenge(row){
+    const uid=String(me&&me.id||'');
+    const seated=String(row.player1_id||'')===uid||String(row.player2_id||'')===uid;
+    const spectator=Array.isArray(row.spectators)&&row.spectators.some(id=>String(id)===uid);
+    matchInvitePending=false;hide('mMatchReply');serverChallengeShownKey='';
+    if(serverChallengeTimer)clearInterval(serverChallengeTimer);
+    serverChallengeTimer=null;
+    if(seated){enterServerTable(row,'player');return;}
+    if(spectator){enterServerTable(row,'spectator');return;}
+    clearRegularTableSession();stopOpponentWait();stopMatchReplyClock();
+    hide('vGame');$('mainWrap').classList.add('hall-wide');show('vClub');
+    curT=null;activeTableId=null;role='spectator';refreshServerHall();
   }
   function showServerChallenge(row){
     const uid=String(me&&me.id||''),challenger=String(row.challenger_id||'');
@@ -10022,9 +10036,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       try{
         const {data,error}=await sb.rpc('galma_expire_table_challenge',{p_table_id:targetId(row)});
         if(error)throw error;
-        matchInvitePending=false;serverChallengeShownKey='';hide('mMatchReply');
-        const uid=String(me&&me.id||''),stillSeated=String(data.player1_id||'')===uid||String(data.player2_id||'')===uid;
-        enterServerTable(data,stillSeated?'player':'spectator');
+        routeResolvedServerChallenge(data);
         await refreshServerHall();
       }catch(error){
         console.warn('Challenge expiry handling failed:',error);
@@ -10052,7 +10064,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       if(serverChallengeTimer)clearInterval(serverChallengeTimer);
       serverChallengeTimer=null;matchInvitePending=false;hide('mMatchReply');clearRegularTableSession();
       stopOpponentWait();hide('vGame');$('mainWrap').classList.add('hall-wide');show('vClub');curT=null;activeTableId=null;role='spectator';
-      pop('Вызов не принят','Вы больше не занимаете место за этим столом.',false);return;
+      pop('Время ответа истекло','Вы не ответили на вызов и возвращены в общий зал.',false);return;
     }
     if(row.status==='challenge'&&role==='player')showServerChallenge(row);
     else if(wasStatus==='challenge'||row.status!=='challenge'){
@@ -10133,9 +10145,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       try{
         const {data,error}=await sb.rpc('galma_expire_table_challenge',{p_table_id:tableId});
         if(error)throw error;
-        matchInvitePending=false;hide('mMatchReply');serverChallengeShownKey='';
-        const uid=String(me&&me.id||''),stillSeated=String(data.player1_id||'')===uid||String(data.player2_id||'')===uid;
-        enterServerTable(data,stillSeated?'player':'spectator');
+        routeResolvedServerChallenge(data);
         await refreshServerHall();
       }catch(error){
         console.error('Galma challenge timeout failed:',error);
