@@ -10008,6 +10008,9 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   }
   function showServerChallenge(row){
     const uid=String(me&&me.id||''),challenger=String(row.challenger_id||'');
+    // The player who sat down only sends the challenge implicitly.
+    // They receive no prompt or notification; only the waiting player decides.
+    if(challenger===uid)return;
     const challengeKey=String(row.id)+'|'+String(row.challenge_expires_at||'');
     if(serverChallengeShownKey===challengeKey)return;
     serverChallengeShownKey=challengeKey;
@@ -10052,7 +10055,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const row=(rows||[]).find(x=>String(x.id)===String(curT.id));
     if(!row)return;
     if(moveBusy){pendingServerRow=row;return;}
-    const wasStatus=curT.serverStatus,wasChallenger=String(curT.challengerId||'')===String(me&&me.id||'');
+    const wasStatus=curT.serverStatus;
     const target=applyServerState(row);
     const uid=String(me&&me.id||''),stillSeated=String(row.player1_id||'')===uid||String(row.player2_id||'')===uid;
     const stillMember=stillSeated||(Array.isArray(row.spectators)&&row.spectators.some(x=>String(x)===uid));
@@ -10060,11 +10063,11 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       enterServerTable(row,stillSeated?'player':'spectator');
       return;
     }
-    if(wasStatus==='challenge'&&wasChallenger&&!stillMember&&row.status!=='challenge'){
+    if(wasStatus==='challenge'&&row.status==='waiting'&&!stillMember){
       if(serverChallengeTimer)clearInterval(serverChallengeTimer);
       serverChallengeTimer=null;matchInvitePending=false;hide('mMatchReply');clearRegularTableSession();
       stopOpponentWait();hide('vGame');$('mainWrap').classList.add('hall-wide');show('vClub');curT=null;activeTableId=null;role='spectator';
-      pop('Время ответа истекло','Вы не ответили на вызов и возвращены в общий зал.',false);return;
+      return;
     }
     if(row.status==='challenge'&&role==='player')showServerChallenge(row);
     else if(wasStatus==='challenge'||row.status!=='challenge'){
