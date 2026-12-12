@@ -10523,6 +10523,8 @@ async function beginGalmaWelcomeTransition(enterClub){
   const nextUid=String(session.user.id);
   if(uid===nextUid&&ready)return;
   uid=nextUid;ready=false;
+  const cachedUid=original.get.call(localStorage,'galma_gambit_cache_uid_v1');
+  if(cachedUid&&cachedUid!==nextUid){[...Object.keys(PLAYER_KEYS),...Object.keys(GLOBAL_KEYS)].forEach(key=>original.remove.call(localStorage,key));}
   const [playersResult,seasonResult,profileResult]=await Promise.all([
    sb.from('galma_gambit_player_state').select('*'),
    sb.from('galma_gambit_season_state').select('*').eq('id',true).maybeSingle(),
@@ -10551,6 +10553,7 @@ async function beginGalmaWelcomeTransition(enterClub){
    if(oldStage){const {error}=await sb.from('galma_gambit_season_state').update({stage:oldStage}).eq('id',true);if(error)throw error;remoteSeason.stage=oldStage}
   }
   ready=true;
+  original.set.call(localStorage,'galma_gambit_cache_uid_v1',nextUid);
   installStorageBridge();
   applyRemote();
   if(channel)sb.removeChannel(channel);
@@ -10568,7 +10571,7 @@ async function beginGalmaWelcomeTransition(enterClub){
  }
  sb.auth.onAuthStateChange((event,session)=>{
   if(session&&session.user){loadState().catch(e=>console.warn('Galma Gambit state load failed:',e))}
-  else{uid=null;ready=false;remotePlayers=[];remoteSeason=null;if(channel){sb.removeChannel(channel);channel=null}}
+  else{uid=null;ready=false;remotePlayers=[];remoteSeason=null;if(channel){sb.removeChannel(channel);channel=null}[...Object.keys(PLAYER_KEYS),...Object.keys(GLOBAL_KEYS)].forEach(key=>original.remove.call(localStorage,key));}
  });
  loadState().catch(e=>console.warn('Galma Gambit state load failed:',e));
  window.galmaGambitServerState={get ready(){return ready},get userId(){return uid},refresh:()=>loadState()};
