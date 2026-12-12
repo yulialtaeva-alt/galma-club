@@ -10633,7 +10633,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
           ?(data.rated?'Рейтинг пересчитан: '+(modeDelta>=0?'+':'')+modeDelta+' в режиме и '+(totalDelta>=0?'+':'')+totalDelta+' к общему рейтингу.':'Партия сохранена без рейтингового начисления.')
           :(data.rated?'Результат подтверждён обоими игроками. Рейтинг обновлён: '+(modeDelta>=0?'+':'')+modeDelta+' в режиме и '+(totalDelta>=0?'+':'')+totalDelta+' к общему рейтингу.':'Результат подтверждён. Эта партия не участвовала в рейтинге по условиям рейтингового зачёта.');
         updateServerResultNotice(resultText);
-        if(meta.outcome!=='draw')pop('Результат подтверждён',data.rated?'Начисление рейтинга завершено.':'Партия сохранена без изменения рейтинга.',false);
+        // Отдельное всплывающее окно подтверждения не показываем: итог уже отображён в штатном окне результата.
       }else{
         updateServerResultNotice(meta.outcome==='draw'?'Ничья принята. Сверяем и сохраняем результат…':'Ваш результат принят. Ожидаем подтверждения соперника…');
         stopServerResultPolling();
@@ -10697,20 +10697,37 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       confirmServerMatchResult(row);
       return;
     }
-    const text=reason==='resignation'
-      ?'Победа присуждена '+(winner===1?'Белым':'Чёрным')+' — соперник покинул партию.'
-      :(winner===0?'Ничья':('Победили '+(winner===1?'Белые':'Чёрные')));
+    const text=reason==='timeout'
+      ?'Победа по флагу — время соперника истекло.'
+      :reason==='resignation'
+        ?'Победа присуждена '+(winner===1?'Белым':'Чёрным')+' — соперник покинул партию.'
+        :(winner===0?'Ничья':('Победили '+(winner===1?'Белые':'Чёрные')));
     gameLive=false;stopOpponentWait();hide('mMatchReply');
-    if($('resT'))$('resT').innerText=text;
+    const ownSide=String(me&&me.id||'')===String(row.player1_id||'')?1:2;
+    const p1=findP(row.player1_id)||{nick:'Игрок 1',avaT:'e',avaV:'♟'};
+    const p2=findP(row.player2_id)||{nick:'Игрок 2',avaT:'e',avaV:'♟'};
+    const winnerPlayer=winner===1?p1:winner===2?p2:null;
+    const loserPlayer=winner===1?p2:winner===2?p1:null;
+    const isAri=row.mode==='m3x3'||row.mode==='m3x4';
+    const won=winner!==0&&winner===ownSide;
+    const voice=winner===0
+      ?(isAri?'Ничья. На этот раз никто не уступил.':'Зафиксирована ничья. Результат внесён в протокол.')
+      :(isAri?(won?'Красиво сыграно. Но не расслабляйся — следующий стол уже ждёт.':'Сегодня очко ушло сопернику. Реванш никто не отменял.'):(won?'Победа зафиксирована. Результат внесён в протокол.':'Поражение зафиксировано. Можно запросить следующую партию.'));
+    const voiceHtml='<div class="galma-result-voice '+(isAri?'is-ari':'is-morty')+'"><b>'+(isAri?'Ари':'Морти')+'</b><span>'+voice+'</span></div>';
+    const playerAvatar=p=>'<div class="ava-sm '+publicRatingStyle(p,'total').c+'" style="width:76px;height:76px;font-size:34px;cursor:pointer" onclick="openCard(\''+p.id+'\')">'+avaH(p)+'</div><b onclick="openCard(\''+p.id+'\')" style="cursor:pointer;color:#f3c677">'+escChat(p.nick)+'</b>';
+    const drawHtml=winner===0?'<div style="display:flex;justify-content:center;align-items:center;gap:14px;margin:12px 0">'+playerAvatar(p1)+'<span style="font-size:22px">🤝</span>'+playerAvatar(p2)+'</div><div style="font-weight:700;margin-bottom:8px">🤝 Ничья — оба игрока!</div>':'';
+    const winnerHtml=winnerPlayer?'<div style="display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:10px"><div class="ava-big '+publicRatingStyle(winnerPlayer,'total').c+'" onclick="openCard(\''+winnerPlayer.id+'\')" style="width:116px;height:116px;font-size:48px;border-width:3px;cursor:pointer">'+avaH(winnerPlayer)+'</div><b onclick="openCard(\''+winnerPlayer.id+'\')" style="font-size:17px;color:#f3c677;cursor:pointer">'+escChat(winnerPlayer.nick)+'</b><div>Поздравляем с победой!</div></div>':'';
+    const loserHtml=loserPlayer?'<div style="display:flex;align-items:center;justify-content:center;gap:8px;margin:8px 0;opacity:.65;filter:grayscale(1)"><div class="ava-sm" onclick="openCard(\''+loserPlayer.id+'\')" style="width:54px;height:54px;font-size:24px;cursor:pointer">'+avaH(loserPlayer)+'</div><span onclick="openCard(\''+loserPlayer.id+'\')" style="cursor:pointer">'+escChat(loserPlayer.nick)+'</span></div>':'';
+    if($('resT'))$('resT').innerText=winner===0?'Ничья':'Победа '+(winnerPlayer?winnerPlayer.nick:(winner===1?'Белых ⚪':'Черных 🟢'));
     const moveCount=Number(state.move_count)||0;
     const started=Date.parse(state.game_started_at||''),ended=Date.parse(state.ended_at||'');
     const duration=Number.isFinite(started)&&Number.isFinite(ended)?Math.max(0,Math.round((ended-started)/1000)):0;
     const spectator=role==='spectator';
-    const details='<div style="margin-bottom:8px">Партия завершена. Ходов: <b>'+moveCount+'</b>. Время: <b>'+duration+' сек.</b></div>'+serverMatchScoreHtml(row);
+    const details='<div style="margin-bottom:8px">'+escChat(text)+' Партия завершена. Ходов: <b>'+moveCount+'</b>. Время: <b>'+duration+' сек.</b></div>'+serverMatchScoreHtml(row);
     const confirmation=spectator
       ?'<div class="galma-server-result-note" style="color:#d8c29f;font-size:12px">Результат партии. Рейтинг игроков обновляется автоматически.</div>'
-      :'<div class="galma-server-result-note" style="color:#d8c29f;font-size:12px">Сохраняем результат и пересчитываем рейтинг…</div><button type="button" id="serverRematchBtn" onclick="requestMatchInvite()" style="width:100%;margin-top:12px">Ещё / Реванш</button>';
-    if($('resB'))$('resB').innerHTML=details+confirmation;
+      :'<div class="galma-server-result-note" style="color:#d8c29f;font-size:12px">Сохраняем результат и пересчитываем рейтинг…</div><button type="button" id="serverRematchBtn" onclick="requestMatchInvite()" style="width:100%;margin-top:12px">'+(winner===0?'Ещё':won?'Ещё':'Реванш')+'</button>';
+    if($('resB'))$('resB').innerHTML=voiceHtml+drawHtml+winnerHtml+loserHtml+details+confirmation;
     serverResultModalDismissed=false;
     show('mRes');
     if(serverResultMatchId!==matchId)stopServerResultPolling();
