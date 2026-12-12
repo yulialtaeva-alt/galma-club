@@ -4415,7 +4415,7 @@ if(me.nick){profileReturnNotice=resetProfileForInactivity(me);GALMA_LEAGUE_MODES
 function tickAllTableClocks(){
   const now=Date.now();
   // Обрабатываем все истёкшие ожидания за один проход, а не только первое.
-  const waitingExpired=tbls.filter(t=>{const st=t.state;return (Boolean(t.p1)!==Boolean(t.p2))&&st&&Number(st.waitDeadline)>0&&Number(st.waitDeadline)<=now;}).map(t=>t.id);
+  const waitingExpired=tbls.filter(t=>{const st=t.state;return !t.serverBacked&&(Boolean(t.p1)!==Boolean(t.p2))&&st&&Number(st.waitDeadline)>0&&Number(st.waitDeadline)<=now;}).map(t=>t.id);
   waitingExpired.forEach(id=>expireWaitingTable(id));
   for(const t of [...tbls]){
     if(t.serverBacked){if(window.galmaServerClockTick)window.galmaServerClockTick(t);continue;}
@@ -4631,7 +4631,7 @@ function toggleMenu(s){$('sideMenu').classList.toggle('hidden',!s)}
 
 window.addEventListener('offline',()=>show('mOff'));
 window.addEventListener('online',()=>hide('mOff'));
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&navigator.onLine)hide('mOff')});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(navigator.onLine)hide('mOff');tickAllTableClocks();if(typeof window.refreshGalmaServerHall==='function')window.refreshGalmaServerHall();});
 
 function setAuthMode(m){
   authMode=m;$('authTabReg').classList.toggle('active',m==='reg');$('authTabLog').classList.toggle('active',m==='log');
