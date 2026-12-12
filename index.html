@@ -9828,7 +9828,10 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       syncServerActive(syncedRows);
       // Restore the authenticated user's actual server table, even on a device
       // that has no saved browser session. The server row is authoritative.
-      if(!curT||!curT.serverBacked){
+      // A restored server-table snapshot may exist while auth restoration has
+      // already sent the UI back to the hall. Re-enter whenever the game view
+      // is hidden, even if curT still points at that server table.
+      if(!curT||!curT.serverBacked||$('vGame').classList.contains('hidden')){
         const activeRows=serverRows.filter(t=>
           !locallyExitedServerTables.has(String(t.id))&&
           (t.p1==='me'||t.p2==='me'||(t.sp||[]).includes('me'))
@@ -9839,7 +9842,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         if(active){
           const row=syncedRows.find(x=>String(x.id)===String(active.serverId));
           if(row)enterServerTable(row,(active.p1==='me'||active.p2==='me')?'player':'spectator');
-        }else if(curT&&!curT.serverBacked){
+        }else if(curT){
           // Do not let an old local snapshot masquerade as an authenticated server game.
           clearRegularTableSession();curT=null;activeTableId=null;gameLive=false;
           hide('vGame');$('mainWrap').classList.add('hall-wide');show('vClub');
