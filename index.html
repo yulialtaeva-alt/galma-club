@@ -9858,9 +9858,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       if(fetchError)throw fetchError;
       const created=mapServerTable(createdRow);
       tbls=[created,...tbls.filter(t=>!t.serverBacked)];
-      if(typeof drawHall==='function')drawHall();
-      openPrev(created.id);
-      pop('Стол создан','Стол опубликован в общем зале. Теперь можно занять место и отправить вызов сопернику.',false);
+      curT=created;
+      await serverJoin('player');
     }catch(error){
       console.error('Galma server table creation failed:',error);
       const detail=String(error&&error.message||'');
