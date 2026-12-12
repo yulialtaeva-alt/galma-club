@@ -9934,7 +9934,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')console.warn('Galma hall realtime status:',status);
       });
     if(syncPollTimer)clearInterval(syncPollTimer);
-    syncPollTimer=setInterval(()=>{if(curT&&curT.serverBacked)refreshServerHall();},3500);
+    syncPollTimer=setInterval(()=>{if((curT&&curT.serverBacked)||($('vClub')&&!$('vClub').classList.contains('hidden')))refreshServerHall();},3500);
     if(sessionWatchTimer)clearInterval(sessionWatchTimer);
     sessionKickout=false;
     sessionWatchTimer=setInterval(verifyGalmaActiveSession,3000);
