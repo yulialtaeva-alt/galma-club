@@ -10047,6 +10047,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       target.state.clockUpdatedAt=previous.state.clockUpdatedAt;
     }
     if(!curT||String(curT.id)!==String(target.id))return target;
+    const gameView=$('vGame');if(gameView)gameView.style.display='block';
     if(!skipRemoteAnimation&&!remoteMoveAnimating&&previous&&previous.serverStatus==='playing'&&['playing','postgame'].includes(target.serverStatus)){
       const oldHistory=Array.isArray(previous.state?.moveHistory)?previous.state.moveHistory:[];
       const nextHistory=Array.isArray(target.state?.moveHistory)?target.state.moveHistory:[];
@@ -10105,19 +10106,26 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     vSide=requestedRole==='spectator'?(target.cCol||1):myCol;
     activeTableId=target.id;
     clearInterval(iv);iv=null;stopOpponentWait();stopPostGameClock();stopMatchReplyClock();
-    matchInvitePending=false;hide('mPrev');hide('vClub');hide('vAuth');
-    $('mainWrap').classList.remove('hall-wide');show('vGame');applyBoardTheme();
-    if(target.serverStatus==='postgame'){
-      const st=ensureTableState(target);
-      st.board=Array.isArray(st.board)?st.board:emptyBoard();st.turn=Number(st.turn)||1;
-      st.m1=Number(st.m1)||0;st.m2=Number(st.m2)||0;
+    matchInvitePending=false;
+    hide('vClub');$('mainWrap').classList.remove('hall-wide');show('vGame');
+    document.body.classList.remove('galma-hq-open');
+    hide('vAuth');hide('mCreate');hide('mPrev');
+    const gameView=$('vGame');if(gameView)gameView.style.display='block';
+    applyBoardTheme();
+    const st=ensureTableState(target);
+    if(target.serverStatus==='waiting'){
+      st.board=emptyBoard();st.turn=1;st.m1=0;st.m2=0;st.gameLive=false;
+      st.tms={t1:target.tSec,r1:target.rSec,t2:target.tSec,r2:target.rSec};
+      st.moveHistory=[];
+    }else if(target.serverStatus==='postgame'){
+      st.board=Array.isArray(st.board)&&st.board.length?st.board:emptyBoard();
+      st.turn=Number(st.turn)||1;st.m1=Number(st.m1)||0;st.m2=Number(st.m2)||0;
       st.tms=st.tms||{t1:target.tSec,r1:target.rSec,t2:target.tSec,r2:target.rSec};
     }else loadTableState(target);
-    const st=ensureTableState(target);
     brd=st.board.map(line=>line.slice());turn=st.turn;m1=st.m1;m2=st.m2;tms={...st.tms};
     gameLive=Boolean(st.gameLive);moveHistory=Array.isArray(st.moveHistory)?st.moveHistory.slice():[];
     sel=null;hints=[];drawCooldown=null;
-    updRole();drawBoard();updBars();drawTChat();
+    applyBoardTheme();updRole();drawBoard();updBars();drawTChat();
     if(target.serverStatus==='waiting'&&requestedRole==='player'){
       const el=$('waitOpponentStatus');if(el)el.classList.remove('hidden');
       startOpponentWait();
@@ -10362,13 +10370,13 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if(!curT||!curT.serverBacked)return localQuitT.apply(this,arguments);
     const leaving=curT;
     locallyExitedServerTables.add(String(leaving.serverId));
+    localQuitT();
     if(serverChallengeTimer)clearInterval(serverChallengeTimer);
     serverChallengeTimer=null;
     stopServerResultPolling();
     serverChallengeShownKey='';
     matchInvitePending=false;
     ['mMatchReply','mRes','mDraw','mDrawSent','mExitAsk'].forEach(hide);
-    localQuitT();
     try{
       const {data,error}=await sb.rpc('galma_leave_table',{p_table_id:leaving.serverId});
       if(error)throw error;
