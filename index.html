@@ -10402,43 +10402,26 @@ async function beginGalmaWelcomeTransition(enterClub){
  'use strict';
  const sb=window.galmaSupabase;
  if(!sb)return;
- const PLAYER_KEYS={
-  'galma_gambit_active_v1':'active',
-  'galma_gambit_attempt_v1':'attempt',
-  'galma_gambit_winner_v1':'winner',
-  'galma_gambit_workshop_v1':'workshop'
- };
- const GLOBAL_KEYS={
-  'galma_gambit_stage_v1':'stage',
-  'galma_gambit_season_control_v1':'season_control',
-  'galma_gambit_season_history_v1':'season_history',
-  'galma_gambit_champions_v1':'champions',
-  'galma_gambit_club_records_v1':'club_records'
- };
- const original={
-  get:Storage.prototype.getItem,
-  set:Storage.prototype.setItem,
-  remove:Storage.prototype.removeItem
- };
- let uid=null,ready=false,writing=false,channel=null,remotePlayers=[],remoteSeason=null,profileAdmin=false,remoteProfileCache={};
+ const PLAYER_KEYS={'galma_gambit_active_v1':'active','galma_gambit_attempt_v1':'attempt','galma_gambit_winner_v1':'winner','galma_gambit_workshop_v1':'workshop'};
+ const PRIVATE_KEYS={'galma_gambit_attempt_v1':'attempt','galma_gambit_workshop_v1':'workshop'};
+ const PRESENCE_KEYS={'galma_gambit_active_v1':'active','galma_gambit_winner_v1':'winner'};
+ const GLOBAL_KEYS={'galma_gambit_stage_v1':'stage','galma_gambit_season_control_v1':'season_control','galma_gambit_season_history_v1':'season_history','galma_gambit_champions_v1':'champions','galma_gambit_club_records_v1':'club_records'};
+ const original={get:Storage.prototype.getItem,set:Storage.prototype.setItem,remove:Storage.prototype.removeItem};
+ let uid=null,ready=false,writing=false,channel=null,remotePlayers=[],ownPrivate=null,remoteSeason=null,profileAdmin=false,remoteProfileCache={};
  const local=(k,v)=>{writing=true;try{if(v===null)original.remove.call(localStorage,k);else original.set.call(localStorage,k,typeof v==='string'?v:JSON.stringify(v));}finally{writing=false}};
  const parse=(v,fallback=null)=>{try{return v==null?fallback:JSON.parse(v)}catch(e){return fallback}};
  const admin=()=>profileAdmin||Boolean(me&&((me.role||'')==='admin'||me.nick==='Ари'));
- const ownPlayer=()=>remotePlayers.find(x=>String(x.user_id)===String(uid))||null;
+ const ownPresence=()=>remotePlayers.find(x=>String(x.user_id)===String(uid))||null;
  function aggregate(key){
-  const field=PLAYER_KEYS[key];
-  if(key==='galma_gambit_workshop_v1'){
-   return remotePlayers.flatMap(row=>Array.isArray(row.workshop)?row.workshop:[]).sort((a,b)=>(Number(a.ts)||0)-(Number(b.ts)||0)).slice(-500);
-  }
+  if(key==='galma_gambit_active_v1'){const row=ownPresence();return row?row.active??null:null}
+  if(key==='galma_gambit_attempt_v1')return ownPrivate?ownPrivate.attempt??null:null;
+  if(key==='galma_gambit_workshop_v1')return ownPrivate&&Array.isArray(ownPrivate.workshop)?ownPrivate.workshop:[];
   if(key==='galma_gambit_winner_v1'){
    const seed=remoteSeason&&remoteSeason.stage&&remoteSeason.stage.seed;
    const rows=remotePlayers.map(x=>x.winner).filter(x=>x&&(!seed||x.stageSeed===seed));
-   rows.sort((a,b)=>(Number(a.movesCount)||0)-(Number(b.movesCount)||0));
-   return rows[0]||null;
+   rows.sort((a,b)=>(Number(a.movesCount)||0)-(Number(b.movesCount)||0));return rows[0]||null;
   }
-  if(field){const row=ownPlayer();return row?row[field]??null:null}
-  const globalField=GLOBAL_KEYS[key];
-  return globalField&&remoteSeason?remoteSeason[globalField]??null:null;
+  const field=GLOBAL_KEYS[key];return field&&remoteSeason?remoteSeason[field]??null:null;
  }
  async function refreshRemoteProfiles(){
   const ids=[...new Set(remotePlayers.filter(row=>row.active&&!row.active.hidden).map(row=>String(row.user_id)).filter(id=>id&&id!==String(uid)))];
@@ -10447,85 +10430,59 @@ async function beginGalmaWelcomeTransition(enterClub){
    sb.from('profiles').select('id,nickname,display_name,city,avatar_type,avatar_value,hide_stats,contacts,role').in('id',ids),
    sb.from('ratings').select('player_id,mode,rating').in('player_id',ids)
   ]);
-  if(profilesResult.error)throw profilesResult.error;
-  if(ratingsResult.error)throw ratingsResult.error;
+  if(profilesResult.error)throw profilesResult.error;if(ratingsResult.error)throw ratingsResult.error;
   const next={};
   (profilesResult.data||[]).forEach(profile=>{
-   const p={id:profile.id,nick:profile.nickname||'',name:profile.display_name||profile.nickname||'',city:profile.city||'',
-    avaT:profile.avatar_type||'e',avaV:profile.avatar_value||'👑',hide:Boolean(profile.hide_stats),
-    contacts:Array.isArray(profile.contacts)?profile.contacts:[],role:profile.role||'',rat:{total:{r:50,w:0,l:0,d:0},m3x3:{r:50,w:0,l:0,d:0},m3x4:{r:50,w:0,l:0,d:0},tri:{r:50,w:0,l:0,d:0}}};
+   const p={id:profile.id,nick:profile.nickname||'',name:profile.display_name||profile.nickname||'',city:profile.city||'',avaT:profile.avatar_type||'e',avaV:profile.avatar_value||'👑',hide:Boolean(profile.hide_stats),contacts:Array.isArray(profile.contacts)?profile.contacts:[],role:profile.role||'',rat:{total:{r:50,w:0,l:0,d:0},m3x3:{r:50,w:0,l:0,d:0},m3x4:{r:50,w:0,l:0,d:0},tri:{r:50,w:0,l:0,d:0}}};
    (ratingsResult.data||[]).filter(row=>String(row.player_id)===String(profile.id)).forEach(row=>{if(p.rat[row.mode])p.rat[row.mode].r=Number(row.rating)||50});
    next[String(profile.id)]=p;
   });
   remoteProfileCache=next;
   if(!window.galmaGambitFindPWrapped&&typeof window.findP==='function'){
-   const baseFind=window.findP;
-   window.findP=function(id){return baseFind(id)||remoteProfileCache[String(id)]||null};
-   window.galmaGambitFindPWrapped=true;
+   const baseFind=window.findP;window.findP=function(id){return baseFind(id)||remoteProfileCache[String(id)]||null};window.galmaGambitFindPWrapped=true;
   }
  }
  function extendGambitHallMarkup(){
-  const baseMarkup=window.galmaGoldGambitHallMarkup;
-  if(!baseMarkup||baseMarkup.galmaServerExtended)return;
+  const baseMarkup=window.galmaGoldGambitHallMarkup;if(!baseMarkup||baseMarkup.galmaServerExtended)return;
   const wrapped=function(){
    let html=baseMarkup.apply(this,arguments)||'';
    remotePlayers.forEach(row=>{
     const active=row.active,id=String(row.user_id||'');
     if(!active||active.hidden||!id||id===String(uid)||html.includes('data-gambit-player-id="'+id+'"'))return;
-    const p=remoteProfileCache[id]||{id,nick:active.nick||'Игрок',avaT:'e',avaV:'♟',rat:{total:{r:50}}};
-    if(p.hide)return;
+    const p=remoteProfileCache[id]||{id,nick:active.nick||'Игрок',avaT:'e',avaV:'♟',rat:{total:{r:50}}};if(p.hide)return;
     const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-    const ring=typeof publicRatingStyle==='function'?publicRatingStyle(p,'total').c:'';
-    const avatar=typeof avaH==='function'?avaH(p):'♟';
-    const rating=typeof displayRating==='function'?displayRating(p):'';
+    const ring=typeof publicRatingStyle==='function'?publicRatingStyle(p,'total').c:'',avatar=typeof avaH==='function'?avaH(p):'♟',rating=typeof displayRating==='function'?displayRating(p):'';
     html+='<div class="t-card gold-gambit-hall-card" data-gambit-player-id="'+safe(id)+'" role="button" tabindex="0" onclick="event.preventDefault();event.stopPropagation();openGambitCardInfo(\''+safe(id)+'\');return false"><div class="table-title">Золотой гамбит</div><div class="ava-big '+safe(ring)+'" onclick="event.preventDefault();event.stopPropagation();openGambitCardInfo(\''+safe(id)+'\')">'+avatar+'</div><div class="table-nick">'+safe(p.nick||active.nick||'Игрок')+'</div><div class="gold-gambit-card-rating">'+rating+'</div><img class="lab-card-frame-overlay" src="observatory_card_frame.webp?v=7" alt="" aria-hidden="true"></div>';
    });
    return html;
-  };
-  wrapped.galmaServerExtended=true;window.galmaGoldGambitHallMarkup=wrapped;
+  };wrapped.galmaServerExtended=true;window.galmaGoldGambitHallMarkup=wrapped;
  }
  async function persistPlayer(field,value){
   if(!uid)return;
-  const patch={user_id:uid,updated_at:new Date().toISOString()};
-  patch[field]=value;
-  const {error}=await sb.from('galma_gambit_player_state').upsert(patch,{onConflict:'user_id'});
-  if(error)throw error;
-  let row=ownPlayer();
-  if(!row){row={user_id:uid};remotePlayers.push(row)}
-  row[field]=value;
-  if(field==='workshop'){
-   local('galma_gambit_workshop_v1',aggregate('galma_gambit_workshop_v1'));
-   if(typeof window.renderGambitWorkshop==='function')window.renderGambitWorkshop();
-   if(typeof window.updateGambitLeader==='function')window.updateGambitLeader();
-  }
-  if(field==='winner'){
-   local('galma_gambit_winner_v1',aggregate('galma_gambit_winner_v1'));
-   if(typeof window.galmaGambitSyncSeason==='function')window.galmaGambitSyncSeason();
-  }
+  const isPresence=field==='active'||field==='winner',table=isPresence?'galma_gambit_presence':'galma_gambit_player_state';
+  const patch={user_id:uid,updated_at:new Date().toISOString()};patch[field]=value;
+  const {error}=await sb.from(table).upsert(patch,{onConflict:'user_id'});if(error)throw error;
+  if(isPresence){
+   let row=ownPresence();if(!row){row={user_id:uid};remotePlayers.push(row)}row[field]=value;
+  }else{if(!ownPrivate)ownPrivate={user_id:uid};ownPrivate[field]=value}
+  if(field==='workshop'){local('galma_gambit_workshop_v1',aggregate('galma_gambit_workshop_v1'));if(typeof window.renderGambitWorkshop==='function')window.renderGambitWorkshop();if(typeof window.updateGambitLeader==='function')window.updateGambitLeader()}
+  if(field==='winner'){local('galma_gambit_winner_v1',aggregate('galma_gambit_winner_v1'));if(typeof window.galmaGambitSyncSeason==='function')window.galmaGambitSyncSeason()}
  }
  async function persistGlobal(field,value){
   if(!uid||!admin())return;
-  const {error}=await sb.from('galma_gambit_season_state').update({[field]:value,updated_at:new Date().toISOString()}).eq('id',true);
-  if(error)throw error;
-  if(!remoteSeason)remoteSeason={id:true};
-  remoteSeason[field]=value;
+  const {error}=await sb.from('galma_gambit_season_state').update({[field]:value,updated_at:new Date().toISOString()}).eq('id',true);if(error)throw error;
+  if(!remoteSeason)remoteSeason={id:true};remoteSeason[field]=value;
  }
  async function syncKey(key,value,remove){
   if(!uid||writing)return;
   try{
    if(PLAYER_KEYS[key]){
-    const field=PLAYER_KEYS[key];
-    let parsed=remove?null:parse(value,null);
-    if(field==='active'&&parsed){parsed={...parsed,playerId:uid}}
-    if(field==='workshop'){
-      const rows=Array.isArray(parsed)?parsed:[];
-      parsed=rows.filter(x=>String(x.playerId||'')===String(uid)||x.playerId==='me').map(x=>({...x,playerId:uid}));
-    }
+    const field=PLAYER_KEYS[key];let parsed=remove?null:parse(value,null);
+    if(field==='active'&&parsed)parsed={...parsed,playerId:uid};
+    if(field==='winner'&&parsed)parsed={...parsed,playerId:uid};
+    if(field==='workshop'){const rows=Array.isArray(parsed)?parsed:[];parsed=rows.filter(x=>String(x.playerId||'')===String(uid)||x.playerId==='me').map(x=>({...x,playerId:uid}))}
     await persistPlayer(field,parsed);
-   }else if(GLOBAL_KEYS[key]){
-    const field=GLOBAL_KEYS[key];
-    await persistGlobal(field,remove?null:parse(value,null));
-   }
+   }else if(GLOBAL_KEYS[key])await persistGlobal(GLOBAL_KEYS[key],remove?null:parse(value,null));
   }catch(error){console.warn('Galma Gambit server sync failed:',key,error&&error.message||error)}
  }
  function installStorageBridge(){
@@ -10536,31 +10493,23 @@ async function beginGalmaWelcomeTransition(enterClub){
     if(key==='galma_gambit_active_v1'&&remote)return JSON.stringify({...remote,playerId:'me'});
     if(remote!==null&&remote!==undefined)return JSON.stringify(remote);
     if(key==='galma_gambit_workshop_v1')return JSON.stringify([]);
-    if(key==='galma_gambit_winner_v1')return null;
+    if(key==='galma_gambit_active_v1'||key==='galma_gambit_attempt_v1'||key==='galma_gambit_winner_v1')return null;
    }
    return value;
   };
-  Storage.prototype.setItem=function(key,value){
-   original.set.call(this,key,value);
-   if(this===localStorage&&!writing&&ready&&(PLAYER_KEYS[key]||GLOBAL_KEYS[key]))syncKey(String(key),String(value),false);
-  };
-  Storage.prototype.removeItem=function(key){
-   original.remove.call(this,key);
-   if(this===localStorage&&!writing&&ready&&(PLAYER_KEYS[key]||GLOBAL_KEYS[key]))syncKey(String(key),null,true);
-  };
+  Storage.prototype.setItem=function(key,value){original.set.call(this,key,value);if(this===localStorage&&!writing&&ready&&(PLAYER_KEYS[key]||GLOBAL_KEYS[key]))syncKey(String(key),String(value),false)};
+  Storage.prototype.removeItem=function(key){original.remove.call(this,key);if(this===localStorage&&!writing&&ready&&(PLAYER_KEYS[key]||GLOBAL_KEYS[key]))syncKey(String(key),null,true)};
  }
  function applyRemote(){
   if(!ready)return;
-  const keys=[...Object.keys(PLAYER_KEYS),...Object.keys(GLOBAL_KEYS)];
-  keys.forEach(key=>{
+  [...Object.keys(PLAYER_KEYS),...Object.keys(GLOBAL_KEYS)].forEach(key=>{
    const v=aggregate(key);
    if(key==='galma_gambit_active_v1'&&v)local(key,{...v,playerId:'me'});
    else if(v!==null&&v!==undefined)local(key,v);
    else if(key==='galma_gambit_active_v1'||key==='galma_gambit_attempt_v1'||key==='galma_gambit_winner_v1')local(key,null);
    else if(key==='galma_gambit_workshop_v1')local(key,[]);
   });
-  const stage=remoteSeason&&remoteSeason.stage;
-  if(stage&&window.galmaGambitSetStage)window.galmaGambitSetStage(stage);
+  const stage=remoteSeason&&remoteSeason.stage;if(stage&&window.galmaGambitSetStage)window.galmaGambitSetStage(stage);
   if(typeof window.drawHall==='function')window.drawHall();
   if(typeof window.updateGambitLeader==='function')window.updateGambitLeader();
   if(typeof window.renderGambitWorkshop==='function')window.renderGambitWorkshop();
@@ -10569,67 +10518,51 @@ async function beginGalmaWelcomeTransition(enterClub){
   window.dispatchEvent(new CustomEvent('galma-gambit-server-state-ready'));
  }
  async function loadState(){
-  const {data:sessionData}=await sb.auth.getSession();
-  const session=sessionData&&sessionData.session;
-  if(!session||!session.user)return;
-  const nextUid=String(session.user.id);
-  if(uid===nextUid&&ready)return;
-  uid=nextUid;ready=false;
+  const {data:sessionData}=await sb.auth.getSession(),session=sessionData&&sessionData.session;if(!session||!session.user)return;
+  const nextUid=String(session.user.id);if(uid===nextUid&&ready)return;uid=nextUid;ready=false;
   const cachedUid=original.get.call(localStorage,'galma_gambit_cache_uid_v1');
-  if(cachedUid&&cachedUid!==nextUid){[...Object.keys(PLAYER_KEYS),...Object.keys(GLOBAL_KEYS)].forEach(key=>original.remove.call(localStorage,key));}
-  const [playersResult,seasonResult,profileResult]=await Promise.all([
-   sb.from('galma_gambit_player_state').select('*'),
+  if(cachedUid&&cachedUid!==nextUid)[...Object.keys(PLAYER_KEYS),...Object.keys(GLOBAL_KEYS)].forEach(key=>original.remove.call(localStorage,key));
+  const [privateResult,presenceResult,seasonResult,profileResult]=await Promise.all([
+   sb.from('galma_gambit_player_state').select('*').eq('user_id',uid).maybeSingle(),
+   sb.from('galma_gambit_presence').select('*'),
    sb.from('galma_gambit_season_state').select('*').eq('id',true).maybeSingle(),
    sb.from('profiles').select('role,nickname').eq('id',uid).maybeSingle()
   ]);
-  if(playersResult.error)throw playersResult.error;
-  if(seasonResult.error)throw seasonResult.error;
-  if(profileResult.error)throw profileResult.error;
+  if(privateResult.error)throw privateResult.error;if(presenceResult.error)throw presenceResult.error;if(seasonResult.error)throw seasonResult.error;if(profileResult.error)throw profileResult.error;
   profileAdmin=Boolean(profileResult.data&&(profileResult.data.role==='admin'||profileResult.data.nickname==='Ари'));
-  remotePlayers=playersResult.data||[];
-  remoteSeason=seasonResult.data||{id:true};
-  const own=ownPlayer();
-  const oldActive=parse(original.get.call(localStorage,'galma_gambit_active_v1'));
-  const oldAttempt=parse(original.get.call(localStorage,'galma_gambit_attempt_v1'));
-  const oldWorkshop=parse(original.get.call(localStorage,'galma_gambit_workshop_v1'),[]);
-  const oldWinner=parse(original.get.call(localStorage,'galma_gambit_winner_v1'));
-  if(!own&&(oldActive||oldAttempt||oldWorkshop.length||oldWinner)){
-   const migrated={user_id:uid,active:oldActive?{...oldActive,playerId:uid}:null,attempt:oldAttempt,
-    workshop:(Array.isArray(oldWorkshop)?oldWorkshop:[]).map(x=>({...x,playerId:uid})),winner:oldWinner?{...oldWinner,playerId:uid}:null,updated_at:new Date().toISOString()};
-   const {error}=await sb.from('galma_gambit_player_state').upsert(migrated,{onConflict:'user_id'});
-   if(error)throw error;
-   remotePlayers.push(migrated);
+  ownPrivate=privateResult.data||null;remotePlayers=presenceResult.data||[];remoteSeason=seasonResult.data||{id:true};
+  const oldActive=parse(original.get.call(localStorage,'galma_gambit_active_v1')),oldAttempt=parse(original.get.call(localStorage,'galma_gambit_attempt_v1')),oldWorkshop=parse(original.get.call(localStorage,'galma_gambit_workshop_v1'),[]),oldWinner=parse(original.get.call(localStorage,'galma_gambit_winner_v1'));
+  if(!ownPrivate&&(oldAttempt||(Array.isArray(oldWorkshop)&&oldWorkshop.length))){
+   const migrated={user_id:uid,attempt:oldAttempt,workshop:(Array.isArray(oldWorkshop)?oldWorkshop:[]).map(x=>({...x,playerId:uid})),updated_at:new Date().toISOString()};
+   const {error}=await sb.from('galma_gambit_player_state').upsert(migrated,{onConflict:'user_id'});if(error)throw error;ownPrivate=migrated;
+  }
+  if(!(ownPresence())&&(oldActive||oldWinner)){
+   const migrated={user_id:uid,active:oldActive?{...oldActive,playerId:uid}:null,winner:oldWinner?{...oldWinner,playerId:uid}:null,updated_at:new Date().toISOString()};
+   const {error}=await sb.from('galma_gambit_presence').upsert(migrated,{onConflict:'user_id'});if(error)throw error;remotePlayers.push(migrated);
   }
   if(!remoteSeason.stage&&admin()){
    const oldStage=parse(original.get.call(localStorage,'galma_gambit_stage_v1'));
    if(oldStage){const {error}=await sb.from('galma_gambit_season_state').update({stage:oldStage}).eq('id',true);if(error)throw error;remoteSeason.stage=oldStage}
   }
-  ready=true;
-  original.set.call(localStorage,'galma_gambit_cache_uid_v1',nextUid);
-  installStorageBridge();
-  extendGambitHallMarkup();
-  await refreshRemoteProfiles();
-  applyRemote();
+  ready=true;original.set.call(localStorage,'galma_gambit_cache_uid_v1',nextUid);installStorageBridge();extendGambitHallMarkup();await refreshRemoteProfiles();applyRemote();
   const oldStart=window.startGoldGambit;
-  if(oldStart&&!window.galmaGambitStartGuarded){window.startGoldGambit=function(){if(uid&&!ready){if(typeof pop==='function')pop('Подключаем Гамбит','Подождите секунду — загружаем состояние испытания.',true);return}if(uid&&!remoteSeason?.stage&&!admin()){if(typeof pop==='function')pop('Сезон ещё не открыт','Сначала организатор должен синхронизировать текущий этап.',true);return}return oldStart.apply(this,arguments)};window.galmaGambitStartGuarded=true;}
+  if(oldStart&&!window.galmaGambitStartGuarded){window.startGoldGambit=function(){if(uid&&!ready){if(typeof pop==='function')pop('Подключаем Гамбит','Подождите секунду — загружаем состояние испытания.',true);return}if(uid&&!remoteSeason?.stage&&!admin()){if(typeof pop==='function')pop('Сезон ещё не открыт','Сначала организатор должен синхронизировать текущий этап.',true);return}return oldStart.apply(this,arguments)};window.galmaGambitStartGuarded=true}
   if(channel)sb.removeChannel(channel);
   channel=sb.channel('galma-gambit-state-'+uid)
-   .on('postgres_changes',{event:'*',schema:'public',table:'galma_gambit_player_state'},async payload=>{
-     const row=payload.new||payload.old;if(!row||!row.user_id)return;
-     const at=remotePlayers.findIndex(x=>String(x.user_id)===String(row.user_id));
-     const activeChanged=at<0||JSON.stringify(remotePlayers[at].active||null)!==JSON.stringify(row.active||null);
-     if(payload.eventType==='DELETE'){if(at>=0)remotePlayers.splice(at,1)}
-     else if(at>=0)remotePlayers[at]=row;else remotePlayers.push(row);
-     if(activeChanged)refreshRemoteProfiles().then(applyRemote).catch(e=>console.warn('Gambit hall profiles refresh failed:',e));
-     else applyRemote();
+   .on('postgres_changes',{event:'*',schema:'public',table:'galma_gambit_presence'},payload=>{
+    const row=payload.new||payload.old;if(!row||!row.user_id)return;
+    const at=remotePlayers.findIndex(x=>String(x.user_id)===String(row.user_id)),activeChanged=at<0||JSON.stringify(remotePlayers[at].active||null)!==JSON.stringify(row.active||null);
+    if(payload.eventType==='DELETE'){if(at>=0)remotePlayers.splice(at,1)}else if(at>=0)remotePlayers[at]=row;else remotePlayers.push(row);
+    if(activeChanged)refreshRemoteProfiles().then(applyRemote).catch(e=>console.warn('Gambit hall profiles refresh failed:',e));else applyRemote();
    })
-   .on('postgres_changes',{event:'UPDATE',schema:'public',table:'galma_gambit_season_state'},payload=>{
-     remoteSeason=payload.new||remoteSeason;applyRemote();
-   }).subscribe();
+   .on('postgres_changes',{event:'*',schema:'public',table:'galma_gambit_player_state'},payload=>{
+    const row=payload.new||payload.old;if(!row||String(row.user_id)!==String(uid))return;ownPrivate=payload.eventType==='DELETE'?null:row;applyRemote();
+   })
+   .on('postgres_changes',{event:'UPDATE',schema:'public',table:'galma_gambit_season_state'},payload=>{remoteSeason=payload.new||remoteSeason;applyRemote()}).subscribe();
  }
  sb.auth.onAuthStateChange((event,session)=>{
-  if(session&&session.user){loadState().catch(e=>console.warn('Galma Gambit state load failed:',e))}
-  else{uid=null;ready=false;remotePlayers=[];remoteSeason=null;if(channel){sb.removeChannel(channel);channel=null}[...Object.keys(PLAYER_KEYS),...Object.keys(GLOBAL_KEYS)].forEach(key=>original.remove.call(localStorage,key));}
+  if(session&&session.user)loadState().catch(e=>console.warn('Galma Gambit state load failed:',e));
+  else{uid=null;ready=false;remotePlayers=[];ownPrivate=null;remoteSeason=null;remoteProfileCache={};if(channel){sb.removeChannel(channel);channel=null}[...Object.keys(PLAYER_KEYS),...Object.keys(GLOBAL_KEYS)].forEach(key=>original.remove.call(localStorage,key))}
  });
  loadState().catch(e=>console.warn('Galma Gambit state load failed:',e));
  window.galmaGambitServerState={get ready(){return ready},get userId(){return uid},refresh:()=>loadState()};
