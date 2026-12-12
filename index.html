@@ -10540,9 +10540,11 @@ async function beginGalmaWelcomeTransition(enterClub){
    const migrated={user_id:uid,active:oldActive?{...oldActive,playerId:uid}:null,winner:oldWinner?{...oldWinner,playerId:uid}:null,updated_at:new Date().toISOString()};
    const {error}=await sb.from('galma_gambit_presence').upsert(migrated,{onConflict:'user_id'});if(error)throw error;remotePlayers.push(migrated);
   }
-  if(!remoteSeason.stage&&admin()){
-   const oldStage=parse(original.get.call(localStorage,'galma_gambit_stage_v1'));
-   if(oldStage){const {error}=await sb.from('galma_gambit_season_state').update({stage:oldStage}).eq('id',true);if(error)throw error;remoteSeason.stage=oldStage}
+  if(admin()){
+   const legacyGlobal={stage:'galma_gambit_stage_v1',season_control:'galma_gambit_season_control_v1',season_history:'galma_gambit_season_history_v1',champions:'galma_gambit_champions_v1',club_records:'galma_gambit_club_records_v1'};
+   const patch={};
+   Object.entries(legacyGlobal).forEach(([field,key])=>{if(remoteSeason[field]==null){const value=parse(original.get.call(localStorage,key));if(value!==null)patch[field]=value}});
+   if(Object.keys(patch).length){const {error}=await sb.from('galma_gambit_season_state').update(patch).eq('id',true);if(error)throw error;remoteSeason={...remoteSeason,...patch}}
   }
   ready=true;loadingUid=null;original.set.call(localStorage,'galma_gambit_cache_uid_v1',nextUid);installStorageBridge();extendGambitHallMarkup();await refreshRemoteProfiles();applyRemote();
   const oldStart=window.startGoldGambit;
