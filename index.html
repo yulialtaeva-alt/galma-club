@@ -10083,8 +10083,21 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     saveRegularTableSession();
     return target;
   }
+  function serverTableUiMark(stage,extra={}){
+    const game=$('vGame'),wrap=$('mainWrap'),grid=$('bGrid');
+    window.galmaServerTableUiDebug={
+      stage,at:new Date().toISOString(),...extra,
+      vGameExists:Boolean(game),vGameHidden:Boolean(game&&game.classList.contains('hidden')),
+      vGameDisplay:game?getComputedStyle(game).display:null,
+      mainWrapExists:Boolean(wrap),mainWrapDisplay:wrap?getComputedStyle(wrap).display:null,
+      boardCells:grid?grid.children.length:null,
+      bodyClasses:document.body.className
+    };
+  }
   function enterServerTable(row,requestedRole){
+    serverTableUiMark('entry-start',{rowId:row&&row.id||null,status:row&&row.status||null});
     const target=replaceServerRow(row),uid=String(me&&me.id||'');
+    serverTableUiMark('row-mapped',{rowId:target.id,status:target.serverStatus,uidPresent:Boolean(uid)});
     locallyExitedServerTables.delete(String(target.serverId));
     curT=target;role=requestedRole;myCol=String(row.player1_id||'')===uid?1:2;
     vSide=requestedRole==='spectator'?(target.cCol||1):myCol;
@@ -10092,17 +10105,30 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     clearInterval(iv);iv=null;stopOpponentWait();stopPostGameClock();stopMatchReplyClock();
     matchInvitePending=false;hide('mPrev');hide('vClub');
     $('mainWrap').classList.remove('hall-wide');show('vGame');applyBoardTheme();
+    serverTableUiMark('game-screen-shown',{role:requestedRole});
     if(target.serverStatus==='postgame'){
       const st=ensureTableState(target);
       st.board=Array.isArray(st.board)?st.board:emptyBoard();st.turn=Number(st.turn)||1;
       st.m1=Number(st.m1)||0;st.m2=Number(st.m2)||0;
       st.tms=st.tms||{t1:target.tSec,r1:target.rSec,t2:target.tSec,r2:target.rSec};
     }else loadTableState(target);
+    serverTableUiMark('table-state-loaded',{serverStatus:target.serverStatus});
     const st=ensureTableState(target);
     brd=st.board.map(line=>line.slice());turn=st.turn;m1=st.m1;m2=st.m2;tms={...st.tms};
     gameLive=Boolean(st.gameLive);moveHistory=Array.isArray(st.moveHistory)?st.moveHistory.slice():[];
     sel=null;hints=[];drawCooldown=null;
     updRole();drawBoard();updBars();drawTChat();
+    serverTableUiMark('board-rendered',{serverStatus:target.serverStatus});
+    setTimeout(()=>{
+      serverTableUiMark('post-render-check',{serverStatus:target.serverStatus});
+      const d=window.galmaServerTableUiDebug;
+      if(!d.vGameExists||d.vGameHidden||d.vGameDisplay==='none'||d.mainWrapDisplay==='none'||d.boardCells!==64){
+        console.error('Galma server table UI diagnostic',d);
+        pop('Проверка открытия стола',
+          'Этап: '+d.stage+'. Экран игры: '+(d.vGameExists?(d.vGameHidden?'скрыт':'показан'):'не найден')+
+          '; контейнер: '+String(d.mainWrapDisplay)+'; клеток доски: '+String(d.boardCells)+'.',true);
+      }
+    },1500);
     if(target.serverStatus==='waiting'&&requestedRole==='player'){
       const el=$('waitOpponentStatus');if(el)el.classList.remove('hidden');
       startOpponentWait();
