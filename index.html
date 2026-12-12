@@ -9951,6 +9951,9 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   function applyServerState(row,skipRemoteAnimation=false){
     const previous=curT&&String(curT.id)===String(row.id)?curT:null;
     const target=replaceServerRow(row);
+    if(previous&&Array.isArray(previous.state?.tMsgs)&&previous.state.tMsgs.length&&
+       Array.isArray(target.state?.tMsgs)&&!target.state.tMsgs.length)
+      target.state.tMsgs=previous.state.tMsgs.slice();
     // A routine hall refresh can return the same persisted clock snapshot.
     // Keep the existing local clock baseline while the authoritative game
     // revision and turn have not changed; otherwise the countdown jumps back.
@@ -10017,6 +10020,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   }
   function enterServerTable(row,requestedRole){
     const target=replaceServerRow(row),uid=String(me&&me.id||'');
+    locallyExitedServerTables.delete(String(target.serverId));
     curT=target;role=requestedRole;myCol=String(row.player1_id||'')===uid?1:2;
     vSide=requestedRole==='spectator'?(target.cCol||1):myCol;
     activeTableId=target.id;
@@ -10158,12 +10162,16 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       serverResultMatchId=null;
       serverResultModalDismissed=true;
       serverDrawPresentedMatchId=null;
+      shownPostgameMatchId=null;
+    }
+    if(row.status!=='challenge'){
+      if(serverChallengeTimer)clearInterval(serverChallengeTimer);
+      serverChallengeTimer=null;
+      matchInvitePending=false;
+      serverChallengeShownKey='';
+      hide('mMatchReply');
     }
     if(row.status==='challenge'&&role==='player')showServerChallenge(row);
-    else if(wasStatus==='challenge'||row.status!=='challenge'){
-      if(serverChallengeTimer)clearInterval(serverChallengeTimer);
-      serverChallengeTimer=null;serverChallengeShownKey='';matchInvitePending=false;
-    }
     if(row.status==='postgame'&&wasStatus!=='postgame')showServerChallengeResult(row);
     else if(wasStatus==='challenge'&&row.status==='playing'){
       if(serverChallengeTimer)clearInterval(serverChallengeTimer);
@@ -10180,6 +10188,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   async function serverJoin(requestedRole){
     const target=curT;
     if(!target||!target.serverBacked)return false;
+    locallyExitedServerTables.delete(String(target.serverId));
     if(!me||!me.id||isGuest)return pop('Вход необходим','Для серверного стола войдите в клуб.',true);
     if(gameLive&&activeTableId&&String(activeTableId)!==String(target.id)&&role==='player')
       return pop('Партия ещё идёт','Сначала завершите текущую партию или выйдите из неё.',true);
@@ -10272,25 +10281,24 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   window.quitT=async function(){
     if(!curT||!curT.serverBacked)return localQuitT.apply(this,arguments);
     const leaving=curT;
+    locallyExitedServerTables.add(String(leaving.serverId));
+    if(serverChallengeTimer)clearInterval(serverChallengeTimer);
+    serverChallengeTimer=null;
+    stopServerResultPolling();
+    serverChallengeShownKey='';
+    matchInvitePending=false;
+    ['mMatchReply','mRes','mDraw','mDrawSent','mExitAsk'].forEach(hide);
+    localQuitT();
     try{
       const {data,error}=await sb.rpc('galma_leave_table',{p_table_id:leaving.serverId});
       if(error)throw error;
-      if(serverChallengeTimer)clearInterval(serverChallengeTimer);
-      serverChallengeTimer=null;matchInvitePending=false;hide('mMatchReply');
-      const mapped=replaceServerRow(data);
-      if(data.status==='postgame'&&data.state?.result?.reason==='resignation'){
-        // Keep this device in the hall after resignation; the other participant
-        // and spectators still receive the server result through table sync.
-        locallyExitedServerTables.add(String(leaving.serverId));
-        // The resigning player supplies their side of the result confirmation.
-        await confirmServerMatchResult(data);
-      }
-      curT=mapped;
-      localQuitT();
+      replaceServerRow(data);
+      if(data.status==='postgame'&&data.state?.result?.reason==='resignation')
+        confirmServerMatchResult(data,leaving);
       await refreshServerHall();
     }catch(error){
       console.error('Galma server leave failed:',error);
-      pop('Не удалось выйти','Сервер не подтвердил выход. Обновляю состояние стола.',true);
+      pop('Не удалось подтвердить выход','Обновляю состояние зала. Если вы всё ещё числитесь за столом, повторите выход.',true);
       await refreshServerHall();
     }
   };
@@ -10445,7 +10453,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         });
     }
   };
-  let serverResultPoll=null,serverResultBusy=false,serverResultMatchId=null,serverResultModalDismissed=false,serverDrawPresentedMatchId=null;
+  let serverResultPoll=null,serverResultBusy=false,serverResultMatchId=null,serverResultModalDismissed=false,serverDrawPresentedMatchId=null,shownPostgameMatchId=null;
   const serverPostgameRefreshes=new Set();
   const localCloseServerResult=window.closeRes;
   window.closeRes=function(){
@@ -10500,10 +10508,11 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if(!note){note=document.createElement('div');note.className='galma-result-note galma-server-result-note';note.style.marginTop='9px';box.appendChild(note);}
     note.textContent=message;
   }
-  async function confirmServerMatchResult(sourceRow){
-    if(serverResultBusy||!curT||!curT.serverBacked)return;
+  async function confirmServerMatchResult(sourceRow,tableContext){
+    const context=tableContext||curT;
+    if(serverResultBusy||!context||!context.serverBacked)return;
     let meta;
-    try{meta=serverResultMeta(sourceRow||curT);}
+    try{meta=serverResultMeta(sourceRow||context);}
     catch(error){pop('Не удалось подтвердить результат',error.message||'Нет данных матча.',true);return;}
     serverResultBusy=true;
     const button=$('serverMatchConfirmBtn');
@@ -10543,8 +10552,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
               const callerDelta=check.player_rating_deltas||{},md=Number(callerDelta.mode)||0,td=Number(callerDelta.total)||0;
               const notice=meta.outcome==='draw'?'Ничья принята и сохранена. '+(check.rated?'Рейтинг пересчитан: '+(md>=0?'+':'')+md+' в режиме, '+(td>=0?'+':'')+td+' к общему.':'Партия сохранена без рейтингового начисления.'):'Соперник подтвердил результат. '+(check.rated?'Рейтинг обновлён: '+(md>=0?'+':'')+md+' в режиме, '+(td>=0?'+':'')+td+' к общему.':'Партия сохранена без рейтингового начисления.');
               updateServerResultNotice(notice);
-              if(!serverResultModalDismissed)show('mRes');
-              else if(meta.outcome!=='draw')pop('Рейтинг обновлён','Соперник подтвердил результат. Начисление сохранено.',false);
+              if(!serverResultModalDismissed&&shownPostgameMatchId!==meta.matchId)show('mRes');
             }
           }catch(pollError){console.warn('Server match confirmation polling failed:',pollError);}
           finally{serverResultBusy=false;}
@@ -10562,43 +10570,30 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   }
   window.confirmServerMatchResult=confirmServerMatchResult;
   function showServerChallengeResult(row){
-    const result=row.state&&row.state.result||{},winner=Number(result.winner_side)||0;
-    if(result.reason==='draw_agreement'&&curT&&curT.serverBacked&&role==='player'){
-      const matchId=String(row.state&&row.state.match_id||'');
-      if(!matchId||serverDrawPresentedMatchId===matchId)return;
-      serverDrawPresentedMatchId=matchId;serverResultModalDismissed=false;
-      gameLive=true;if(curT.state)curT.state.gameLive=true;
-      const serverDeadline=Date.parse(row.post_game_expires_at||'')||Date.now()+40000;
-      if(curT.state)curT.state.postGameDeadline=serverDeadline;
-      endG(0,'Предложение ничьей принято обоими игроками.');
-      const left=Math.max(0,Math.ceil((serverDeadline-Date.now())/1000));
-      const postStatus=$('postGameStatus');
-      if(postStatus){postStatus.innerText='⏳ '+left+' сек.';postStatus.classList.remove('hidden');}
-      confirmServerMatchResult(row);
-      return;
-    }
-    gameLive=false;stopOpponentWait();hide('mMatchReply');
+    const state=row.state||{},result=state.result||{},winner=Number(result.winner_side)||0;
+    const matchId=String(state.match_id||'');
+    if(!matchId||shownPostgameMatchId===matchId)return;
+    shownPostgameMatchId=matchId;
     const reason=String(result.reason||'');
     const text=reason==='resignation'
       ?'Победа присуждена '+(winner===1?'Белым':'Чёрным')+' — соперник покинул партию.'
       :(winner===0?'Ничья':('Победили '+(winner===1?'Белые':'Чёрные')));
+    gameLive=false;stopOpponentWait();hide('mMatchReply');
     if($('resT'))$('resT').innerText=text;
-    const state=row.state||{},moveCount=Number(state.move_count)||0;
+    const moveCount=Number(state.move_count)||0;
     const started=Date.parse(state.game_started_at||''),ended=Date.parse(state.ended_at||'');
     const duration=Number.isFinite(started)&&Number.isFinite(ended)?Math.max(0,Math.round((ended-started)/1000)):0;
     const spectator=role==='spectator';
     const details='<div style="margin-bottom:8px">Партия завершена. Ходов: <b>'+moveCount+'</b>. Время: <b>'+duration+' сек.</b></div>';
     const confirmation=spectator
-      ?'<div style="color:#d8c29f;font-size:12px">Результат партии. Рейтинговое подтверждение выполняют только игроки.</div>'
-      :(reason==='resignation'
-        ?'<div style="color:#d8c29f;font-size:12px;margin-bottom:12px">Соперник уже подтвердил поражение. Подтвердите результат, чтобы пересчитать рейтинг.</div><button type="button" id="serverMatchConfirmBtn" onclick="confirmServerMatchResult()" style="width:100%">Подтвердить результат</button>'
-        :'<div style="color:#d8c29f;font-size:12px;margin-bottom:12px">Для сохранения результата оба игрока должны подтвердить его.</div><button type="button" id="serverMatchConfirmBtn" onclick="confirmServerMatchResult()" style="width:100%">Подтвердить результат</button>');
+      ?'<div class="galma-server-result-note" style="color:#d8c29f;font-size:12px">Результат партии. Рейтинг игроков обновляется автоматически.</div>'
+      :'<div class="galma-server-result-note" style="color:#d8c29f;font-size:12px">Сохраняем результат и пересчитываем рейтинг…</div><button type="button" id="serverRematchBtn" onclick="requestMatchInvite()" style="width:100%;margin-top:12px">Ещё / Реванш</button>';
     if($('resB'))$('resB').innerHTML=details+confirmation;
-    show('mRes');
     serverResultModalDismissed=false;
-    if(serverResultMatchId!==String(state.match_id||''))stopServerResultPolling();
-  }
-})();
+    show('mRes');
+    if(serverResultMatchId!==matchId)stopServerResultPolling();
+    if(!spectator)confirmServerMatchResult(row);
+  }})();
 </script>
 
 
