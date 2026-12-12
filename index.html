@@ -3302,9 +3302,18 @@ body, #mainWrap {
 <style id="avatar-bank-fixes">
 #mAvatarBank{position:fixed!important;inset:0!important;z-index:3700!important;isolation:isolate!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important}
 #mAvatarBank .modal-win{position:relative;z-index:1}
-#presetGrid .preset-item{outline:2px solid transparent;outline-offset:2px;transition:outline-color .12s ease,filter .12s ease}
-#presetGrid .preset-item.selected{outline-color:#f3c677;filter:brightness(1.08);box-shadow:0 0 0 2px rgba(243,198,119,.24),0 4px 14px #000b}
-#presetGrid .preset-item img{display:block}
+/* Выделение выбранного портрета повторяет круг аватара, а не прямоугольник кнопки. */
+#presetGrid .preset-item{
+  outline:none!important;border-radius:50%!important;
+  transition:border-color .12s ease,filter .12s ease,box-shadow .12s ease;
+}
+#presetGrid .preset-item.selected{
+  outline:none!important;border-color:#f3c677!important;
+  border-radius:50%!important;filter:brightness(1.12);
+  box-shadow:0 0 0 2px rgba(243,198,119,.42),0 0 15px 5px rgba(243,198,119,.58),inset 0 0 0 2px rgba(255,224,166,.48)!important;
+}
+#presetGrid .preset-item:focus-visible{outline:none!important;border-radius:50%!important;box-shadow:0 0 0 2px rgba(243,198,119,.5)!important}
+#presetGrid .preset-item img{display:block;border-radius:50%!important}
 </style>
 
 
