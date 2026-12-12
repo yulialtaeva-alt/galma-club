@@ -4946,9 +4946,12 @@ function toggleLobbyPin(messageId){
  drawLobbyMessages();
 }
 function lobbyHighlight(text,query,candidates){
- const safe=renderLobbyMessageText(String(text||''),candidates);if(!query)return safe;
- const escaped=String(query).replace(/[.*+?^\${}()|[\]\\]/g,'\\$&');
- try{return safe.replace(new RegExp('('+escaped+')','giu'),'<mark class="lobby-search-hit">$1</mark>');}catch(e){return safe;}
+ let safe=renderLobbyMessageText(String(text||''),candidates);
+ if(query){
+  const escaped=String(query).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  try{safe=safe.replace(new RegExp('('+escaped+')','giu'),'<mark class="lobby-search-hit">$1</mark>');}catch(e){}
+ }
+ return safe.replace(/(\p{Extended_Pictographic}(?:\uFE0F|\uFE0E)?(?:\u200D\p{Extended_Pictographic}(?:\uFE0F|\uFE0E)?)*)/gu,'<span class="lobby-inline-emoji">$1</span>');
 }
 
 function drawLobbyMessages(){
