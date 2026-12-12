@@ -4087,7 +4087,7 @@ function ensureLegionStorage(){
 ensureLegionStorage();
 let leagueRulesMode='m3x3',legionTab='thrones';
 function legionThreshold(mode,cfg){const rows=(readLegionThrones().modes?.[mode]?.seats||[]).filter(x=>x.rank===cfg.rank);if(rows.length<cfg.count||!rows.every(x=>x.ownerId))return cfg.threshold;const ratings=rows.map(x=>Math.round(Number(findP(x.ownerId)?.rat?.[mode]?.r)||0)).filter(x=>x>0);return ratings.length===cfg.count?Math.min(...ratings):cfg.threshold;}
-function legionIsBot(p){if(!p)return true;const id=String(p.id||'');return p.isBot===true||p.bot===true||(Array.isArray(bots)&&bots.some(x=>String(x?.id||'')===id));}
+function legionIsBot(p){if(!p)return true;const id=String(p.id||'');return p.isBot===true||p.bot===true||p.role==='bot'||/^demo\d+$/i.test(id)||id==='amethyst_gambit_demo';}
 function legionContenderForRank(p,mode,cfg){if(!p||p.hide===true||legionIsBot(p))return false;const rating=Math.round(Number(p.rat?.[mode]?.r)||0),st=readLegionQual().players?.[String(p.id||'me')]?.[mode];return rating>=legionThreshold(mode,cfg)&&Number(st?.holdSince?.[cfg.rank])>0;}
 function legionPlayerQual(mode){
  const q=readLegionQual(),pid=String(me.id||'me'),byPlayer=q.players[pid]||(q.players[pid]={}),state=byPlayer[mode]||(byPlayer[mode]={holdSince:{},games:{high:0,premier:0,super:0},dayCredits:{},appliedAt:{},qualifiedAt:{},challengeUntil:{}});
