@@ -10559,11 +10559,13 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     return localCloseServerResult.apply(this,arguments);
   };
   function serverTimestampMicros(value){
-    const raw=String(value||''),milliseconds=Date.parse(raw);
-    if(!Number.isFinite(milliseconds))return NaN;
+    const raw=String(value||'');
     const fraction=(raw.match(/\.(\d+)(?=Z|[+-]\d{2}(?::?\d{2})?$)/i)||[])[1]||'';
-    const microsRemainder=Number((fraction+'000000').slice(3,6))||0;
-    return milliseconds*1000+microsRemainder;
+    const wholeSeconds=raw.replace(/\.\d+(?=Z|[+-]\d{2}(?::?\d{2})?$)/i,'');
+    const milliseconds=Date.parse(wholeSeconds);
+    if(!Number.isFinite(milliseconds))return NaN;
+    const micros=Number((fraction+'000000').slice(0,6))||0;
+    return milliseconds*1000+micros;
   }
   function serverResultMeta(row){
     const state=row&&row.state||{},result=state.result||{},uid=String(me&&me.id||'');
