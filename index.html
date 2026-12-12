@@ -10043,6 +10043,13 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   function applyServerState(row,skipRemoteAnimation=false){
     const previous=curT&&String(curT.id)===String(row.id)?curT:null;
     const target=replaceServerRow(row);
+    const preserveMoveHints=Boolean(previous&&role==='player'&&target.serverStatus==='playing'&&
+      Number(previous.serverRevision)===Number(target.serverRevision)&&
+      String(previous.state?.matchId||'')===String(target.state?.matchId||'')&&
+      Number(previous.state?.turn)===Number(target.state?.turn)&&
+      Number(target.state?.turn)===Number(myCol)&&sel&&Array.isArray(hints));
+    const preservedSelection=preserveMoveHints?{...sel}:null;
+    const preservedHints=preserveMoveHints?hints.slice():[];
     if(previous&&Array.isArray(previous.state?.tMsgs)&&previous.state.tMsgs.length&&
        Array.isArray(target.state?.tMsgs)&&!target.state.tMsgs.length)
       target.state.tMsgs=previous.state.tMsgs.slice();
@@ -10094,7 +10101,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       }
       brd=st.board.map(line=>line.slice());turn=st.turn;m1=st.m1;m2=st.m2;tms={...st.tms};
       gameLive=Boolean(st.gameLive);moveHistory=Array.isArray(st.moveHistory)?st.moveHistory.slice():[];
-      sel=null;hints=[];drawCooldown=null;
+      sel=preservedSelection;hints=preservedHints;drawCooldown=null;
       if(target.serverStatus==='postgame'){
         stopOpponentWait();gameLive=false;
         const winner=Number(row.state?.result?.winner_side)||0;
