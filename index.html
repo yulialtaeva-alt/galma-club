@@ -6483,7 +6483,6 @@ initEmojiPickers();
 <script>
 (function(){
  let gazetteAutoTimer = null;
- let gazetteTouched = false;
  let observer = null;
 
  function clearGazetteAutoTimer(){
@@ -6503,7 +6502,7 @@ initEmojiPickers();
 
  function startGazetteTimerWhenReady(){
    const banner = document.getElementById('galmaGazetteBanner');
-   if(!banner || gazetteTouched || banner.classList.contains('gazette-hidden')) return;
+   if(!banner || banner.classList.contains('gazette-hidden')) return;
    if(!hallAndSplashReady() || gazetteAutoTimer !== null) return;
 
    gazetteAutoTimer = setTimeout(function(){
@@ -6534,13 +6533,6 @@ initEmojiPickers();
    // Always start with the newspaper open, independent of a previous visit.
    banner.classList.remove('gazette-hidden');
    restore.style.display = 'none';
-
-   const cancel = function(){
-     gazetteTouched = true;
-     clearGazetteAutoTimer();
-   };
-   banner.addEventListener('pointerdown', cancel, {passive:true});
-   banner.addEventListener('touchstart', cancel, {passive:true});
 
    // The timer starts only after both the hall is visible and the splash
    // screen has explicitly finished (display:none).
@@ -10708,5 +10700,49 @@ async function beginGalmaWelcomeTransition(enterClub){
  window.galmaGambitServerState={get ready(){return ready},get userId(){return uid},refresh:()=>loadState()};
 })();
 </script>
+
+<style id="galma-landscape-tablet-gazette-header">
+@media (min-width:768px) and (max-width:1366px) and (orientation:landscape) and (pointer:coarse){
+  #vClub .hdr{
+    display:block!important;position:relative!important;width:100%!important;
+    height:148px!important;min-height:148px!important;box-sizing:border-box!important;
+    padding:0!important;margin:0 0 8px!important;
+  }
+  #vClub .hdr-left{display:contents!important}
+  #vClub .hdr .hdr-menu{
+    position:absolute!important;left:8px!important;top:50%!important;
+    transform:translateY(-50%)!important;z-index:6!important;
+  }
+  #vClub .hdr .logo-img,#vClub .hdr #logoFb{
+    position:absolute!important;
+    left:calc(50% - (clamp(230px,30vw,340px) + 138px)/2)!important;
+    top:50%!important;width:126px!important;height:126px!important;
+    min-width:126px!important;max-width:126px!important;flex:0 0 126px!important;
+    margin:0!important;transform:translateY(-50%)!important;object-fit:contain!important;
+  }
+  #vClub .hdr .hdr-wordmark{
+    position:absolute!important;
+    left:calc(50% - (clamp(230px,30vw,340px) + 138px)/2 + 138px)!important;
+    top:50%!important;width:clamp(230px,30vw,340px)!important;
+    max-width:none!important;max-height:132px!important;height:auto!important;
+    margin:0!important;transform:translateY(-50%)!important;object-fit:contain!important;
+  }
+  #vClub .hdr .user-corner{
+    position:absolute!important;right:8px!important;top:50%!important;
+    transform:translateY(-50%)!important;margin:0!important;align-self:auto!important;
+  }
+  #galmaGazetteBanner .gazette-read-btn,#galmaGazetteBanner .gazette-copy button{
+    font-size:31.5px!important;line-height:1.1!important;padding:9px 24px!important;
+    min-height:48px!important;border-width:4px!important;transform:none!important;
+    white-space:nowrap!important;
+  }
+  #galmaGazetteBanner .gazette-collapse{
+    width:69px!important;height:69px!important;min-width:69px!important;
+    min-height:69px!important;padding:0!important;font-size:42px!important;
+    line-height:1!important;border-width:4px!important;transform:none!important;
+  }
+}
+</style>
+
 </body>
 </html>
