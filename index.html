@@ -9699,6 +9699,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       clockUpdatedAt:Date.parse(state.clock_updated_at||row.updated_at||'')||Date.now(),
       gameStartedAt:Date.parse(state.game_started_at||'')||0,matchId:state.match_id||null,
       moveHistory:Array.isArray(state.move_history)?state.move_history:[],
+      drawOffer:state.draw_offer||null,drawCooldown:state.draw_cooldown||null,
       waitDeadline:Date.parse(row.wait_expires_at||'')||0,
       postGameDeadline:Date.parse(row.post_game_expires_at||'')||0,
       matchScore:{p1:0,p2:0,draws:0,games:0,version:2},tMsgs:[]
@@ -10051,6 +10052,35 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     tick();serverChallengeTimer=setInterval(tick,500);
   }
   function targetId(row){return String(row.id);}
+  function syncServerDrawOffer(row){
+    if(!row||!curT||!curT.serverBacked||String(row.id)!==String(curT.serverId))return;
+    const offer=row.state&&row.state.draw_offer||null;
+    const pending=row.status==='playing'&&offer&&offer.status==='pending';
+    if(!pending){
+      if(window.galmaServerDrawOfferUiKey){
+        drawOfferPending=false;
+        hide('mDraw');hide('mDrawSent');
+        window.galmaServerDrawOfferUiKey='';
+      }
+      return;
+    }
+    const uid=String(me&&me.id||''),proposer=String(offer.proposer_id||'');
+    const key=String(row.id)+'|'+proposer+'|'+String(offer.created_at||'');
+    window.galmaServerDrawOfferUiKey=key;
+    if(uid===proposer){
+      drawOfferPending=true;
+      const p=$('mDrawSent')&&$('mDrawSent').querySelector('p');
+      if(p)p.textContent='Предложение отправлено. Ожидаем ответа соперника. Часы партии продолжают идти.';
+      const buttons=$('mDrawSent')&&$('mDrawSent').querySelectorAll('button');
+      if(buttons)buttons.forEach(button=>button.classList.add('hidden'));
+      hide('mDraw');show('mDrawSent');
+    }else{
+      drawOfferPending=false;hide('mDrawSent');
+      const opponent=findP(proposer)||{nick:'Соперник'};
+      if($('drawTxt'))$('drawTxt').textContent=opponent.nick+' предлагает завершить партию вничью. Согласиться?';
+      show('mDraw');
+    }
+  }
   function syncServerActive(rows){
     if(!curT||!curT.serverBacked)return;
     const row=(rows||[]).find(x=>String(x.id)===String(curT.id));
@@ -10058,6 +10088,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if(moveBusy){pendingServerRow=row;return;}
     const wasStatus=curT.serverStatus;
     const target=applyServerState(row);
+    syncServerDrawOffer(row);
     const uid=String(me&&me.id||''),stillSeated=String(row.player1_id||'')===uid||String(row.player2_id||'')===uid;
     const stillMember=stillSeated||(Array.isArray(row.spectators)&&row.spectators.some(x=>String(x)===uid));
     if(wasStatus==='challenge'&&row.status==='waiting'&&stillMember){
@@ -10223,10 +10254,57 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       }
     })();
   };
+  window.offerDraw=async function(){
+    if(!curT||!curT.serverBacked)return localOfferDraw.apply(this,arguments);
+    if(!gameLive||moveBusy||role!=='player'||drawOfferPending||Number(turn)!==Number(myCol)){
+      if(Number(turn)!==Number(myCol))pop('Ничья','Предложить ничью можно только в свой ход.',true);
+      return;
+    }
+    hide('mDrawAsk');
+    try{
+      const {data,error}=await sb.rpc('galma_offer_table_draw',{p_table_id:curT.serverId});
+      if(error)throw error;
+      applyServerState(data);
+      syncServerDrawOffer(data);
+      await refreshServerHall();
+    }catch(error){
+      console.error('Galma server draw offer failed:',error);
+      const detail=String(error&&error.message||'');
+      const message=/not your turn/i.test(detail)?'Предложить ничью можно только в свой ход.':
+        /cooldown/i.test(detail)?'После отказа соперника можно предложить ничью только после следующего своего хода.':
+        /already pending/i.test(detail)?'Предложение ничьей уже ожидает ответа.':
+        'Не удалось отправить предложение ничьей. Проверьте соединение.';
+      pop('Ничья',message,true);
+      await refreshServerHall();
+    }
+  };
+  window.ansDraw=async function(accepted){
+    if(!curT||!curT.serverBacked)return localAnsDraw.apply(this,arguments);
+    if(!gameLive||role!=='player')return;
+    hide('mDraw');
+    try{
+      const {data,error}=await sb.rpc('galma_respond_table_draw',{
+        p_table_id:curT.serverId,p_accept:Boolean(accepted)
+      });
+      if(error)throw error;
+      drawOfferPending=false;
+      window.galmaServerDrawOfferUiKey='';
+      applyServerState(data);
+      hide('mDraw');hide('mDrawSent');
+      if(data.status==='postgame')showServerChallengeResult(data);
+      await refreshServerHall();
+    }catch(error){
+      console.error('Galma server draw response failed:',error);
+      pop('Ничья','Не удалось отправить ответ на предложение. Обновляю состояние партии.',true);
+      await refreshServerHall();
+    }
+  };
   window.checkEnd=function(){
     if(curT&&curT.serverBacked)return;
     return localCheckEnd.apply(this,arguments);
   };
+  const localOfferDraw=window.offerDraw;
+  const localAnsDraw=window.ansDraw;
   const localTickAll=window.tickAllTableClocks;
   if(typeof localTickAll==='function'){
     window.tickAllTableClocks=function(){
