@@ -5481,7 +5481,7 @@ function expireWaitingTable(tableId){
   const isCurrent=Boolean(curT&&curT.id===tableId);
   if(isCurrent){stopOpponentWait();stopMatchReplyClock();matchInvitePending=false;hide('mMatchReply');clearInterval(iv);iv=null;}
   tbls=tbls.filter(t=>t.id!==tableId);
-  if(isCurrent){clearRegularTableSession();gameLive=false;curT=null;activeTableId=null;waitOpponentDeadline=0;hide('vGame');$('mainWrap').classList.add('hall-wide');show('vClub');drawHall();}
+  if(isCurrent){resetTableFullscreen();clearRegularTableSession();gameLive=false;curT=null;activeTableId=null;waitOpponentDeadline=0;hide('vGame');$('mainWrap').classList.add('hall-wide');show('vClub');drawHall();}
   else drawHall();
 }
 
@@ -5647,6 +5647,14 @@ function toggleFS(){
     $('btnExitFS').style.display='';
   }
   updRole();updBars();
+}
+function resetTableFullscreen(){
+  const gameView=$('vGame'),exitButton=$('btnExitFS');
+  const stale=Boolean(fs||document.body.classList.contains('fs-mode')||gameView&&gameView.classList.contains('fs-layout')||exitButton&&!exitButton.classList.contains('hidden'));
+  if(stale){fs=true;toggleFS();}
+  fs=false;document.body.classList.remove('fs-mode');
+  if(gameView)gameView.classList.remove('fs-layout');
+  if(exitButton){exitButton.classList.add('hidden');exitButton.style.display='';}
 }
 function updRole(){
   syncMissclickButton();
@@ -6056,7 +6064,7 @@ function expirePostGameTableById(tableId){
   if(!expired.state||typeof expired.state!=='object')expired.state={};
   expired.state.postGameDeadline=0;
   resetMatchState(expired);tbls=tbls.filter(t=>t.id!==expired.id);
-  if(curT&&curT.id===expired.id){clearRegularTableSession();stopPostGameClock();stopMatchReplyClock();matchInvitePending=false;if(fs)toggleFS();fs=false;document.body.classList.remove('fs-mode');$('vGame').classList.remove('fs-layout');$('btnExitFS').classList.add('hidden');activeTableId=null;waitOpponentDeadline=0;curT=null;role='spectator';hide('mRes');hide('mMatchReply');hide('mPrev');hide('mDraw');hide('mDrawSent');hide('mDrawAsk');hide('mExitAsk');hide('vGame');$('mainWrap').classList.add('hall-wide');show('vClub');drawHall();}else drawHall();
+  if(curT&&curT.id===expired.id){resetTableFullscreen();clearRegularTableSession();stopPostGameClock();stopMatchReplyClock();matchInvitePending=false;activeTableId=null;waitOpponentDeadline=0;curT=null;role='spectator';hide('mRes');hide('mMatchReply');hide('mPrev');hide('mDraw');hide('mDrawSent');hide('mDrawAsk');hide('mExitAsk');hide('vGame');$('mainWrap').classList.add('hall-wide');show('vClub');drawHall();}else drawHall();
 }
 function expirePostGameTable(){if(curT)expirePostGameTableById(curT.id);}
 function startPostGameClock(){
@@ -6434,7 +6442,7 @@ function answerMatchInvite(accepted){
 function quitT(){
   if(!curT)return;const leaving=curT;clearRegularTableSession();
   stopPostGameClock();stopMatchReplyClock();matchInvitePending=false;hide('mMatchReply');hide('mRes');hide('mDraw');hide('mDrawSent');hide('mExitAsk');
-  if(fs)toggleFS();moveToken++;cancelMoveAnimation();moveBusy=false;drawOfferPending=false;
+  resetTableFullscreen();moveToken++;cancelMoveAnimation();moveBusy=false;drawOfferPending=false;
   // Не сохраняем активную сессию перед выходом: это повторно создаёт запись,
   // которую clearRegularTableSession() удалил в начале функции.
   stopOpponentWait();clearInterval(iv);iv=null;gameLive=false;
@@ -9883,7 +9891,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
             shownPostgameMatchId=null;
           }
           // Do not let an old local snapshot masquerade as an authenticated server game.
-          clearRegularTableSession();curT=null;activeTableId=null;gameLive=false;
+          resetTableFullscreen();clearRegularTableSession();curT=null;activeTableId=null;gameLive=false;
           hide('vGame');$('mainWrap').classList.add('hall-wide');show('vClub');
         }
       }
@@ -10159,7 +10167,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     serverChallengeTimer=null;
     if(seated){enterServerTable(row,'player');return;}
     if(spectator){enterServerTable(row,'spectator');return;}
-    clearRegularTableSession();stopOpponentWait();stopMatchReplyClock();
+    resetTableFullscreen();clearRegularTableSession();stopOpponentWait();stopMatchReplyClock();
     hide('vGame');$('mainWrap').classList.add('hall-wide');show('vClub');
     curT=null;activeTableId=null;role='spectator';refreshServerHall();
   }
@@ -10252,7 +10260,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     }
     if(wasStatus==='challenge'&&row.status==='waiting'&&!stillMember){
       if(serverChallengeTimer)clearInterval(serverChallengeTimer);
-      serverChallengeTimer=null;matchInvitePending=false;hide('mMatchReply');clearRegularTableSession();
+      serverChallengeTimer=null;matchInvitePending=false;hide('mMatchReply');resetTableFullscreen();clearRegularTableSession();
       stopOpponentWait();hide('vGame');$('mainWrap').classList.add('hall-wide');show('vClub');curT=null;activeTableId=null;role='spectator';
       return;
     }
@@ -10283,7 +10291,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       pop('Вызов завершён','Состояние стола обновлено.',false);
     }
     if(row.status==='closed'){
-      clearRegularTableSession();stopOpponentWait();hide('vGame');$('mainWrap').classList.add('hall-wide');show('vClub');curT=null;activeTableId=null;
+      resetTableFullscreen();clearRegularTableSession();stopOpponentWait();hide('vGame');$('mainWrap').classList.add('hall-wide');show('vClub');curT=null;activeTableId=null;
     }
   }
   async function serverJoin(requestedRole){
