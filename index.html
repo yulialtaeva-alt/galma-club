@@ -9081,7 +9081,7 @@ if(typeof oldEndG==='function'&&!oldEndG.__rautWrapped){
  const wrapped=function(w,reason){
   const table=curT&&curT.isRautMatch?curT:null;
   if(table&&w===0){
-   if(Number(table.rautPhase||0)===0){table.rautPhase=1;table.tSec=5;table.rSec=60;const a=table.p1;table.p1=table.p2;table.p2=a;myCol=table.p1==='me'?1:table.p2==='me'?2:myCol;oldEndG.call(this,0,reason+' Переход к Молнии со сменой цвета.');startMatch();return;}
+   if(Number(table.rautPhase||0)===0){table.rautPhase=1;table.tSec=5;table.rSec=60;const a=table.p1;table.p1=table.p2;table.p2=a;myCol=table.p1==='me'?1:table.p2==='me'?2:myCol;vSide=myCol;oldEndG.call(this,0,reason+' Переход к Молнии со сменой цвета.');startMatch();return;}
    if(Number(table.rautPhase||0)===1){table.rautPhase=2;table.tSec=0;table.rSec=90;table.rautClock={white:90,black:60};oldEndG.call(this,0,reason+' Переход к Армагеддону: Белые 90с, Чёрные 60с.');startMatch();const st=ensureTableState(table);tms={t1:0,r1:90,t2:0,r2:60};st.tms={...tms};updBars();saveActiveTableState();return;}
    if(Number(table.rautPhase||0)===2){w=2;reason='Армагеддон: ничья засчитывается в пользу Чёрных.';}
   }
