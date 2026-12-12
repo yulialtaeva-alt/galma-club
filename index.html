@@ -5550,57 +5550,45 @@ function matchScoreText(){
   const fmt=n=>Number.isInteger(n)?String(n):n.toFixed(1).replace('.',',');
   return `${fmt(matchScore.p1+half)} : ${fmt(matchScore.p2+half)}`;
 }
-const GALMA_SERVER_MATCH_SERIES_KEY='galma_server_match_series_v1';
-function serverMatchSeriesKey(row){
-  const ids=[String(row?.player1_id||''),String(row?.player2_id||'')].sort();
-  return String(row?.id||'')+'|'+ids.join('|');
-}
-function readServerMatchSeries(row){
-  try{
-    const all=JSON.parse(localStorage.getItem(GALMA_SERVER_MATCH_SERIES_KEY)||'{}');
-    const saved=all&&typeof all==='object'?all[serverMatchSeriesKey(row)]:null;
-    const ids=[String(row?.player1_id||''),String(row?.player2_id||'')];
-    if(!saved||!Array.isArray(saved.playerIds)||saved.playerIds.length!==2||
-       !ids.every(id=>saved.playerIds.includes(id)))return null;
-    return saved;
-  }catch(e){return null;}
+function serverMatchSeriesScore(row){
+  const series=row?.state?.match_series;
+  if(!series||!row?.player1_id||!row?.player2_id)return {p1:0,p2:0,draws:0,games:0};
+  const a=String(series.player_a_id||''),b=String(series.player_b_id||'');
+  const id1=String(row.player1_id),id2=String(row.player2_id);
+  const winsA=Math.max(0,Number(series.wins_a)||0),winsB=Math.max(0,Number(series.wins_b)||0);
+  const draws=Math.max(0,Number(series.draws)||0);
+  const p1=id1===a?winsA:id1===b?winsB:0;
+  const p2=id2===a?winsA:id2===b?winsB:0;
+  return {p1,p2,draws,games:Math.max(0,Number(series.games)||0)};
 }
 function applyServerMatchSeries(row){
   if(!row||!row.player1_id||!row.player2_id)return;
-  const saved=readServerMatchSeries(row);
   matchP1Id=String(row.player1_id);matchP2Id=String(row.player2_id);
-  matchScore=normalizeMatchScore(saved?.score||{});
-  matchRecorded=false;
+  matchScore=normalizeMatchScore(serverMatchSeriesScore(row));
+  matchRecorded=Boolean(row.state?.match_series?.games);
   const st=curT?ensureTableState(curT):null;
-  if(st){st.matchScore={...matchScore};st.matchP1Id=matchP1Id;st.matchP2Id=matchP2Id;st.matchRecorded=false;}
+  if(st){st.matchScore={...matchScore};st.matchP1Id=matchP1Id;st.matchP2Id=matchP2Id;st.matchRecorded=matchRecorded;}
 }
-function recordServerMatchSeriesResult(row,winnerSide){
-  if(!row||!row.id||!row.player1_id||!row.player2_id)return;
+async function recordServerMatchSeriesResult(row,winnerSide){
+  if(!row||!row.id||!row.player1_id||!row.player2_id)return row;
   const matchId=String(row.state?.match_id||'');
-  if(!matchId)return;
-  const key=serverMatchSeriesKey(row),ids=[String(row.player1_id),String(row.player2_id)];
-  let all={};try{const parsed=JSON.parse(localStorage.getItem(GALMA_SERVER_MATCH_SERIES_KEY)||'{}');if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed))all=parsed;}catch(e){}
-  let saved=all[key];
-  if(!saved||!Array.isArray(saved.playerIds)||!ids.every(id=>saved.playerIds.includes(id)))
-    saved={playerIds:ids,score:{p1:0,p2:0,draws:0},processedMatchIds:[]};
-  const processed=Array.isArray(saved.processedMatchIds)?saved.processedMatchIds.map(String):[];
-  if(!processed.includes(matchId)){
-    const winnerId=winnerSide===1?ids[0]:winnerSide===2?ids[1]:null;
-    saved.score=addMatchResult(saved.score,winnerId,ids[0],ids[1],winnerSide===0);
-    processed.push(matchId);
-    saved.processedMatchIds=processed.slice(-100);
-    all[key]=saved;
-    try{localStorage.setItem(GALMA_SERVER_MATCH_SERIES_KEY,JSON.stringify(all));}
-    catch(e){console.warn('Server match series could not be saved locally',e);}
-  }
-  matchP1Id=ids[0];matchP2Id=ids[1];matchScore=normalizeMatchScore(saved.score);matchRecorded=true;
-  if(curT){const st=ensureTableState(curT);st.matchScore={...matchScore};st.matchP1Id=matchP1Id;st.matchP2Id=matchP2Id;st.matchRecorded=true;}
+  if(!matchId)return row;
+  const {data,error}=await sb.rpc('galma_record_match_series_result',{
+    p_table_id:row.id,p_match_id:matchId,p_winner_side:winnerSide===1?1:winnerSide===2?2:0
+  });
+  if(error)throw error;
+  const updated=Array.isArray(data)?data[0]:data;
+  const resultRow=updated&&updated.state?updated:row;
+  applyServerMatchSeries(resultRow);
+  return resultRow;
 }
 function serverMatchScoreHtml(row){
   const p1=findP(row.player1_id),p2=findP(row.player2_id);
   const name1=escChat(p1?.nick||'Игрок 1'),name2=escChat(p2?.nick||'Игрок 2');
-  const score=matchScoreText();
-  return `<div class="galma-result-score">Счёт матча: ${name1} <span style="white-space:nowrap;display:inline-block">${score}</span> ${name2} (${matchScore.games} ${matchScore.games===1?'партия':matchScore.games>=2&&matchScore.games<=4?'партии':'партий'})</div>`;
+  const score=serverMatchSeriesScore(row);
+  const fmt=n=>Number.isInteger(n)?String(n):n.toFixed(1).replace('.',',');
+  const scoreText=fmt(score.p1+score.draws*0.5)+' : '+fmt(score.p2+score.draws*0.5);
+  return `<div class="galma-result-score">Счёт матча: ${name1} <span style="white-space:nowrap;display:inline-block">${scoreText}</span> ${name2} (${score.games} ${score.games===1?'партия':score.games>=2&&score.games<=4?'партии':'партий'})</div>`;
 }
 function startMatch(){
   initMoveAudio();
@@ -10678,12 +10666,14 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     }finally{serverResultBusy=false;}
   }
   window.confirmServerMatchResult=confirmServerMatchResult;
-  function showServerChallengeResult(row){
-    const state=row.state||{},result=state.result||{},winner=Number(result.winner_side)||0;
+  async function showServerChallengeResult(row){
+    let state=row.state||{},result=state.result||{},winner=Number(result.winner_side)||0;
     const matchId=String(state.match_id||'');
     if(!matchId||shownPostgameMatchId===matchId)return;
     shownPostgameMatchId=matchId;
-    recordServerMatchSeriesResult(row,winner);
+    let seriesSaved=true;
+    try{row=await recordServerMatchSeriesResult(row,winner);state=row.state||state;result=state.result||result;}
+    catch(error){seriesSaved=false;console.error('Galma server match series save failed:',error);}
     const reason=String(result.reason||'');
     if(reason==='draw_agreement'&&curT&&curT.serverBacked&&role==='player'){
       serverDrawPresentedMatchId=matchId;
@@ -10706,7 +10696,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const started=Date.parse(state.game_started_at||''),ended=Date.parse(state.ended_at||'');
     const duration=Number.isFinite(started)&&Number.isFinite(ended)?Math.max(0,Math.round((ended-started)/1000)):0;
     const spectator=role==='spectator';
-    const details='<div style="margin-bottom:8px">Партия завершена. Ходов: <b>'+moveCount+'</b>. Время: <b>'+duration+' сек.</b></div>'+serverMatchScoreHtml(row);
+    const details='<div style="margin-bottom:8px">Партия завершена. Ходов: <b>'+moveCount+'</b>. Время: <b>'+duration+' сек.</b></div>'+(seriesSaved?serverMatchScoreHtml(row):'<div class="galma-result-score">Не удалось сохранить счёт матча на сервере. Обновите стол перед реваншем.</div>');
     const confirmation=spectator
       ?'<div class="galma-server-result-note" style="color:#d8c29f;font-size:12px">Результат партии. Рейтинг игроков обновляется автоматически.</div>'
       :'<div class="galma-server-result-note" style="color:#d8c29f;font-size:12px">Сохраняем результат и пересчитываем рейтинг…</div><button type="button" id="serverRematchBtn" onclick="requestMatchInvite()" style="width:100%;margin-top:12px">Ещё / Реванш</button>';
