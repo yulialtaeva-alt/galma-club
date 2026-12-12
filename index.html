@@ -5630,6 +5630,7 @@ function moves(r0,c0){
 }
 
 function drawBoard(){
+  if(curT&&curT.serverBacked&&role==='player'&&gameLive&&Number(turn)!==Number(myCol)){sel=null;hints=[];}
   updBars();buildStickerPalette();syncMissclickButton();
   const ranks=vSide===1?new Array('8','7','6','5','4','3','2','1'):new Array('1','2','3','4','5','6','7','8');
   const files=vSide===1?new Array('a','b','c','d','e','f','g','h'):new Array('h','g','f','e','d','c','b','a');
@@ -10179,6 +10180,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   window.tap=function(r,c){
     if(!curT||!curT.serverBacked)return localTap.apply(this,arguments);
     if(role!=='player'||!gameLive||moveBusy)return;
+    // During the opponent's turn, do not allow selecting any piece or showing move hints.
+    if(Number(turn)!==Number(myCol)){sel=null;hints=[];return;}
     const val=brd[r][c];
     if(val===turn){sel={r,c};hints=moves(r,c);drawBoard();return;}
     if(!sel||brd[r][c]!==0)return;
@@ -10211,8 +10214,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         moveBusy=false;sel=null;hints=[];pendingServerRow=null;drawBoard();
         await refreshServerHall();
         const detail=String(error&&error.message||'');
+        if(/not your turn/i.test(detail))return;
         const message=/outdated|revision/i.test(detail)?'Позиция уже изменилась. Доска обновлена.':
-          /not your turn/i.test(detail)?'Сейчас ход соперника.':
           /mirror reply/i.test(detail)?'Зеркальный ответ на этом ходу запрещён.':
           /illegal move/i.test(detail)?'Сервер отклонил этот ход.':
           'Не удалось отправить ход. Проверьте соединение.';
