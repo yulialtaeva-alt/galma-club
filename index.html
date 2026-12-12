@@ -10493,8 +10493,15 @@ async function beginGalmaWelcomeTransition(enterClub){
   let row=ownPlayer();
   if(!row){row={user_id:uid};remotePlayers.push(row)}
   row[field]=value;
-  if(field==='workshop')local('galma_gambit_workshop_v1',aggregate('galma_gambit_workshop_v1'));
-  if(field==='winner')local('galma_gambit_winner_v1',aggregate('galma_gambit_winner_v1'));
+  if(field==='workshop'){
+   local('galma_gambit_workshop_v1',aggregate('galma_gambit_workshop_v1'));
+   if(typeof window.renderGambitWorkshop==='function')window.renderGambitWorkshop();
+   if(typeof window.updateGambitLeader==='function')window.updateGambitLeader();
+  }
+  if(field==='winner'){
+   local('galma_gambit_winner_v1',aggregate('galma_gambit_winner_v1'));
+   if(typeof window.galmaGambitSyncSeason==='function')window.galmaGambitSyncSeason();
+  }
  }
  async function persistGlobal(field,value){
   if(!uid||!admin())return;
@@ -10556,6 +10563,7 @@ async function beginGalmaWelcomeTransition(enterClub){
   if(stage&&window.galmaGambitSetStage)window.galmaGambitSetStage(stage);
   if(typeof window.drawHall==='function')window.drawHall();
   if(typeof window.updateGambitLeader==='function')window.updateGambitLeader();
+  if(typeof window.renderGambitWorkshop==='function')window.renderGambitWorkshop();
   if(typeof window.drawGambitRecordStrip==='function')window.drawGambitRecordStrip();
   if(typeof window.galmaGambitSyncSeason==='function')window.galmaGambitSyncSeason();
   window.dispatchEvent(new CustomEvent('galma-gambit-server-state-ready'));
