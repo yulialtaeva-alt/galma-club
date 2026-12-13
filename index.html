@@ -7794,11 +7794,12 @@ function finish(){
  }
  if(completed.warm){showResult(null,null);return}
  if(window.galmaGambitServerState&&window.galmaGambitServerState.ready&&typeof window.galmaGambitServerState.submitRecord==='function'){
+  try{localStorage.setItem('galma_gambit_submitting_record_v1',record.id)}catch(e){}
   window.galmaGambitServerState.submitRecord(record).then(result=>showResult(result,null)).catch(error=>{
    try{localStorage.setItem('galma_gambit_pending_record_v1',JSON.stringify(record))}catch(e){}
    console.warn('Gambit result submission failed:',error&&error.message||error);
    showResult(null,error);
-  });
+  }).finally(()=>{try{localStorage.removeItem('galma_gambit_submitting_record_v1')}catch(e){}});
   return;
  }
  const old=winner(),isNew=!old||score<Number(old.movesCount||Infinity);
@@ -11344,7 +11345,14 @@ async function refreshRemoteProfiles(){
    })
    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'galma_gambit_season_state'},payload=>{remoteSeason=payload.new||remoteSeason;refreshLeaderboard().then(applyRemote).catch(e=>console.warn('Gambit leaderboard refresh failed:',e))})
    .on('postgres_changes',{event:'*',schema:'public',table:'galma_gambit_personal_bests'},()=>{Promise.all([refreshLeaderboard(),refreshPersonalBests()]).then(applyRemote).catch(e=>console.warn('Gambit personal best refresh failed:',e))})
-   .on('postgres_changes',{event:'*',schema:'public',table:'galma_gambit_public_records'},()=>{refreshPublicRecords().catch(e=>console.warn('Gambit public archive refresh failed:',e))}).subscribe();
+   .on('postgres_changes',{event:'*',schema:'public',table:'galma_gambit_public_records'},()=>{refreshPublicRecords().catch(e=>console.warn('Gambit public archive refresh failed:',e))})
+   .on('postgres_changes',{event:'INSERT',schema:'public',table:'galma_gambit_announcements'},payload=>{
+    const row=payload.new||{},seed=remoteSeason&&remoteSeason.stage&&remoteSeason.stage.seed;
+    const submitting=original.get.call(localStorage,'galma_gambit_submitting_record_v1');
+    const current=window.galmaGambitGetWinner?window.galmaGambitGetWinner():null;
+    if(String(row.season_seed)!==String(seed)||String(row.record_id)===String(submitting)||current&&String(current.id)===String(row.record_id))return;
+    if(typeof pop==='function')pop('Рекорд Гамбита обновлён','Новый результат: '+Number(row.score||0)+' зачётных ходов.',false);
+   }).subscribe();
    if(finalChannel)sb.removeChannel(finalChannel);
    finalChannel=sb.channel('galma-gambit-season-final',{config:{broadcast:{self:false}}})
     .on('broadcast',{event:'season-final'},event=>{const announcement=event&&event.payload;if(announcement)window.galmaGambitHandleSeasonFinal(announcement)})
