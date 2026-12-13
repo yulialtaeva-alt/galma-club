@@ -11495,13 +11495,12 @@ async function refreshRemoteProfiles(){
  const api=window.galmaGambitServerState;
  if(!api)return;
  const activeKey='galma_gambit_active_v1',stageKey='galma_gambit_stage_v1';
- let lastActivity=Date.now(),inGrace=false,transitionBusy=false;
+ let lastActivity=Date.now(),inGrace=false,transitionQueue=Promise.resolve();
  const read=(key)=>{try{return JSON.parse(localStorage.getItem(key)||'null')}catch(e){return null}};
  const hasActive=()=>{const a=read(activeKey);return !!(a&&!a.warm)};
- async function transition(action,payload){
-  if(transitionBusy||!api.ready)return null;
-  transitionBusy=true;
-  try{
+ function transition(action,payload){
+  if(!api.ready)return Promise.resolve(null);
+  const run=async()=>{
    const result=await api.transition(action,payload);
    if(action==='background')inGrace=!!(result&&result.ok);
    if(action==='reconnect'){
@@ -11509,12 +11508,14 @@ async function refreshRemoteProfiles(){
     if(!result||!result.ok)closeLocalAfterExpiry();
    }
    return result;
-  }catch(error){console.warn('Galma Gambit presence transition failed:',action,error&&error.message||error);return null}
-  finally{transitionBusy=false}
+  };
+  const task=transitionQueue.then(run,run);
+  transitionQueue=task.catch(()=>null);
+  return task.catch(error=>{console.warn('Galma Gambit presence transition failed:',action,error&&error.message||error);return null});
  }
  function closeLocalAfterExpiry(){
   inGrace=false;
-  if(typeof window.leaveGambitScreen==='function'&&hasActive()){
+  if(typeof window.leaveGambitScreen==='function'&&((typeof game!=='undefined'&&game)||document.getElementById('mGoldGambit')&&!document.getElementById('mGoldGambit').classList.contains('hidden'))){
    try{window.leaveGambitScreen()}catch(e){}
   }else{
    try{localStorage.removeItem(activeKey)}catch(e){}
@@ -11547,6 +11548,16 @@ async function refreshRemoteProfiles(){
    });
   };
  }
+ const oldOpenCreate=window.openCreate;
+ if(typeof oldOpenCreate==='function')window.openCreate=function(){
+  if(hasActive()){if(typeof pop==='function')pop('Сначала закройте Гамбит','Пока попытка активна, открыть зал создания другого стола нельзя.',true);return}
+  return oldOpenCreate.apply(this,arguments);
+ };
+ const oldCreateTable=window.createTable;
+ if(typeof oldCreateTable==='function')window.createTable=function(){
+  if(hasActive()){if(typeof pop==='function')pop('Сначала закройте Гамбит','Пока попытка активна, создать или открыть другой стол нельзя.',true);return}
+  return oldCreateTable.apply(this,arguments);
+ };
  const originalClose=window.closeGoldGambit;
  if(typeof originalClose==='function'){
   window.closeGoldGambit=function(){transition('close');inGrace=false;return originalClose.apply(this,arguments)};
