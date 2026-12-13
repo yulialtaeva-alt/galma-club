@@ -11366,6 +11366,10 @@ async function refreshRemoteProfiles(){
    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'galma_gambit_season_state'},payload=>{remoteSeason=payload.new||remoteSeason;refreshLeaderboard().then(applyRemote).catch(e=>console.warn('Gambit leaderboard refresh failed:',e))})
    .on('postgres_changes',{event:'*',schema:'public',table:'galma_gambit_personal_bests'},()=>{Promise.all([refreshLeaderboard(),refreshPersonalBests()]).then(applyRemote).catch(e=>console.warn('Gambit personal best refresh failed:',e))})
    .on('postgres_changes',{event:'*',schema:'public',table:'galma_gambit_public_records'},()=>{refreshPublicRecords().catch(e=>console.warn('Gambit public archive refresh failed:',e))})
+   .on('postgres_changes',{event:'INSERT',schema:'public',table:'galma_gambit_season_events'},payload=>{
+    const row=payload.new||{};
+    if(window.galmaGambitHandleSeasonFinal)window.galmaGambitHandleSeasonFinal({id:row.id,season:row.season_number,nick:row.winner_name,playerId:row.winner_id,movesCount:row.score,mode:row.mode,message:row.message,avatar:row.avatar||null});
+   })
    .on('postgres_changes',{event:'INSERT',schema:'public',table:'galma_gambit_announcements'},payload=>{
     const row=payload.new||{},seed=remoteSeason&&remoteSeason.stage&&remoteSeason.stage.seed;
     const submitting=original.get.call(localStorage,'galma_gambit_submitting_record_v1');
