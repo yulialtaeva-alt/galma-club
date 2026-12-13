@@ -7616,7 +7616,7 @@ const labActivityHost=$('vLab');if(labActivityHost){labActivityHost.addEventList
 <div id="mAdminDoor" class="modal-bg hidden" style="z-index:1900"><div class="modal-win" style="height:auto;max-width:360px"><div class="modal-head"><h3 style="margin:0">🚪 Штаб злых гениев</h3><button class="close-x" onclick="hide('mAdminDoor')">✕</button></div><div class="modal-scroll"><p style="margin:0 0 12px;padding:12px;border:1px solid rgba(214,177,105,.28);border-radius:10px;background:rgba(0,0,0,.24);font-size:12px;line-height:1.65;color:#f0d6a8;font-style:italic;text-align:center">— Что будем делать сегодня, Ари?<br>— То же, что и вчера, Морти. Попытаемся захватить мир.</p><p style="font-size:12px;color:#d8c4a5">Дверь открывается только Ари и Морти.</p><label class="fld-lbl" for="adminDoorPassword">Пароль администратора</label><input id="adminDoorPassword" type="password" placeholder="Введите пароль"><div id="adminDoorError" style="font-size:11px;color:#e69b9b;min-height:18px"></div><button type="button" style="width:100%" onclick="unlockAdminDoor()">Открыть дверь</button></div></div></div>
 <div id="mAdminPanel" class="hq-screen hidden"><div class="galma-hq-page"><div class="galma-hq-header"><h3 style="margin:0">✦ Штаб злых гениев</h3><button class="close-x" onclick="closeAdminDoor()">✕</button></div><div class="galma-hq-content"><div class="galma-admin-panel-grid galma-hq-doors"><button type="button" onclick="openGazetteEditor()">🚪 Редакция Galma Gazette</button><button type="button" onclick="show('mExpressSchedule')">🗓 Календарь событий</button><button type="button" onclick="openClubLegends()">✦ Легенды клуба</button><button type="button" onclick="openGambitAdmin()">♟ Мастерская Золотого гамбита</button></div></div></div></div>
 <div id="mAdminGambit" class="modal-bg hidden" style="z-index:1930"><div class="modal-win" style="max-height:90vh"><div class="modal-head"><h3 style="margin:0">✦ Золотой гамбит · штабной пульт</h3><button class="close-x" onclick="closeAdminGambitPanel()">✕</button></div><div id="mAdminGambitContent" class="modal-scroll"><div class="galma-admin-section"><h4>Текущий этап</h4><div id="gambitAdminCurrent" class="galma-admin-muted"></div><label>Формат этапа</label><select id="gambitAdminMode"><option value="m3x3">3×3</option><option value="m3x4">3×4</option><option value="tri">Треугольник</option></select><label>Срок этапа</label><input id="gambitAdminDeadline" placeholder="Например: до 21 декабря 2026, 20:00"><div style="display:flex;gap:7px;margin-top:8px"><button class="sec" onclick="saveGambitStageSettings()">Сохранить</button><button onclick="startNextGambitStage()">Запустить новый этап ↻</button></div></div><div class="galma-admin-section"><h4>Победитель этапа</h4><div id="gambitAdminWinner" class="galma-admin-muted">Победитель пока не определён.</div><button class="sec" style="width:100%;margin-top:7px" onclick="showGambitWinnerMoves()">Просмотреть ходы победителя</button><button class="sec" style="width:100%;margin-top:7px" onclick="createGambitGazetteDraft()">Создать черновик новости Gazette</button><div id="gambitAdminMoves" class="galma-admin-section hidden"></div></div></div></div></div>
-<div id="mGoldGambit" class="modal-bg hidden" style="z-index:1500"><div class="modal-win galma-gambit-modal"><div class="modal-head"><h3 style="margin:0">✦ Золотой гамбит</h3></div><div class="modal-scroll"><div class="galma-gambit-top"><span id="gambitModeLabel"></span><span id="gambitDeadlineLabel"></span><span>Ходы: <b id="gambitMovesLabel">0</b></span></div><div id="gambitRecordStrip" class="gambit-record-strip"></div><div id="gambitReferenceLabel" class="galma-admin-muted"></div><div id="goldBoardWrap" class="board-wrap th-glam"><div id="gambitBoard" class="grid"></div></div><div id="gambitStatus" class="galma-admin-muted">Выберите изумрудную шашку, затем конечную клетку.</div><div class="gambit-controls"><button type="button" class="sec" onclick="event.stopPropagation();openGambitHallPeek()">Зал</button><button type="button" class="sec" onclick="event.stopPropagation();resetGoldGambitAttempt()">↻ Заново</button><button type="button" class="sec" onclick="event.stopPropagation();showGambitRules()">ⓘ Правила</button><button type="button" class="sec" id="gambitExitBtn">Выход</button></div><div id="gambitFinish" class="hidden"></div></div></div></div>
+<section id="mGoldGambit" class="galma-gambit-screen hidden" aria-label="Золотой гамбит"><div class="modal-win galma-gambit-modal galma-gambit-page"><div class="modal-head"><h3 style="margin:0">✦ Золотой гамбит</h3></div><div class="modal-scroll"><div class="galma-gambit-top"><span id="gambitModeLabel"></span><span id="gambitDeadlineLabel"></span><span>Ходы: <b id="gambitMovesLabel">0</b></span></div><div id="gambitRecordStrip" class="gambit-record-strip"></div><div id="gambitReferenceLabel" class="galma-admin-muted"></div><div id="goldBoardWrap" class="board-wrap th-glam"><div id="gambitBoard" class="grid"></div></div><div id="gambitStatus" class="galma-admin-muted">Выберите изумрудную шашку, затем конечную клетку.</div><div class="gambit-controls"><button type="button" class="sec" onclick="event.stopPropagation();openGambitHallPeek()">Зал</button><button type="button" class="sec" onclick="event.stopPropagation();resetGoldGambitAttempt()">↻ Заново</button><button type="button" class="sec" onclick="event.stopPropagation();showGambitRules()">ⓘ Правила</button><button type="button" class="sec" id="gambitExitBtn">Выход</button></div><div id="gambitFinish" class="hidden"></div></div></div></section>
 <div id="mGambitRules" class="modal-bg hidden lab-guide" style="z-index:3010"><div class="lab-guide-card" style="width:min(100%,440px)"><div class="lab-guide-kicker">ЗОЛОТОЙ ГАМБИТ · ОБУЧЕНИЕ</div><div class="lab-guide-progress" id="gambitRulesProgress">ШАГ 1 ИЗ 5</div><h3 id="gambitRulesTitle">Цель испытания</h3><p id="gambitRulesText" class="lab-guide-steptext">Перегоните все изумрудные шашки в противоположный дом.</p><div class="lab-guide-controls"><button type="button" class="sec" id="gambitRulesPrev" onclick="gambitRulesMove(-1)" hidden>← Назад</button><button type="button" id="gambitRulesNext" onclick="gambitRulesMove(1)">Далее →</button><button type="button" class="sec" onclick="closeGambitRules()">Закрыть</button></div></div></div>
 <div id="mGambitCardInfo" class="modal-bg hidden" style="z-index:3020"><div class="modal-win" style="height:auto;max-height:85vh;max-width:400px"><div class="modal-head"><h3 style="margin:0">✦ Золотой гамбит</h3><button class="close-x" onclick="hide('mGambitCardInfo')">✕</button></div><div id="gambitCardInfoBody" class="modal-scroll"></div></div></div>
 <div id="mGambitWarmup" class="modal-bg hidden" style="z-index:1490"><div class="modal-win" style="height:auto"><div class="modal-head"><h3 style="margin:0">✦ Разминка: Золотой гамбит</h3><button class="close-x" onclick="hide('mGambitWarmup')">✕</button></div><div class="modal-scroll"><p class="galma-admin-muted">Пока соперник не присоединился, можно потренироваться на рекорд в формате этого стола. Разминка не влияет на этап.</p><button style="width:100%" onclick="hide('mGambitWarmup');startGoldGambit(curT?curT.m:'m3x4',true)">Начать разминку</button></div></div></div>
@@ -8321,10 +8321,10 @@ body.galma-hq-open{overflow:hidden!important}
     root.querySelectorAll('.gambit-confetti,.gambit-firework-extra').forEach(x=>x.remove());
     const layer=document.createElement('div');layer.className='gambit-confetti';layer.setAttribute('aria-hidden','true');
     const colors=['#f3c677','#f7e7c2','#8d2035','#c89b52','#d8b6a0','#fff0cf'];
-    for(let i=0;i<38;i++){
+    for(let i=0;i<52;i++){
       const piece=document.createElement('i'),left=(i*37+11)%100,delay=((i*13)%19)/10,fall=4.2+((i*7)%18)/10;
       piece.className='gambit-confetti-piece';piece.style.left=left+'%';piece.style.background=colors[i%colors.length];
-      piece.style.width=(i%4===0?5:3)+'px';piece.style.height=(i%4===0?9:5)+'px';piece.style.borderRadius=i%5===0?'50%':'1px';
+      piece.style.width=(i%4===0?7:(i%3===0?5:4))+'px';piece.style.height=(i%4===0?14:(i%3===0?10:8))+'px';piece.style.borderRadius=i%5===0?'50%':'1px';
       piece.style.setProperty('--delay',delay+'s');piece.style.setProperty('--fall',fall+'s');
       piece.style.setProperty('--drift',(((i*17)%91)-45)+'px');piece.style.setProperty('--spin',(360+(i*137)%900)+'deg');layer.appendChild(piece);
     }
@@ -8387,6 +8387,103 @@ body.galma-hq-open{overflow:hidden!important}
  };
 })();
 </script>
+<style id="galma-gambit-quiet-luxury-final">
+/* Золотой гамбит — самостоятельная страница клуба, не модальное окно. */
+#mGoldGambit.galma-gambit-screen{
+  position:fixed!important;inset:0!important;z-index:3100!important;
+  display:block!important;width:100vw!important;height:100vh!important;height:100dvh!important;
+  min-height:100vh!important;min-height:100dvh!important;margin:0!important;padding:0!important;
+  overflow-x:hidden!important;overflow-y:auto!important;box-sizing:border-box!important;
+  background:
+    linear-gradient(180deg,rgba(17,9,12,.80),rgba(12,8,8,.68) 42%,rgba(10,7,7,.88)),
+    url('gambit_marble_bg.webp') center center/cover no-repeat!important;
+  background-attachment:scroll!important;
+  overscroll-behavior:contain;
+}
+#mGoldGambit.galma-gambit-screen.hidden{display:none!important}
+#mGoldGambit .galma-gambit-page{
+  display:flex!important;flex-direction:column!important;
+  width:100%!important;max-width:none!important;min-height:100%!important;
+  height:auto!important;max-height:none!important;margin:0!important;padding:0!important;
+  border:0!important;border-radius:0!important;outline:0!important;box-shadow:none!important;
+  background:transparent!important;
+}
+#mGoldGambit .modal-head{
+  position:sticky!important;top:0!important;z-index:8!important;flex:0 0 auto!important;
+  min-height:62px!important;padding:calc(12px + env(safe-area-inset-top)) 20px 12px!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  border:0!important;border-bottom:1px solid rgba(203,170,119,.20)!important;border-radius:0!important;
+  background:linear-gradient(180deg,rgba(30,15,21,.96),rgba(19,12,13,.91))!important;
+  box-shadow:0 8px 24px rgba(0,0,0,.16)!important;
+}
+#mGoldGambit .modal-head h3{
+  margin:0!important;color:#ead8bd!important;
+  font-family:Forum,Georgia,serif!important;font-size:clamp(19px,3vw,25px)!important;
+  font-weight:400!important;letter-spacing:.075em!important;text-shadow:none!important;
+}
+#mGoldGambit .modal-scroll{
+  flex:1 0 auto!important;min-height:0!important;width:min(100%,1040px)!important;
+  max-width:1040px!important;margin:0 auto!important;box-sizing:border-box!important;
+  overflow:visible!important;padding:22px 24px calc(30px + env(safe-area-inset-bottom))!important;
+  background:transparent!important;
+}
+#mGoldGambit .galma-gambit-top{
+  display:flex!important;flex-wrap:wrap!important;align-items:center!important;justify-content:center!important;
+  gap:9px 22px!important;margin:0 auto 14px!important;padding:11px 16px!important;
+  max-width:760px!important;border:1px solid rgba(201,166,107,.20)!important;border-radius:3px!important;
+  background:linear-gradient(110deg,rgba(43,22,29,.72),rgba(19,14,13,.72))!important;
+  color:#cdbb9f!important;font-family:Forum,Georgia,serif!important;font-size:13px!important;
+  letter-spacing:.035em!important;
+}
+#mGoldGambit .galma-gambit-top b{color:#ead5ae!important;font-weight:400!important}
+#mGoldGambit .gambit-record-strip{
+  max-width:760px!important;margin:0 auto 15px!important;padding:10px 14px!important;
+  border-top:1px solid rgba(201,166,107,.20)!important;border-bottom:1px solid rgba(201,166,107,.20)!important;
+  background:rgba(12,9,9,.34)!important;color:#d6c3a6!important;text-align:center!important;
+}
+#mGoldGambit #gambitReferenceLabel{
+  max-width:760px!important;margin:0 auto 13px!important;text-align:center!important;
+  color:#a99a86!important;font-size:11px!important;letter-spacing:.025em!important;
+}
+#mGoldGambit #goldBoardWrap{
+  margin:0 auto 16px!important;border:1px solid rgba(201,166,107,.36)!important;
+  box-shadow:0 14px 38px rgba(0,0,0,.42),0 0 0 4px rgba(201,166,107,.035)!important;
+}
+#mGoldGambit #gambitStatus{
+  max-width:620px!important;margin:0 auto 15px!important;padding:11px 14px!important;
+  border-left:1px solid rgba(201,166,107,.48)!important;background:rgba(28,17,19,.60)!important;
+  color:#d8c8b0!important;text-align:center!important;font-size:12px!important;
+}
+#mGoldGambit .gambit-controls{
+  display:flex!important;flex-wrap:wrap!important;justify-content:center!important;gap:8px!important;
+  max-width:760px!important;margin:0 auto!important;padding-top:5px!important;
+}
+#mGoldGambit .gambit-controls button{
+  min-width:104px!important;min-height:38px!important;padding:9px 15px!important;
+  border:1px solid rgba(201,166,107,.34)!important;border-radius:3px!important;
+  background:rgba(37,20,25,.70)!important;color:#dfcba9!important;
+  box-shadow:none!important;font-family:Forum,Georgia,serif!important;font-size:12px!important;
+  letter-spacing:.035em!important;font-weight:400!important;
+}
+#mGoldGambit .gambit-controls button:active{background:rgba(82,39,49,.78)!important}
+#mGoldGambit #gambitFinish{max-width:760px!important;margin:16px auto 0!important}
+.gambit-confetti{z-index:2!important}
+.gambit-confetti-piece{
+  min-width:4px;min-height:8px;
+  box-shadow:0 1px 4px rgba(255,220,160,.22);
+  animation-fill-mode:both!important;
+}
+@media(max-width:600px){
+  #mGoldGambit .modal-scroll{padding:15px 10px calc(22px + env(safe-area-inset-bottom))!important}
+  #mGoldGambit .modal-head{min-height:56px!important;padding-left:12px!important;padding-right:12px!important}
+  #mGoldGambit .galma-gambit-top{gap:7px 13px!important;padding:9px 8px!important;font-size:12px!important}
+  #mGoldGambit .gambit-controls{gap:7px!important}
+  #mGoldGambit .gambit-controls button{flex:1 1 calc(50% - 7px)!important;min-width:0!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .gambit-confetti-piece{animation:none!important;display:block!important;opacity:1!important;transform:translate3d(0,12vh,0)!important}
+}
+</style>
 <style id="galma-black-gold-marble-final">
 /* Golden Gambit styling is deliberately scoped to its own hall card and board only.
    Observatory cards, ordinary tables and the shared game view keep their original skins. */
