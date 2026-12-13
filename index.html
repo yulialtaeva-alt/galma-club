@@ -5880,8 +5880,22 @@ window.playGalmaGambitSound=function(kind){
   gambitCelebrationAudioLoading[kind]=true;
   fetch(file).then(r=>{if(!r.ok)throw new Error('audio');return r.arrayBuffer()}).then(data=>ac.decodeAudioData(data)).then(buffer=>{gambitCelebrationAudioBuffers[kind]=buffer;gambitCelebrationAudioLoading[kind]=false;playBuffer(buffer)}).catch(()=>{gambitCelebrationAudioLoading[kind]=false});
 };
+function preloadGambitCelebrationAudio(){
+  const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;
+  let ac=audioCtx;try{if(!ac)ac=audioCtx=new Ctx()}catch(e){return}
+  ['record','award'].forEach(kind=>{
+    if(gambitCelebrationAudioBuffers[kind]||gambitCelebrationAudioLoading[kind])return;
+    gambitCelebrationAudioLoading[kind]=true;
+    const file=kind==='record'?'galma_firework_volley_1.mp3':'galma_firework_volley_2.mp3';
+    fetch(file).then(r=>{if(!r.ok)throw new Error('audio');return r.arrayBuffer()})
+      .then(data=>ac.decodeAudioData(data))
+      .then(buffer=>{gambitCelebrationAudioBuffers[kind]=buffer;gambitCelebrationAudioLoading[kind]=false})
+      .catch(()=>{gambitCelebrationAudioLoading[kind]=false});
+  });
+}
 updateSoundButton();
 window.prepareGalmaGambitAudio();
+preloadGambitCelebrationAudio();
 
 function animateMovePath(path,index=0,token=moveToken){
   if(token!==moveToken)return;
@@ -8120,7 +8134,7 @@ body.galma-hq-open{overflow:hidden!important}
 <style id="galma-gambit-requested-layout-v2">
 #goldBoardWrap.board-wrap{background-image:linear-gradient(rgba(8,6,5,.22),rgba(8,6,5,.22)),url('gambit_marble_bg.webp')!important;background-size:cover!important;background-position:center!important;width:min(100%,520px)!important;height:auto!important;min-width:0!important;max-width:520px!important;aspect-ratio:1!important;flex:none!important;margin:10px auto!important;padding:12px!important;box-sizing:border-box!important}
 #goldBoardWrap>#gambitBoard.grid{display:grid!important;grid-template-columns:repeat(8,minmax(0,1fr))!important;grid-template-rows:repeat(8,minmax(0,1fr))!important;width:100%!important;height:100%!important;gap:0!important;box-sizing:border-box!important}
-#goldBoardWrap.th-glam>#gambitBoard.grid,#goldBoardWrap.th-classic>#gambitBoard.grid{width:auto!important;height:auto!important}
+#goldBoardWrap.th-glam>#gambitBoard.grid,#goldBoardWrap.th-classic>#gambitBoard.grid{width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;aspect-ratio:1!important;align-self:stretch!important}
 #goldBoardWrap .cell{width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;border:0!important;border-radius:0!important;padding:0!important;box-shadow:none!important}
 .galma-gambit-modal .modal-scroll{display:flex;flex-direction:column;align-items:stretch}
 .gambit-record-strip{display:flex;align-items:center;justify-content:center;gap:14px;padding:12px;margin:8px auto 10px;width:min(100%,520px);box-sizing:border-box;border:1px solid rgba(212,175,55,.32);border-radius:12px;background:rgba(0,0,0,.28);text-align:left}
@@ -11425,23 +11439,12 @@ async function refreshRemoteProfiles(){
 #mLeagues .swatch-high{background:linear-gradient(135deg,#c28a83,#713e43);border-color:#b47b75}
 </style>
 <style id="galma-menu-drawer-layer-fix">
-/* Штатная боковая панель меню должна быть выше экранов клуба и игровых слоёв. */
-#sideMenu.drawer{z-index:99999!important;pointer-events:auto!important}
-#sideMenu.drawer:not(.hidden){display:flex!important;visibility:visible!important;opacity:1!important;transform:translateX(0)!important}
-#sideMenu.drawer.hidden{display:none!important}
+/* Штатная боковая панель: видима поверх экранов клуба, скрыта только штатным классом hidden. */
+#sideMenu.drawer{position:fixed!important;top:0!important;left:0!important;bottom:0!important;width:215px!important;z-index:99999!important;pointer-events:auto!important;flex-direction:column!important}
+#sideMenu.drawer:not(.hidden){display:flex!important;visibility:visible!important;opacity:1!important;transform:none!important}
+#sideMenu.drawer.hidden{display:none!important;visibility:hidden!important;pointer-events:none!important}
 #sideMenu.drawer .nav-btn,#sideMenu.drawer .close-x{pointer-events:auto!important}
 </style>
-<script id="galma-menu-drawer-layer-fix-js">
-(function(){
- const menu=document.getElementById('sideMenu');
- if(!menu)return;
- const original=window.toggleMenu;
- window.toggleMenu=function(open){
-   if(open===true){menu.classList.remove('hidden');menu.style.setProperty('z-index','99999','important');}
-   else if(open===false){menu.classList.add('hidden');}
-   else menu.classList.toggle('hidden');
- };
-})();
-</script>
+<!-- Штатная toggleMenu(s) управляет классом hidden; не подменяем её обработчик. -->
 </body>
 </html>
