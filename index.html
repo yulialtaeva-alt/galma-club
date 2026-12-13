@@ -3717,7 +3717,7 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
     <div id="topStrip" class="player-strip">
       <div style="display:flex;align-items:center;gap:7px">
         <div id="topAva" class="ava-xs"></div>
-        <div><b id="topNick" style="font-size:12px;color:#f3c677"></b><div id="topRoleCol" style="font-size:10px;color:#d1bfa7"></div></div>
+        <div><b id="topNick" style="font-size:12px;color:#f3c677"></b><div id="topRating" class="game-player-rating"></div><div id="topRoleCol" style="font-size:10px;color:#d1bfa7"></div></div>
       </div>
       <div class="clock-panel" style="text-align:right;font-size:10px">
         <div>Ход: <b id="topTurnT">10с</b> <div class="bar-bg"><div id="topTurnBar" class="bar-fill"></div></div></div>
@@ -3744,7 +3744,7 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
     <div id="botStrip" class="player-strip">
       <div style="display:flex;align-items:center;gap:7px">
         <div id="botAva" class="ava-xs"></div>
-        <div><b id="botNick" style="font-size:12px;color:#f3c677"></b><div id="botRoleCol" style="font-size:10px;color:#d1bfa7"></div></div>
+        <div><b id="botNick" style="font-size:12px;color:#f3c677"></b><div id="botRating" class="game-player-rating"></div><div id="botRoleCol" style="font-size:10px;color:#d1bfa7"></div></div>
       </div>
       <div class="clock-panel" style="text-align:right;font-size:10px">
         <div>Ход: <b id="botTurnT">10с</b> <div class="bar-bg"><div id="botTurnBar" class="bar-fill"></div></div></div>
@@ -5600,8 +5600,8 @@ function updBars(){
   const bG=botP.id?publicRatingStyle(botP,curT.m).c:'ring-yellow';
   const tG=topP.id?publicRatingStyle(topP,curT.m).c:'ring-yellow';
   const bT=vSide===1?tms.t1:tms.t2,bR=vSide===1?tms.r1:tms.r2,tT=vSide===1?tms.t2:tms.t1,tR=vSide===1?tms.r2:tms.r1;
-  $('botNick').innerText=botP.nick;$('botAva').className='ava-xs '+bG;$('botAva').innerHTML=avaH(botP);$('botAva').onclick=()=>botP.id&&openCard(botP.id);$('botAva').style.cursor=botP.id?'pointer':'default';$('botRoleCol').innerText=vSide===1?'⚪ Белые':'🟢 Черные';
-  $('topNick').innerText=topP.nick;$('topAva').className='ava-xs '+tG;$('topAva').innerHTML=avaH(topP);$('topAva').onclick=()=>topP.id&&openCard(topP.id);$('topAva').style.cursor=topP.id?'pointer':'default';$('topRoleCol').innerText=vSide===1?'🟢 Черные':'⚪ Белые';
+  $('botNick').innerText=botP.nick;$('botRating').innerText=botP.id?(displayRating(botP)===''?'':displayRating(botP)+' рейтинга'):'';$('botAva').className='ava-xs '+bG;$('botAva').innerHTML=avaH(botP);$('botAva').onclick=()=>botP.id&&openCard(botP.id);$('botAva').style.cursor=botP.id?'pointer':'default';$('botRoleCol').innerText=vSide===1?'⚪ Белые':'🟢 Черные';
+  $('topNick').innerText=topP.nick;$('topRating').innerText=topP.id?(displayRating(topP)===''?'':displayRating(topP)+' рейтинга'):'';$('topAva').className='ava-xs '+tG;$('topAva').innerHTML=avaH(topP);$('topAva').onclick=()=>topP.id&&openCard(topP.id);$('topAva').style.cursor=topP.id?'pointer':'default';$('topRoleCol').innerText=vSide===1?'🟢 Черные':'⚪ Белые';
   const topTurn=(vSide===1?2:1),bottomTurn=(vSide===1?1:2);
   /* Stage49: active-turn state belongs to the avatar only, never to the player row. */
   $('topStrip').classList.remove('active-turn');
@@ -6427,25 +6427,23 @@ function galmaClubRecordCard(icon,title,record,emptyText){
  return '<section class="galma-club-honour-card" style="text-align:left;padding:13px 12px;margin:9px 0;border:1px solid rgba(212,175,55,.48);border-radius:12px;background:radial-gradient(ellipse at 12% 0%,rgba(157,112,48,.18),transparent 58%),linear-gradient(145deg,rgba(54,35,21,.94),rgba(17,11,8,.98));box-shadow:inset 0 1px rgba(255,225,170,.10),0 5px 16px rgba(0,0,0,.24)"><div style="display:flex;align-items:center;gap:7px;font-size:11px;letter-spacing:.65px;color:#f3c677;font-weight:800;margin-bottom:10px"><span style="font-size:15px">'+icon+'</span><span>'+title+'</span></div><div style="display:flex;align-items:center;gap:11px">'+avatar+'<div style="min-width:0;flex:1"><b style="color:#f3d9a8;font-size:13px">'+escChat(nick)+'</b><div style="font-size:13px;color:#fff0d5;margin-top:4px;font-weight:800">'+(record?escChat(String(record.value)+' '+record.unit):emptyText)+'</div><small style="display:block;font-size:10px;color:#c6ad87;margin-top:4px">'+(record?escChat(record.date||'—'):'Ожидает первого рекорда')+(record?.seeded?' · демо-рекорд':'')+'</small></div></div></section>';
 }
 function closeRes(){hide('mRes');updRole();showNextLeagueReward()}
+function isActiveServerPlayerMatch(){
+  return Boolean(curT&&curT.serverBacked&&curT.serverStatus==='playing'&&(curT.p1==='me'||curT.p2==='me'));
+}
 function requestTableExit(){
-  // Зритель не участвует в партии: выходит сразу, без предупреждения.
-  if(role==='spectator'){
-    quitT();
-    return;
-  }
-  // Предупреждение нужно только игроку, который покидает активную партию.
-  if(role==='player'&&gameLive){
-    $('exitAskText').innerText='Если выйти сейчас, партия будет засчитана как ваше поражение. Выйти?';
+  // Для серверного игрока авторитетен состав стола, а не локальные role/gameLive:
+  // после восстановления сессии они могут кратковременно отставать от сервера.
+  const activeServerPlayer=isActiveServerPlayerMatch();
+  if(role==='spectator'&&!activeServerPlayer){quitT();return;}
+  if((role==='player'&&gameLive)||activeServerPlayer){
+    $('exitAskText').innerText='Если выйти сейчас, партия будет засчитана как ваше поражение. Сопернику будет присуждена победа, а рейтинг пересчитан. Выйти?';
     show('mExitAsk');
     return;
   }
-  // После завершения партии обычный выход не требует предупреждения.
   quitT();
 }
 function confirmTableExit(){
-  if(role==='player'&&gameLive){
-    // Серверная партия завершается одной атомарной операцией на сервере:
-    // сначала фиксируется результат и рейтинг, затем освобождается место.
+  if((role==='player'&&gameLive)||isActiveServerPlayerMatch()){
     if(curT&&curT.serverBacked){
       hide('mExitAsk');
       hide('mRes');
@@ -10196,6 +10194,15 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         return mapped;
       });
       tbls=[...serverRows,...tbls.filter(t=>!t.serverBacked)];
+      // Polling fallback: show a resignation result if a realtime event was missed.
+      if(curT&&curT.serverBacked&&$('vGame')&&!$('vGame').classList.contains('hidden')){
+        const currentResultRow=syncedRows.find(row=>String(row.id)===String(curT.serverId));
+        if(currentResultRow&&currentResultRow.status==='waiting'&&currentResultRow.state?.result?.reason==='resignation'&&
+           (String(currentResultRow.state.result.player1_id||currentResultRow.player1_id||'')===uid||
+            String(currentResultRow.state.result.player2_id||currentResultRow.player2_id||'')===uid)){
+          showServerChallengeResult(currentResultRow);
+        }
+      }
       syncServerActive(syncedRows);
       // Restore the authenticated user's actual server table, even on a device
       // that has no saved browser session. The server row is authoritative.
@@ -12081,6 +12088,10 @@ async function refreshRemoteProfiles(){
   #mGoldGambit .gambit-result-card{box-sizing:border-box!important;width:100%!important;margin:0!important;padding:12px!important}
   #mGoldGambit .gambit-result-card .galma-admin-muted{font-size:11px!important;line-height:1.45!important;overflow-wrap:anywhere!important}
 }
+</style>
+<style id="galma-seated-player-rating">
+.game-player-rating{min-height:11px;margin-top:2px;font-size:10px;line-height:1.05;font-weight:800;letter-spacing:.02em;color:#ffe0a0;text-shadow:0 1px 3px #000;white-space:nowrap}
+.game-player-rating:empty{display:none}
 </style>
 </body>
 </html>
