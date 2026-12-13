@@ -8469,9 +8469,8 @@ body.galma-hq-open{overflow:hidden!important}
   const winnerProfile=w?(w.playerId==='me'?me:(typeof findP==='function'?findP(w.playerId):null)):null;
   const avatar=winnerProfile?{id:winnerProfile.id||w.playerId,nick:winnerProfile.nick||w.nick,avaT:winnerProfile.avaT||'e',avaV:winnerProfile.avaV||'♛'}:null;
   const announcement={id:'gambit-final-'+Number(st.number||1)+'-'+Date.now().toString(36),season:Number(st.number||1),nick:w&&w.nick||'Сезон завершён',playerId:w&&w.playerId||null,movesCount:Number(w&&w.movesCount||0),message:message+' До скорых встреч!',avatar};
-  try{localStorage.setItem('galma_gambit_final_announcement_v1',JSON.stringify(announcement))}catch(e){}
-  if(window.galmaGambitHandleSeasonFinal)window.galmaGambitHandleSeasonFinal(announcement);
   if(window.galmaGambitBroadcastSeasonFinal)window.galmaGambitBroadcastSeasonFinal(announcement);
+  else if(window.showGambitSeasonWinnerCelebration)window.showGambitSeasonWinnerCelebration(announcement.nick,announcement.playerId,announcement.movesCount,announcement.season,announcement.message,announcement.avatar);
   const hist=read(HISTORY,[]);if(Array.isArray(hist)&&hist.length){hist[hist.length-1].closingMessage=message;write(HISTORY,hist)}
   if(window.galmaGambitSyncSeason)window.galmaGambitSyncSeason();if(typeof drawHall==='function')drawHall();refresh();pop('Сезон завершён','Итоги Золотого гамбита сохранены.',false);
  }
@@ -10875,7 +10874,7 @@ async function beginGalmaWelcomeTransition(enterClub){
  if(typeof window.showGambitSeasonWinnerCelebration==='function')window.showGambitSeasonWinnerCelebration(announcement.nick,announcement.playerId,announcement.movesCount,announcement.season,announcement.message,announcement.avatar||null);
 };
 window.galmaGambitBroadcastSeasonFinal=async function(announcement){
- if(!finalChannel||!announcement)return false;
+ if(!announcement)return false;
  const payload={...announcement};
  if(!payload.avatar&&payload.playerId){
   const cached=remoteProfileCache[String(payload.playerId)];
@@ -10885,6 +10884,9 @@ window.galmaGambitBroadcastSeasonFinal=async function(announcement){
    if(!error&&data)payload.avatar={id:data.id,nick:data.nickname||payload.nick,avaT:data.avatar_type||'e',avaV:data.avatar_value||'♛'};
   }
  }
+ try{localStorage.setItem('galma_gambit_final_announcement_v1',JSON.stringify(payload))}catch(e){}
+ window.galmaGambitHandleSeasonFinal(payload);
+ if(!finalChannel)return false;
  try{const result=await finalChannel.send({type:'broadcast',event:'season-final',payload});if(result&&result.error)throw result.error;return true}
  catch(error){console.warn('Galma season-final broadcast failed:',error&&error.message||error);return false}
 };
