@@ -11582,7 +11582,8 @@ async function refreshRemoteProfiles(){
   if(Date.now()-lastActivity>=5*60*1000){if(!inGrace)transition('background');return}
   if(!inGrace)transition('heartbeat');
  },30000);
- window.addEventListener('galma-gambit-server-state-ready',()=>{if(hasActive())reconnectAndResume()});
+ let initialStateHandled=false;
+ window.addEventListener('galma-gambit-server-state-ready',()=>{if(initialStateHandled)return;initialStateHandled=true;if(hasActive())reconnectAndResume()});
  window.galmaResumeGambitAttempt=function(mode){
   if(typeof begin==='function'&&!game)begin(mode||((read(activeKey)||{}).mode),false);
  };
