@@ -5828,6 +5828,19 @@ function playMoveSound(delaySec = 0){
 }
 let gambitBonusAudioBuffer=null,gambitBonusAudioLoading=false,gambitBonusAudioPending=0;
 const gambitCelebrationAudioBuffers={record:null,award:null},gambitCelebrationAudioLoading={record:false,award:false};
+window.prepareGalmaGambitAudio=function(){
+  if(gambitBonusAudioBuffer||gambitBonusAudioLoading)return;
+  const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;
+  let ac=audioCtx;try{if(!ac)ac=audioCtx=new Ctx()}catch(e){return}
+  gambitBonusAudioLoading=true;
+  fetch('assets/mixkit-achievement-bell-600.wav').then(r=>{if(!r.ok)throw new Error('audio');return r.arrayBuffer()}).then(data=>ac.decodeAudioData(data)).then(buffer=>{
+    gambitBonusAudioBuffer=buffer;gambitBonusAudioLoading=false;
+    const queued=gambitBonusAudioPending;gambitBonusAudioPending=0;
+    if(!soundEnabled||!queued)return;
+    const playQueued=()=>{for(let i=0;i<queued;i++)window.playGalmaGambitSound('bonus')};
+    if(ac.state==='suspended')ac.resume().then(playQueued).catch(()=>{});else playQueued();
+  }).catch(()=>{gambitBonusAudioLoading=false});
+};
 window.playGalmaGambitSound=function(kind){
   if(!soundEnabled)return;
   const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;
@@ -5841,7 +5854,7 @@ window.playGalmaGambitSound=function(kind){
     const playBonus=()=>{if(!soundEnabled||!gambitBonusAudioBuffer)return;try{const src=ac.createBufferSource(),gain=ac.createGain(),start=ac.currentTime;src.buffer=gambitBonusAudioBuffer;gain.gain.setValueAtTime(.72,start);gain.gain.setValueAtTime(.72,start+1.72);gain.gain.linearRampToValueAtTime(.001,start+1.96);src.connect(gain);gain.connect(ac.destination);src.onended=()=>{try{src.disconnect();gain.disconnect()}catch(e){}};src.start(start,0,1.96)}catch(e){}};
     gambitBonusAudioPending++;
     if(gambitBonusAudioBuffer){gambitBonusAudioPending--;if(ac.state==='suspended')ac.resume().then(playBonus).catch(()=>{});else playBonus();return}
-    if(!gambitBonusAudioLoading){gambitBonusAudioLoading=true;fetch('assets/mixkit-achievement-bell-600.wav').then(r=>{if(!r.ok)throw new Error('audio');return r.arrayBuffer()}).then(data=>ac.decodeAudioData(data)).then(buffer=>{gambitBonusAudioBuffer=buffer;gambitBonusAudioLoading=false;const queued=gambitBonusAudioPending;gambitBonusAudioPending=0;if(!soundEnabled)return;const playQueued=()=>{for(let i=0;i<queued;i++)playBonus()};if(ac.state==='suspended')ac.resume().then(playQueued).catch(()=>{});else playQueued()}).catch(()=>{gambitBonusAudioLoading=false;gambitBonusAudioPending=0})}
+    if(!gambitBonusAudioLoading&&typeof window.prepareGalmaGambitAudio==='function')window.prepareGalmaGambitAudio()}
     return;
   }
   const file=kind==='record'?'galma_firework_volley_1.mp3':kind==='award'?'galma_firework_volley_2.mp3':null;
@@ -5852,6 +5865,7 @@ window.playGalmaGambitSound=function(kind){
   fetch(file).then(r=>{if(!r.ok)throw new Error('audio');return r.arrayBuffer()}).then(data=>ac.decodeAudioData(data)).then(buffer=>{gambitCelebrationAudioBuffers[kind]=buffer;gambitCelebrationAudioLoading[kind]=false;playBuffer(buffer)}).catch(()=>{gambitCelebrationAudioLoading[kind]=false});
 };
 updateSoundButton();
+window.prepareGalmaGambitAudio();
 
 function animateMovePath(path,index=0,token=moveToken){
   if(token!==moveToken)return;
@@ -7625,7 +7639,7 @@ function archiveSeason(previous,w){
  const key='galma_gambit_season_history_v1',raw=read(key,[]),history=Array.isArray(raw)?raw.slice():[];
  const id=String(w.playerId||'');stats.streak=stats.lastId===id?Number(stats.streak||0)+1:1;stats.lastId=id;
  const season={season:Number(previous.number||1),playerId:id,nick:w.nick||'Игрок',movesCount:Number(w.movesCount||0),date:new Date().toISOString(),streak:stats.streak};
- history.push(season);put(key,history.slice(-100));if(window.showGambitSeasonWinnerCelebration)window.showGambitSeasonWinnerCelebration(season.nick,season.playerId,season.movesCount,season.season,season.streak);
+ history.push(season);put(key,history.slice(-100));
  if(stats.streak>=5){stats.records=Array.isArray(stats.records)?stats.records:[];if(!stats.records.some(x=>String(x.playerId)===id))stats.records.push({...season,clubRecord:'Пять сезонов подряд'});put('galma_gambit_club_records_v1',stats.records.slice(-100))}
  put(statsKey,stats);
 }
@@ -8275,36 +8289,33 @@ body.galma-hq-open{overflow:hidden!important}
 (function(){
  const $=id=>document.getElementById(id),DAY=86400000,EPOCH=Date.UTC(2026,11,7),OPEN=14*DAY,CYCLE=28*DAY;
  function phase(){const n=Date.now(),i=Math.floor(Math.max(0,n-EPOCH)/CYCLE),o=(n-EPOCH)-i*CYCLE,start=EPOCH+i*CYCLE,control=(function(){try{return JSON.parse(localStorage.getItem('galma_gambit_season_control_v1')||'null')}catch(e){return null}})(),open=Boolean(control&&control.status==='open'),manualEnd=Number(control&&control.deadlineMs||0),openEnd=manualEnd||start+OPEN;return{open,index:i,start,openEnd,nextStart:start+CYCLE,remaining:open?Math.max(0,openEnd-n):CYCLE-o}}
- function showCelebration(nick,id,reveal=false){
+ function showCelebration(nick,id,reveal=false,profileSnapshot=null,finalMessage=null,seasonNo=null){
     const root=$('galmaGambitCelebration');if(!root)return;
-    const p=reveal&&typeof findP==='function'?(id==='me'?me:findP(id)):null,box=$('gambitCelebrateAvatar');
+    const p=reveal?(profileSnapshot||(typeof findP==='function'?(id==='me'?me:findP(id)):null)):null,box=$('gambitCelebrateAvatar');
     if(box)box.innerHTML=reveal&&p&&typeof avaH==='function'?avaH(p):'<span style="font-size:48px;line-height:80px">♛</span>';
     const name=$('gambitCelebrateName');if(name)name.textContent=reveal?(nick||p&&p.nick||'Победитель'):'ЛИЧНОСТЬ СКРЫТА ДО ФИНАЛА';
     if(!reveal){
       const title=root.querySelector('.gambit-celebrate-title'),copy=root.querySelector('.gambit-celebrate-copy');
       if(title)title.textContent='НОВЫЙ РЕКОРД ЗОЛОТОГО ГАМБИТА';
       if(copy)copy.textContent='Рекорд побит. Имя рекордсмена откроется в конце сезона.';
+    }else if(seasonNo){
+      const title=root.querySelector('.gambit-celebrate-title'),copy=root.querySelector('.gambit-celebrate-copy');
+      if(title)title.textContent='ПОБЕДИТЕЛЬ СЕЗОНА №'+Number(seasonNo);
+      if(copy)copy.textContent=finalMessage||'Лучший результат в Золотом гамбите. Поздравляем!';
     }
     root.querySelectorAll('.gambit-confetti,.gambit-firework-extra').forEach(x=>x.remove());
-    if(!reveal){
-      const layer=document.createElement('div');layer.className='gambit-confetti';layer.setAttribute('aria-hidden','true');
-      const colors=['#f3c677','#f7e7c2','#8d2035','#c89b52','#d8b6a0','#fff0cf'];
-      for(let i=0;i<38;i++){
-        const piece=document.createElement('i'),left=(i*37+11)%100,delay=((i*13)%19)/10,fall=4.2+((i*7)%18)/10;
-        piece.className='gambit-confetti-piece';
-        piece.style.left=left+'%';piece.style.background=colors[i%colors.length];
-        piece.style.width=(i%4===0?5:3)+'px';piece.style.height=(i%4===0?9:5)+'px';
-        piece.style.borderRadius=i%5===0?'50%':'1px';
-        piece.style.setProperty('--delay',delay+'s');piece.style.setProperty('--fall',fall+'s');
-        piece.style.setProperty('--drift',(((i*17)%91)-45)+'px');piece.style.setProperty('--spin',(360+(i*137)%900)+'deg');
-        layer.appendChild(piece);
-      }
-      root.prepend(layer);
+    const layer=document.createElement('div');layer.className='gambit-confetti';layer.setAttribute('aria-hidden','true');
+    const colors=['#f3c677','#f7e7c2','#8d2035','#c89b52','#d8b6a0','#fff0cf'];
+    for(let i=0;i<38;i++){
+      const piece=document.createElement('i'),left=(i*37+11)%100,delay=((i*13)%19)/10,fall=4.2+((i*7)%18)/10;
+      piece.className='gambit-confetti-piece';piece.style.left=left+'%';piece.style.background=colors[i%colors.length];
+      piece.style.width=(i%4===0?5:3)+'px';piece.style.height=(i%4===0?9:5)+'px';piece.style.borderRadius=i%5===0?'50%':'1px';
+      piece.style.setProperty('--delay',delay+'s');piece.style.setProperty('--fall',fall+'s');
+      piece.style.setProperty('--drift',(((i*17)%91)-45)+'px');piece.style.setProperty('--spin',(360+(i*137)%900)+'deg');layer.appendChild(piece);
     }
-    root.classList.remove('show');void root.offsetWidth;root.classList.add('show');
+    root.prepend(layer);root.classList.remove('show');void root.offsetWidth;root.classList.add('show');
     if(typeof window.playGalmaGambitSound==='function')window.playGalmaGambitSound(reveal?'award':'record');
-    clearTimeout(window.galmaGambitCelebrationTimer);
-    window.galmaGambitCelebrationTimer=setTimeout(()=>root.classList.remove('show'),8500);
+    clearTimeout(window.galmaGambitCelebrationTimer);window.galmaGambitCelebrationTimer=setTimeout(()=>root.classList.remove('show'),8500);
   }
  window.showGambitTitleCelebration=showCelebration;
  function sync(){const p=phase(),select=$('crGameType'),opt=select&&select.querySelector('option[value="gambit"]');if(opt){opt.hidden=!p.open;opt.disabled=!p.open}if(select&&!p.open&&select.value==='gambit'){select.value='match';if(typeof syncCreateGameType==='function')syncCreateGameType()}const intro=$('crGambitIntro');if(intro&&!p.open)intro.classList.add('hidden');const control=(function(){try{return JSON.parse(localStorage.getItem('galma_gambit_season_control_v1')||'null')}catch(e){return null}})();let flash=$('gambitSeasonFlash');if(!control||control.status!=='open'){if(flash)flash.remove();return}if(!flash){flash=document.createElement('div');flash.id='gambitSeasonFlash';flash.className='gambit-season-flash'}const divider=document.querySelector('.hall-top-divider'),gaz=$('galmaGazetteBanner');if(divider&&divider.nextElementSibling!==flash)divider.insertAdjacentElement('afterend',flash);else if(!divider&&gaz&&gaz.nextElementSibling!==flash)gaz.insertAdjacentElement('afterend',flash);if(flash){const d=new Date(p.openEnd).toLocaleDateString('ru-RU');const today=new Date().toLocaleDateString('ru-RU');flash.innerHTML='<strong>✦ Золотой гамбит открыт</strong><small>Клубное испытание · до '+d+' · хроника '+today+'</small>'}}
@@ -8356,12 +8367,8 @@ body.galma-hq-open{overflow:hidden!important}
   clearTimeout(window.galmaGambitRecordStickerTimer);window.galmaGambitRecordStickerTimer=setTimeout(()=>el.classList.remove('show'),5200);
  }
  window.showGambitRecordBreakSticker=recordSticker;
- window.showGambitSeasonWinnerCelebration=function(nick,id,score,season){
-  const root=document.getElementById('galmaGambitCelebration');
-  const title=root&&root.querySelector('.gambit-celebrate-title'),copy=root&&root.querySelector('.gambit-celebrate-copy');
-  if(title)title.textContent='ПОБЕДИТЕЛЬ СЕЗОНА №'+Number(season||1);
-  if(copy)copy.textContent='Лучший результат — '+Number(score||0)+' ходов. Поздравляем с победой в Золотом гамбите!';
-  if(typeof window.showGambitTitleCelebration==='function')window.showGambitTitleCelebration(nick,id,true);
+ window.showGambitSeasonWinnerCelebration=function(nick,id,score,season,message,profileSnapshot){
+  if(typeof window.showGambitTitleCelebration==='function')window.showGambitTitleCelebration(nick,id,true,profileSnapshot,message,Number(season||1));
  };
 })();
 </script>
@@ -8459,8 +8466,12 @@ body.galma-hq-open{overflow:hidden!important}
   if($('gambitSeasonAward').checked&&w&&typeof window.awardGambitWinner==='function')window.awardGambitWinner();
   st.closedAt=Date.now();if(window.galmaGambitSetStage)window.galmaGambitSetStage(st);else write(STAGE,st);
   write(CONTROL,{status:'closed',closedAt:Date.now(),deadlineLabel:st.deadline||'',season:Number(st.number||1),closingMessage:message});
-  if(!w&&typeof window.showGambitTitleCelebration==='function')window.showGambitTitleCelebration('Золотой гамбит',null,false);
-  const root=$('galmaGambitCelebration');if(root){const title=root.querySelector('.gambit-celebrate-title'),copy=root.querySelector('.gambit-celebrate-copy'),name=$('gambitCelebrateName');if(title)title.textContent='ИТОГИ СЕЗОНА №'+Number(st.number||1);if(name)name.textContent=w?w.nick:'СЕЗОН ЗАВЕРШЁН';if(copy)copy.textContent=message+' До скорых встреч!';}
+  const winnerProfile=w?(w.playerId==='me'?me:(typeof findP==='function'?findP(w.playerId):null)):null;
+  const avatar=winnerProfile?{id:winnerProfile.id||w.playerId,nick:winnerProfile.nick||w.nick,avaT:winnerProfile.avaT||'e',avaV:winnerProfile.avaV||'♛'}:null;
+  const announcement={id:'gambit-final-'+Number(st.number||1)+'-'+Date.now().toString(36),season:Number(st.number||1),nick:w&&w.nick||'Сезон завершён',playerId:w&&w.playerId||null,movesCount:Number(w&&w.movesCount||0),message:message+' До скорых встреч!',avatar};
+  try{localStorage.setItem('galma_gambit_final_announcement_v1',JSON.stringify(announcement))}catch(e){}
+  if(window.galmaGambitHandleSeasonFinal)window.galmaGambitHandleSeasonFinal(announcement);
+  if(window.galmaGambitBroadcastSeasonFinal)window.galmaGambitBroadcastSeasonFinal(announcement);
   const hist=read(HISTORY,[]);if(Array.isArray(hist)&&hist.length){hist[hist.length-1].closingMessage=message;write(HISTORY,hist)}
   if(window.galmaGambitSyncSeason)window.galmaGambitSyncSeason();if(typeof drawHall==='function')drawHall();refresh();pop('Сезон завершён','Итоги Золотого гамбита сохранены.',false);
  }
@@ -10842,7 +10853,7 @@ async function beginGalmaWelcomeTransition(enterClub){
  const PRESENCE_KEYS={'galma_gambit_active_v1':'active','galma_gambit_winner_v1':'winner'};
  const GLOBAL_KEYS={'galma_gambit_stage_v1':'stage','galma_gambit_season_control_v1':'season_control','galma_gambit_season_history_v1':'season_history','galma_gambit_champions_v1':'champions','galma_gambit_club_records_v1':'club_records'};
  const original={get:Storage.prototype.getItem,set:Storage.prototype.setItem,remove:Storage.prototype.removeItem};
- let uid=null,ready=false,writing=false,channel=null,loadingUid=null,remotePlayers=[],ownPrivate=null,remoteSeason=null,profileAdmin=false,remoteProfileCache={};
+ let uid=null,ready=false,writing=false,channel=null,finalChannel=null,lastFinalAnnouncementId=null,loadingUid=null,remotePlayers=[],ownPrivate=null,remoteSeason=null,profileAdmin=false,remoteProfileCache={};
  const local=(k,v)=>{writing=true;try{if(v===null)original.remove.call(localStorage,k);else original.set.call(localStorage,k,typeof v==='string'?v:JSON.stringify(v));}finally{writing=false}};
  const parse=(v,fallback=null)=>{try{return v==null?fallback:JSON.parse(v)}catch(e){return fallback}};
  const admin=()=>profileAdmin||Boolean(me&&((me.role||'')==='admin'||me.nick==='Ари'));
@@ -10858,7 +10869,30 @@ async function beginGalmaWelcomeTransition(enterClub){
   }
   const field=GLOBAL_KEYS[key];return field&&remoteSeason?remoteSeason[field]??null:null;
  }
- async function refreshRemoteProfiles(){
+ window.galmaGambitHandleSeasonFinal=function(announcement){
+ if(!announcement||!announcement.id||String(announcement.id)===String(lastFinalAnnouncementId))return;
+ lastFinalAnnouncementId=String(announcement.id);
+ if(typeof window.showGambitSeasonWinnerCelebration==='function')window.showGambitSeasonWinnerCelebration(announcement.nick,announcement.playerId,announcement.movesCount,announcement.season,announcement.message,announcement.avatar||null);
+};
+window.galmaGambitBroadcastSeasonFinal=async function(announcement){
+ if(!finalChannel||!announcement)return false;
+ const payload={...announcement};
+ if(!payload.avatar&&payload.playerId){
+  const cached=remoteProfileCache[String(payload.playerId)];
+  if(cached)payload.avatar={id:cached.id,nick:cached.nick,avaT:cached.avaT||'e',avaV:cached.avaV||'♛'};
+  else{
+   const {data,error}=await sb.from('profiles').select('id,nickname,avatar_type,avatar_value').eq('id',payload.playerId).maybeSingle();
+   if(!error&&data)payload.avatar={id:data.id,nick:data.nickname||payload.nick,avaT:data.avatar_type||'e',avaV:data.avatar_value||'♛'};
+  }
+ }
+ try{const result=await finalChannel.send({type:'broadcast',event:'season-final',payload});if(result&&result.error)throw result.error;return true}
+ catch(error){console.warn('Galma season-final broadcast failed:',error&&error.message||error);return false}
+};
+window.addEventListener('storage',event=>{
+ if(event.key!=='galma_gambit_final_announcement_v1'||!event.newValue)return;
+ try{window.galmaGambitHandleSeasonFinal(JSON.parse(event.newValue))}catch(e){}
+});
+async function refreshRemoteProfiles(){
   const ids=[...new Set(remotePlayers.filter(row=>row.active&&!row.active.hidden).map(row=>String(row.user_id)).filter(id=>id&&id!==String(uid)))];
   if(!ids.length){remoteProfileCache={};return}
   const [profilesResult,ratingsResult]=await Promise.all([
@@ -11010,10 +11044,14 @@ async function beginGalmaWelcomeTransition(enterClub){
     const row=payload.new||payload.old;if(!row||String(row.user_id)!==String(uid))return;ownPrivate=payload.eventType==='DELETE'?null:row;applyRemote();
    })
    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'galma_gambit_season_state'},payload=>{remoteSeason=payload.new||remoteSeason;applyRemote()}).subscribe();
+   if(finalChannel)sb.removeChannel(finalChannel);
+   finalChannel=sb.channel('galma-gambit-season-final',{config:{broadcast:{self:false}}})
+    .on('broadcast',{event:'season-final'},event=>{const announcement=event&&event.payload;if(announcement)window.galmaGambitHandleSeasonFinal(announcement)})
+    .subscribe();
  }
  sb.auth.onAuthStateChange((event,session)=>{
   if(session&&session.user)loadState().catch(e=>{loadingUid=null;console.warn('Galma Gambit state load failed:',e)});
-  else{uid=null;ready=false;remotePlayers=[];ownPrivate=null;remoteSeason=null;remoteProfileCache={};if(channel){sb.removeChannel(channel);channel=null}[...Object.keys(PLAYER_KEYS),...Object.keys(GLOBAL_KEYS)].forEach(key=>original.remove.call(localStorage,key))}
+  else{uid=null;ready=false;remotePlayers=[];ownPrivate=null;remoteSeason=null;remoteProfileCache={};lastFinalAnnouncementId=null;if(channel){sb.removeChannel(channel);channel=null}if(finalChannel){sb.removeChannel(finalChannel);finalChannel=null}[...Object.keys(PLAYER_KEYS),...Object.keys(GLOBAL_KEYS)].forEach(key=>original.remove.call(localStorage,key))}
  });
  loadState().catch(e=>{loadingUid=null;console.warn('Galma Gambit state load failed:',e)});
  window.galmaGambitServerState={get ready(){return ready},get userId(){return uid},refresh:()=>loadState()};
