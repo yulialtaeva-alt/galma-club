@@ -6444,8 +6444,15 @@ function requestTableExit(){
 }
 function confirmTableExit(){
   if(role==='player'&&gameLive){
+    // Серверная партия завершается одной атомарной операцией на сервере:
+    // сначала фиксируется результат и рейтинг, затем освобождается место.
+    if(curT&&curT.serverBacked){
+      hide('mExitAsk');
+      hide('mRes');
+      window.quitT();
+      return;
+    }
     const winner=myCol===1?2:1;
-    // Фиксируем поражение и обновляем результат, затем выводим вышедшего игрока в зал.
     endG(winner,`Игрок ${me.nick} досрочно покинул партию.`);
     hide('mRes');
     quitT();
@@ -10610,7 +10617,9 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       hide('mMatchReply');
     }
     if(row.status==='challenge'&&role==='player')showServerChallenge(row);
-    if(row.status==='postgame'&&wasStatus!=='postgame')showServerChallengeResult(row);
+    if((row.status==='postgame'&&wasStatus!=='postgame')||
+       (row.status==='waiting'&&wasStatus==='playing'&&row.state?.result?.reason==='resignation'))
+      showServerChallengeResult(row);
     else if(wasStatus==='challenge'&&row.status==='playing'){
       if(serverChallengeTimer)clearInterval(serverChallengeTimer);
       serverChallengeTimer=null;matchInvitePending=false;hide('mMatchReply');
@@ -10731,7 +10740,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       const {data,error}=await sb.rpc('galma_leave_table',{p_table_id:leaving.serverId});
       if(error)throw error;
       replaceServerRow(data);
-      if(data.status==='postgame'&&data.state?.result?.reason==='resignation')
+      if(data.state?.result?.reason==='resignation')
         syncServerMatchResult(data,leaving);
       await refreshServerHall();
     }catch(error){
@@ -10923,7 +10932,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   }
   function serverResultMeta(row){
     const state=row&&row.state||{},result=state.result||{},uid=String(me&&me.id||'');
-    const p1=String(row.player1_id||''),p2=String(row.player2_id||'');
+    const p1=String(row.player1_id||result.player1_id||''),p2=String(row.player2_id||result.player2_id||'');
     const ownSide=uid===p1?1:uid===p2?2:0;
     const winner=Number(result.winner_side)||0;
     const started=serverTimestampMicros(state.game_started_at),ended=serverTimestampMicros(state.ended_at);
@@ -11034,9 +11043,11 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         ?'Победа присуждена '+(winner===1?'Белым':'Чёрным')+' — соперник покинул партию.'
         :(winner===0?'Ничья':('Победили '+(winner===1?'Белые':'Чёрные')));
     gameLive=false;stopOpponentWait();hide('mMatchReply');
-    const ownSide=String(me&&me.id||'')===String(row.player1_id||'')?1:2;
-    const p1=findP(row.player1_id)||{nick:'Игрок 1',avaT:'e',avaV:'♟'};
-    const p2=findP(row.player2_id)||{nick:'Игрок 2',avaT:'e',avaV:'♟'};
+    const resultP1=result.player1_id||row.player1_id;
+    const resultP2=result.player2_id||row.player2_id;
+    const ownSide=String(me&&me.id||'')===String(resultP1||'')?1:2;
+    const p1=findP(resultP1)||{nick:'Игрок 1',avaT:'e',avaV:'♟'};
+    const p2=findP(resultP2)||{nick:'Игрок 2',avaT:'e',avaV:'♟'};
     const winnerPlayer=winner===1?p1:winner===2?p2:null;
     const loserPlayer=winner===1?p2:winner===2?p1:null;
     const isAri=reason==='timeout'||row.mode==='m3x3'||row.mode==='m3x4';
