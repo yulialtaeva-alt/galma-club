@@ -9903,6 +9903,11 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     show('vClub');
     if (typeof drawHall === 'function') drawHall();
     await loadRegisteredPlayers();
+    // Profile restoration may finish after the hall bridge's first table restore.
+    // Signal that the authenticated profile is now authoritative so the bridge
+    // performs one final server-table restore and cannot leave this client in the hall.
+    window.galmaProfileReady = true;
+    window.dispatchEvent(new Event('galma-profile-ready'));
     if (typeof showMademWelcomeOnce === 'function') showMademWelcomeOnce();
   }
 
@@ -10326,6 +10331,18 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   }).catch(error=>console.warn('Galma hall session check failed:',error));
 
   window.refreshGalmaServerHall=refreshServerHall;
+  window.addEventListener('galma-profile-ready',()=>{
+    if(!me||!me.id)return;
+    const uid=String(me.id);
+    if(activeUid!==uid)startRealtime(uid);
+    else refreshServerHall();
+  });
+  // The profile bridge can finish before this script is initialized.
+  if(window.galmaProfileReady&&me&&me.id){
+    const uid=String(me.id);
+    if(activeUid!==uid)startRealtime(uid);
+    else refreshServerHall();
+  }
   window.createTable=async function(){
     if(!me||!me.id||isGuest||!activeUid)return localCreateTable.apply(this,arguments);
     if(tbls.some(t=>t.serverBacked&&(t.owner==='me'||t.p1==='me'||t.p2==='me'||(t.sp||[]).includes('me'))))
