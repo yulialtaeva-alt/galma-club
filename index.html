@@ -10194,18 +10194,24 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         return mapped;
       });
       tbls=[...serverRows,...tbls.filter(t=>!t.serverBacked)];
-      // Polling fallback: a resignation can move the row straight to "waiting".
-      // Always refresh ratings from the committed server rows on both devices;
-      // Realtime events are only a wake-up signal and are not guaranteed delivery.
-      if(curT&&curT.serverBacked&&$('vGame')&&!$('vGame').classList.contains('hidden')){
-        const currentResultRow=syncedRows.find(row=>String(row.id)===String(curT.serverId));
-        if(currentResultRow&&currentResultRow.status==='waiting'&&currentResultRow.state?.result?.reason==='resignation'&&
-           (String(currentResultRow.state.result.player1_id||currentResultRow.player1_id||'')===uid||
-            String(currentResultRow.state.result.player2_id||currentResultRow.player2_id||'')===uid)){
-          showServerChallengeResult(currentResultRow);
-          syncServerMatchResult(currentResultRow,currentResultRow);
+      // Polling fallback: process a committed result by participant identity,
+      // not by the local table view. A client may already have returned to the hall
+      // or lost its in-memory table context when the opponent resigns.
+      const participantResults=syncedRows.filter(row=>{
+        const state=row&&row.state||{},result=state.result||{};
+        const p1=String(result.player1_id||row.player1_id||'');
+        const p2=String(result.player2_id||row.player2_id||'');
+        return ['waiting','postgame'].includes(String(row.status))&&
+          String(state.match_id||'')!==''&&String(result.reason||'')==='resignation'&&
+          (p1===uid||p2===uid);
+      });
+      participantResults.forEach(resultRow=>{
+        const matchId=String(resultRow.state.match_id||'');
+        if(matchId&&shownPostgameMatchId!==matchId){
+          showServerChallengeResult(resultRow);
         }
-      }
+        syncServerMatchResult(resultRow,resultRow);
+      });
       syncServerActive(syncedRows);
       // Restore the authenticated user's actual server table, even on a device
       // that has no saved browser session. The server row is authoritative.
