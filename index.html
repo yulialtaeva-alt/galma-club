@@ -8256,7 +8256,7 @@ body.galma-hq-open{overflow:hidden!important}
  };
  window.galmaGoldGambitHallMarkup=function(){
    const out=[],active=read(ACTIVE);
-   if(active&&active.playerId==='me'&&me&&!me.hide)out.push(card(me,'Золотой гамбит','','startGoldGambit()',(typeof publicRatingStyle==='function'?publicRatingStyle(me,'total').c:'ring-yellow')));
+   // The active player must never see their own Gambit attempt as an outside hall card.
    const champion=null;
    if(Array.isArray(tbls))tbls.filter(t=>t.goldGambit&&t.p1).forEach(t=>{const p=playerFor(t.p1);if(p&&!p.hide)out.push(card(p,'Золотой гамбит','','',(typeof publicRatingStyle==='function'?publicRatingStyle(p,'total').c:'ring-yellow')))});
    return out.join('');
@@ -11740,6 +11740,17 @@ async function refreshRemoteProfiles(){
     return originalStart.apply(this,arguments);
    });
   };
+ }
+ const originalShow=window.show;
+ if(typeof originalShow==='function'&&!window.galmaGambitCreateModalGuarded){
+  window.show=function(id){
+   if((id==='mCreate'||id==='mCreateTable')&&hasActive()){
+    if(typeof pop==='function')pop('Сначала закройте Гамбит','Пока ваша попытка активна, нельзя открыть создание другого стола.',true);
+    return;
+   }
+   return originalShow.apply(this,arguments);
+  };
+  window.galmaGambitCreateModalGuarded=true;
  }
  const oldOpenCreate=window.openCreate;
  if(typeof oldOpenCreate==='function')window.openCreate=function(){
