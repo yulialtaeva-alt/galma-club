@@ -7656,7 +7656,8 @@ function rememberGambitReturnScreen(){
  }
 }
 async function leaveGambitScreen(){
- if(game&&!game.warm&&window.galmaGambitServerState&&window.galmaGambitServerState.ready){
+ if(game&&!game.warm){
+  if(!window.galmaGambitServerState||!window.galmaGambitServerState.ready){if(typeof pop==='function')pop('Подключаем сервер','Попытка пока не закрыта. Повторите через несколько секунд.',true);return}
   try{
    const result=await window.galmaGambitServerState.transition('close',null);
    if(!result||!result.ok){if(typeof pop==='function')pop('Не удалось завершить попытку','Сервер не подтвердил закрытие. Попробуйте ещё раз.',true);return}
@@ -11380,7 +11381,7 @@ async function refreshRemoteProfiles(){
    if(!uid||!window.galmaGambitServerState){if(typeof pop==='function')pop('Нет связи с сервером','Войдите в профиль и дождитесь подключения к Гамбиту.',true);return}
    if(!ready){try{await window.galmaGambitServerState.refresh()}catch(error){retryLoadState(error)}}
    if(!ready||!remoteSeason?.stage){if(typeof pop==='function')pop('Подключаем Гамбит','Состояние сезона ещё загружается. Повторите вход через несколько секунд.',true);return}
-   if(!warm){
+   if(!warm&&!ownPresence()?.active){
     rememberGambitReturnScreen();
     const active={nick:me&&me.nick||'Игрок',hidden:false,mode:mode||remoteSeason.stage.mode,returnView:gambitReturnScreen};
     try{
