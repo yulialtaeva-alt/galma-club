@@ -8320,13 +8320,27 @@ body.galma-hq-open{overflow:hidden!important}
     }
     root.querySelectorAll('.gambit-confetti,.gambit-firework-extra').forEach(x=>x.remove());
     const layer=document.createElement('div');layer.className='gambit-confetti';layer.setAttribute('aria-hidden','true');
+    layer.style.cssText='position:absolute;inset:0;z-index:5;overflow:hidden;pointer-events:none;';
     const colors=['#f3c677','#f7e7c2','#8d2035','#c89b52','#d8b6a0','#fff0cf'];
-    for(let i=0;i<52;i++){
-      const piece=document.createElement('i'),left=(i*37+11)%100,delay=((i*13)%19)/10,fall=4.2+((i*7)%18)/10;
-      piece.className='gambit-confetti-piece';piece.style.left=left+'%';piece.style.background=colors[i%colors.length];
-      piece.style.width=(i%4===0?7:(i%3===0?5:4))+'px';piece.style.height=(i%4===0?14:(i%3===0?10:8))+'px';piece.style.borderRadius=i%5===0?'50%':'1px';
-      piece.style.setProperty('--delay',delay+'s');piece.style.setProperty('--fall',fall+'s');
-      piece.style.setProperty('--drift',(((i*17)%91)-45)+'px');piece.style.setProperty('--spin',(360+(i*137)%900)+'deg');layer.appendChild(piece);
+    const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    for(let i=0;i<84;i++){
+      const piece=document.createElement('i'),left=(i*37+11)%100,delay=(i%13)*42,duration=3900+((i*71)%1500),drift=((i*17)%181)-90,spin=360+(i*137)%1080;
+      piece.className='gambit-confetti-piece';
+      piece.style.cssText='position:absolute;display:block;top:-24px;left:'+left+'%;width:'+(i%5===0?9:(i%3===0?7:5))+'px;height:'+(i%5===0?22:(i%3===0?17:12))+'px;background:'+colors[i%colors.length]+';border-radius:'+(i%6===0?'50%':'2px')+';opacity:1;box-shadow:0 1px 5px rgba(255,224,165,.35);';
+      if(!reduced&&typeof piece.animate==='function'){
+        piece.animate([
+          {transform:'translate3d(0,-5vh,0) rotate(0deg)',opacity:0},
+          {transform:'translate3d(0,8vh,0) rotate(90deg)',opacity:1,offset:.12},
+          {transform:'translate3d('+(drift*.45)+'px,55vh,0) rotate('+(spin*.55)+'deg)',opacity:1,offset:.68},
+          {transform:'translate3d('+drift+'px,112vh,0) rotate('+spin+'deg)',opacity:0}
+        ],{duration,delay,easing:'cubic-bezier(.18,.62,.36,1)',fill:'both'});
+      }else if(reduced){
+        piece.style.top=(8+(i%7)*8)+'vh';piece.style.opacity='.9';
+      }else{
+        piece.style.animation='gambitConfettiFall '+(duration/1000)+'s cubic-bezier(.18,.62,.36,1) '+(delay/1000)+'s both';
+        piece.style.setProperty('--drift',drift+'px');piece.style.setProperty('--spin',spin+'deg');
+      }
+      layer.appendChild(piece);
     }
     root.prepend(layer);root.classList.remove('show');void root.offsetWidth;root.classList.add('show');
     if(typeof window.playGalmaGambitSound==='function')window.playGalmaGambitSound(reveal?'award':'record');
@@ -8467,7 +8481,7 @@ body.galma-hq-open{overflow:hidden!important}
 }
 #mGoldGambit .gambit-controls button:active{background:rgba(82,39,49,.78)!important}
 #mGoldGambit #gambitFinish{max-width:760px!important;margin:16px auto 0!important}
-.gambit-confetti{z-index:2!important}
+.gambit-confetti{z-index:5!important;position:absolute!important;inset:0!important;overflow:hidden!important;pointer-events:none!important}
 .gambit-confetti-piece{
   min-width:4px;min-height:8px;
   box-shadow:0 1px 4px rgba(255,220,160,.22);
