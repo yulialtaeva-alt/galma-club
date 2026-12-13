@@ -11584,7 +11584,7 @@ async function refreshRemoteProfiles(){
   if(Date.now()-lastActivity>=5*60*1000){if(!inGrace)transition('background');return}
   if(!inGrace)transition('heartbeat');
  },30000);
- let initialStateHandled=false;
+ let initialStateHandled=!!api.ready;
  window.addEventListener('galma-gambit-server-state-ready',()=>{if(initialStateHandled)return;initialStateHandled=true;if(hasActive())reconnectAndResume()});
  window.galmaGambitPresenceRuntime={reconnect:reconnectAndResume,heartbeat:()=>transition('heartbeat')};
  if(api.ready&&hasActive())reconnectAndResume();
