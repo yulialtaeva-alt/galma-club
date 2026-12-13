@@ -5854,7 +5854,7 @@ window.playGalmaGambitSound=function(kind){
     const playBonus=()=>{if(!soundEnabled||!gambitBonusAudioBuffer)return;try{const src=ac.createBufferSource(),gain=ac.createGain(),start=ac.currentTime;src.buffer=gambitBonusAudioBuffer;gain.gain.setValueAtTime(.72,start);gain.gain.setValueAtTime(.72,start+1.72);gain.gain.linearRampToValueAtTime(.001,start+1.96);src.connect(gain);gain.connect(ac.destination);src.onended=()=>{try{src.disconnect();gain.disconnect()}catch(e){}};src.start(start,0,1.96)}catch(e){}};
     gambitBonusAudioPending++;
     if(gambitBonusAudioBuffer){gambitBonusAudioPending--;if(ac.state==='suspended')ac.resume().then(playBonus).catch(()=>{});else playBonus();return}
-    if(!gambitBonusAudioLoading&&typeof window.prepareGalmaGambitAudio==='function')window.prepareGalmaGambitAudio()}
+    if(!gambitBonusAudioLoading&&typeof window.prepareGalmaGambitAudio==='function')window.prepareGalmaGambitAudio();
     return;
   }
   const file=kind==='record'?'galma_firework_volley_1.mp3':kind==='award'?'galma_firework_volley_2.mp3':null;
