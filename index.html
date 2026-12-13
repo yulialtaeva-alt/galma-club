@@ -11311,6 +11311,11 @@ async function refreshRemoteProfiles(){
  }
  async function loadState(){
   const {data:sessionData}=await sb.auth.getSession(),session=sessionData&&sessionData.session;if(!session||!session.user)return;
+  /* Do not hydrate Gambit until this browser's auth session has won the profile claim.
+     A new login fires SIGNED_IN before galma_claim_active_session finishes. */
+  const {data:sessionIsActive,error:sessionCheckError}=await sb.rpc('galma_check_active_session');
+  if(sessionCheckError)throw sessionCheckError;
+  if(sessionIsActive!==true)throw new Error('Session claim is still pending or this browser was superseded');
   const nextUid=String(session.user.id);if(uid===nextUid&&ready)return;if(loadingUid===nextUid)return;loadingUid=nextUid;uid=nextUid;ready=false;
   const cachedUid=original.get.call(localStorage,'galma_gambit_cache_uid_v1');
   if(cachedUid&&cachedUid!==nextUid)[...Object.keys(PLAYER_KEYS),...Object.keys(GLOBAL_KEYS)].forEach(key=>original.remove.call(localStorage,key));
@@ -11351,12 +11356,7 @@ async function refreshRemoteProfiles(){
     }
    }catch(error){console.warn('Galma Gambit reconnect check failed:',error&&error.message||error)}
   }
-  if(admin()){
-   const legacyGlobal={stage:'galma_gambit_stage_v1',season_control:'galma_gambit_season_control_v1',season_history:'galma_gambit_season_history_v1',champions:'galma_gambit_champions_v1',club_records:'galma_gambit_club_records_v1'};
-   const patch={};
-   Object.entries(legacyGlobal).forEach(([field,key])=>{if(remoteSeason[field]==null){const value=parse(original.get.call(localStorage,key));if(value!==null)patch[field]=value}});
-   if(Object.keys(patch).length){const {error}=await sb.from('galma_gambit_season_state').update(patch).eq('id',true);if(error)throw error;remoteSeason={...remoteSeason,...patch}}
-  }
+  /* Legacy browser caches are never allowed to initialize or overwrite global season state. */
   ready=true;loadingUid=null;loadRetryAttempt=0;if(loadRetryTimer){clearTimeout(loadRetryTimer);loadRetryTimer=null}original.set.call(localStorage,'galma_gambit_cache_uid_v1',nextUid);installStorageBridge();extendGambitHallMarkup();const auxiliary=await Promise.allSettled([refreshRemoteProfiles(),refreshLeaderboard(),refreshPersonalBests(),refreshPublicRecords()]);auxiliary.forEach((r,i)=>{if(r.status==='rejected')console.warn('Galma Gambit auxiliary sync failed:',i,r.reason&&r.reason.message||r.reason)});try{await sweepPresence();const freshPresence=await sb.from('galma_gambit_presence').select('*');if(!freshPresence.error)remotePlayers=freshPresence.data||remotePlayers}catch(e){console.warn('Gambit presence sweep failed:',e&&e.message||e)}applyRemote();
   const pendingRecord=parse(original.get.call(localStorage,'galma_gambit_pending_record_v1'));
   if(pendingRecord&&String(pendingRecord.stageSeed)===String(remoteSeason&&remoteSeason.stage&&remoteSeason.stage.seed)){
