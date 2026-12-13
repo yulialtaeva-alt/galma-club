@@ -10218,13 +10218,13 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
           String(state.match_id||'')!==''&&['resignation','surrender'].includes(String(result.reason||''))&&
           (p1===uid||p2===uid);
       });
-      participantResults.forEach(resultRow=>{
+      await Promise.all(participantResults.map(async resultRow=>{
         const matchId=String(resultRow.state.match_id||'');
         if(matchId&&shownPostgameMatchId!==matchId){
-          showServerChallengeResult(resultRow);
+          await showServerChallengeResult(resultRow);
         }
-        syncServerMatchResult(resultRow,resultRow);
-      });
+        await syncServerMatchResult(resultRow,resultRow);
+      }));
       syncServerActive(syncedRows);
       // Restore the authenticated user's actual server table, even on a device
       // that has no saved browser session. The server row is authoritative.
@@ -10786,7 +10786,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       if(error)throw error;
       replaceServerRow(data);
       if(data.state?.result?.reason==='resignation')
-        syncServerMatchResult(data,leaving);
+        await syncServerMatchResult(data,leaving);
       await refreshServerHall();
     }catch(error){
       console.error('Galma server leave failed:',error);
