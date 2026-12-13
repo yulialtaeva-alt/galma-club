@@ -11342,21 +11342,14 @@ async function refreshRemoteProfiles(){
   if(privateResult.error)throw privateResult.error;if(presenceResult.error)throw presenceResult.error;if(seasonResult.error)throw seasonResult.error;if(profileResult.error)throw profileResult.error;
   profileAdmin=Boolean(profileResult.data&&(profileResult.data.role==='admin'||profileResult.data.nickname==='Ари'));
   ownPrivate=privateResult.data||null;remotePlayers=presenceResult.data||[];remoteSeason=seasonResult.data||{id:true};
-  const oldActive=parse(original.get.call(localStorage,'galma_gambit_active_v1')),oldAttempt=parse(original.get.call(localStorage,'galma_gambit_attempt_v1')),oldWorkshop=parse(original.get.call(localStorage,'galma_gambit_workshop_v1'),[]),oldWinner=parse(original.get.call(localStorage,'galma_gambit_winner_v1'));
+  const oldAttempt=parse(original.get.call(localStorage,'galma_gambit_attempt_v1')),oldWorkshop=parse(original.get.call(localStorage,'galma_gambit_workshop_v1'),[]);
   if(!ownPrivate&&(oldAttempt||(Array.isArray(oldWorkshop)&&oldWorkshop.length))){
    const migrated={user_id:uid,attempt:oldAttempt,workshop:(Array.isArray(oldWorkshop)?oldWorkshop:[]).map(x=>({...x,playerId:uid})),updated_at:new Date().toISOString()};
    const {error}=await sb.from('galma_gambit_player_state').upsert(migrated,{onConflict:'user_id'});if(error)throw error;ownPrivate=migrated;
   }
-  if(!(ownPresence())&&(oldActive||oldWinner)){
-   const migrated={user_id:uid,active:oldActive?{...oldActive,playerId:uid}:null,winner:oldWinner?{...oldWinner,playerId:uid}:null,updated_at:new Date().toISOString()};
-   const {error}=await sb.from('galma_gambit_presence').upsert(migrated,{onConflict:'user_id'});if(error)throw error;remotePlayers.push(migrated);
-  }
-  if(ownPrivate&&Array.isArray(ownPrivate.workshop)&&ownPrivate.workshop.length){
-   const summaries=ownPrivate.workshop.map(x=>({id:x.id,playerId:uid,mode:x.mode,movesCount:Number(x.movesCount)||0,dateStr:x.dateStr||'',ts:Number(x.ts)||Date.now(),stageSeed:x.stageSeed||null}));
-   const {error}=await sb.from('galma_gambit_presence').upsert({user_id:uid,public_records:summaries,updated_at:new Date().toISOString()},{onConflict:'user_id'});
-   if(error)throw error;
-   const presence=ownPresence();if(presence)presence.public_records=summaries;else remotePlayers.push({user_id:uid,public_records:summaries});
-  }
+  /* Presence is server-owned: legacy browser active/winner caches and public workshop
+     summaries must never be upserted directly into galma_gambit_presence. The server
+     transition RPC is the only authority for active attempts. */
   if(ownPresence()&&ownPresence().active){
    try{
     const {data:presenceResume,error:presenceResumeError}=await sb.rpc('galma_gambit_presence_transition',{p_action:'reconnect',p_active:null});
