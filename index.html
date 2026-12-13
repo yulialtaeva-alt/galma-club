@@ -10210,7 +10210,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         const p1=String(result.player1_id||row.player1_id||'');
         const p2=String(result.player2_id||row.player2_id||'');
         return ['waiting','postgame'].includes(String(row.status))&&
-          String(state.match_id||'')!==''&&String(result.reason||'')==='resignation'&&
+          String(state.match_id||'')!==''&&['resignation','surrender'].includes(String(result.reason||''))&&
           (p1===uid||p2===uid);
       });
       participantResults.forEach(resultRow=>{
@@ -10373,7 +10373,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   let serverChallengeTimer=null,serverChallengeDeadline=0,pendingServerRow=null,serverChallengeShownKey='';
   const localJoinTable=window.joinTable,localSitAtCurrentTable=window.sitAtCurrentTable;
   const localAnswerMatchInvite=window.answerMatchInvite,localTimeoutMatchInvite=window.timeoutMatchInvite;
-  const localQuitT=window.quitT,localTap=window.tap,localCheckEnd=window.checkEnd;
+  const localQuitT=window.quitT,localTap=window.tap,localCheckEnd=window.checkEnd,localSurrenderGame=window.surrenderGame;
   function animateServerRemoteMove(move){
     return new Promise(resolve=>{
       const from=String(move&&move.from||'').split(',').map(Number);
@@ -10642,7 +10642,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     }
     if(row.status==='challenge'&&role==='player')showServerChallenge(row);
     if((row.status==='postgame'&&wasStatus!=='postgame')||
-       (row.status==='waiting'&&wasStatus==='playing'&&row.state?.result?.reason==='resignation'))
+       (row.status==='waiting'&&wasStatus==='playing'&&['resignation','surrender'].includes(String(row.state?.result?.reason||''))))
       showServerChallengeResult(row);
     else if(wasStatus==='challenge'&&row.status==='playing'){
       if(serverChallengeTimer)clearInterval(serverChallengeTimer);
@@ -10870,6 +10870,30 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if(curT&&curT.serverBacked)return;
     return localCheckEnd.apply(this,arguments);
   };
+  let serverSurrenderBusy=false;
+  window.surrenderGame=async function(){
+    if(!curT||!curT.serverBacked)return localSurrenderGame.apply(this,arguments);
+    if(!gameLive||moveBusy||role!=='player'||(myCol===1?m1:m2)<7||serverSurrenderBusy)return;
+    const table=curT;
+    serverSurrenderBusy=true;
+    const confirmButton=document.querySelector('#mSurrAsk button');
+    if(confirmButton)confirmButton.disabled=true;
+    try{
+      hide('mSurrAsk');
+      const {data,error}=await sb.rpc('galma_surrender_match',{p_table_id:table.serverId});
+      if(error)throw error;
+      applyServerState(data);
+      if(data.status==='postgame')await showServerChallengeResult(data);
+      await refreshServerHall();
+    }catch(error){
+      console.error('Galma server surrender failed:',error);
+      pop('Не удалось завершить партию','Сервер не подтвердил сдачу. Партия остаётся активной — попробуйте ещё раз после обновления состояния.',true);
+      await refreshServerHall();
+    }finally{
+      serverSurrenderBusy=false;
+      if(confirmButton)confirmButton.disabled=false;
+    }
+  };
   const localOfferDraw=window.offerDraw;
   const localAnsDraw=window.ansDraw;
   const localTickAll=window.tickAllTableClocks;
@@ -11087,8 +11111,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     }
     const text=reason==='timeout'
       ?'🏳️ Победа по флагу — время соперника истекло.'
-      :reason==='resignation'
-        ?'Победа присуждена '+(winner===1?'Белым':'Чёрным')+' — соперник покинул партию.'
+      :reason==='resignation'||reason==='surrender'
+        ?'Победа присуждена '+(winner===1?'Белым':'Чёрным')+' — соперник '+(reason==='surrender'?'сдался.':'покинул партию.')
         :(winner===0?'Ничья':('Победили '+(winner===1?'Белые':'Чёрные')));
     gameLive=false;stopOpponentWait();hide('mMatchReply');
     const resultP1=result.player1_id||row.player1_id;
