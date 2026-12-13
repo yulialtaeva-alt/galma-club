@@ -4106,9 +4106,9 @@ function leagueProfileSummary(p){
  }).join('');
 }
 const LEGION_RANKS=[
- {rank:'high',label:'Высшая лига',icon:'🔴',ring:'ring-red',count:5,threshold:2000,days:21,games:60,score:'3,5',asset:'IMG_2610.webp'},
- {rank:'premier',label:'Премьер-лига',icon:'🟢',ring:'ring-green',count:8,threshold:1500,days:14,games:40,score:'2,5',asset:'IMG_2611.webp'},
- {rank:'super',label:'Суперлига',icon:'🟣',ring:'ring-purple',count:13,threshold:1000,days:7,games:25,score:'2,5',asset:'IMG_2612.webp'}
+ {rank:'high',label:'Высшая лига',icon:'♛',ring:'ring-red',count:5,threshold:2000,days:21,games:60,score:'3,5',asset:'IMG_2610.webp'},
+ {rank:'premier',label:'Премьер-лига',icon:'♛',ring:'ring-green',count:8,threshold:1500,days:14,games:40,score:'2,5',asset:'IMG_2611.webp'},
+ {rank:'super',label:'Суперлига',icon:'♛',ring:'ring-purple',count:13,threshold:1000,days:7,games:25,score:'2,5',asset:'IMG_2612.webp'}
 ];
 const LEGION_STORAGE_THRONES='galma_legion_thrones_v1',LEGION_STORAGE_QUAL='galma_legion_qual_v1';
 function readLegionThrones(){try{const v=JSON.parse(localStorage.getItem(LEGION_STORAGE_THRONES)||'null');if(v&&v.version===1&&v.modes)return v;}catch(e){}return {version:1,modes:{}};}
@@ -4236,11 +4236,11 @@ function legionRenderQualification(mode){
 function legionRenderRules(){
  return '<div class="legion-reg-intro">GALMA CLUB PRIVÉ <span>· КРАТКИЙ РЕГЛАМЕНТ ЛИГ</span></div>'+
  '<section class="legion-rule-block"><h4>1. Лиги и пороги</h4><div class="legion-rule-grid">'+
- '<div><b>🟡 Третья</b><span>Жёлтое кольцо</span></div><div><b>🩵 Вторая</b><span>Бирюзовое кольцо</span></div><div><b>🔵 Первая</b><span>Синее кольцо</span></div>'+
+ '<div><b><i class="league-swatch swatch-third"></i>Третья</b><span>Золотистое кольцо</span></div><div><b><i class="league-swatch swatch-second"></i>Вторая</b><span>Нефритовое кольцо</span></div><div><b><i class="league-swatch swatch-first"></i>Первая</b><span>Стальное кольцо</span></div>'+
  '<div><b>🟣 Суперлига</b><span>13 кресел · от 1000</span></div><div><b>🟢 Премьер-лига</b><span>8 кресел · от 1500</span></div><div><b>🔴 Высшая лига</b><span>5 кресел · от 2000</span></div></div>'+
  '<p>После заполнения кресел порог — рейтинг игрока на нижнем кресле ступени. Скрытый рейтинг (чёрное кольцо) закрывает вход в лиги.</p></section>'+
  '<section class="legion-rule-block"><h4>2. Квалификация</h4><div class="legion-rule-grid">'+
- '<div><b>🟣 Суперлига</b><span>7 дней · 25 партий</span></div><div><b>🟢 Премьер-лига</b><span>14 дней · 40 партий</span></div><div><b>🔴 Высшая лига</b><span>21 день · 60 партий</span></div></div>'+
+ '<div><b><i class="league-swatch swatch-super"></i>Суперлига</b><span>7 дней · 25 партий</span></div><div><b><i class="league-swatch swatch-premier"></i>Премьер-лига</b><span>14 дней · 40 партий</span></div><div><b><i class="league-swatch swatch-high"></i>Высшая лига</b><span>21 день · 60 партий</span></div></div>'+
  '<p>Ступени не перепрыгиваются. Учитываются рейтинговые партии против своей и старших лиг, а также против игрока с более высоким рейтингом. Боты и нерейтинговые партии не учитываются. Победа над обладателем кресла старшей лиги сокращает срок на 1 день. Пока кресла не заполнены, действует базовый порог.</p></section>'+
  '<section class="legion-rule-block"><h4>3. Кресло и вызов</h4><p>Очереди нет. После квалификации у игрока есть <b>48 часов</b>, чтобы занять свободное кресло или вызвать обладателя открытого кресла без Щита.</p></section>'+
  '<section class="legion-rule-block"><h4>4. Защитный матч</h4><div class="legion-rule-grid"><div><b>Супер- и Премьер-лига</b><span>До 2,5 очков</span></div><div><b>Высшая лига</b><span>До 3,5 очков</span></div><div><b>Победа / ничья</b><span>1 / 0,5 очка</span></div><div><b>Рапид</b><span>15 сек/ход · 3 мин</span></div><div><b>Выход из дома</b><span>До 40-го хода</span></div><div><b>Тай-брейк</b><span>«Молния»: 5 сек/ход · 1 мин</span></div></div><p>Цвета меняются. При равном счёте — «Молния» до первой победы. Матч завершается сразу при достижении целевого счёта.</p></section>'+
@@ -11218,6 +11218,22 @@ async function beginGalmaWelcomeTransition(enterClub){
 #mLeagues .legion-rule-grid>div:nth-child(4) b{color:#a98ab8!important}
 #mLeagues .legion-rule-grid>div:nth-child(5) b{color:#83a78a!important}
 #mLeagues .legion-rule-grid>div:nth-child(6) b{color:#b77a79!important}
+</style>
+
+<style id="galma-league-emblems-luxury">
+/* Металлические эмблемы лиг вместо ярких emoji-кружков. */
+#mLeagues .legion-rank-heading>span{width:34px;height:34px;flex:0 0 34px;display:flex;align-items:center;justify-content:center;border-radius:50%;font-family:Georgia,serif;font-size:21px!important;line-height:1;color:#f3dfb8;background:radial-gradient(circle at 35% 28%,rgba(255,245,220,.2),rgba(25,16,14,.96) 68%);border:1px solid rgba(195,158,104,.82);box-shadow:inset 0 0 0 2px rgba(15,10,9,.9),inset 0 0 0 3px rgba(195,158,104,.24),0 2px 8px rgba(0,0,0,.45)}
+#mLeagues .rank-high .legion-rank-heading>span{color:#d9a19a;border-color:#98615e;box-shadow:inset 0 0 0 2px #190f0e,inset 0 0 0 3px rgba(183,119,112,.4),0 0 9px rgba(132,61,62,.2)}
+#mLeagues .rank-premier .legion-rank-heading>span{color:#b1c5a9;border-color:#718a70;box-shadow:inset 0 0 0 2px #120f0d,inset 0 0 0 3px rgba(133,163,126,.4),0 0 9px rgba(82,115,79,.2)}
+#mLeagues .rank-super .legion-rank-heading>span{color:#c3b0d0;border-color:#8d789d;box-shadow:inset 0 0 0 2px #120f0d,inset 0 0 0 3px rgba(160,137,177,.4),0 0 9px rgba(113,84,131,.2)}
+#mLeagues .legion-rule-grid b{display:flex;align-items:center;gap:7px}
+#mLeagues .league-swatch{display:inline-block;width:12px;height:12px;flex:0 0 12px;border-radius:50%;font-size:0;border:1.5px solid #b69a6b;box-shadow:inset 0 0 0 2px rgba(12,9,8,.9),0 0 4px rgba(0,0,0,.45)}
+#mLeagues .swatch-third{background:linear-gradient(135deg,#d5bd86,#8f7040);border-color:#c8aa70}
+#mLeagues .swatch-second{background:linear-gradient(135deg,#9eb7a4,#526f61);border-color:#91aa98}
+#mLeagues .swatch-first{background:linear-gradient(135deg,#aab8c8,#596b82);border-color:#98a9bd}
+#mLeagues .swatch-super{background:linear-gradient(135deg,#b9a5c9,#665174);border-color:#a18caf}
+#mLeagues .swatch-premier{background:linear-gradient(135deg,#a8bd9e,#536f50);border-color:#91a989}
+#mLeagues .swatch-high{background:linear-gradient(135deg,#c28a83,#713e43);border-color:#b47b75}
 </style>
 </body>
 </html>
