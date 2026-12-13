@@ -11072,7 +11072,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if($('resT'))$('resT').innerText=winner===0?'Ничья':'Победа '+(winnerPlayer?winnerPlayer.nick:(winner===1?'Белых ⚪':'Черных 🟢'));
     const spectator=role==='spectator';
     const details='<div style="margin-bottom:8px;font-weight:700">'+escChat(text)+'</div>'+serverMatchScoreHtml(row);
-    const resultActions='<div class="galma-server-result-note" style="color:#d8c29f;font-size:12px">Результат зафиксирован сервером. Рейтинг рассчитан автоматически по действующим условиям.</div>'+(spectator?'':'<button type="button" id="serverRematchBtn" onclick="requestMatchInvite()" style="width:100%;margin-top:12px">'+(winner===0?'Ещё':won?'Ещё':'Реванш')+'</button>');
+    const resultActions='<div class="galma-server-result-note" style="color:#d8c29f;font-size:12px">Результат зафиксирован сервером. Рейтинг рассчитан автоматически по действующим условиям.</div>'+(spectator||reason==='resignation'?'':'<button type="button" id="serverRematchBtn" onclick="requestMatchInvite()" style="width:100%;margin-top:12px">'+(winner===0?'Ещё':won?'Ещё':'Реванш')+'</button>');
     if($('resB'))$('resB').innerHTML=voiceHtml+drawHtml+winnerHtml+loserHtml+details+resultActions;
     serverResultModalDismissed=false;
     show('mRes');
