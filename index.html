@@ -8322,6 +8322,8 @@ body.galma-hq-open{overflow:hidden!important}
  function phase(){const n=Date.now(),i=Math.floor(Math.max(0,n-EPOCH)/CYCLE),o=(n-EPOCH)-i*CYCLE,start=EPOCH+i*CYCLE,control=(function(){try{return JSON.parse(localStorage.getItem('galma_gambit_season_control_v1')||'null')}catch(e){return null}})(),open=Boolean(control&&control.status==='open'),manualEnd=Number(control&&control.deadlineMs||0),openEnd=manualEnd||start+OPEN;return{open,index:i,start,openEnd,nextStart:start+CYCLE,remaining:open?Math.max(0,openEnd-n):CYCLE-o}}
  function showCelebration(nick,id,reveal=false,profileSnapshot=null,finalMessage=null,seasonNo=null){
     const root=$('galmaGambitCelebration');if(!root)return;
+    /* Запускаем звук до создания конфетти и анимаций — без визуальной очереди. */
+    if(typeof window.playGalmaGambitSound==='function')window.playGalmaGambitSound(reveal?'award':'record');
     const p=reveal?(profileSnapshot||(typeof findP==='function'?(id==='me'?me:findP(id)):null)):null,box=$('gambitCelebrateAvatar');
     if(box)box.innerHTML=reveal&&p&&typeof avaH==='function'?avaH(p):'<span style="font-size:48px;line-height:80px">♛</span>';
     const name=$('gambitCelebrateName');if(name)name.textContent=reveal?(nick||p&&p.nick||'Победитель'):'ЛИЧНОСТЬ СКРЫТА ДО ФИНАЛА';
@@ -8359,7 +8361,6 @@ body.galma-hq-open{overflow:hidden!important}
       layer.appendChild(piece);
     }
     root.prepend(layer);root.classList.remove('show');void root.offsetWidth;root.classList.add('show');
-    if(typeof window.playGalmaGambitSound==='function')window.playGalmaGambitSound(reveal?'award':'record');
     clearTimeout(window.galmaGambitCelebrationTimer);window.galmaGambitCelebrationTimer=setTimeout(()=>root.classList.remove('show'),8500);
   }
  window.showGambitTitleCelebration=showCelebration;
@@ -11036,14 +11037,8 @@ window.galmaGambitBroadcastSeasonFinal=async function(announcement){
  /* Сначала запускаем церемонию в этом окне: запрос аватара не должен задерживать салют. */
  try{localStorage.setItem('galma_gambit_final_announcement_v1',JSON.stringify(payload))}catch(e){}
  window.galmaGambitHandleSeasonFinal(payload);
- if(!payload.avatar&&payload.playerId){
-  const cached=remoteProfileCache[String(payload.playerId)];
-  if(cached)payload.avatar={id:cached.id,nick:cached.nick,avaT:cached.avaT||'e',avaV:cached.avaV||'♛'};
-  else{
-   const {data,error}=await sb.from('profiles').select('id,nickname,avatar_type,avatar_value').eq('id',payload.playerId).maybeSingle();
-   if(!error&&data)payload.avatar={id:data.id,nick:data.nickname||payload.nick,avaT:data.avatar_type||'e',avaV:data.avatar_value||'♛'};
-  }
- }
+ /* Отправляем объявление сразу всем подключённым игрокам. Если профиль не в кеше,
+    церемония покажет штатную корону-заглушку, а звук не будет ждать SELECT профиля. */
  if(!finalChannel)return false;
  try{const result=await finalChannel.send({type:'broadcast',event:'season-final',payload});if(result&&result.error)throw result.error;return true}
  catch(error){console.warn('Galma season-final broadcast failed:',error&&error.message||error);return false}
