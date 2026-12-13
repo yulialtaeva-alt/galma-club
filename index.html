@@ -7717,6 +7717,8 @@ function begin(mode,warm,forceFresh){rememberGambitReturnScreen();const savedAtt
  game.history=restored;game.moves=restored.length;
 }if(!warm){try{localStorage.setItem('galma_gambit_active_v1',JSON.stringify({playerId:'me',nick:me.nick||'Игрок',hidden:false,mode:m,startedAt:Date.now(),returnView:gambitReturnScreen}))}catch(e){};window.galmaGambitWaitingHost=null;} $('gambitStatus').textContent=warm?'Разминка — не участвует в зачёте этапа.':(game.moves?'Попытка восстановлена. Продолжайте с сохранённой позиции.':'Выберите изумрудную шашку и клетку назначения.');$('gambitFinish').classList.add('hidden');draw();hide('mCreate');hide('vGame');const club=document.getElementById('vClub');if(club)club.classList.add('galma-gambit-open');show('vClub');show('mGoldGambit');put(AK,{mode:m,seed,moves:game.moves,history:game.history,warm:!!warm})}
 window.startGoldGambit=(m,w)=>begin(m||getStage().mode,!!w);
+window.galmaResumeGambitAttempt=function(mode){if(!game)begin(mode||getStage().mode,false)};
+window.galmaGambitIsOpen=function(){return !!game};
 window.closeGoldGambit=leaveGambitScreen;
 window.exitGoldGambit=leaveGambitScreen;
 window.resetGoldGambitAttempt=()=>{if(game){const mode=game.mode,warm=game.warm;try{localStorage.removeItem(AK)}catch(e){}begin(mode,warm,true)}};
@@ -11525,7 +11527,7 @@ async function refreshRemoteProfiles(){
  async function reconnectAndResume(){
   if(!api.ready||!hasActive())return;
   const result=await transition('reconnect');
-  if(result&&result.ok&&result.resumed&&!game){
+  if(result&&result.ok&&result.resumed&&!(window.galmaGambitIsOpen&&window.galmaGambitIsOpen())){
    const active=read(activeKey);
    if(active&&typeof window.galmaResumeGambitAttempt==='function')window.galmaResumeGambitAttempt(active.mode);
   }
@@ -11584,10 +11586,8 @@ async function refreshRemoteProfiles(){
  },30000);
  let initialStateHandled=false;
  window.addEventListener('galma-gambit-server-state-ready',()=>{if(initialStateHandled)return;initialStateHandled=true;if(hasActive())reconnectAndResume()});
- window.galmaResumeGambitAttempt=function(mode){
-  if(typeof begin==='function'&&!game)begin(mode||((read(activeKey)||{}).mode),false);
- };
  window.galmaGambitPresenceRuntime={reconnect:reconnectAndResume,heartbeat:()=>transition('heartbeat')};
+ if(api.ready&&hasActive())reconnectAndResume();
 })();
 </script>
 </body>
