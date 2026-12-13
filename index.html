@@ -8309,10 +8309,10 @@ body.galma-hq-open{overflow:hidden!important}
    return holder.innerHTML;
  };
  window.updateGambitLeader=function(){
-   const host=$('gambitRecordStrip');if(!host)return;const w=read(WIN);
+   const host=$('gambitRecordStrip');if(!host)return;const w=window.galmaGambitGetWinner?window.galmaGambitGetWinner():read(WIN);
    if(!w){host.innerHTML='<span style="color:#cdbb9f">Рекордсмен этапа ещё не определён</span>';return}
    const p=playerFor(w.playerId),ring=p&&typeof publicRatingStyle==='function'?publicRatingStyle(p,'total').c:'ring-yellow';
-   host.innerHTML='<div class="gambit-leader-copy"><div style="font-size:10px;letter-spacing:.12em;color:#c9a96d">ЛУЧШИЙ РЕЗУЛЬТАТ СЕЗОНА</div><b style="font-size:24px;color:#f3c677">'+Number(w.movesCount||0)+' ходов</b></div>';
+   host.innerHTML='<div class="gambit-leader-copy"><div style="font-size:10px;letter-spacing:.12em;color:#c9a96d">ЛУЧШИЙ РЕЗУЛЬТАТ СЕЗОНА</div><b style="font-size:24px;color:#f3c677">'+Number(w.movesCount||0)+' ходов</b><small style="display:block;margin-top:3px;color:#cdbb9f">'+String(w.nick||'Рекордсмен').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+(w.rank?' · место №'+Number(w.rank):'')+'</small></div>';
  };
  const oldStart=window.startGoldGambit;window.startGoldGambit=function(){if(oldStart)oldStart.apply(this,arguments);window.updateGambitLeader()};
  const oldClose=window.closeGoldGambit;window.closeGoldGambit=function(){if(oldClose)oldClose.apply(this,arguments);if(typeof drawHall==='function')drawHall()};
@@ -11277,6 +11277,10 @@ async function refreshRemoteProfiles(){
    if(Object.keys(patch).length){const {error}=await sb.from('galma_gambit_season_state').update(patch).eq('id',true);if(error)throw error;remoteSeason={...remoteSeason,...patch}}
   }
   ready=true;loadingUid=null;original.set.call(localStorage,'galma_gambit_cache_uid_v1',nextUid);installStorageBridge();extendGambitHallMarkup();await refreshRemoteProfiles();await refreshLeaderboard();applyRemote();
+  const pendingRecord=parse(original.get.call(localStorage,'galma_gambit_pending_record_v1'));
+  if(pendingRecord&&String(pendingRecord.stageSeed)===String(remoteSeason&&remoteSeason.stage&&remoteSeason.stage.seed)){
+   submitRecord(pendingRecord).then(()=>original.remove.call(localStorage,'galma_gambit_pending_record_v1')).catch(e=>console.warn('Pending Gambit record retry failed:',e&&e.message||e));
+  }
   const oldStart=window.startGoldGambit;
   if(oldStart&&!window.galmaGambitStartGuarded){window.startGoldGambit=function(){if(uid&&!ready){if(typeof pop==='function')pop('Подключаем Гамбит','Подождите секунду — загружаем состояние испытания.',true);return}if(uid&&!remoteSeason?.stage&&!admin()){if(typeof pop==='function')pop('Сезон ещё не открыт','Сначала организатор должен синхронизировать текущий этап.',true);return}return oldStart.apply(this,arguments)};window.galmaGambitStartGuarded=true}
   if(channel)sb.removeChannel(channel);
@@ -11306,9 +11310,14 @@ async function refreshRemoteProfiles(){
   if(!uid||!ready)throw new Error('Gambit server state is not ready');
   const {data,error}=await sb.rpc('galma_gambit_submit_record',{p_record:record});
   if(error)throw error;
-  const {data:presenceData,error:presenceError}=await sb.from('galma_gambit_presence').select('*').eq('user_id',uid).maybeSingle();
-  if(presenceError)throw presenceError;
-  if(presenceData){const at=remotePlayers.findIndex(x=>String(x.user_id)===String(uid));if(at>=0)remotePlayers[at]=presenceData;else remotePlayers.push(presenceData)}
+  const [presenceResult,privateResult]=await Promise.all([
+   sb.from('galma_gambit_presence').select('*').eq('user_id',uid).maybeSingle(),
+   sb.from('galma_gambit_player_state').select('*').eq('user_id',uid).maybeSingle()
+  ]);
+  if(presenceResult.error)throw presenceResult.error;
+  if(privateResult.error)throw privateResult.error;
+  if(presenceResult.data){const at=remotePlayers.findIndex(x=>String(x.user_id)===String(uid));if(at>=0)remotePlayers[at]=presenceResult.data;else remotePlayers.push(presenceResult.data)}
+  if(privateResult.data)ownPrivate=privateResult.data;
   await refreshLeaderboard();
   applyRemote();
   return data;
