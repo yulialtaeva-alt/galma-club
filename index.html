@@ -11774,8 +11774,21 @@ async function refreshRemoteProfiles(){
    const active={playerId:'me',nick:(window.me&&me.nick)||'Игрок',hidden:false,mode:mode||stage.mode||'m3x4',startedAt:Date.now(),returnView:'vClub'};
    return transition('start',active).then(result=>{
     if(!result||!result.ok){
-     if(typeof pop==='function')pop('Попытка уже открыта',result&&result.reason==='active_attempt_reserved'?'Ваша прежняя попытка ещё зарезервирована. Возвращаем её.':'Сначала закройте уже открытую попытку.',true);
-     if(result&&result.reason==='active_attempt_reserved')reconnectAndResume();
+     if(result&&result.reason==='active_attempt_reserved'){
+      if(typeof pop==='function')pop('Попытка зарезервирована','Возвращаем вашу прежнюю попытку.',true);
+      reconnectAndResume();
+     }else if(result&&result.reason==='active_attempt_exists'){
+      if(typeof pop==='function')pop('Гамбит уже открыт','У вас уже есть активная попытка. Закройте её перед новым запуском.',true);
+     }else if(result&&result.reason==='season_closed'){
+      if(typeof pop==='function')pop('Сезон закрыт','Новая попытка будет доступна в следующем сезоне.',true);
+     }else if(result&&result.reason==='season_sync_pending'){
+      if(typeof api.refresh==='function')api.refresh();
+      if(typeof pop==='function')pop('Обновляем календарь','Сервер переключает сезон. Попробуйте ещё раз через несколько секунд.',true);
+     }else if(result&&result.reason==='mode_mismatch'){
+      if(typeof pop==='function')pop('Обновляем правила сезона','Подождите синхронизации режима и повторите запуск.',true);
+     }else if(typeof pop==='function'){
+      pop('Нет подтверждения сервера','Попытка не открыта. Проверьте соединение и повторите.',true);
+     }
      return;
     }
     lastActivity=Date.now();
