@@ -11246,7 +11246,7 @@ async function refreshRemoteProfiles(){
     row.gambit_grace_until=data.grace_until||null;
     row.gambit_last_seen_at=new Date().toISOString();
     if(action==='start'||action==='close')applyRemote();
-   }else if(action==='reconnect'&&row&&data&&data.status==='closed'){
+   }else if((action==='reconnect'||action==='heartbeat')&&row&&data&&data.status==='closed'){
     row.active=null;row.gambit_presence_status='closed';row.gambit_grace_until=null;applyRemote();
    }
    return data;
@@ -11497,18 +11497,22 @@ async function refreshRemoteProfiles(){
  const api=window.galmaGambitServerState;
  if(!api)return;
  const activeKey='galma_gambit_active_v1',stageKey='galma_gambit_stage_v1';
- let lastActivity=Date.now(),inGrace=false,transitionQueue=Promise.resolve();
+ let lastActivity=Date.now(),inGrace=false,graceUntil=0,transitionQueue=Promise.resolve();
  const read=(key)=>{try{return JSON.parse(localStorage.getItem(key)||'null')}catch(e){return null}};
  const hasActive=()=>{const a=read(activeKey);return !!(a&&!a.warm)};
  function transition(action,payload){
   if(!api.ready)return Promise.resolve(null);
   const run=async()=>{
    const result=await api.transition(action,payload);
-   if(action==='background')inGrace=!!(result&&result.ok);
+   if(action==='background'){
+    inGrace=!!(result&&result.ok);
+    graceUntil=result&&result.grace_until?new Date(result.grace_until).getTime():0;
+   }
    if(action==='reconnect'){
-    inGrace=false;
+    inGrace=false;graceUntil=0;
     if(!result||!result.ok)closeLocalAfterExpiry();
    }
+   if(action==='heartbeat'&&result&&!result.ok&&result.status==='closed')closeLocalAfterExpiry();
    return result;
   };
   const task=transitionQueue.then(run,run);
@@ -11581,8 +11585,9 @@ async function refreshRemoteProfiles(){
  ['pointerdown','touchstart','keydown','click','scroll'].forEach(type=>window.addEventListener(type,activity,{passive:true}));
  setInterval(()=>{
   if(!hasActive()||!api.ready||document.hidden)return;
-  if(Date.now()-lastActivity>=5*60*1000){if(!inGrace)transition('background');return}
-  if(!inGrace)transition('heartbeat');
+  if(inGrace){if(graceUntil&&Date.now()>=graceUntil)transition('reconnect');return}
+  if(Date.now()-lastActivity>=5*60*1000){transition('background');return}
+  transition('heartbeat');
  },30000);
  let initialStateHandled=!!api.ready;
  window.addEventListener('galma-gambit-server-state-ready',()=>{if(initialStateHandled)return;initialStateHandled=true;if(hasActive())reconnectAndResume()});
