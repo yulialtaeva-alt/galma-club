@@ -7694,7 +7694,15 @@ window.galmaGambitSetStage=function(next){stage=next;put(SK,stage);return stage}
 window.galmaGambitGetStage=()=>getStage();
 window.galmaGambitArchiveSeason=archiveSeason;
 window.galmaGambitCycleInfo=()=>cycleInfo(Date.now());
-function winner(){const w=read(WK,null);return w&&w.stageSeed===getStage().seed?w:null}
+function winner(){
+ const seed=String(getStage().seed);
+ const rows=read('galma_gambit_leaderboard_v1',[]);
+ if(Array.isArray(rows)){
+  const row=rows.find(x=>String(x.season_seed)===seed);
+  if(row)return {id:row.record_id,playerId:row.player_id,nick:row.nickname||row.display_name||'Игрок',mode:row.mode,movesCount:Number(row.best_score)||0,rawMovesCount:Number(row.raw_moves)||0,bonusTotal:Number(row.bonus_total)||0,stageSeed:Number(row.season_seed),ts:new Date(row.achieved_at).getTime(),rank:Number(row.rank)||0};
+ }
+ const w=read(WK,null);return w&&String(w.stageSeed)===seed?w:null;
+}
 window.galmaGambitGetWinner=()=>winner();
 window.galmaGambitClearWinner=()=>{try{localStorage.removeItem(WK);localStorage.removeItem(AK)}catch(e){}};
 function xy(k){return k.split(',').map(Number)}function key(r,c){return r+','+c}function inside(r,c){return r>=0&&r<8&&c>=0&&c<8}
@@ -7756,7 +7764,53 @@ function drawWorkshopReplay(){
 window.showGambitWorkshopRecord=function(id){const raw=read(GW,[]),item=(Array.isArray(raw)?raw:[]).find(x=>String(x.id)===String(id));if(!item||!Array.isArray(item.baseBoard))return;workshopReplay={item,index:0,board:item.baseBoard.map(row=>row.slice())};drawWorkshopReplay()};
 window.resetGambitWorkshopReplay=function(){if(!workshopReplay)return;workshopReplay.index=0;workshopReplay.board=workshopReplay.item.baseBoard.map(row=>row.slice());drawWorkshopReplay()};
 window.stepGambitWorkshopReplay=function(){if(!workshopReplay)return;const moves=workshopReplay.item.moves||[],m=moves[workshopReplay.index];if(!m)return;const [fr,fc]=m.from.split(',').map(Number),[tr,tc]=m.to.split(',').map(Number);workshopReplay.board[fr][fc]=0;workshopReplay.board[tr][tc]=1;workshopReplay.index++;drawWorkshopReplay()};
-function finish(){try{localStorage.removeItem(AK)}catch(e){}const old=winner(),st=getStage(),score=Math.max(0,game.moves-(game.bonusTotal||0)),isRecord=!game.warm&&(!old||score<old.movesCount);$('gambitStatus').textContent='Все изумрудные шашки в противоположном доме!';$('gambitFinish').classList.remove('hidden');const salute=isRecord?'<div class="gambit-salute" aria-hidden="true">✦　✧　✦　✧　✦</div><div class="gambit-congrats">Новый рекорд! Поздравляем!</div>':'';$('gambitFinish').innerHTML='<div class="galma-admin-section gambit-result-card">'+salute+'<h4>✦ Испытание завершено</h4><b>'+score+' зачётных ходов</b><div class="galma-admin-muted">Фактически сделано: '+game.moves+' · бонусы: −'+(game.bonusTotal||0)+'<br>'+(game.warm?'Разминка не участвует в зачёте.':(isRecord?'Ты возглавила таблицу этапа!':'Лучший результат этапа не изменён.'))+'</div></div>';if(isRecord){const ts=Date.now(),record={id:'gambit_'+ts.toString(36),ts,dateStr:new Date(ts).toLocaleString('ru-RU'),nick:me.nick||'Игрок',playerId:me.id||'me',mode:game.mode,movesCount:score,rawMovesCount:game.moves,bonusTotal:game.bonusTotal||0,moves:game.history.map(m=>({...m,route:m.route.slice()})),baseBoard:game.baseBoard.map(row=>row.slice()),initialBonus:{...game.initialBonus},finalBoard:game.b.map(row=>row.slice()),stageSeed:st.seed};put(WK,record);if(window.showGambitRecordBreakSticker)window.showGambitRecordBreakSticker(record.nick,record.playerId,record.movesCount);const raw=read(GW,[]),list=Array.isArray(raw)?raw.slice():[];list.push(record);put(GW,list.slice(-50));refresh();if(window.updateGambitLeader)window.updateGambitLeader();renderGambitWorkshop()}}
+function finish(){
+ if(!game)return;
+ const completed=game,st=getStage(),score=Math.max(0,completed.moves-(completed.bonusTotal||0));
+ try{localStorage.removeItem(AK)}catch(e){}
+ $('gambitStatus').textContent='Все изумрудные шашки в противоположном доме!';
+ $('gambitFinish').classList.remove('hidden');
+ const record=!completed.warm?{
+  id:'gambit_'+Date.now().toString(36),ts:Date.now(),dateStr:new Date().toLocaleString('ru-RU'),
+  nick:me.nick||'Игрок',playerId:me.id||'me',mode:completed.mode,movesCount:score,
+  rawMovesCount:completed.moves,bonusTotal:completed.bonusTotal||0,
+  moves:completed.history.map(m=>({...m,route:m.route.slice()})),
+  baseBoard:completed.baseBoard.map(row=>row.slice()),
+  initialBonus:{...completed.initialBonus},
+  finalBoard:completed.b.map(row=>row.slice()),stageSeed:st.seed
+ }:null;
+ function showResult(result,error){
+  const isNew=Boolean(result&&result.new_record),isGlobal=isNew&&Number(result.rank)===1;
+  const salute=isGlobal?'<div class="gambit-salute" aria-hidden="true">✦　✧　✦　✧　✦</div><div class="gambit-congrats">Новый рекорд Золотого гамбита!</div>':
+   isNew?'<div class="gambit-congrats">Новый личный рекорд!</div>':'';
+  const note=completed.warm?'Разминка не участвует в зачёте.':
+   error?'Результат пока не подтверждён сервером. Попытка сохранена на этом устройстве; отправку нужно повторить.':
+   isNew?'Личный результат улучшен. Место в общем рейтинге: №'+Number(result.rank||0)+'.':
+   'Личный рекорд не изменён. Лучший результат: '+Number(result&&result.best_score||score)+' зачётных ходов.';
+  $('gambitFinish').innerHTML='<div class="galma-admin-section gambit-result-card">'+salute+'<h4>✦ Испытание завершено</h4><b>'+score+' зачётных ходов</b><div class="galma-admin-muted">Фактически сделано: '+completed.moves+' · бонусы: −'+(completed.bonusTotal||0)+'<br>'+note+'</div></div>';
+  if(isGlobal&&window.showGambitRecordBreakSticker)window.showGambitRecordBreakSticker(me.nick||'Игрок',me.id||'me',score);
+  if(typeof window.updateGambitLeader==='function')window.updateGambitLeader();
+  renderGambitWorkshop();
+ }
+ if(completed.warm){showResult(null,null);return}
+ if(window.galmaGambitServerState&&window.galmaGambitServerState.ready&&typeof window.galmaGambitServerState.submitRecord==='function'){
+  window.galmaGambitServerState.submitRecord(record).then(result=>showResult(result,null)).catch(error=>{
+   try{localStorage.setItem('galma_gambit_pending_record_v1',JSON.stringify(record))}catch(e){}
+   console.warn('Gambit result submission failed:',error&&error.message||error);
+   showResult(null,error);
+  });
+  return;
+ }
+ const old=winner(),isNew=!old||score<Number(old.movesCount||Infinity);
+ if(isNew){
+  put(WK,record);
+  const raw=read(GW,[]),list=Array.isArray(raw)?raw.slice():[];
+  if(!list.some(x=>String(x.id)===String(record.id)))list.push(record);
+  put(GW,list.slice(-50));
+ }
+ showResult({new_record:isNew,rank:isNew?1:null,best_score:isNew?score:Number(old&&old.movesCount||score)},null);
+ refresh();
+}
 const gambitRuleSteps=[
  {title:'Цель испытания',text:'Перегоните все изумрудные шашки в противоположный дом. Попытка считается завершённой, когда все шашки окажутся в целевых клетках.'},
  {title:'Выбор шашки и ход',text:'Нажмите на изумрудную шашку — появятся подсвеченные доступные клетки. Затем выберите клетку, на которую хотите её переместить. За один ход перемещается одна шашка.'},
@@ -11022,7 +11076,7 @@ async function beginGalmaWelcomeTransition(enterClub){
  const PRESENCE_KEYS={'galma_gambit_active_v1':'active','galma_gambit_winner_v1':'winner'};
  const GLOBAL_KEYS={'galma_gambit_stage_v1':'stage','galma_gambit_season_control_v1':'season_control','galma_gambit_season_history_v1':'season_history','galma_gambit_champions_v1':'champions','galma_gambit_club_records_v1':'club_records'};
  const original={get:Storage.prototype.getItem,set:Storage.prototype.setItem,remove:Storage.prototype.removeItem};
- let uid=null,ready=false,writing=false,channel=null,finalChannel=null,lastFinalAnnouncementId=null,loadingUid=null,remotePlayers=[],ownPrivate=null,remoteSeason=null,profileAdmin=false,remoteProfileCache={};
+ let uid=null,ready=false,writing=false,channel=null,finalChannel=null,lastFinalAnnouncementId=null,loadingUid=null,remotePlayers=[],ownPrivate=null,remoteSeason=null,profileAdmin=false,remoteProfileCache={},remoteLeaderboard=[];
  const local=(k,v)=>{writing=true;try{if(v===null)original.remove.call(localStorage,k);else original.set.call(localStorage,k,typeof v==='string'?v:JSON.stringify(v));}finally{writing=false}};
  const parse=(v,fallback=null)=>{try{return v==null?fallback:JSON.parse(v)}catch(e){return fallback}};
  const admin=()=>profileAdmin||Boolean(me&&((me.role||'')==='admin'||me.nick==='Ари'));
@@ -11077,6 +11131,17 @@ async function refreshRemoteProfiles(){
   if(!window.galmaGambitFindPWrapped&&typeof window.findP==='function'){
    const baseFind=window.findP;window.findP=function(id){return baseFind(id)||remoteProfileCache[String(id)]||null};window.galmaGambitFindPWrapped=true;
   }
+ }
+ async function refreshLeaderboard(){
+  const seed=remoteSeason&&remoteSeason.stage&&remoteSeason.stage.seed;
+  if(!uid||!seed){remoteLeaderboard=[];return remoteLeaderboard}
+  const {data,error}=await sb.from('galma_gambit_leaderboard')
+   .select('season_seed,season_number,mode,player_id,nickname,display_name,avatar_type,avatar_value,best_score,raw_moves,bonus_total,record_id,achieved_at,rank')
+   .eq('season_seed',String(seed)).order('rank',{ascending:true});
+  if(error)throw error;
+  remoteLeaderboard=data||[];
+  local('galma_gambit_leaderboard_v1',remoteLeaderboard);
+  return remoteLeaderboard;
  }
  function extendGambitHallMarkup(){
   const baseMarkup=window.galmaGoldGambitHallMarkup;if(!baseMarkup||baseMarkup.galmaServerExtended)return;
@@ -11146,6 +11211,7 @@ async function refreshRemoteProfiles(){
  }
  function applyRemote(){
   if(!ready)return;
+  local('galma_gambit_leaderboard_v1',remoteLeaderboard);
   [...Object.keys(PLAYER_KEYS),...Object.keys(GLOBAL_KEYS)].forEach(key=>{
    const v=aggregate(key);
    if(key==='galma_gambit_active_v1'&&v)local(key,{...v,playerId:'me'});
@@ -11210,7 +11276,7 @@ async function refreshRemoteProfiles(){
    Object.entries(legacyGlobal).forEach(([field,key])=>{if(remoteSeason[field]==null){const value=parse(original.get.call(localStorage,key));if(value!==null)patch[field]=value}});
    if(Object.keys(patch).length){const {error}=await sb.from('galma_gambit_season_state').update(patch).eq('id',true);if(error)throw error;remoteSeason={...remoteSeason,...patch}}
   }
-  ready=true;loadingUid=null;original.set.call(localStorage,'galma_gambit_cache_uid_v1',nextUid);installStorageBridge();extendGambitHallMarkup();await refreshRemoteProfiles();applyRemote();
+  ready=true;loadingUid=null;original.set.call(localStorage,'galma_gambit_cache_uid_v1',nextUid);installStorageBridge();extendGambitHallMarkup();await refreshRemoteProfiles();await refreshLeaderboard();applyRemote();
   const oldStart=window.startGoldGambit;
   if(oldStart&&!window.galmaGambitStartGuarded){window.startGoldGambit=function(){if(uid&&!ready){if(typeof pop==='function')pop('Подключаем Гамбит','Подождите секунду — загружаем состояние испытания.',true);return}if(uid&&!remoteSeason?.stage&&!admin()){if(typeof pop==='function')pop('Сезон ещё не открыт','Сначала организатор должен синхронизировать текущий этап.',true);return}return oldStart.apply(this,arguments)};window.galmaGambitStartGuarded=true}
   if(channel)sb.removeChannel(channel);
@@ -11224,7 +11290,8 @@ async function refreshRemoteProfiles(){
    .on('postgres_changes',{event:'*',schema:'public',table:'galma_gambit_player_state'},payload=>{
     const row=payload.new||payload.old;if(!row||String(row.user_id)!==String(uid))return;ownPrivate=payload.eventType==='DELETE'?null:row;applyRemote();
    })
-   .on('postgres_changes',{event:'UPDATE',schema:'public',table:'galma_gambit_season_state'},payload=>{remoteSeason=payload.new||remoteSeason;applyRemote()}).subscribe();
+   .on('postgres_changes',{event:'UPDATE',schema:'public',table:'galma_gambit_season_state'},payload=>{remoteSeason=payload.new||remoteSeason;refreshLeaderboard().then(applyRemote).catch(e=>console.warn('Gambit leaderboard refresh failed:',e))})
+   .on('postgres_changes',{event:'*',schema:'public',table:'galma_gambit_personal_bests'},()=>{refreshLeaderboard().then(applyRemote).catch(e=>console.warn('Gambit leaderboard refresh failed:',e))}).subscribe();
    if(finalChannel)sb.removeChannel(finalChannel);
    finalChannel=sb.channel('galma-gambit-season-final',{config:{broadcast:{self:false}}})
     .on('broadcast',{event:'season-final'},event=>{const announcement=event&&event.payload;if(announcement)window.galmaGambitHandleSeasonFinal(announcement)})
@@ -11232,9 +11299,20 @@ async function refreshRemoteProfiles(){
  }
  sb.auth.onAuthStateChange((event,session)=>{
   if(session&&session.user)loadState().catch(e=>{loadingUid=null;console.warn('Galma Gambit state load failed:',e)});
-  else{uid=null;ready=false;remotePlayers=[];ownPrivate=null;remoteSeason=null;remoteProfileCache={};lastFinalAnnouncementId=null;if(channel){sb.removeChannel(channel);channel=null}if(finalChannel){sb.removeChannel(finalChannel);finalChannel=null}[...Object.keys(PLAYER_KEYS),...Object.keys(GLOBAL_KEYS)].forEach(key=>original.remove.call(localStorage,key))}
+  else{uid=null;ready=false;remotePlayers=[];ownPrivate=null;remoteSeason=null;remoteProfileCache={};remoteLeaderboard=[];lastFinalAnnouncementId=null;original.remove.call(localStorage,'galma_gambit_leaderboard_v1');if(channel){sb.removeChannel(channel);channel=null}if(finalChannel){sb.removeChannel(finalChannel);finalChannel=null}[...Object.keys(PLAYER_KEYS),...Object.keys(GLOBAL_KEYS)].forEach(key=>original.remove.call(localStorage,key))}
  });
  loadState().catch(e=>{loadingUid=null;console.warn('Galma Gambit state load failed:',e)});
+ async function submitRecord(record){
+  if(!uid||!ready)throw new Error('Gambit server state is not ready');
+  const {data,error}=await sb.rpc('galma_gambit_submit_record',{p_record:record});
+  if(error)throw error;
+  const {data:presenceData,error:presenceError}=await sb.from('galma_gambit_presence').select('*').eq('user_id',uid).maybeSingle();
+  if(presenceError)throw presenceError;
+  if(presenceData){const at=remotePlayers.findIndex(x=>String(x.user_id)===String(uid));if(at>=0)remotePlayers[at]=presenceData;else remotePlayers.push(presenceData)}
+  await refreshLeaderboard();
+  applyRemote();
+  return data;
+ }
  async function transitionPresence(action,active){
    if(!uid||!ready)throw new Error('Gambit server state is not ready');
    const {data,error}=await sb.rpc('galma_gambit_presence_transition',{p_action:action,p_active:active??null});
@@ -11257,6 +11335,8 @@ async function refreshRemoteProfiles(){
    get ready(){return ready},
    get userId(){return uid},
    refresh:()=>loadState(),
+   submitRecord:submitRecord,
+   getLeaderboard:()=>remoteLeaderboard.slice(),
    transition:transitionPresence
   };
 })();
