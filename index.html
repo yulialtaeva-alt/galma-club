@@ -10194,13 +10194,16 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         return mapped;
       });
       tbls=[...serverRows,...tbls.filter(t=>!t.serverBacked)];
-      // Polling fallback: show a resignation result if a realtime event was missed.
+      // Polling fallback: a resignation can move the row straight to "waiting".
+      // Always refresh ratings from the committed server rows on both devices;
+      // Realtime events are only a wake-up signal and are not guaranteed delivery.
       if(curT&&curT.serverBacked&&$('vGame')&&!$('vGame').classList.contains('hidden')){
         const currentResultRow=syncedRows.find(row=>String(row.id)===String(curT.serverId));
         if(currentResultRow&&currentResultRow.status==='waiting'&&currentResultRow.state?.result?.reason==='resignation'&&
            (String(currentResultRow.state.result.player1_id||currentResultRow.player1_id||'')===uid||
             String(currentResultRow.state.result.player2_id||currentResultRow.player2_id||'')===uid)){
           showServerChallengeResult(currentResultRow);
+          syncServerMatchResult(currentResultRow,currentResultRow);
         }
       }
       syncServerActive(syncedRows);
@@ -11001,8 +11004,11 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     note.textContent=message;
   }
   async function syncServerMatchResult(sourceRow,tableContext){
-    const context=tableContext||curT;
-    if(serverResultBusy||!context||!context.serverBacked)return;
+    const context=tableContext||curT||(sourceRow&&sourceRow.state&&sourceRow.state.match_id?sourceRow:null);
+    // A resignation clears one seat and may move the table to "waiting" before
+    // the remaining client receives the result. The committed row is sufficient
+    // to refresh ratings even if that client has already lost its local table context.
+    if(serverResultBusy||!context||(!context.serverBacked&&!(context.state&&context.state.match_id)))return;
     let meta;
     try{meta=serverResultMeta(sourceRow||context);}
     catch(error){console.warn('Server match result metadata unavailable:',error);return;}
