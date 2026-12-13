@@ -11920,38 +11920,51 @@ async function refreshRemoteProfiles(){
   note=document.createElement('div');
   note.id='gambitStartDiagnostic';
   note.setAttribute('aria-live','polite');
-  note.style.cssText='margin-top:8px;min-height:16px;font-size:11px;line-height:1.4;color:#cdbb9f;text-align:center';
-  const button=intro.querySelector('button[onclick="startGoldGambit()"]');
+  note.style.cssText='display:block!important;visibility:visible!important;margin-top:8px;min-height:16px;font-size:11px;line-height:1.4;color:#cdbb9f;text-align:center';
+  const button=intro.querySelector('button[onclick*="startGoldGambit"]');
   if(button)button.insertAdjacentElement('afterend',note);
  }
+ const button=intro.querySelector('button[onclick*="startGoldGambit"]');
+ note.textContent='Диагностика подключена. Можно проверить кнопку.';
+ if(!button){note.textContent='Диагностика: кнопка запуска не найдена в окне создания.';return}
+ let invoked=false;
  const original=window.startGoldGambit;
  if(typeof original!=='function'){
-  note.textContent='Запуск недоступен: функция Гамбита не загрузилась.';
-  return;
+  note.textContent='Диагностика: функция запуска не загрузилась.';
+ }else{
+  window.startGoldGambit=function(){
+   invoked=true;
+   note.textContent='Нажатие дошло до функции запуска. Проверяю сервер…';
+   let result;
+   try{result=original.apply(this,arguments)}
+   catch(error){
+    note.textContent='Ошибка запуска: '+String(error&&error.message||error).slice(0,150);
+    throw error;
+   }
+   if(result&&typeof result.then==='function'){
+    result.then(()=>setTimeout(report,500)).catch(error=>{
+     note.textContent='Ошибка запуска: '+String(error&&error.message||error).slice(0,150);
+    });
+   }else setTimeout(report,1000);
+   return result;
+  };
  }
- window.startGoldGambit=function(){
-  const warm=!!arguments[1];
-  if(!warm)note.textContent='Нажатие принято. Проверяю запуск…';
-  let result;
-  try{result=original.apply(this,arguments)}
-  catch(error){
-   if(!warm)note.textContent='Ошибка запуска: '+String(error&&error.message||error).slice(0,150);
-   throw error;
-  }
-  if(!warm){
-   const finish=()=>{
-    const opened=!!(window.galmaGambitIsOpen&&window.galmaGambitIsOpen());
-    if(opened){note.textContent='Испытание открыто.';return}
-    const api=window.galmaGambitServerState;
-    if(!api)note.textContent='Команда вызвана, но серверный модуль Гамбита не подключён.';
-    else if(!api.ready)note.textContent='Команда вызвана, но серверное состояние ещё не готово. Обновите страницу через несколько секунд.';
-    else note.textContent='Команда вызвана, сервер подключён, но стол не открылся. Сообщение об отказе должно быть выше.';
-   };
-   if(result&&typeof result.then==='function')result.then(()=>setTimeout(finish,350)).catch(error=>{note.textContent='Ошибка запуска: '+String(error&&error.message||error).slice(0,150)});
-   else setTimeout(finish,900);
-  }
-  return result;
- };
+ function report(){
+  const opened=!!(window.galmaGambitIsOpen&&window.galmaGambitIsOpen());
+  if(opened){note.textContent='Испытание открыто.';return}
+  const api=window.galmaGambitServerState;
+  if(!api)note.textContent='Функция вызвана, но серверный модуль Гамбита не подключён.';
+  else if(!api.ready)note.textContent='Функция вызвана, но серверное состояние ещё не готово.';
+  else note.textContent='Функция вызвана, сервер подключён, но стол не открылся. Ищем отказ сервера.';
+ }
+ button.addEventListener('pointerdown',function(){
+  note.textContent='Нажатие на кнопку зарегистрировано. Проверяю обработчик…';
+ },true);
+ button.addEventListener('click',function(){
+  setTimeout(function(){
+   if(!invoked)note.textContent='Кнопка получила click, но функция запуска не вызвалась.';
+  },0);
+ },true);
 })();
 </script>
 </body>
