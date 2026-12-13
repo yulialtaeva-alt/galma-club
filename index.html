@@ -7684,13 +7684,18 @@ function archiveSeason(previous,w){
  put(statsKey,stats);
 }
 function getStage(){
+ const serverState=window.galmaGambitServerState;
+ if(serverState&&serverState.ready&&typeof serverState.getStage==='function'){
+  const remoteStage=serverState.getStage();
+  if(remoteStage&&ORDER.includes(remoteStage.mode)){stage=remoteStage;return stage}
+ }
  const info=cycleInfo(Date.now());if(!stage)stage=read(SK,null);
  const manualControl=read('galma_gambit_season_control_v1',null);if(!(manualControl&&(manualControl.status==='open'||manualControl.status==='closed'))&&stage&&stage.cycleIndex!==undefined&&stage.cycleIndex!==info.index){archiveSeason(stage,read(WK,null));stage=null;put(WK,null);put(AK,null)}
  if(!stage||!ORDER.includes(stage.mode)){stage={number:info.index+1,mode:'m3x4',seed:Date.now(),deadline:new Date(info.openEnd).toLocaleDateString('ru-RU'),startedAt:Date.now(),cycleIndex:info.index};put(SK,stage)}
  else{stage.cycleIndex=info.index;const ctl=read('galma_gambit_season_control_v1',null);stage.deadline=ctl&&ctl.deadlineLabel?ctl.deadlineLabel:(info.open?new Date(info.openEnd).toLocaleDateString('ru-RU'):'Межсезонье');put(SK,stage)}
  return stage;
 }
-window.galmaGambitSetStage=function(next){stage=next;put(SK,stage);return stage};
+window.galmaGambitSetStage=function(next){stage=next;return stage};
 window.galmaGambitGetStage=()=>getStage();
 window.galmaGambitArchiveSeason=archiveSeason;
 window.galmaGambitCycleInfo=()=>cycleInfo(Date.now());
@@ -8645,9 +8650,10 @@ body.galma-hq-open{overflow:hidden!important}
  function ensurePanel(){
   const host=$('mAdminGambitContent');if(!host||$('gambitAdminFinishPanel'))return;
   const box=document.createElement('section');box.id='gambitAdminFinishPanel';box.className='gambit-admin-finish';
-  box.innerHTML='<h4>✦ Гамбитная мастерская · управление сезоном</h4><div id="gambitAdminSeasonStatus" style="font-size:11px;color:#d9c5a5">Загрузка сезона…</div><label for="gambitSeasonDeadline">Срок сезона (если нужен)</label><input id="gambitSeasonDeadline" type="datetime-local"><label for="gambitSeasonMessage">Обращение к участникам на церемонии</label><textarea id="gambitSeasonMessage" maxlength="700">Спасибо всем участникам за этот сезон. За каждую партию, за азарт и за борьбу до последнего хода. До скорых встреч!</textarea><label style="display:flex;align-items:center;gap:7px"><input id="gambitSeasonAward" type="checkbox" style="width:auto"> Добавить победителю знак «Триумфатор Золотого гамбита»</label><div class="gambit-admin-actions"><button type="button" class="sec" id="gambitAdminOpenSeason">✦ Открыть сезон</button><button type="button" class="sec" id="gambitAdminPreviewSeason">Предпросмотр финала</button><button type="button" id="gambitAdminCloseSeason">Закрыть сезон</button><button type="button" class="sec" id="gambitAdminGazetteFinal">Подготовить финальную новость</button></div><div id="gambitAdminSeasonPreview" class="gambit-admin-preview" style="display:none"></div><div style="margin-top:15px;padding-top:10px;border-top:1px solid rgba(211,174,105,.25);font-size:11px;line-height:1.55;color:#bda98d">✧ Рекордные записи автоматически сохраняются в закрытой мастерской. По кнопке «Выложить запись» партия публикуется в отдельной вкладке «Золотой гамбит» архива Обсерватории. Личность рекордсмена до конца сезона скрыта.</div>';
+  box.innerHTML='<h4>✦ Гамбитная мастерская · управление сезоном</h4><div id="gambitAdminSeasonStatus" style="font-size:11px;color:#d9c5a5">Загрузка сезона…</div><label for="gambitSeasonDeadline">Срок сезона (если нужен)</label><input id="gambitSeasonDeadline" type="datetime-local"><label for="gambitSeasonMessage">Обращение к участникам на церемонии</label><textarea id="gambitSeasonMessage" maxlength="700">Спасибо всем участникам за этот сезон. За каждую партию, за азарт и за борьбу до последнего хода. До скорых встреч!</textarea><label style="display:flex;align-items:center;gap:7px"><input id="gambitSeasonAward" type="checkbox" style="width:auto"> Добавить победителю знак «Триумфатор Золотого гамбита»</label><div class="gambit-admin-actions"><button type="button" class="sec" id="gambitAdminOpenSeason">✦ Открыть сезон</button><button type="button" class="sec" id="gambitAdminAutomatic">Автоматический календарь</button><button type="button" class="sec" id="gambitAdminPreviewSeason">Предпросмотр финала</button><button type="button" id="gambitAdminCloseSeason">Закрыть сезон</button><button type="button" class="sec" id="gambitAdminGazetteFinal">Подготовить финальную новость</button></div><div id="gambitAdminSeasonPreview" class="gambit-admin-preview" style="display:none"></div><div style="margin-top:15px;padding-top:10px;border-top:1px solid rgba(211,174,105,.25);font-size:11px;line-height:1.55;color:#bda98d">✧ Рекордные записи автоматически сохраняются в закрытой мастерской. По кнопке «Выложить запись» партия публикуется в отдельной вкладке «Золотой гамбит» архива Обсерватории. Личность рекордсмена до конца сезона скрыта.</div>';
   host.appendChild(box);
   $('gambitAdminOpenSeason').addEventListener('click',openSeason);
+  $('gambitAdminAutomatic').addEventListener('click',setAutomaticSeason);
   $('gambitAdminPreviewSeason').addEventListener('click',previewSeason);
   $('gambitAdminCloseSeason').addEventListener('click',closeSeason);
   $('gambitAdminGazetteFinal').addEventListener('click',prepareFinalGazette);
@@ -8680,6 +8686,20 @@ body.galma-hq-open{overflow:hidden!important}
   }catch(error){
    console.warn('Gambit season open failed:',error&&error.message||error);
    pop('Не удалось открыть сезон','Сервер не принял команду. Состояние сезона не изменено.',true);
+  }
+ }
+ async function setAutomaticSeason(){
+  if(!isAdmin())return;
+  if(!window.galmaGambitServerState||!window.galmaGambitServerState.ready)
+   return pop('Нет связи с сервером','Режим сезона не изменён.',true);
+  try{
+   const result=await window.galmaGambitServerState.setSeasonMode('automatic');
+   if(!result||!result.ok)return pop('Не удалось включить календарь','Сервер не подтвердил изменение.',true);
+   if(typeof drawHall==='function')drawHall();refresh();
+   pop('Автоматический календарь включён','14 дней сезона, затем 14 дней межсезонья. Переходы выполняет сервер.',false);
+  }catch(error){
+   console.warn('Gambit automatic season mode failed:',error&&error.message||error);
+   pop('Не удалось включить календарь','Сервер не принял команду. Настройки не изменены.',true);
   }
  }
  function previewSeason(){
@@ -11363,6 +11383,18 @@ async function refreshRemoteProfiles(){
   else{uid=null;ready=false;remotePlayers=[];ownPrivate=null;remoteSeason=null;remoteProfileCache={};remoteLeaderboard=[];remotePersonalBests=[];remotePublicRecords=[];lastFinalAnnouncementId=null;original.remove.call(localStorage,'galma_gambit_personal_bests_v1');original.remove.call(localStorage,'galma_gambit_leaderboard_v1');original.remove.call(localStorage,'galma_gambit_public_records_v1');if(channel){sb.removeChannel(channel);channel=null}if(finalChannel){sb.removeChannel(finalChannel);finalChannel=null}[...Object.keys(PLAYER_KEYS),...Object.keys(GLOBAL_KEYS)].forEach(key=>original.remove.call(localStorage,key))}
  });
  loadState().catch(e=>{loadingUid=null;console.warn('Galma Gambit state load failed:',e)});
+ async function setSeasonMode(mode){
+  if(!uid||!ready)throw new Error('Gambit server state is not ready');
+  const {data,error}=await sb.rpc('galma_gambit_set_season_mode',{p_mode:mode});
+  if(error)throw error;
+  if(data&&data.ok){
+   const {data:season,error:seasonError}=await sb.from('galma_gambit_season_state').select('*').eq('id',true).maybeSingle();
+   if(seasonError)throw seasonError;
+   if(season)remoteSeason=season;
+   await refreshLeaderboard();applyRemote();
+  }
+  return data;
+ }
  async function publishRecord(record){
   if(!uid||!ready)throw new Error('Gambit server state is not ready');
   const {data,error}=await sb.rpc('galma_gambit_publish_record',{p_record:record});
@@ -11445,6 +11477,7 @@ async function refreshRemoteProfiles(){
    submitRecord:submitRecord,
    openSeason:openSeason,
    closeSeason:closeSeason,
+   setSeasonMode:setSeasonMode,
    publishRecord:publishRecord,
    getLeaderboard:()=>remoteLeaderboard.slice(),
    getPersonalBests:()=>remotePersonalBests.slice(),
