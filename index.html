@@ -11119,7 +11119,7 @@ async function beginGalmaWelcomeTransition(enterClub){
  const PRESENCE_KEYS={'galma_gambit_active_v1':'active','galma_gambit_winner_v1':'winner'};
  const GLOBAL_KEYS={'galma_gambit_stage_v1':'stage','galma_gambit_season_control_v1':'season_control','galma_gambit_season_history_v1':'season_history','galma_gambit_champions_v1':'champions','galma_gambit_club_records_v1':'club_records'};
  const original={get:Storage.prototype.getItem,set:Storage.prototype.setItem,remove:Storage.prototype.removeItem};
- let uid=null,ready=false,writing=false,channel=null,finalChannel=null,lastFinalAnnouncementId=null,loadingUid=null,remotePlayers=[],ownPrivate=null,remoteSeason=null,profileAdmin=false,remoteProfileCache={},remoteLeaderboard=[],remotePersonalBests=[],remotePublicRecords=[],playerSyncQueue=Promise.resolve();
+ let uid=null,ready=false,writing=false,channel=null,finalChannel=null,lastFinalAnnouncementId=null,loadingUid=null,remotePlayers=[],ownPrivate=null,remoteSeason=null,profileAdmin=false,remoteProfileCache={},remoteLeaderboard=[],remotePersonalBests=[],remotePublicRecords=[],playerSyncQueue=Promise.resolve(),presenceSweepTimer=null;
  const local=(k,v)=>{writing=true;try{if(v===null)original.remove.call(localStorage,k);else original.set.call(localStorage,k,typeof v==='string'?v:JSON.stringify(v));}finally{writing=false}};
  const parse=(v,fallback=null)=>{try{return v==null?fallback:JSON.parse(v)}catch(e){return fallback}};
  const admin=()=>profileAdmin||Boolean(me&&((me.role||'')==='admin'||me.nick==='Ари'));
@@ -11195,6 +11195,12 @@ async function refreshRemoteProfiles(){
   remotePersonalBests=data||[];
   local('galma_gambit_personal_bests_v1',remotePersonalBests);
   return remotePersonalBests;
+ }
+ async function sweepPresence(){
+  if(!uid||!ready)return null;
+  const {data,error}=await sb.rpc('galma_gambit_presence_sweep');
+  if(error)throw error;
+  return data;
  }
  async function refreshPublicRecords(){
   if(!uid){remotePublicRecords=[];return remotePublicRecords}
@@ -11345,7 +11351,7 @@ async function refreshRemoteProfiles(){
    Object.entries(legacyGlobal).forEach(([field,key])=>{if(remoteSeason[field]==null){const value=parse(original.get.call(localStorage,key));if(value!==null)patch[field]=value}});
    if(Object.keys(patch).length){const {error}=await sb.from('galma_gambit_season_state').update(patch).eq('id',true);if(error)throw error;remoteSeason={...remoteSeason,...patch}}
   }
-  ready=true;loadingUid=null;original.set.call(localStorage,'galma_gambit_cache_uid_v1',nextUid);installStorageBridge();extendGambitHallMarkup();await refreshRemoteProfiles();await refreshLeaderboard();await refreshPersonalBests();await refreshPublicRecords();applyRemote();
+  ready=true;loadingUid=null;original.set.call(localStorage,'galma_gambit_cache_uid_v1',nextUid);installStorageBridge();extendGambitHallMarkup();await refreshRemoteProfiles();await refreshLeaderboard();await refreshPersonalBests();await refreshPublicRecords();try{await sweepPresence();const freshPresence=await sb.from('galma_gambit_presence').select('*');if(!freshPresence.error)remotePlayers=freshPresence.data||remotePlayers}catch(e){console.warn('Gambit presence sweep failed:',e&&e.message||e)}applyRemote();
   const pendingRecord=parse(original.get.call(localStorage,'galma_gambit_pending_record_v1'));
   if(pendingRecord&&String(pendingRecord.stageSeed)===String(remoteSeason&&remoteSeason.stage&&remoteSeason.stage.seed)){
    submitRecord(pendingRecord).then(()=>original.remove.call(localStorage,'galma_gambit_pending_record_v1')).catch(e=>console.warn('Pending Gambit record retry failed:',e&&e.message||e));
@@ -11377,6 +11383,9 @@ async function refreshRemoteProfiles(){
     if(String(row.season_seed)!==String(seed)||String(row.record_id)===String(submitting)||current&&String(current.id)===String(row.record_id))return;
     if(typeof pop==='function')pop('Рекорд Гамбита обновлён','Новый результат: '+Number(row.score||0)+' зачётных ходов.',false);
    }).subscribe();
+  if(!presenceSweepTimer)presenceSweepTimer=setInterval(()=>{
+   if(uid&&ready)sweepPresence().catch(e=>console.warn('Gambit presence sweep failed:',e&&e.message||e));
+  },15000);
    if(finalChannel)sb.removeChannel(finalChannel);
    finalChannel=sb.channel('galma-gambit-season-final',{config:{broadcast:{self:false}}})
     .on('broadcast',{event:'season-final'},event=>{const announcement=event&&event.payload;if(announcement)window.galmaGambitHandleSeasonFinal(announcement)})
