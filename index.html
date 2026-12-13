@@ -11359,7 +11359,14 @@ async function refreshRemoteProfiles(){
    }catch(error){console.warn('Galma Gambit reconnect check failed:',error&&error.message||error)}
   }
   /* Legacy browser caches are never allowed to initialize or overwrite global season state. */
-  ready=true;loadingUid=null;loadRetryAttempt=0;if(loadRetryTimer){clearTimeout(loadRetryTimer);loadRetryTimer=null}original.set.call(localStorage,'galma_gambit_cache_uid_v1',nextUid);installStorageBridge();extendGambitHallMarkup();const auxiliary=await Promise.allSettled([refreshRemoteProfiles(),refreshLeaderboard(),refreshPersonalBests(),refreshPublicRecords()]);auxiliary.forEach((r,i)=>{if(r.status==='rejected')console.warn('Galma Gambit auxiliary sync failed:',i,r.reason&&r.reason.message||r.reason)});try{await sweepPresence();const freshPresence=await sb.from('galma_gambit_presence').select('*');if(!freshPresence.error)remotePlayers=freshPresence.data||remotePlayers}catch(e){console.warn('Gambit presence sweep failed:',e&&e.message||e)}applyRemote();
+  ready=true;loadingUid=null;loadRetryAttempt=0;if(loadRetryTimer){clearTimeout(loadRetryTimer);loadRetryTimer=null}original.set.call(localStorage,'galma_gambit_cache_uid_v1',nextUid);installStorageBridge();extendGambitHallMarkup();
+   /* Render the authoritative season and install the start handler before optional profile/record refreshes. */
+   applyRemote();
+   Promise.allSettled([refreshRemoteProfiles(),refreshLeaderboard(),refreshPersonalBests(),refreshPublicRecords()]).then(async auxiliary=>{
+    auxiliary.forEach((r,i)=>{if(r.status==='rejected')console.warn('Galma Gambit auxiliary sync failed:',i,r.reason&&r.reason.message||r.reason)});
+    try{await sweepPresence();const freshPresence=await sb.from('galma_gambit_presence').select('*');if(!freshPresence.error)remotePlayers=freshPresence.data||remotePlayers}catch(e){console.warn('Gambit presence sweep failed:',e&&e.message||e)}
+    applyRemote();
+   }).catch(e=>console.warn('Gambit background refresh failed:',e&&e.message||e));
   const pendingRecord=parse(original.get.call(localStorage,'galma_gambit_pending_record_v1'));
   if(pendingRecord&&String(pendingRecord.stageSeed)===String(remoteSeason&&remoteSeason.stage&&remoteSeason.stage.seed)){
    submitRecord(pendingRecord).then(()=>original.remove.call(localStorage,'galma_gambit_pending_record_v1')).catch(e=>console.warn('Pending Gambit record retry failed:',e&&e.message||e));
