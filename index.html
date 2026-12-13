@@ -5551,27 +5551,35 @@ function matchScoreText(){
   const fmt=n=>Number.isInteger(n)?String(n):n.toFixed(1).replace('.',',');
   return `${fmt(matchScore.p1+half)} : ${fmt(matchScore.p2+half)}`;
 }
+function serverMatchPlayerIds(row){
+  const result=row?.state?.result||{};
+  return {
+    p1:String(row?.player1_id||result.player1_id||''),
+    p2:String(row?.player2_id||result.player2_id||'')
+  };
+}
 function serverMatchSeriesScore(row){
-  const series=row?.state?.match_series;
-  if(!series||!row?.player1_id||!row?.player2_id)return {p1:0,p2:0,draws:0,games:0};
+  const series=row?.state?.match_series,ids=serverMatchPlayerIds(row);
+  if(!series||!ids.p1||!ids.p2)return {p1:0,p2:0,draws:0,games:0};
   const a=String(series.player_a_id||''),b=String(series.player_b_id||'');
-  const id1=String(row.player1_id),id2=String(row.player2_id);
   const winsA=Math.max(0,Number(series.wins_a)||0),winsB=Math.max(0,Number(series.wins_b)||0);
   const draws=Math.max(0,Number(series.draws)||0);
-  const p1=id1===a?winsA:id1===b?winsB:0;
-  const p2=id2===a?winsA:id2===b?winsB:0;
+  const p1=ids.p1===a?winsA:ids.p1===b?winsB:0;
+  const p2=ids.p2===a?winsA:ids.p2===b?winsB:0;
   return {p1,p2,draws,games:Math.max(0,Number(series.games)||0)};
 }
 function applyServerMatchSeries(row){
-  if(!row||!row.player1_id||!row.player2_id)return;
-  matchP1Id=String(row.player1_id);matchP2Id=String(row.player2_id);
+  const ids=serverMatchPlayerIds(row);
+  if(!ids.p1||!ids.p2)return;
+  matchP1Id=ids.p1;matchP2Id=ids.p2;
   matchScore=normalizeMatchScore(serverMatchSeriesScore(row));
   matchRecorded=Boolean(row.state?.match_series?.games);
   const st=curT?ensureTableState(curT):null;
   if(st){st.matchScore={...matchScore};st.matchP1Id=matchP1Id;st.matchP2Id=matchP2Id;st.matchRecorded=matchRecorded;}
 }
 function serverMatchScoreHtml(row){
-  const p1=findP(row.player1_id),p2=findP(row.player2_id);
+  const ids=serverMatchPlayerIds(row);
+  const p1=findP(ids.p1),p2=findP(ids.p2);
   const name1=escChat(p1?.nick||'Игрок 1'),name2=escChat(p2?.nick||'Игрок 2');
   const score=serverMatchSeriesScore(row);
   const fmt=n=>Number.isInteger(n)?String(n):n.toFixed(1).replace('.',',');
@@ -10998,14 +11006,16 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if(typeof drawBoard==='function'&&curT)drawBoard();
   }
   function serverResultRatingSnapshot(row,mode){
+    const ids=serverMatchPlayerIds(row);
     const read=id=>{const p=String(id)===String(me&&me.id)?me:findP(id);return Math.round(Number(p?.rat?.[mode]?.r)||0);};
-    return {p1:read(row.player1_id),p2:read(row.player2_id)};
+    return {p1:read(ids.p1),p2:read(ids.p2)};
   }
   function updateServerResultRatings(row,mode,before){
-    const p1=String(row.player1_id)===String(me&&me.id)?me:findP(row.player1_id);
-    const p2=String(row.player2_id)===String(me&&me.id)?me:findP(row.player2_id);
+    const ids=serverMatchPlayerIds(row);
+    const p1=String(ids.p1)===String(me&&me.id)?me:findP(ids.p1);
+    const p2=String(ids.p2)===String(me&&me.id)?me:findP(ids.p2);
     const read=(p,id)=>Math.round(Number(p?.rat?.[mode]?.r)||0);
-    const now1=read(p1,row.player1_id),now2=read(p2,row.player2_id);
+    const now1=read(p1,ids.p1),now2=read(p2,ids.p2);
     const delta1=now1-(Number(before?.p1)||0),delta2=now2-(Number(before?.p2)||0);
     const fmt=n=>(n>0?'+':'')+n;
     const line=(p,id,r,d)=>'<div style="display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid rgba(212,175,55,.18)"><span>'+escChat(p?.nick||'Игрок')+'</span><b style="white-space:nowrap">'+r+' <span style="font-size:13px;color:#d8c29f">('+fmt(d)+')</span></b></div>';
@@ -11013,7 +11023,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     let note=box.querySelector('.galma-server-result-note');
     if(!note){note=document.createElement('div');note.className='galma-result-note galma-server-result-note';box.appendChild(note);}
     note.style.cssText='margin-top:14px;padding-top:10px;border-top:1px solid rgba(212,175,55,.35);font-size:18px;color:#f3c677';
-    note.innerHTML='<div style="font-size:12px;letter-spacing:1px;text-transform:uppercase;margin-bottom:5px">Рейтинг · '+escChat(GALMA_LEAGUE_MODE_NAMES[mode]||mode)+'</div>'+line(p1,row.player1_id,now1,delta1)+line(p2,row.player2_id,now2,delta2);
+    note.innerHTML='<div style="font-size:12px;letter-spacing:1px;text-transform:uppercase;margin-bottom:5px">Рейтинг · '+escChat(GALMA_LEAGUE_MODE_NAMES[mode]||mode)+'</div>'+line(p1,ids.p1,now1,delta1)+line(p2,ids.p2,now2,delta2);
   }
   function stopServerResultPolling(){
     if(serverResultPoll){clearInterval(serverResultPoll);serverResultPoll=null;}
