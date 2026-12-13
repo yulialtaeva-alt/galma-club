@@ -11957,6 +11957,29 @@ async function refreshRemoteProfiles(){
   else if(!api.ready)note.textContent='Функция вызвана, но серверное состояние ещё не готово.';
   else note.textContent='Функция вызвана, сервер подключён, но стол не открылся. Ищем отказ сервера.';
  }
+ button.removeAttribute('onclick');
+ button.addEventListener('click',function(event){
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  invoked=true;
+  const fn=window.startGoldGambit;
+  if(typeof fn!=='function'){
+   note.textContent='Нажатие принято, но функция запуска недоступна.';
+   return;
+  }
+  note.textContent='Нажатие принято. Запускаю испытание…';
+  let result;
+  try{result=fn.call(window)}
+  catch(error){
+   note.textContent='Ошибка запуска: '+String(error&&error.message||error).slice(0,150);
+   return;
+  }
+  if(result&&typeof result.then==='function'){
+   result.then(()=>setTimeout(report,500)).catch(error=>{
+    note.textContent='Ошибка запуска: '+String(error&&error.message||error).slice(0,150);
+   });
+  }else setTimeout(report,1000);
+ },true);
  button.addEventListener('pointerdown',function(){
   note.textContent='Нажатие на кнопку зарегистрировано. Проверяю обработчик…';
  },true);
