@@ -11089,7 +11089,7 @@ async function beginGalmaWelcomeTransition(enterClub){
  const PRESENCE_KEYS={'galma_gambit_active_v1':'active','galma_gambit_winner_v1':'winner'};
  const GLOBAL_KEYS={'galma_gambit_stage_v1':'stage','galma_gambit_season_control_v1':'season_control','galma_gambit_season_history_v1':'season_history','galma_gambit_champions_v1':'champions','galma_gambit_club_records_v1':'club_records'};
  const original={get:Storage.prototype.getItem,set:Storage.prototype.setItem,remove:Storage.prototype.removeItem};
- let uid=null,ready=false,writing=false,channel=null,finalChannel=null,lastFinalAnnouncementId=null,loadingUid=null,remotePlayers=[],ownPrivate=null,remoteSeason=null,profileAdmin=false,remoteProfileCache={},remoteLeaderboard=[];
+ let uid=null,ready=false,writing=false,channel=null,finalChannel=null,lastFinalAnnouncementId=null,loadingUid=null,remotePlayers=[],ownPrivate=null,remoteSeason=null,profileAdmin=false,remoteProfileCache={},remoteLeaderboard=[],playerSyncQueue=Promise.resolve();
  const local=(k,v)=>{writing=true;try{if(v===null)original.remove.call(localStorage,k);else original.set.call(localStorage,k,typeof v==='string'?v:JSON.stringify(v));}finally{writing=false}};
  const parse=(v,fallback=null)=>{try{return v==null?fallback:JSON.parse(v)}catch(e){return fallback}};
  const admin=()=>profileAdmin||Boolean(me&&((me.role||'')==='admin'||me.nick==='Ари'));
@@ -11195,7 +11195,7 @@ async function refreshRemoteProfiles(){
   const {error}=await sb.from('galma_gambit_season_state').update({[field]:value,updated_at:new Date().toISOString()}).eq('id',true);if(error)throw error;
   if(!remoteSeason)remoteSeason={id:true};remoteSeason[field]=value;
  }
- async function syncKey(key,value,remove){
+ async function syncKeyNow(key,value,remove){
   if(!uid||writing)return;
   try{
    if(PLAYER_KEYS[key]){
@@ -11206,6 +11206,13 @@ async function refreshRemoteProfiles(){
     await persistPlayer(field,parsed);
    }else if(GLOBAL_KEYS[key])await persistGlobal(GLOBAL_KEYS[key],remove?null:parse(value,null));
   }catch(error){console.warn('Galma Gambit server sync failed:',key,error&&error.message||error)}
+ }
+ function syncKey(key,value,remove){
+  if(!uid||writing)return Promise.resolve();
+  const run=()=>syncKeyNow(key,value,remove);
+  const task=playerSyncQueue.then(run,run);
+  playerSyncQueue=task.catch(error=>{console.warn('Galma Gambit queued sync failed:',key,error&&error.message||error)});
+  return task;
  }
  function installStorageBridge(){
   Storage.prototype.getItem=function(key){
@@ -11394,6 +11401,7 @@ async function refreshRemoteProfiles(){
    openSeason:openSeason,
    closeSeason:closeSeason,
    getLeaderboard:()=>remoteLeaderboard.slice(),
+   flush:()=>playerSyncQueue,
    transition:transitionPresence
   };
 })();
@@ -11642,6 +11650,7 @@ async function refreshRemoteProfiles(){
  function transition(action,payload){
   if(!api.ready)return Promise.resolve(null);
   const run=async()=>{
+   if((action==='background'||action==='close')&&typeof api.flush==='function')await api.flush();
    const result=await api.transition(action,payload);
    if(action==='background'){
     inGrace=!!(result&&result.ok);
