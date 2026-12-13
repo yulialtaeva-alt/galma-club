@@ -11243,7 +11243,7 @@ async function refreshRemoteProfiles(){
     row.gambit_presence_status=data.status||(action==='close'?'closed':'active');
     row.gambit_grace_until=data.grace_until||null;
     row.gambit_last_seen_at=new Date().toISOString();
-    applyRemote();
+    if(action==='start'||action==='close')applyRemote();
    }else if(action==='reconnect'&&row&&data&&data.status==='closed'){
     row.active=null;row.gambit_presence_status='closed';row.gambit_grace_until=null;applyRemote();
    }
