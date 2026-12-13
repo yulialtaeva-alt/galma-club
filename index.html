@@ -10959,22 +10959,37 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   }
   async function refreshServerMatchRatings(opponentId){
     const ids=[String(me.id),String(opponentId)];
-    const {data,error}=await sb.from('ratings').select('*').in('player_id',ids);
-    if(error)throw error;
-    (data||[]).forEach(item=>{
-      const player=String(item.player_id)===String(me.id)?me:findP(item.player_id);
-      if(!player)return;
-      if(!player.rat||typeof player.rat!=='object')player.rat={};
+    const [profilesResult,ratingsResult]=await Promise.all([
+      sb.from('profiles').select('*').in('id',ids),
+      sb.from('ratings').select('*').in('player_id',ids)
+    ]);
+    if(profilesResult.error)throw profilesResult.error;
+    if(ratingsResult.error)throw ratingsResult.error;
+    const rows=ratingsResult.data||[];
+    const opponentProfile=(profilesResult.data||[]).find(p=>String(p.id)===String(opponentId));
+    if(opponentProfile){
+      const freshOpponent=profileToPlayer(opponentProfile,rows.filter(r=>String(r.player_id)===String(opponentId)));
+      const existingIndex=bots.findIndex(p=>String(p.id)===String(opponentId));
+      if(existingIndex>=0){
+        const previous=bots[existingIndex];
+        freshOpponent.penaltyUntil=Math.max(Number(previous.penaltyUntil)||0,Number(freshOpponent.penaltyUntil)||0);
+        bots[existingIndex]=freshOpponent;
+      }else{
+        bots.push(freshOpponent);
+      }
+    }
+    rows.filter(item=>String(item.player_id)===String(me.id)).forEach(item=>{
+      if(!me.rat||typeof me.rat!=='object')me.rat={};
       const mode=String(item.mode);
-      if(!player.rat[mode])player.rat[mode]={r:50,w:0,l:0,d:0};
-      player.rat[mode].r=Number(item.rating)||0;
-      player.rat[mode].w=Number(item.wins)||0;
-      player.rat[mode].l=Number(item.losses)||0;
-      player.rat[mode].d=Number(item.draws)||0;
+      if(!me.rat[mode])me.rat[mode]={r:50,w:0,l:0,d:0};
+      me.rat[mode].r=Number(item.rating)||0;
+      me.rat[mode].w=Number(item.wins)||0;
+      me.rat[mode].l=Number(item.losses)||0;
+      me.rat[mode].d=Number(item.draws)||0;
     });
     if(typeof updateHdr==='function')updateHdr();
     if(typeof drawHall==='function')drawHall();
-    if(typeof drawBoard==='function'&&curT&&curT.serverBacked)drawBoard();
+    if(typeof drawBoard==='function'&&curT)drawBoard();
   }
   function serverResultRatingSnapshot(row,mode){
     const read=id=>{const p=String(id)===String(me&&me.id)?me:findP(id);return Math.round(Number(p?.rat?.[mode]?.r)||0);};
