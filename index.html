@@ -11826,6 +11826,8 @@ async function refreshRemoteProfiles(){
  if(typeof originalStart==='function'){
   window.startGoldGambit=function(mode,warm){
    if(warm)return originalStart.apply(this,arguments);
+   /* The server-state wrapper owns the authoritative start transition. If it is installed, do not submit a second start from this presence wrapper. */
+   if(window.galmaGambitStartGuarded)return originalStart.apply(this,arguments);
    if(!api.ready){if(typeof api.refresh==='function')api.refresh().catch(error=>console.warn('Gambit state refresh failed:',error&&error.message||error));return}
    const stage=read(stageKey)||{};
    const active={playerId:'me',nick:(window.me&&me.nick)||'Игрок',hidden:false,mode:mode||stage.mode||'m3x4',startedAt:Date.now(),returnView:'vClub'};
