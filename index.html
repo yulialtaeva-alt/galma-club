@@ -11159,7 +11159,7 @@ async function refreshRemoteProfiles(){
   const seed=remoteSeason&&remoteSeason.stage&&remoteSeason.stage.seed;
   if(!uid||!seed){remoteLeaderboard=[];return remoteLeaderboard}
   const {data,error}=await sb.from('galma_gambit_leaderboard')
-   .select('season_seed,season_number,mode,player_id,nickname,display_name,avatar_type,avatar_value,best_score,raw_moves,bonus_total,record_id,achieved_at,rank')
+   .select('season_seed,season_number,mode,player_id,nickname,display_name,best_score,raw_moves,bonus_total,record_id,achieved_at,rank')
    .eq('season_seed',String(seed)).order('rank',{ascending:true});
   if(error)throw error;
   remoteLeaderboard=data||[];
@@ -11169,7 +11169,7 @@ async function refreshRemoteProfiles(){
  async function refreshPersonalBests(){
   if(!uid){remotePersonalBests=[];return remotePersonalBests}
   const {data,error}=await sb.from('galma_gambit_all_time_personal_bests')
-   .select('player_id,nickname,display_name,avatar_type,avatar_value,mode,season_seed,season_number,best_score,raw_moves,bonus_total,record_id,achieved_at')
+   .select('player_id,nickname,display_name,mode,season_seed,season_number,best_score,raw_moves,bonus_total,record_id,achieved_at')
    .order('mode',{ascending:true}).order('best_score',{ascending:true}).order('achieved_at',{ascending:true});
   if(error)throw error;
   remotePersonalBests=data||[];
