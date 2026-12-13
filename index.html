@@ -5863,8 +5863,17 @@ window.playGalmaGambitSound=function(kind){
   let ac=audioCtx;try{if(!ac)ac=audioCtx=new Ctx()}catch(e){return}
   const playBuffer=buffer=>{
     if(!soundEnabled||!buffer)return;
-    const play=()=>{if(!soundEnabled)return;try{const src=ac.createBufferSource(),gain=ac.createGain();src.buffer=buffer;gain.gain.setValueAtTime(.78,ac.currentTime);src.connect(gain);gain.connect(ac.destination);src.onended=()=>{try{src.disconnect();gain.disconnect()}catch(e){}};src.start(ac.currentTime)}catch(e){}};
-    if(ac.state==='suspended')ac.resume().then(play).catch(()=>{});else play();
+    /* Ставим звук в очередь AudioContext синхронно с объявлением.
+       Если Safari успел приостановить контекст, сначала планируем старт,
+       затем возобновляем его — не ждём Promise перед созданием источника. */
+    try{
+      const src=ac.createBufferSource(),gain=ac.createGain(),startAt=ac.currentTime;
+      src.buffer=buffer;gain.gain.setValueAtTime(.78,startAt);
+      src.connect(gain);gain.connect(ac.destination);
+      src.onended=()=>{try{src.disconnect();gain.disconnect()}catch(e){}};
+      src.start(startAt);
+      if(ac.state!=='running')ac.resume().catch(()=>{});
+    }catch(e){}
   };
   if(kind==='bonus'){
     const playBonus=()=>{if(!soundEnabled||!gambitBonusAudioBuffer)return;try{const src=ac.createBufferSource(),gain=ac.createGain(),start=ac.currentTime;src.buffer=gambitBonusAudioBuffer;gain.gain.setValueAtTime(.72,start);gain.gain.setValueAtTime(.72,start+1.72);gain.gain.linearRampToValueAtTime(.001,start+1.96);src.connect(gain);gain.connect(ac.destination);src.onended=()=>{try{src.disconnect();gain.disconnect()}catch(e){}};src.start(start,0,1.96)}catch(e){}};
