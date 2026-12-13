@@ -11677,7 +11677,7 @@ async function refreshRemoteProfiles(){
  function transition(action,payload){
   if(!api.ready)return Promise.resolve(null);
   const run=async()=>{
-   if((action==='background'||action==='close')&&typeof api.flush==='function')await api.flush();
+   if((action==='background'||action==='close')&&typeof api.flush==='function'&&(!navigator||navigator.onLine!==false))await api.flush();
    const result=await api.transition(action,payload);
    if(action==='background'){
     inGrace=!!(result&&result.ok);
@@ -11753,6 +11753,8 @@ async function refreshRemoteProfiles(){
   else transition('reconnect');
  });
  window.addEventListener('pagehide',()=>{if(hasActive())transition('background')});
+ window.addEventListener('offline',()=>{if(hasActive())transition('background')});
+ window.addEventListener('online',()=>{if(hasActive())reconnectAndResume()});
  window.addEventListener('pageshow',()=>{if(!document.hidden&&hasActive())reconnectAndResume()});
  const activity=()=>{
   lastActivity=Date.now();
