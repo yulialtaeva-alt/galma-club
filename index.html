@@ -7718,7 +7718,7 @@ function begin(mode,warm,forceFresh){rememberGambitReturnScreen();const savedAtt
 }if(!warm){try{localStorage.setItem('galma_gambit_active_v1',JSON.stringify({playerId:'me',nick:me.nick||'Игрок',hidden:false,mode:m,startedAt:Date.now(),returnView:gambitReturnScreen}))}catch(e){};window.galmaGambitWaitingHost=null;} $('gambitStatus').textContent=warm?'Разминка — не участвует в зачёте этапа.':(game.moves?'Попытка восстановлена. Продолжайте с сохранённой позиции.':'Выберите изумрудную шашку и клетку назначения.');$('gambitFinish').classList.add('hidden');draw();hide('mCreate');hide('vGame');const club=document.getElementById('vClub');if(club)club.classList.add('galma-gambit-open');show('vClub');show('mGoldGambit');put(AK,{mode:m,seed,moves:game.moves,history:game.history,warm:!!warm})}
 window.startGoldGambit=(m,w)=>begin(m||getStage().mode,!!w);
 window.galmaResumeGambitAttempt=function(mode){if(!game)begin(mode||getStage().mode,false)};
-window.galmaGambitIsOpen=function(){return !!game};
+window.galmaGambitIsOpen=function(){return !!(game&&!game.warm)};
 window.closeGoldGambit=leaveGambitScreen;
 window.exitGoldGambit=leaveGambitScreen;
 window.resetGoldGambitAttempt=()=>{if(game){const mode=game.mode,warm=game.warm;try{localStorage.removeItem(AK)}catch(e){}begin(mode,warm,true)}};
@@ -11152,6 +11152,7 @@ async function refreshRemoteProfiles(){
    else if(key==='galma_gambit_active_v1'||key==='galma_gambit_attempt_v1'||key==='galma_gambit_winner_v1')local(key,null);
    else if(key==='galma_gambit_workshop_v1')local(key,[]);
   });
+  if(!aggregate('galma_gambit_active_v1')&&window.galmaGambitIsOpen&&window.galmaGambitIsOpen())window.dispatchEvent(new CustomEvent('galma-gambit-presence-closed'));
   const stage=remoteSeason&&remoteSeason.stage;if(stage&&window.galmaGambitSetStage)window.galmaGambitSetStage(stage);
   if(typeof window.drawHall==='function')window.drawHall();
   if(typeof window.updateGambitLeader==='function')window.updateGambitLeader();
@@ -11564,6 +11565,7 @@ async function refreshRemoteProfiles(){
   if(hasActive()){if(typeof pop==='function')pop('Сначала закройте Гамбит','Пока попытка активна, создать или открыть другой стол нельзя.',true);return}
   return oldCreateTable.apply(this,arguments);
  };
+ window.addEventListener('galma-gambit-presence-closed',()=>{if(window.galmaGambitIsOpen&&window.galmaGambitIsOpen())closeLocalAfterExpiry()});
  const originalClose=window.closeGoldGambit;
  if(typeof originalClose==='function'){
   window.closeGoldGambit=function(){transition('close');inGrace=false;return originalClose.apply(this,arguments)};
