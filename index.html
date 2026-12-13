@@ -8678,7 +8678,10 @@ body.galma-hq-open{overflow:hidden!important}
   try{
    const result=await window.galmaGambitServerState.openSeason(mode,deadlineMs,deadlineLabel);
    if(!result||!result.ok){
-    if(result&&result.reason==='already_open')return pop('Сезон уже открыт','Текущий сезон продолжается.',false);
+    if(result&&result.reason==='already_open'){
+     if(typeof drawHall==='function')drawHall();refresh();
+     return pop('Сезон уже открыт','Текущий сезон продолжается.',false);
+    }
     return pop('Не удалось открыть сезон','Сервер не подтвердил изменение.',true);
    }
    if(typeof drawHall==='function')drawHall();refresh();
@@ -10223,20 +10226,21 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if(me&&String(me.id)===uid){refreshServerHall();return;}
     if(attempt<40)setTimeout(()=>waitForPlayer(uid,attempt+1),250);
   }
-  let sessionWatchTimer=null,sessionKickout=false;
+  let sessionWatchTimer=null,sessionKickout=false,sessionWatchStartedAt=0,sessionFalseChecks=0;
   async function verifyGalmaActiveSession(){
     if(sessionKickout||!activeUid)return;
+    // Auth emits SIGNED_IN before galma_claim_active_session finishes.
+    if(!sessionWatchStartedAt||Date.now()-sessionWatchStartedAt<15000)return;
     try{
       const {data,error}=await sb.rpc('galma_check_active_session');
       if(error){console.warn('Galma active-session check failed:',error);return;}
-      if(data===true)return;
+      if(data===true){sessionFalseChecks=0;return;}
+      if(++sessionFalseChecks<2)return;
       sessionKickout=true;
       if(sessionWatchTimer){clearInterval(sessionWatchTimer);sessionWatchTimer=null;}
       try{await sb.auth.signOut({scope:'local'});}catch(signOutError){console.warn('Galma local sign-out failed:',signOutError);}
       location.reload();
-    }catch(error){
-      console.warn('Galma active-session check failed:',error);
-    }
+    }catch(error){console.warn('Galma active-session check failed:',error);}
   }
   function startRealtime(uid){
     if(activeUid===uid&&channel)return;
@@ -10259,6 +10263,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     syncPollTimer=setInterval(()=>{if(curT&&curT.serverBacked)refreshServerHall();},3500);
     if(sessionWatchTimer)clearInterval(sessionWatchTimer);
     sessionKickout=false;
+    sessionFalseChecks=0;
+    sessionWatchStartedAt=Date.now();
     sessionWatchTimer=setInterval(verifyGalmaActiveSession,3000);
     waitForPlayer(uid);
   }
@@ -11364,7 +11370,7 @@ async function refreshRemoteProfiles(){
    submitRecord(pendingRecord).then(()=>original.remove.call(localStorage,'galma_gambit_pending_record_v1')).catch(e=>console.warn('Pending Gambit record retry failed:',e&&e.message||e));
   }
   const oldStart=window.startGoldGambit;
-  if(oldStart&&!window.galmaGambitStartGuarded){window.startGoldGambit=function(){if(uid&&!ready){if(window.galmaGambitServerState&&typeof window.galmaGambitServerState.refresh==='function')window.galmaGambitServerState.refresh().catch(retryLoadState);return}if(uid&&!remoteSeason?.stage&&!admin()){if(typeof pop==='function')pop('Сезон ещё не открыт','Сначала организатор должен синхронизировать текущий этап.',true);return}return oldStart.apply(this,arguments)};window.galmaGambitStartGuarded=true}
+  if(oldStart&&!window.galmaGambitStartGuarded){window.startGoldGambit=function(){if(uid&&!ready){if(window.galmaGambitServerState&&typeof window.galmaGambitServerState.refresh==='function'){window.galmaGambitServerState.refresh().then(()=>{if(ready&&remoteSeason?.stage)return oldStart.apply(this,arguments)}).catch(retryLoadState)}return}if(uid&&!remoteSeason?.stage&&!admin()){if(typeof pop==='function')pop('Сезон ещё не открыт','Сначала организатор должен синхронизировать текущий этап.',true);return}return oldStart.apply(this,arguments)};window.galmaGambitStartGuarded=true}
   if(channel)sb.removeChannel(channel);
   channel=sb.channel('galma-gambit-state-'+uid)
    .on('postgres_changes',{event:'*',schema:'public',table:'galma_gambit_presence'},payload=>{
@@ -11428,7 +11434,7 @@ async function refreshRemoteProfiles(){
    p_mode:mode,p_deadline_ms:deadlineMs??null,p_deadline_label:deadlineLabel??null
   });
   if(error)throw error;
-  if(data&&data.ok){
+  if(data&&(data.ok||data.reason==='already_open')){
    const {data:season,error:seasonError}=await sb.from('galma_gambit_season_state').select('*').eq('id',true).maybeSingle();
    if(seasonError)throw seasonError;
    if(season)remoteSeason=season;
