@@ -11240,22 +11240,17 @@ async function refreshRemoteProfiles(){
  }
  async function persistPlayer(field,value){
   if(!uid)return;
-  const isPresence=field==='active'||field==='winner',table=isPresence?'galma_gambit_presence':'galma_gambit_player_state';
+  /* Active attempts and winners are server-owned: transition/submit RPCs are authoritative. */
+  if(field==='active'||field==='winner')return;
   const patch={user_id:uid,updated_at:new Date().toISOString()};patch[field]=value;
-  const {error}=await sb.from(table).upsert(patch,{onConflict:'user_id'});if(error)throw error;
-  if(isPresence){
-   let row=ownPresence();if(!row){row={user_id:uid};remotePlayers.push(row)}row[field]=value;
-  }else{if(!ownPrivate)ownPrivate={user_id:uid};ownPrivate[field]=value}
+  const {error}=await sb.from('galma_gambit_player_state').upsert(patch,{onConflict:'user_id'});if(error)throw error;
+  if(!ownPrivate)ownPrivate={user_id:uid};ownPrivate[field]=value;
   if(field==='workshop'){
-   const summaries=(Array.isArray(value)?value:[]).map(x=>({id:x.id,playerId:uid,mode:x.mode,movesCount:Number(x.movesCount)||0,dateStr:x.dateStr||'',ts:Number(x.ts)||Date.now(),stageSeed:x.stageSeed||null}));
-   const {error:publicError}=await sb.from('galma_gambit_presence').upsert({user_id:uid,public_records:summaries,updated_at:new Date().toISOString()},{onConflict:'user_id'});
-   if(publicError)throw publicError;
-   const presence=ownPresence();if(presence)presence.public_records=summaries;else remotePlayers.push({user_id:uid,public_records:summaries});
+   /* Private workshop data stays in player_state; public records are published by server RPCs. */
    local('galma_gambit_workshop_v1',aggregate('galma_gambit_workshop_v1'));
    if(typeof window.renderGambitWorkshop==='function')window.renderGambitWorkshop();
    if(typeof window.updateGambitLeader==='function')window.updateGambitLeader();
   }
-  if(field==='winner'){local('galma_gambit_winner_v1',aggregate('galma_gambit_winner_v1'));if(typeof window.galmaGambitSyncSeason==='function')window.galmaGambitSyncSeason()}
  }
  async function persistGlobal(field,value){
   /* Global Gambit state is server-owned. Only season RPCs may change it. */
