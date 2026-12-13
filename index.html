@@ -10658,11 +10658,15 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     }catch(error){
       console.error('Galma server join failed:',error);
       const detail=String(error&&error.message||'');
-      const message=/already at another table/i.test(detail)?'Вы уже участвуете в другом столе. Сначала выйдите из него.':
+      // Refresh stale previews immediately: the table may have closed or been replaced
+      // between the hall snapshot and the join request.
+      await refreshServerHall();
+      const message=/table not found|could not find the table/i.test(detail)?'Этот стол уже обновился или был закрыт. Зал обновлён — выберите актуальный стол.':
+        /already at another table/i.test(detail)?'Вы уже участвуете в другом столе. Сначала выйдите из него.':
         /rating requirement/i.test(detail)?'Ваш рейтинг ниже минимального для этого стола.':
         /full/i.test(detail)?'Свободного места уже нет.':
         /expired/i.test(detail)?'Время ожидания за столом истекло.':
-        'Не удалось войти за серверный стол. Попробуйте обновить зал.';
+        'Не удалось войти за серверный стол. Зал обновлён, попробуйте ещё раз.';
       pop('Не удалось войти',message,true);
     }
   }
