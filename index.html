@@ -11187,6 +11187,19 @@ async function refreshRemoteProfiles(){
    if(error)throw error;
    const presence=ownPresence();if(presence)presence.public_records=summaries;else remotePlayers.push({user_id:uid,public_records:summaries});
   }
+  if(ownPresence()&&ownPresence().active){
+   try{
+    const {data:presenceResume,error:presenceResumeError}=await sb.rpc('galma_gambit_presence_transition',{p_action:'reconnect',p_active:null});
+    if(presenceResumeError)throw presenceResumeError;
+    const row=ownPresence();
+    if(row){
+     row.gambit_presence_status=presenceResume&&presenceResume.status||'closed';
+     row.gambit_grace_until=null;
+     row.gambit_last_seen_at=new Date().toISOString();
+     if(!presenceResume||!presenceResume.ok)row.active=null;
+    }
+   }catch(error){console.warn('Galma Gambit reconnect check failed:',error&&error.message||error)}
+  }
   if(admin()){
    const legacyGlobal={stage:'galma_gambit_stage_v1',season_control:'galma_gambit_season_control_v1',season_history:'galma_gambit_season_history_v1',champions:'galma_gambit_champions_v1',club_records:'galma_gambit_club_records_v1'};
    const patch={};
@@ -11218,7 +11231,30 @@ async function refreshRemoteProfiles(){
   else{uid=null;ready=false;remotePlayers=[];ownPrivate=null;remoteSeason=null;remoteProfileCache={};lastFinalAnnouncementId=null;if(channel){sb.removeChannel(channel);channel=null}if(finalChannel){sb.removeChannel(finalChannel);finalChannel=null}[...Object.keys(PLAYER_KEYS),...Object.keys(GLOBAL_KEYS)].forEach(key=>original.remove.call(localStorage,key))}
  });
  loadState().catch(e=>{loadingUid=null;console.warn('Galma Gambit state load failed:',e)});
- window.galmaGambitServerState={get ready(){return ready},get userId(){return uid},refresh:()=>loadState()};
+ async function transitionPresence(action,active){
+   if(!uid||!ready)throw new Error('Gambit server state is not ready');
+   const {data,error}=await sb.rpc('galma_gambit_presence_transition',{p_action:action,p_active:active??null});
+   if(error)throw error;
+   let row=ownPresence();
+   if(data&&data.ok){
+    if(!row){row={user_id:uid};remotePlayers.push(row)}
+    if(action==='start')row.active=active;
+    if(action==='close')row.active=null;
+    row.gambit_presence_status=data.status||(action==='close'?'closed':'active');
+    row.gambit_grace_until=data.grace_until||null;
+    row.gambit_last_seen_at=new Date().toISOString();
+    applyRemote();
+   }else if(action==='reconnect'&&row&&data&&data.status==='closed'){
+    row.active=null;row.gambit_presence_status='closed';row.gambit_grace_until=null;applyRemote();
+   }
+   return data;
+  }
+  window.galmaGambitServerState={
+   get ready(){return ready},
+   get userId(){return uid},
+   refresh:()=>loadState(),
+   transition:transitionPresence
+  };
 })();
 </script>
 
@@ -11452,5 +11488,95 @@ async function refreshRemoteProfiles(){
 #sideMenu.drawer .nav-btn,#sideMenu.drawer .close-x{pointer-events:auto!important}
 </style>
 <!-- Штатная toggleMenu(s) управляет классом hidden; не подменяем её обработчик. -->
+
+<script id="galma-gambit-presence-runtime">
+(function(){
+ 'use strict';
+ const api=window.galmaGambitServerState;
+ if(!api)return;
+ const activeKey='galma_gambit_active_v1',stageKey='galma_gambit_stage_v1';
+ let lastActivity=Date.now(),inGrace=false,transitionBusy=false;
+ const read=(key)=>{try{return JSON.parse(localStorage.getItem(key)||'null')}catch(e){return null}};
+ const hasActive=()=>{const a=read(activeKey);return !!(a&&!a.warm)};
+ async function transition(action,payload){
+  if(transitionBusy||!api.ready)return null;
+  transitionBusy=true;
+  try{
+   const result=await api.transition(action,payload);
+   if(action==='background')inGrace=!!(result&&result.ok);
+   if(action==='reconnect'){
+    inGrace=false;
+    if(!result||!result.ok)closeLocalAfterExpiry();
+   }
+   return result;
+  }catch(error){console.warn('Galma Gambit presence transition failed:',action,error&&error.message||error);return null}
+  finally{transitionBusy=false}
+ }
+ function closeLocalAfterExpiry(){
+  inGrace=false;
+  if(typeof window.leaveGambitScreen==='function'&&hasActive()){
+   try{window.leaveGambitScreen()}catch(e){}
+  }else{
+   try{localStorage.removeItem(activeKey)}catch(e){}
+   if(typeof window.drawHall==='function')window.drawHall();
+  }
+ }
+ async function reconnectAndResume(){
+  if(!api.ready||!hasActive())return;
+  const result=await transition('reconnect');
+  if(result&&result.ok&&result.resumed&&!game){
+   const active=read(activeKey);
+   if(active&&typeof window.galmaResumeGambitAttempt==='function')window.galmaResumeGambitAttempt(active.mode);
+  }
+ }
+ const originalStart=window.startGoldGambit;
+ if(typeof originalStart==='function'){
+  window.startGoldGambit=function(mode,warm){
+   if(warm)return originalStart.apply(this,arguments);
+   if(!api.ready){if(typeof pop==='function')pop('Подключаем Гамбит','Подождите секунду — проверяем вашу попытку на сервере.',true);return}
+   const stage=read(stageKey)||{};
+   const active={playerId:'me',nick:(window.me&&me.nick)||'Игрок',hidden:false,mode:mode||stage.mode||'m3x4',startedAt:Date.now(),returnView:'vClub'};
+   return transition('start',active).then(result=>{
+    if(!result||!result.ok){
+     if(typeof pop==='function')pop('Попытка уже открыта',result&&result.reason==='active_attempt_reserved'?'Ваша прежняя попытка ещё зарезервирована. Возвращаем её.':'Сначала закройте уже открытую попытку.',true);
+     if(result&&result.reason==='active_attempt_reserved')reconnectAndResume();
+     return;
+    }
+    lastActivity=Date.now();
+    return originalStart.apply(this,arguments);
+   });
+  };
+ }
+ const originalClose=window.closeGoldGambit;
+ if(typeof originalClose==='function'){
+  window.closeGoldGambit=function(){transition('close');inGrace=false;return originalClose.apply(this,arguments)};
+  window.exitGoldGambit=window.closeGoldGambit;
+ }
+ document.addEventListener('visibilitychange',()=>{
+  if(!hasActive())return;
+  if(document.hidden){transition('background');return}
+  lastActivity=Date.now();
+  if(inGrace)reconnectAndResume();
+  else transition('reconnect');
+ });
+ window.addEventListener('pagehide',()=>{if(hasActive())transition('background')});
+ window.addEventListener('pageshow',()=>{if(!document.hidden&&hasActive())reconnectAndResume()});
+ const activity=()=>{
+  lastActivity=Date.now();
+  if(inGrace&&hasActive())reconnectAndResume();
+ };
+ ['pointerdown','touchstart','keydown','click','scroll'].forEach(type=>window.addEventListener(type,activity,{passive:true}));
+ setInterval(()=>{
+  if(!hasActive()||!api.ready||document.hidden)return;
+  if(Date.now()-lastActivity>=5*60*1000){if(!inGrace)transition('background');return}
+  if(!inGrace)transition('heartbeat');
+ },30000);
+ window.addEventListener('galma-gambit-server-state-ready',()=>{if(hasActive())reconnectAndResume()});
+ window.galmaResumeGambitAttempt=function(mode){
+  if(typeof begin==='function'&&!game)begin(mode||((read(activeKey)||{}).mode),false);
+ };
+ window.galmaGambitPresenceRuntime={reconnect:reconnectAndResume,heartbeat:()=>transition('heartbeat')};
+})();
+</script>
 </body>
 </html>
