@@ -7655,10 +7655,16 @@ function rememberGambitReturnScreen(){
   try{sessionStorage.setItem('galma_gambit_return_view_v1',gambitReturnScreen)}catch(e){}
  }
 }
-function leaveGambitScreen(){
+async function leaveGambitScreen(){
+ if(game&&!game.warm&&window.galmaGambitServerState&&window.galmaGambitServerState.ready){
+  try{
+   const result=await window.galmaGambitServerState.transition('close',null);
+   if(!result||!result.ok){if(typeof pop==='function')pop('Не удалось завершить попытку','Сервер не подтвердил закрытие. Попробуйте ещё раз.',true);return}
+  }catch(error){console.warn('Gambit close failed:',error&&error.message||error);if(typeof pop==='function')pop('Нет связи с сервером','Попытка пока не закрыта. Повторите действие при восстановлении связи.',true);return}
+ }
  hide('mCreate');hide('mGoldGambit');hide('mGambitRules');hide('mGambitWarmup');hide('mPeek');hide('mCard');hide('mGambitCardInfo');
  const club=document.getElementById('vClub');if(club)club.classList.remove('galma-gambit-open');
- if(game&&!game.warm)try{localStorage.removeItem('galma_gambit_active_v1')}catch(e){}
+ if(game&&!game.warm){const wasWriting=writing;writing=true;try{localStorage.removeItem('galma_gambit_active_v1')}catch(e){}finally{writing=wasWriting}}
  game=null;window.galmaGambitWaitingHost=null;
  const returnTo=gambitReturnScreen==='vGame'&&curT?'vGame':'vClub';
  hide('vGame');hide('vClub');show(returnTo);
@@ -11370,7 +11376,29 @@ async function refreshRemoteProfiles(){
    submitRecord(pendingRecord).then(()=>original.remove.call(localStorage,'galma_gambit_pending_record_v1')).catch(e=>console.warn('Pending Gambit record retry failed:',e&&e.message||e));
   }
   const oldStart=window.startGoldGambit;
-  if(oldStart&&!window.galmaGambitStartGuarded){window.startGoldGambit=function(){if(uid&&!ready){if(window.galmaGambitServerState&&typeof window.galmaGambitServerState.refresh==='function'){window.galmaGambitServerState.refresh().then(()=>{if(ready&&remoteSeason?.stage)return oldStart.apply(this,arguments)}).catch(retryLoadState)}return}if(uid&&!remoteSeason?.stage&&!admin()){if(typeof pop==='function')pop('Сезон ещё не открыт','Сначала организатор должен синхронизировать текущий этап.',true);return}return oldStart.apply(this,arguments)};window.galmaGambitStartGuarded=true}
+  if(oldStart&&!window.galmaGambitStartGuarded){window.startGoldGambit=async function(mode,warm){
+   if(!uid||!window.galmaGambitServerState){if(typeof pop==='function')pop('Нет связи с сервером','Войдите в профиль и дождитесь подключения к Гамбиту.',true);return}
+   if(!ready){try{await window.galmaGambitServerState.refresh()}catch(error){retryLoadState(error)}}
+   if(!ready||!remoteSeason?.stage){if(typeof pop==='function')pop('Подключаем Гамбит','Состояние сезона ещё загружается. Повторите вход через несколько секунд.',true);return}
+   if(!warm){
+    rememberGambitReturnScreen();
+    const active={nick:me&&me.nick||'Игрок',hidden:false,mode:mode||remoteSeason.stage.mode,returnView:gambitReturnScreen};
+    try{
+     const result=await transitionPresence('start',active);
+     if(!result||!result.ok){
+      const messages={season_closed:'Сезон сейчас закрыт.',season_sync_pending:'Сезон синхронизируется. Попробуйте немного позже.',mode_mismatch:'Режим стола не совпадает с текущим этапом.',active_attempt_exists:'У вас уже есть активная попытка.',active_attempt_reserved:'Предыдущая попытка ещё зарезервирована. Вернитесь в неё или дождитесь окончания пяти минут.'};
+      if(typeof pop==='function')pop('Не удалось открыть стол',messages[result&&result.reason]||'Сервер не разрешил начать попытку. Повторите позже.',true);
+      return;
+     }
+    }catch(error){console.warn('Gambit start failed:',error&&error.message||error);if(typeof pop==='function')pop('Не удалось открыть стол','Сервер не подтвердил начало попытки. Проверьте соединение и повторите.',true);return}
+   }
+   const wasWriting=writing;writing=true;
+   try{return oldStart.call(this,mode,warm)}catch(error){
+    if(!warm)try{await transitionPresence('close',null)}catch(closeError){console.warn('Gambit start rollback failed:',closeError&&closeError.message||closeError)}
+    if(typeof pop==='function')pop('Не удалось открыть стол','Попробуйте ещё раз.',true);
+    console.warn('Gambit UI start failed:',error&&error.message||error);
+   }finally{writing=wasWriting}
+  };window.galmaGambitStartGuarded=true}
   if(channel)sb.removeChannel(channel);
   channel=sb.channel('galma-gambit-state-'+uid)
    .on('postgres_changes',{event:'*',schema:'public',table:'galma_gambit_presence'},payload=>{
