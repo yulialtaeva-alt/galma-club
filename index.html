@@ -8661,17 +8661,25 @@ body.galma-hq-open{overflow:hidden!important}
   const dl=$('gambitSeasonDeadline');if(dl&&ctl&&ctl.deadlineMs&&!dl.value){const d=new Date(ctl.deadlineMs);dl.value=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)}
   /* The workshop is a control panel, not a move-by-move archive. */
  }
- function openSeason(){
+ async function openSeason(){
   if(!isAdmin())return;
-  const ctl=read(CONTROL,null),old=stage(),closed=Boolean(old.closedAt||ctl&&ctl.status==='closed');
-  if(ctl&&ctl.status==='open')return pop('Сезон уже открыт','Текущий сезон продолжается.',false);
-  let next=old;
-  if(closed){const cycle=window.galmaGambitCycleInfo?window.galmaGambitCycleInfo():{index:0};next={number:Number(old.number||1)+1,mode:$('gambitAdminMode')&&$('gambitAdminMode').value||old.mode||'m3x4',seed:Date.now(),deadline:'',startedAt:Date.now(),cycleIndex:cycle.index};if(window.galmaGambitClearWinner)window.galmaGambitClearWinner()}
-  const deadlineInput=$('gambitSeasonDeadline'),deadlineMs=deadlineInput&&deadlineInput.value?new Date(deadlineInput.value).getTime():Date.now()+14*86400000;
-  next.mode=$('gambitAdminMode')&&$('gambitAdminMode').value||next.mode;next.deadline=dateLabel(deadlineMs);next.closedAt=null;
-  if(window.galmaGambitSetStage)window.galmaGambitSetStage(next);else write(STAGE,next);
-  write(CONTROL,{status:'open',deadlineMs,deadlineLabel:next.deadline,openedAt:Date.now(),season:Number(next.number||1)});
-  if(window.galmaGambitSyncSeason)window.galmaGambitSyncSeason();if(typeof drawHall==='function')drawHall();refresh();pop('Золотой гамбит открыт','Начался сезон №'+next.number+'.',false);
+  if(!window.galmaGambitServerState||!window.galmaGambitServerState.ready)return pop('Подключаем сервер','Подождите секунду и повторите открытие сезона.',true);
+  const mode=$('gambitAdminMode')&&$('gambitAdminMode').value||stage().mode||'m3x4';
+  const deadlineInput=$('gambitSeasonDeadline');
+  const deadlineMs=deadlineInput&&deadlineInput.value?new Date(deadlineInput.value).getTime():Date.now()+14*86400000;
+  const deadlineLabel=dateLabel(deadlineMs);
+  try{
+   const result=await window.galmaGambitServerState.openSeason(mode,deadlineMs,deadlineLabel);
+   if(!result||!result.ok){
+    if(result&&result.reason==='already_open')return pop('Сезон уже открыт','Текущий сезон продолжается.',false);
+    return pop('Не удалось открыть сезон','Сервер не подтвердил изменение.',true);
+   }
+   if(typeof drawHall==='function')drawHall();refresh();
+   pop('Золотой гамбит открыт','Начался сезон №'+Number(result.stage&&result.stage.number||stage().number)+'.',false);
+  }catch(error){
+   console.warn('Gambit season open failed:',error&&error.message||error);
+   pop('Не удалось открыть сезон','Сервер не принял команду. Состояние сезона не изменено.',true);
+  }
  }
  function previewSeason(){
   if(!isAdmin())return;
@@ -8679,24 +8687,29 @@ body.galma-hq-open{overflow:hidden!important}
   const host=$('gambitAdminSeasonPreview');host.style.display='block';
   host.innerHTML='<div style="text-align:center;color:#e6c27e;letter-spacing:.13em;font-size:10px">ПРЕДПРОСМОТР ЦЕРЕМОНИИ</div><div style="text-align:center;font:20px Georgia,serif;color:#f7d99e;margin:7px 0">Золотой гамбит · сезон №'+esc(st.number||1)+'</div><div style="text-align:center;font-size:15px;color:#ffe0a2;font-weight:800">'+(w?esc(w.nick):'Победитель не определён')+'</div><div style="text-align:center;color:#d8bd8d">'+(w?esc(w.movesCount)+' зачётных ходов':'Сезон завершится без рекордсмена')+'</div><p style="white-space:pre-wrap;text-align:center;margin:12px 0;color:#ead8b9">'+esc(msg)+'</p><div style="text-align:center;color:#f5cf83;font-weight:900;letter-spacing:.12em">ДО СКОРЫХ ВСТРЕЧ</div><div style="text-align:center;font-size:10px;color:#bda98d;margin-top:8px">'+($('gambitSeasonAward').checked&&w?'Будет добавлен знак победителя.':'Награда не выбрана.')+'</div>';
  }
- function closeSeason(){
+ async function closeSeason(){
   if(!isAdmin())return;
-  const ctl=read(CONTROL,null),st=stage(),w=winner();
+  const ctl=read(CONTROL,null),st=stage();
   if(ctl&&ctl.status==='closed')return pop('Сезон уже закрыт','Повторное закрытие не требуется.',false);
   if(!$('gambitAdminSeasonPreview').innerHTML.trim())previewSeason();
-  if(!confirm('Закрыть сезон №'+st.number+'? После подтверждения будет зафиксирован итог и показана церемония.'))return;
+  if(!confirm('Закрыть сезон №'+st.number+'? После подтверждения сервер зафиксирует итог и покажет церемонию.'))return;
+  if(!window.galmaGambitServerState||!window.galmaGambitServerState.ready)return pop('Нет связи с сервером','Сезон не закрыт. Повторите, когда соединение восстановится.',true);
   const message=($('gambitSeasonMessage').value||'').trim()||'Спасибо всем участникам. До скорых встреч!';
-  if(window.galmaGambitArchiveSeason)window.galmaGambitArchiveSeason(st,w);
-  if($('gambitSeasonAward').checked&&w&&typeof window.awardGambitWinner==='function')window.awardGambitWinner();
-  st.closedAt=Date.now();if(window.galmaGambitSetStage)window.galmaGambitSetStage(st);else write(STAGE,st);
-  write(CONTROL,{status:'closed',closedAt:Date.now(),deadlineLabel:st.deadline||'',season:Number(st.number||1),closingMessage:message});
-  const winnerProfile=w?(w.playerId==='me'?me:(typeof findP==='function'?findP(w.playerId):null)):null;
-  const avatar=winnerProfile?{id:winnerProfile.id||w.playerId,nick:winnerProfile.nick||w.nick,avaT:winnerProfile.avaT||'e',avaV:winnerProfile.avaV||'♛'}:null;
-  const announcement={id:'gambit-final-'+Number(st.number||1)+'-'+Date.now().toString(36),season:Number(st.number||1),nick:w&&w.nick||'Сезон завершён',playerId:w&&w.playerId||null,movesCount:Number(w&&w.movesCount||0),message:message+' До скорых встреч!',avatar};
-  if(window.galmaGambitBroadcastSeasonFinal)window.galmaGambitBroadcastSeasonFinal(announcement);
-  else if(window.showGambitSeasonWinnerCelebration)window.showGambitSeasonWinnerCelebration(announcement.nick,announcement.playerId,announcement.movesCount,announcement.season,announcement.message,announcement.avatar);
-  const hist=read(HISTORY,[]);if(Array.isArray(hist)&&hist.length){hist[hist.length-1].closingMessage=message;write(HISTORY,hist)}
-  if(window.galmaGambitSyncSeason)window.galmaGambitSyncSeason();if(typeof drawHall==='function')drawHall();refresh();pop('Сезон завершён','Итоги Золотого гамбита сохранены.',false);
+  const award=Boolean($('gambitSeasonAward').checked);
+  try{
+   const result=await window.galmaGambitServerState.closeSeason(message,award);
+   if(!result||!result.ok)return pop('Не удалось закрыть сезон','Сервер не подтвердил завершение.',true);
+   if(result.already_closed)return pop('Сезон уже закрыт','Повторное закрытие не требуется.',false);
+   const announcement=result.announcement;
+   if(award&&result.winner_found&&typeof window.awardGambitWinner==='function')window.awardGambitWinner();
+   if(announcement&&window.galmaGambitBroadcastSeasonFinal)window.galmaGambitBroadcastSeasonFinal(announcement);
+   else if(announcement&&window.showGambitSeasonWinnerCelebration)window.showGambitSeasonWinnerCelebration(announcement.nick,announcement.playerId,announcement.movesCount,announcement.season,announcement.message,announcement.avatar);
+   if(typeof drawHall==='function')drawHall();refresh();
+   pop('Сезон завершён','Итоги Золотого гамбита зафиксированы на сервере.',false);
+  }catch(error){
+   console.warn('Gambit season close failed:',error&&error.message||error);
+   pop('Не удалось закрыть сезон','Сервер не подтвердил завершение. Попробуйте ещё раз.',true);
+  }
  }
  function publishRecord(id){
   if(!isAdmin())return;
@@ -11306,6 +11319,39 @@ async function refreshRemoteProfiles(){
   else{uid=null;ready=false;remotePlayers=[];ownPrivate=null;remoteSeason=null;remoteProfileCache={};remoteLeaderboard=[];lastFinalAnnouncementId=null;original.remove.call(localStorage,'galma_gambit_leaderboard_v1');if(channel){sb.removeChannel(channel);channel=null}if(finalChannel){sb.removeChannel(finalChannel);finalChannel=null}[...Object.keys(PLAYER_KEYS),...Object.keys(GLOBAL_KEYS)].forEach(key=>original.remove.call(localStorage,key))}
  });
  loadState().catch(e=>{loadingUid=null;console.warn('Galma Gambit state load failed:',e)});
+ async function openSeason(mode,deadlineMs,deadlineLabel){
+  if(!uid||!ready)throw new Error('Gambit server state is not ready');
+  const {data,error}=await sb.rpc('galma_gambit_open_season',{
+   p_mode:mode,p_deadline_ms:deadlineMs??null,p_deadline_label:deadlineLabel??null
+  });
+  if(error)throw error;
+  if(data&&data.ok){
+   const {data:season,error:seasonError}=await sb.from('galma_gambit_season_state').select('*').eq('id',true).maybeSingle();
+   if(seasonError)throw seasonError;
+   if(season)remoteSeason=season;
+   await refreshLeaderboard();applyRemote();
+  }
+  return data;
+ }
+ async function closeSeason(message,awardWinner){
+  if(!uid||!ready)throw new Error('Gambit server state is not ready');
+  const {data,error}=await sb.rpc('galma_gambit_close_season',{
+   p_message:message??null,p_award_winner:Boolean(awardWinner)
+  });
+  if(error)throw error;
+  if(data&&data.ok&&!data.already_closed){
+   const [seasonResult,presenceResult]=await Promise.all([
+    sb.from('galma_gambit_season_state').select('*').eq('id',true).maybeSingle(),
+    sb.from('galma_gambit_presence').select('*')
+   ]);
+   if(seasonResult.error)throw seasonResult.error;
+   if(presenceResult.error)throw presenceResult.error;
+   if(seasonResult.data)remoteSeason=seasonResult.data;
+   remotePlayers=presenceResult.data||[];
+   await refreshLeaderboard();applyRemote();
+  }
+  return data;
+ }
  async function submitRecord(record){
   if(!uid||!ready)throw new Error('Gambit server state is not ready');
   const {data,error}=await sb.rpc('galma_gambit_submit_record',{p_record:record});
@@ -11345,6 +11391,8 @@ async function refreshRemoteProfiles(){
    get userId(){return uid},
    refresh:()=>loadState(),
    submitRecord:submitRecord,
+   openSeason:openSeason,
+   closeSeason:closeSeason,
    getLeaderboard:()=>remoteLeaderboard.slice(),
    transition:transitionPresence
   };
