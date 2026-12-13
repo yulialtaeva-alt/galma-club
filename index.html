@@ -11076,6 +11076,11 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if($('resB'))$('resB').innerHTML=voiceHtml+drawHtml+winnerHtml+loserHtml+details+resultActions;
     serverResultModalDismissed=false;
     show('mRes');
+    if(row.status==='waiting'&&reason==='resignation'&&role==='player'){
+      const waitStatus=$('waitOpponentStatus');
+      if(waitStatus)waitStatus.classList.remove('hidden');
+      startOpponentWait();
+    }
     if(serverResultMatchId!==matchId)stopServerResultPolling();
     if(!spectator)syncServerMatchResult(row);
   }})();
