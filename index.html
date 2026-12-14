@@ -4512,7 +4512,7 @@ function tickAllTableClocks(){
     }
   }
 }
-setInterval(tickAllTableClocks,16);
+(()=>{let clockFrame=0;const paintClocks=()=>{tickAllTableClocks();clockFrame=requestAnimationFrame(paintClocks);};if(!clockFrame)clockFrame=requestAnimationFrame(paintClocks);})();
 
 let isGuest=false,authMode='reg',page=1,cur=me,sub='total',topMode='total',dAva=null,dTheme=null,curT=null,role='player',myCol=1,vSide=1,brd=new Array(),turn=1,sel=null,hints=new Array(),m1=0,m2=0,tms={t1:10,r1:120,t2:10,r2:120},iv=null,tMsgs=new Array(),fs=false,gameLive=false,pmPeerId='morty',matchScore={p1:0,p2:0,draws:0,games:0,version:2},matchP1Id=null,matchP2Id=null,matchRecorded=false,matchInvitePending=false,matchInviteDirection='outgoing',postGameInterval=null,postGameDeadline=0,postGameActionLabel='Ещё',matchReplyInterval=null,matchReplyDeadline=0,matchReplyGeneration=0,waitOpponentInterval=null,waitOpponentDeadline=0,activeTableId=null,moveBusy=false,moveToken=0,moveAnim=null,moveGhost=null,moveHiddenPiece=null,drawOfferPending=false,drawCooldown=null,moveHistory=[];
 let hallFreeOnly=false,hallLeagueFilter='all',hallTypeFilter='all';
@@ -4641,6 +4641,7 @@ function findP(id){const key=String(id??'');const myIds=[String(me.id??''),'me']
 function isGalmaBotPlayer(p){if(!p)return false;const id=String(p.id||'');return p.isBot===true||p.bot===true||p.role==='bot'||/^demo\d+$/i.test(id)||id==='amethyst_gambit_demo';}
 function playerRating(p){return Math.round(Number(p?.rat?.total?.r)||0)}
 function displayRating(p){return p&&p.id!=='me'&&p.hide?'':playerRating(p)}
+function displayTableRating(p,mode){return p&&p.id!=='me'&&p.hide?'':Math.round(Number(p?.rat?.[mode]?.r)||0)}
 function refreshVisibleRatingText(){
   document.querySelectorAll('.table-player[data-player-id] .table-rating').forEach(el=>{
     const player=findP(el.closest('.table-player')?.dataset.playerId);
@@ -4650,8 +4651,8 @@ function refreshVisibleRatingText(){
     const p1=curT.p1?findP(curT.p1):null,p2=curT.p2?findP(curT.p2):null;
     const bottom=vSide===1?p1:p2,top=vSide===1?p2:p1;
     const bot=$('botRating'),upper=$('topRating');
-    if(bot)bot.textContent=bottom&&bottom.id?displayRating(bottom):'';
-    if(upper)upper.textContent=top&&top.id?displayRating(top):'';
+    if(bot)bot.textContent=bottom&&bottom.id?displayTableRating(bottom,curT.m):'';
+    if(upper)upper.textContent=top&&top.id?displayTableRating(top,curT.m):'';
   }
 }
 function publicRatingStyle(p,mode='total'){if(p&&(p.id==='me'?me.hide===true:p.hide===true))return {c:'ring-black',l:'🃏 Джокер · вне лиг'};if(p&&Number(p.penaltyUntil)>Date.now())return {c:'',l:'Кольцо временно снято'};if(p?.legionDemotion&&(!GALMA_LEAGUE_MODES.includes(mode)||p.legionDemotion.mode===mode)){const d=p.legionDemotion,rank=d.rank||'league';if(rank==='premier')return {c:'ring-green',l:'🟢 Претендент · Премьер-лига'};if(rank==='super')return {c:'ring-purple',l:'🟣 Претендент · Суперлига'};return {c:'ring-blue',l:'🔵 Первая лига · квалификация обнулена'};}const seat=legionSeatForPlayer(p,GALMA_LEAGUE_MODES.includes(mode)?mode:null);if(seat){const cfg=LEGION_RANKS.find(x=>x.rank===seat.rank);return {c:cfg.ring,l:cfg.label};}if(GALMA_LEAGUE_MODES.includes(mode)){const league=leagueForRating(p?.rat?.[mode]?.r);return {c:league.color,l:league.name};}return overallLeagueStyle(p)}
@@ -5624,8 +5625,8 @@ function updBars(){
   const bG=botP.id?publicRatingStyle(botP,curT.m).c:'ring-yellow';
   const tG=topP.id?publicRatingStyle(topP,curT.m).c:'ring-yellow';
   const bT=vSide===1?tms.t1:tms.t2,bR=vSide===1?tms.r1:tms.r2,tT=vSide===1?tms.t2:tms.t1,tR=vSide===1?tms.r2:tms.r1;
-  $('botNick').innerText=botP.nick;$('botRating').innerText=botP.id?(displayRating(botP)===''?'':displayRating(botP)):'';$('botAva').className='ava-xs '+bG;$('botAva').innerHTML=avaH(botP);$('botAva').onclick=()=>botP.id&&openCard(botP.id);$('botAva').style.cursor=botP.id?'pointer':'default';$('botRoleCol').innerText=vSide===1?'⚪ Белые':'🟢 Черные';
-  $('topNick').innerText=topP.nick;$('topRating').innerText=topP.id?(displayRating(topP)===''?'':displayRating(topP)):'';$('topAva').className='ava-xs '+tG;$('topAva').innerHTML=avaH(topP);$('topAva').onclick=()=>topP.id&&openCard(topP.id);$('topAva').style.cursor=topP.id?'pointer':'default';$('topRoleCol').innerText=vSide===1?'🟢 Черные':'⚪ Белые';
+  $('botNick').innerText=botP.nick;$('botRating').innerText=botP.id?(displayTableRating(botP,curT?.m)===''?'':displayTableRating(botP,curT?.m)):'';$('botAva').className='ava-xs '+bG;$('botAva').innerHTML=avaH(botP);$('botAva').onclick=()=>botP.id&&openCard(botP.id);$('botAva').style.cursor=botP.id?'pointer':'default';$('botRoleCol').innerText=vSide===1?'⚪ Белые':'🟢 Черные';
+  $('topNick').innerText=topP.nick;$('topRating').innerText=topP.id?(displayTableRating(topP,curT?.m)===''?'':displayTableRating(topP,curT?.m)):'';$('topAva').className='ava-xs '+tG;$('topAva').innerHTML=avaH(topP);$('topAva').onclick=()=>topP.id&&openCard(topP.id);$('topAva').style.cursor=topP.id?'pointer':'default';$('topRoleCol').innerText=vSide===1?'🟢 Черные':'⚪ Белые';
   const topTurn=(vSide===1?2:1),bottomTurn=(vSide===1?1:2);
   /* Stage49: active-turn state belongs to the avatar only, never to the player row. */
   $('topStrip').classList.remove('active-turn');
@@ -10342,14 +10343,14 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const key=ids.join(',');
     const missing=ids.some(id=>!bots.some(player=>String(player.id)===id));
     if(!missing&&key===serverRosterCacheKey&&Date.now()-serverRosterHydratedAt<15000)return;
-    const requestVersion=++ratingRefreshVersion;
+    const requestVersion=++rosterHydrationVersion;
     const [profilesResult,ratingsResult]=await Promise.all([
       sb.from('profiles').select('*').in('id',ids),
       sb.from('ratings').select('*').in('player_id',ids)
     ]);
     if(profilesResult.error)throw profilesResult.error;
     if(ratingsResult.error)throw ratingsResult.error;
-    if(requestVersion!==ratingRefreshVersion)return;
+    if(requestVersion!==rosterHydrationVersion)return;
     const ratingRows=ratingsResult.data||[];
     (profilesResult.data||[]).forEach(profile=>{
       const fresh=profileToPlayer(profile,ratingRows.filter(item=>String(item.player_id)===String(profile.id)));
@@ -10517,13 +10518,13 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       location.reload();
     }catch(error){console.warn('Galma active-session check failed:',error);}
   }
-  let liveRatingRefreshBusy=false,activeStateRefreshBusy=false,visibleRatingsRefreshBusy=false,lastVisibleRatingsRefresh=0,ratingRefreshVersion=0;
+  let liveRatingRefreshBusy=false,activeStateRefreshBusy=false,visibleRatingsRefreshBusy=false,lastVisibleRatingsRefresh=0,rosterHydrationVersion=0,visibleRatingRefreshVersion=0,matchRatingRefreshVersion=0;
   async function refreshVisibleServerRatings(){
     if(visibleRatingsRefreshBusy||serverResultBusy||!me||!me.id||Date.now()-lastVisibleRatingsRefresh<3000)return;
     const ids=[...new Set([String(me.id),...tbls.filter(t=>t&&t.serverBacked).flatMap(t=>[t.p1,t.p2,...(t.sp||[])])
       .filter(id=>id&&id!=='me').map(String)])];
     if(!ids.length)return;
-    visibleRatingsRefreshBusy=true;lastVisibleRatingsRefresh=Date.now();const requestVersion=++ratingRefreshVersion;
+    visibleRatingsRefreshBusy=true;lastVisibleRatingsRefresh=Date.now();const requestVersion=++visibleRatingRefreshVersion;
     try{
       const [profilesResult,ratingsResult]=await Promise.all([
         sb.from('profiles').select('*').in('id',ids),
@@ -10531,7 +10532,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       ]);
       if(profilesResult.error)throw profilesResult.error;
       if(ratingsResult.error)throw ratingsResult.error;
-      if(requestVersion!==ratingRefreshVersion)return;
+      if(requestVersion!==visibleRatingRefreshVersion)return;
       const ratingRows=ratingsResult.data||[];
       (profilesResult.data||[]).forEach(profile=>{
         const id=String(profile.id);
@@ -10611,12 +10612,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       })
       .on('postgres_changes',{event:'*',schema:'public',table:'ratings'},()=>{
         refreshVisibleServerRatings();
-        if(curT&&curT.serverBacked){
-          const ids=serverMatchPlayerIds(curT),opponentId=String(ids.p1)===String(uid)?ids.p2:ids.p1;
-          if(opponentId)refreshServerMatchRatings(opponentId).then(()=>{
-            if(!$('mRes')?.classList.contains('hidden'))syncServerMatchResult(curT,curT);
-          }).catch(error=>console.warn('Galma live rating refresh failed:',error));
-        }
+        if(curT&&curT.serverBacked&&!$('mRes')?.classList.contains('hidden'))syncServerMatchResult(curT,curT);
       })
       .subscribe(status=>{
         if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')console.warn('Galma hall realtime status:',status);
@@ -11410,7 +11406,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   }
   async function refreshServerMatchRatings(opponentId,preloadedProfiles,preloadedRatings){
     const ids=[String(me.id),String(opponentId)];
-    const requestVersion=++ratingRefreshVersion;
+    const requestVersion=(Array.isArray(preloadedProfiles)&&Array.isArray(preloadedRatings))?null:++matchRatingRefreshVersion;
     let profilesResult,ratingsResult;
     if(Array.isArray(preloadedProfiles)&&Array.isArray(preloadedRatings)){
       profilesResult={data:preloadedProfiles,error:null};ratingsResult={data:preloadedRatings,error:null};
@@ -11422,7 +11418,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     }
     if(profilesResult.error)throw profilesResult.error;
     if(ratingsResult.error)throw ratingsResult.error;
-    if(requestVersion!==ratingRefreshVersion)return ratingsResult.data||[];
+    if(requestVersion!==null&&requestVersion!==matchRatingRefreshVersion)return ratingsResult.data||[];
     const rows=ratingsResult.data||[];
     const opponentProfile=(profilesResult.data||[]).find(p=>String(p.id)===String(opponentId));
     if(opponentProfile){
