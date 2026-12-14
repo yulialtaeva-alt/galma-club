@@ -10384,7 +10384,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         const p1=String(result.player1_id||row.player1_id||'');
         const p2=String(result.player2_id||row.player2_id||'');
         return ['waiting','postgame'].includes(String(row.status))&&
-          String(state.match_id||'')!==''&&['resignation','surrender'].includes(String(result.reason||''))&&
+          String(state.match_id||'')!==''&&['resignation','surrender','draw_agreement'].includes(String(result.reason||''))&&
           (p1===uid||p2===uid);
       });
       await Promise.all(participantResults.map(async resultRow=>{
@@ -10455,12 +10455,50 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       location.reload();
     }catch(error){console.warn('Galma active-session check failed:',error);}
   }
-  let liveRatingRefreshBusy=false;
+  let liveRatingRefreshBusy=false,activeStateRefreshBusy=false,visibleRatingsRefreshBusy=false,lastVisibleRatingsRefresh=0;
+  async function refreshVisibleServerRatings(){
+    if(visibleRatingsRefreshBusy||!me||!me.id||Date.now()-lastVisibleRatingsRefresh<3000)return;
+    const ids=[...new Set([String(me.id),...tbls.filter(t=>t&&t.serverBacked).flatMap(t=>[t.p1,t.p2,...(t.sp||[])])
+      .filter(id=>id&&id!=='me').map(String)])];
+    if(!ids.length)return;
+    visibleRatingsRefreshBusy=true;lastVisibleRatingsRefresh=Date.now();
+    try{
+      const {data,error}=await sb.from('ratings').select('player_id,mode,rating,wins,losses,draws').in('player_id',ids);
+      if(error)throw error;
+      (data||[]).forEach(item=>{
+        const id=String(item.player_id),player=id===String(me.id)?me:bots.find(p=>String(p.id)===id);
+        if(!player)return;
+        if(!player.rat||typeof player.rat!=='object')player.rat={};
+        const mode=String(item.mode);
+        if(!player.rat[mode])player.rat[mode]={r:0,w:0,l:0,d:0};
+        player.rat[mode].r=Number(item.rating)||0;
+        player.rat[mode].w=Number(item.wins)||0;
+        player.rat[mode].l=Number(item.losses)||0;
+        player.rat[mode].d=Number(item.draws)||0;
+      });
+      if(typeof updateHdr==='function')updateHdr();
+      if(typeof drawHall==='function')drawHall();
+      if(typeof drawBoard==='function'&&curT)drawBoard();
+    }catch(error){console.warn('Galma visible ratings refresh failed:',error);}
+    finally{visibleRatingsRefreshBusy=false;}
+  }
   function ensureHallPolling(){
     if(syncPollTimer)return;
     syncPollTimer=setInterval(()=>{
       if(document.visibilityState==='hidden')return;
       refreshServerHall();
+      // Read the active table independently of the heavier hall/roster refresh.
+      // This keeps challenge and draw decisions synchronized even while the hall is busy.
+      if(curT&&curT.serverBacked&&!activeStateRefreshBusy){
+        activeStateRefreshBusy=true;
+        sb.from('galma_tables').select('*').eq('id',curT.serverId||curT.id).maybeSingle()
+          .then(({data,error})=>{
+            if(error)throw error;
+            if(data)syncServerActive([data]);
+          }).catch(error=>console.warn('Galma active table state refresh failed:',error))
+          .finally(()=>{activeStateRefreshBusy=false;});
+      }
+      refreshVisibleServerRatings();
       if(!curT||!curT.serverBacked||liveRatingRefreshBusy||!me||!me.id)return;
       liveRatingRefreshBusy=true;
       const ids=serverMatchPlayerIds(curT),opponentId=String(ids.p1)===String(me.id)?ids.p2:ids.p1;
@@ -10469,7 +10507,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         if(!$('mRes')?.classList.contains('hidden'))syncServerMatchResult(curT,curT);
       }).catch(error=>console.warn('Galma periodic rating refresh failed:',error))
         .finally(()=>{liveRatingRefreshBusy=false;});
-    },1500);
+    },1000);
   }
   function resumeHallSync(){
     if(document.visibilityState==='hidden')return;
