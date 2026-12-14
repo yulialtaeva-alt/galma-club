@@ -11338,24 +11338,32 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     serverResultMatchId=meta.matchId;
     stopServerResultPolling();
     try{
-      // Fetch the match ledger and both players' current ratings concurrently.
-      // The result card must not wait for a second, sequential profile/rating round-trip.
+      // Show a visible placeholder immediately; never leave the result card silently without rating.
+      updateServerResultNotice('Загружаем подтверждённый рейтинг…');
       const ids=[String(me.id),String(meta.opponentId)];
       const [matchResult,profilesResult,ratingsResult]=await Promise.all([
         sb.from('galma_matches').select('id,player1_id,player2_id,mode,rating_deltas,rated,status').eq('id',meta.matchId).maybeSingle(),
         sb.from('profiles').select('*').in('id',ids),
         sb.from('ratings').select('*').in('player_id',ids)
       ]);
-      if(matchResult.error)throw matchResult.error;
       if(profilesResult.error)throw profilesResult.error;
       if(ratingsResult.error)throw ratingsResult.error;
-      const matchRecord=matchResult.data||null,profileRows=profilesResult.data||[],ratingRows=ratingsResult.data||[];
-      // Render from authoritative rows immediately; cache/profile refresh follows without another network wait.
+      // The match ledger can be hidden by row-level policy on some sessions.
+      // Current ratings are still useful and must be shown even if its read fails.
+      const matchRecord=matchResult.error?null:(matchResult.data||null),profileRows=profilesResult.data||[],ratingRows=ratingsResult.data||[];
       updateServerResultRatings(sourceRow||context,meta.mode,matchRecord,ratingRows,profileRows);
+      if(matchResult.error)console.warn('Galma match ledger unavailable; showing current ratings:',matchResult.error);
       try{await refreshServerMatchRatings(meta.opponentId,profileRows,ratingRows);}
       catch(cacheError){console.warn('Galma result rating cache refresh failed:',cacheError);}
     }catch(error){
       console.error('Automatic server match rating refresh failed:',error);
+      updateServerResultNotice('Не удалось загрузить рейтинг. Он сохранён на сервере; попробуем обновить его ещё раз.');
+      window.setTimeout(()=>{
+        if(serverResultMatchId===meta.matchId&&$('mRes')&&!$('mRes').classList.contains('hidden')){
+          serverResultBusy=false;
+          syncServerMatchResult(sourceRow||context,context);
+        }
+      },1200);
     }finally{serverResultBusy=false;}
   }
   window.syncServerMatchResult=syncServerMatchResult;
