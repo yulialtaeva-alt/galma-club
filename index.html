@@ -4512,7 +4512,7 @@ function tickAllTableClocks(){
     }
   }
 }
-setInterval(tickAllTableClocks,33);
+setInterval(tickAllTableClocks,16);
 
 let isGuest=false,authMode='reg',page=1,cur=me,sub='total',topMode='total',dAva=null,dTheme=null,curT=null,role='player',myCol=1,vSide=1,brd=new Array(),turn=1,sel=null,hints=new Array(),m1=0,m2=0,tms={t1:10,r1:120,t2:10,r2:120},iv=null,tMsgs=new Array(),fs=false,gameLive=false,pmPeerId='morty',matchScore={p1:0,p2:0,draws:0,games:0,version:2},matchP1Id=null,matchP2Id=null,matchRecorded=false,matchInvitePending=false,matchInviteDirection='outgoing',postGameInterval=null,postGameDeadline=0,postGameActionLabel='Ещё',matchReplyInterval=null,matchReplyDeadline=0,matchReplyGeneration=0,waitOpponentInterval=null,waitOpponentDeadline=0,activeTableId=null,moveBusy=false,moveToken=0,moveAnim=null,moveGhost=null,moveHiddenPiece=null,drawOfferPending=false,drawCooldown=null,moveHistory=[];
 let hallFreeOnly=false,hallLeagueFilter='all',hallTypeFilter='all';
@@ -10733,10 +10733,29 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         frames.push({transform,offset,easing:'cubic-bezier(.16,.84,.32,1)'});
         if(i<path.length)frames.push({transform,offset:(i*stepMs+i*holdMs)/totalMs});
       }
-      let done=false;const finish=()=>{if(done)return;done=true;piece.remove();ghost.remove();resolve(true);};
-      if(typeof ghost.animate!=='function'){setTimeout(finish,totalMs);return;}
-      try{const animation=ghost.animate(frames,{duration:totalMs,easing:'linear',fill:'forwards'});animation.onfinish=finish;animation.oncancel=finish;}
-      catch(error){finish();}
+      let done=false,frameId=0;const finish=()=>{if(done)return;done=true;if(frameId)cancelAnimationFrame(frameId);piece.remove();ghost.remove();resolve(true);};
+      // Use the display's animation frame clock instead of Web Animations API.
+      // iPad Safari can briefly repaint the hidden source checker after WAAPI finishes.
+      const segmentMs=stepMs+holdMs;
+      const started=performance.now();
+      const paint=now=>{
+        if(done)return;
+        const elapsed=Math.min(totalMs,Math.max(0,now-started));
+        const segment=Math.min(path.length-1,Math.floor(elapsed/segmentMs));
+        const within=segment===path.length-1&&elapsed>=totalMs?1:Math.min(1,Math.max(0,(elapsed-segment*segmentMs)/stepMs));
+        const eased=1-Math.pow(1-within,3);
+        const a=cells[segment].getBoundingClientRect(),b=cells[segment+1].getBoundingClientRect();
+        const dx=(b.left+b.width/2)-(a.left+a.width/2),dy=(b.top+b.height/2)-(a.top+a.height/2);
+        const priorX=segment===0?0:points[segment].x||0;
+        const priorY=segment===0?0:points[segment].y||0;
+        const origin=cells[0].getBoundingClientRect();
+        const endX=(b.left+b.width/2)-(origin.left+origin.width/2),endY=(b.top+b.height/2)-(origin.top+origin.height/2);
+        const startX=(a.left+a.width/2)-(origin.left+origin.width/2),startY=(a.top+a.height/2)-(origin.top+origin.height/2);
+        ghost.style.transform='translate3d('+(startX+(endX-startX)*eased)+'px,'+(startY+(endY-startY)*eased)+'px,0) scale(1.035)';
+        if(elapsed>=totalMs){finish();return;}
+        frameId=requestAnimationFrame(paint);
+      };
+      frameId=requestAnimationFrame(paint);
     });
   }
   function replaceServerRow(row){
