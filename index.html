@@ -10338,6 +10338,9 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       const immediateRows=syncedRows.filter(row=>row.status!=='closed').map(mapServerTable);
       tbls=[...immediateRows,...tbls.filter(t=>!t.serverBacked)];
       if(typeof drawHall==='function'&&$('vClub')&&!$('vClub').classList.contains('hidden'))drawHall();
+      // Process challenge/game status before optional profile and move-history requests.
+      // Those enrichments can be slower than the authoritative table-state read.
+      syncServerActive(syncedRows);
       // A roster/profile/rating lookup must never block the authoritative hall table list.
       try{await hydrateServerHallRoster(syncedRows);}
       catch(rosterError){console.warn('Galma hall roster hydration failed; rendering tables anyway:',rosterError);}
@@ -10467,7 +10470,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         if(!$('mRes')?.classList.contains('hidden'))syncServerMatchResult(curT,curT);
       }).catch(error=>console.warn('Galma periodic rating refresh failed:',error))
         .finally(()=>{liveRatingRefreshBusy=false;});
-    },3500);
+    },1500);
   }
   function resumeHallSync(){
     if(document.visibilityState==='hidden')return;
