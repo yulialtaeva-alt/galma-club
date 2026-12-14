@@ -10527,9 +10527,9 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       sel=preservedSelection;hints=preservedHints;drawCooldown=null;
       if(target.serverStatus==='postgame'){
         stopOpponentWait();gameLive=false;
-        const winner=Number(row.state?.result?.winner_side)||0;
         const status=$('postGameStatus');
-        if(status){status.classList.remove('hidden');status.innerText=winner===0?'Ничья':('Победили '+(winner===1?'Белые':'Чёрные'));}
+        const deadline=Date.parse(row.post_game_expires_at||'')||Number(st.postGameDeadline)||Date.now()+40000;
+        if(status){status.classList.remove('hidden');status.innerText='⏳ '+Math.max(0,Math.ceil((deadline-Date.now())/1000))+' сек.';}
       }
       updRole();drawBoard();updBars();drawTChat();
     }else{
@@ -11084,34 +11084,31 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if(typeof updateHdr==='function')updateHdr();
     if(typeof drawHall==='function')drawHall();
     if(typeof drawBoard==='function'&&curT)drawBoard();
+    return rows;
   }
   function serverResultRatingSnapshot(row,mode){
     const ids=serverMatchPlayerIds(row);
     const read=id=>{const p=String(id)===String(me&&me.id)?me:findP(id);return Math.round(Number(p?.rat?.[mode]?.r)||0);};
     return {p1:read(ids.p1),p2:read(ids.p2)};
   }
-  function updateServerResultRatings(row,mode,matchRecord){
-    const ids=serverMatchPlayerIds(row);
-    const record=matchRecord||{};
-    const deltas=record.rating_deltas||{};
+  function updateServerResultRatings(row,mode,matchRecord,ratingRows){
+    const ids=serverMatchPlayerIds(row),record=matchRecord||{},deltas=record.rating_deltas||{};
     const recordP1=String(record.player1_id||ids.p1),recordP2=String(record.player2_id||ids.p2);
-    const deltaById={
-      [recordP1]:Number(deltas.player1_mode)||0,
-      [recordP2]:Number(deltas.player2_mode)||0
-    };
-    const line=(id)=>{
+    const deltaById={[recordP1]:Number(deltas.player1_mode)||0,[recordP2]:Number(deltas.player2_mode)||0};
+    const ratingById={};
+    (ratingRows||[]).filter(x=>String(x.mode)===String(mode)).forEach(x=>ratingById[String(x.player_id)]=Number(x.rating));
+    const line=id=>{
       const p=String(id)===String(me&&me.id)?me:findP(id);
-      const now=Math.round(Number(p?.rat?.[mode]?.r)||0);
       const delta=Number(deltaById[String(id)])||0;
-      const before=now-delta;
-      const sign=delta>0?'+':'';
-      const color=delta>0?'#83d49a':delta<0?'#ef8c86':'#cdbb9e';
+      const cached=Math.round(Number(p?.rat?.[mode]?.r)||0);
+      const now=Number.isFinite(ratingById[String(id)])?Math.round(ratingById[String(id)]):cached;
+      const before=now-delta,sign=delta>0?'+':'',color=delta>0?'#83d49a':delta<0?'#ef8c86':'#cdbb9e';
       return '<div style="display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid rgba(212,175,55,.18)"><span>'+escChat(p?.nick||'Игрок')+'</span><b style="white-space:nowrap">'+before+' → '+now+' <span style="font-size:13px;color:'+color+'">('+sign+delta+')</span></b></div>';
     };
     const box=$('resB');if(!box)return;
     let note=box.querySelector('.galma-server-result-note');
     if(!note){note=document.createElement('div');note.className='galma-result-note galma-server-result-note';box.appendChild(note);}
-    note.style.cssText='margin-top:14px;padding-top:10px;border-top:1px solid rgba(212,175,55,.35);font-size:16px;color:#f3c677';
+    note.style.cssText='display:block!important;visibility:visible!important;margin-top:14px;padding-top:10px;border-top:1px solid rgba(212,175,55,.35);font-size:16px;color:#f3c677';
     note.innerHTML='<div style="font-size:12px;letter-spacing:1px;text-transform:uppercase;margin-bottom:5px">Рейтинг · '+escChat(GALMA_LEAGUE_MODE_NAMES[mode]||mode)+'</div>'+line(ids.p1)+line(ids.p2);
   }
   function stopServerResultPolling(){
@@ -11140,8 +11137,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       // that finalized this match; a client-side "before" snapshot is already too late.
       const {data:matchRecord,error:matchError}=await sb.from('galma_matches').select('*').eq('id',meta.matchId).maybeSingle();
       if(matchError)throw matchError;
-      await refreshServerMatchRatings(meta.opponentId);
-      updateServerResultRatings(sourceRow||context,meta.mode,matchRecord);
+      const freshRatings=await refreshServerMatchRatings(meta.opponentId);
+      updateServerResultRatings(sourceRow||context,meta.mode,matchRecord,freshRatings);
     }catch(error){
       console.error('Automatic server match rating refresh failed:',error);
     }finally{serverResultBusy=false;}
