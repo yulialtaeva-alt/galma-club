@@ -10440,7 +10440,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       const {data,error}=await sb.rpc('galma_check_active_session');
       if(error){console.warn('Galma active-session check failed:',error);return;}
       if(data===true){sessionFalseChecks=0;return;}
-      if(++sessionFalseChecks<2)return;
+      if(++sessionFalseChecks<5)return;
       sessionKickout=true;
       if(sessionWatchTimer){clearInterval(sessionWatchTimer);sessionWatchTimer=null;}
       try{await sb.auth.signOut({scope:'local'});}catch(signOutError){console.warn('Galma local sign-out failed:',signOutError);}
