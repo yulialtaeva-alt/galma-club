@@ -10338,6 +10338,14 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
           clearTimeout(refreshTimer);refreshTimer=setTimeout(refreshServerHall,80);
         }
       })
+      .on('postgres_changes',{event:'*',schema:'public',table:'ratings',filter:'player_id=eq.'+uid},()=>{
+        if(!curT||!curT.serverBacked)return;
+        const ids=serverMatchPlayerIds(curT),opponentId=String(ids.p1)===String(uid)?ids.p2:ids.p1;
+        if(!opponentId)return;
+        refreshServerMatchRatings(opponentId).then(()=>{
+          if(!$('mRes')?.classList.contains('hidden'))syncServerMatchResult(curT,curT);
+        }).catch(error=>console.warn('Galma live rating refresh failed:',error));
+      })
       .subscribe(status=>{
         if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')console.warn('Galma hall realtime status:',status);
       });
