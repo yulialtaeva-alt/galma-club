@@ -11304,7 +11304,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         });
     }
   };
-  let serverResultPoll=null,serverResultBusy=false,serverResultMatchId=null,serverResultModalDismissed=false,serverDrawPresentedMatchId=null,shownPostgameMatchId=null;
+  let serverResultPoll=null,serverResultBusy=false,serverResultMatchId=null,serverResultLastSyncedMatchId=null,serverResultLastSyncedAt=0,serverResultModalDismissed=false,serverDrawPresentedMatchId=null,shownPostgameMatchId=null;
   const serverPostgameRefreshes=new Set();
   const localCloseServerResult=window.closeRes;
   window.closeRes=function(){
@@ -11418,15 +11418,17 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     // the remaining client receives the result. The committed row is sufficient
     // to refresh ratings even if that client has already lost its local table context.
     if(!context||(!context.serverBacked&&!(context.state&&context.state.match_id)))return;
-    // A concurrent refresh must not silently discard the result-card update.
-    // Queue a short retry so the modal is populated after the active request finishes.
-    if(serverResultBusy){
-      window.setTimeout(()=>syncServerMatchResult(sourceRow,tableContext),250);
-      return;
-    }
     let meta;
     try{meta=serverResultMeta(sourceRow||context);}
     catch(error){console.warn('Server match result metadata unavailable:',error);return;}
+    // Ignore duplicate poll/realtime notifications for the same result while
+    // its ratings are already being loaded or shortly after they were applied.
+    if(serverResultBusy){
+      if(String(serverResultMatchId||'')===String(meta.matchId))return;
+      window.setTimeout(()=>syncServerMatchResult(sourceRow,tableContext),250);
+      return;
+    }
+    if(serverResultLastSyncedMatchId===meta.matchId&&Date.now()-serverResultLastSyncedAt<15000)return;
     serverResultBusy=true;
     serverResultMatchId=meta.matchId;
     stopServerResultPolling();
@@ -11445,6 +11447,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       // Current ratings are still useful and must be shown even if its read fails.
       const matchRecord=matchResult.error?null:(matchResult.data||null),profileRows=profilesResult.data||[],ratingRows=ratingsResult.data||[];
       updateServerResultRatings(sourceRow||context,meta.mode,matchRecord,ratingRows,profileRows);
+      serverResultLastSyncedMatchId=meta.matchId;serverResultLastSyncedAt=Date.now();
       if(matchResult.error)console.warn('Galma match ledger unavailable; showing current ratings:',matchResult.error);
       try{await refreshServerMatchRatings(meta.opponentId,profileRows,ratingRows);}
       catch(cacheError){console.warn('Galma result rating cache refresh failed:',cacheError);}
