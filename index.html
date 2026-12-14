@@ -11249,16 +11249,19 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         }
         if(moveResult.error)throw moveResult.error;
         const data=moveResult.data;
-        const enriched=await withServerMoveHistory(data);
-        if(!pendingServerRow||Number(enriched.revision||0)>=Number(pendingServerRow.revision||0))pendingServerRow=enriched;
+        // Start the local animation as soon as the move RPC confirms the move.
+        // Loading the move-history rows must not delay the player's own animation.
         sel=from;
+        const animationStartedAt=performance.now();
         animateMovePath(path,0,++moveToken,true);
         const duration=path.length*310+Math.max(0,path.length-1)*65+180;
+        const enriched=await withServerMoveHistory(data);
+        if(!pendingServerRow||Number(enriched.revision||0)>=Number(pendingServerRow.revision||0))pendingServerRow=enriched;
         setTimeout(()=>{
           const latest=pendingServerRow||enriched;pendingServerRow=null;
           moveBusy=false;applyServerState(latest);
           if(latest.status==='postgame')showServerChallengeResult(latest);
-        },duration);
+        },Math.max(0,duration-(performance.now()-animationStartedAt)));
       }catch(error){
         console.error('Galma server move failed:',error);
         moveBusy=false;sel=null;hints=[];pendingServerRow=null;drawBoard();
