@@ -6033,7 +6033,7 @@ function syncMissclickButton(){
   const panel=$('stickerPalette');if(panel)panel.classList.toggle('hidden',!allowed||!reactionPaletteOpen||used);
 }
 function showBoardReaction(payload){
-  const wrap=$('boardWrap');if(!wrap||!payload||!payload.src)return;
+  const wrap=$('boardWrap');if(!wrap||!payload||!payload.src||!(payload.src==='missclick_oi.webp'||(Array.isArray(GALMA_STICKERS)&&GALMA_STICKERS.some(item=>item&&item[1]===payload.src))))return;
   const old=wrap.querySelector('.missclick-sticker');if(old)old.remove();
   const sticker=document.createElement('div');sticker.className='missclick-sticker';sticker.setAttribute('aria-hidden','true');
   const img=document.createElement('img');img.src=payload.src;img.alt='';sticker.appendChild(img);wrap.appendChild(sticker);
@@ -6049,7 +6049,7 @@ function sendBoardReaction(src){
   const reaction={src,from:key,at:Date.now()};
   if(curT.serverBacked){
     const channel=galmaTableRealtimeChannel;
-    if(!channel||!galmaTableRealtimeReady){delete st.reactionUsed[key];syncMissclickButton();pop('Стикер пока недоступен','Подключение стола ещё не готово. Попробуйте через секунду.',false);return;}
+    if(!channel||!galmaTableRealtimeReady||galmaTableRealtimeId!==String(curT.serverId||curT.id)){delete st.reactionUsed[key];syncMissclickButton();pop('Стикер пока недоступен','Подключение стола ещё не готово. Попробуйте через секунду.',false);return;}
     channel.send({type:'broadcast',event:'reaction',payload:reaction}).then(status=>{
       if(status==='ok')GalmaReactionTransport.publish(reaction);
       else{delete st.reactionUsed[key];syncMissclickButton();pop('Стикер не отправлен','Сервер не принял реакцию.',true);}
@@ -6592,9 +6592,9 @@ async function loadServerTableChat(tableId){
  galmaTableChatLoadId=tableId;
  const {data,error}=await sb.from('galma_table_messages')
   .select('id,table_id,author_id,message,spectators_only,created_at')
-  .eq('table_id',tableId).order('created_at',{ascending:true}).limit(200);
- if(error){console.warn('Galma table chat history failed:',error);return;}
- (data||[]).forEach(appendServerTableMessage);
+  .eq('table_id',tableId).order('created_at',{ascending:false}).limit(200);
+ if(error){galmaTableChatLoadId='';console.warn('Galma table chat history failed:',error);return;}
+ (data||[]).reverse().forEach(appendServerTableMessage);
 }
 async function connectServerTableRealtime(table){
  const tableId=String(table&&(table.serverId||table.id)||'');
