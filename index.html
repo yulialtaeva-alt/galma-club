@@ -5994,9 +5994,12 @@ function animateMovePath(path,index=0,token=moveToken,serverManaged=false){
     if(!serverManaged)piece.style.visibility='';ghost.remove();
   };
   const commit=()=>{
-    if(finished)return;finished=true;cleanup();
+    if(finished)return;finished=true;
     if(token!==moveToken)return;
-    if(serverManaged){sel=null;hints=[];return;}
+    // Server moves keep the travelling checker visible until the authoritative
+    // board has been painted; removing it here creates a visible rollback/gap.
+    if(serverManaged){if(moveAnim===anim)moveAnim=null;sel=null;hints=[];return;}
+    cleanup();
     const val=brd[from.r][from.c];
     if(!val||brd[to.r][to.c]!==0){moveBusy=false;sel=null;hints=[];drawBoard();return;}
     recordMove(val,from,to);brd[from.r][from.c]=0;brd[to.r][to.c]=val;
@@ -10776,6 +10779,10 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       frameId=requestAnimationFrame(paint);
     });
   }
+  function finishServerMoveGhost(){
+    if(moveHiddenPiece){moveHiddenPiece.style.visibility='';moveHiddenPiece=null;}
+    if(moveGhost){moveGhost.remove();moveGhost=null;}
+  }
   function replaceServerRow(row){
     const mapped=mapServerTable(row);
     const idx=tbls.findIndex(t=>t.serverBacked&&String(t.id)===String(mapped.id));
@@ -10862,7 +10869,9 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         const deadline=Date.parse(row.post_game_expires_at||'')||Number(st.postGameDeadline)||Date.now()+40000;
         if(status){status.classList.remove('hidden');status.innerText='⏳ '+Math.max(0,Math.ceil((deadline-Date.now())/1000))+' сек.';}
       }
-      updRole();drawBoard();updBars();drawTChat();
+      updRole();drawBoard();
+      finishServerMoveGhost();
+      updBars();drawTChat();
     }else{
       gameLive=false;st.gameLive=false;
       brd=Array.isArray(st.board)&&st.board.length===8?st.board.map(line=>line.slice()):emptyBoard();
