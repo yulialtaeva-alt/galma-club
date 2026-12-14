@@ -10204,6 +10204,33 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       return row;
     }
   }
+  let serverRosterCacheKey='',serverRosterHydratedAt=0;
+  async function hydrateServerHallRoster(rows){
+    const ids=[...new Set((rows||[]).filter(row=>row&&row.status!=='closed').flatMap(row=>[
+      row.player1_id,row.player2_id,...(Array.isArray(row.spectators)?row.spectators:[])
+    ]).map(id=>String(id||'')).filter(id=>id&&id!==String(me&&me.id||'')))].sort();
+    if(!ids.length)return;
+    const key=ids.join(',');
+    const missing=ids.some(id=>!bots.some(player=>String(player.id)===id));
+    if(!missing&&key===serverRosterCacheKey&&Date.now()-serverRosterHydratedAt<15000)return;
+    const [profilesResult,ratingsResult]=await Promise.all([
+      sb.from('profiles').select('*').in('id',ids),
+      sb.from('ratings').select('*').in('player_id',ids)
+    ]);
+    if(profilesResult.error)throw profilesResult.error;
+    if(ratingsResult.error)throw ratingsResult.error;
+    const ratingRows=ratingsResult.data||[];
+    (profilesResult.data||[]).forEach(profile=>{
+      const fresh=profileToPlayer(profile,ratingRows.filter(item=>String(item.player_id)===String(profile.id)));
+      const index=bots.findIndex(player=>String(player.id)===String(profile.id));
+      if(index>=0){
+        const old=bots[index];
+        fresh.penaltyUntil=Math.max(Number(old.penaltyUntil)||0,Number(fresh.penaltyUntil)||0);
+        bots[index]=fresh;
+      }else bots.push(fresh);
+    });
+    serverRosterCacheKey=key;serverRosterHydratedAt=Date.now();
+  }
   async function refreshServerHall(){
     if(!activeUid||!me||String(me.id)!==activeUid)return;
     if(loading){refreshQueued=true;return;}
@@ -10212,6 +10239,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       const {data,error}=await sb.from('galma_tables').select('*').order('created_at',{ascending:false});
       if(error)throw error;
       let syncedRows=data||[];
+      await hydrateServerHallRoster(syncedRows);
       const uid=String(me&&me.id||'');
       let historyTarget=curT&&curT.serverBacked?syncedRows.find(row=>String(row.id)===String(curT.id)):null;
       if(!historyTarget){
@@ -10531,6 +10559,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if(remoteMoveAnimating&&!skipRemoteAnimation){pendingRemoteRow=row;return target;}
     curT=target;
     if(target.serverStatus==='playing'){
+      stopPostGameClock();
       hide('mRes');
       const postStatus=$('postGameStatus');
       if(postStatus){postStatus.classList.add('hidden');postStatus.textContent='';}
