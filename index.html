@@ -9868,31 +9868,61 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     return true;
   }
 
+  let rosterRefreshBusy = false;
   async function loadRegisteredPlayers() {
-    const [profilesResult, ratingsResult] = await Promise.all([
-      sb.from('profiles').select('*'),
-      sb.from('ratings').select('*')
-    ]);
-    if (profilesResult.error || ratingsResult.error) {
-      console.warn('Galma public roster could not be loaded:', profilesResult.error || ratingsResult.error);
-      return;
+    const requestedUid = String(me && me.id || '');
+    if (!requestedUid || isGuest) return;
+    if (rosterRefreshBusy) return;
+    rosterRefreshBusy = true;
+    try {
+      const [profilesResult, ratingsResult] = await Promise.all([
+        sb.from('profiles').select('*'),
+        sb.from('ratings').select('*')
+      ]);
+      if (profilesResult.error || ratingsResult.error) {
+        console.warn('Galma public roster could not be loaded:', profilesResult.error || ratingsResult.error);
+        return;
+      }
+      // A profile switch can happen while the two public queries are in flight.
+      // Never let the previous account's response overwrite the new account's roster.
+      if (!me || String(me.id || '') !== requestedUid || isGuest) return;
+      const grouped = new Map();
+      (ratingsResult.data || []).forEach(row => {
+        const id = String(row.player_id || '');
+        if (!grouped.has(id)) grouped.set(id, []);
+        grouped.get(id).push(row);
+      });
+      const serverPlayers = (profilesResult.data || [])
+        .filter(profile => profile.id && String(profile.id) !== requestedUid)
+        .map(profile => {
+          const player = profileToPlayer(profile, grouped.get(String(profile.id)) || []);
+          const previous = bots.find(p => String(p.id) === String(player.id));
+          if (previous) player.penaltyUntil = Math.max(Number(previous.penaltyUntil) || 0, Number(player.penaltyUntil) || 0);
+          return player;
+        });
+      const serverIds = new Set(serverPlayers.map(player => String(player.id)));
+      // Replace server-backed roster entries by immutable profile ID only.
+      // Nicknames are display labels and must never merge two different accounts.
+      for (let i = bots.length - 1; i >= 0; i--) {
+        if (/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(String(bots[i].id || ''))) bots.splice(i, 1);
+      }
+      serverPlayers.forEach(player => bots.push(player));
+      if (typeof drawHall === 'function') drawHall();
+    } finally {
+      rosterRefreshBusy = false;
     }
-    const grouped = new Map();
-    (ratingsResult.data || []).forEach(row => {
-      const id = String(row.player_id || '');
-      if (!grouped.has(id)) grouped.set(id, []);
-      grouped.get(id).push(row);
-    });
-    (profilesResult.data || []).forEach(profile => {
-      if (!profile.id || String(profile.id) === String(me.id)) return;
-      const player = profileToPlayer(profile, grouped.get(String(profile.id)) || []);
-      const same = bots.findIndex(p => String(p.id) === String(player.id) ||
-        String(p.nick || '').toLocaleLowerCase('ru-RU') === String(player.nick || '').toLocaleLowerCase('ru-RU'));
-      if (same >= 0) bots.splice(same, 1);
-      bots.push(player);
-    });
-    if (typeof drawHall === 'function') drawHall();
   }
+  // Keep the public player list fresh after login, account switching, and returning
+  // to the tab. Table Realtime alone does not refresh the profiles roster.
+  setInterval(() => {
+    if (me && me.id && !isGuest && !document.hidden) loadRegisteredPlayers();
+  }, 12000);
+  window.addEventListener('focus', () => {
+    if (me && me.id && !isGuest) loadRegisteredPlayers();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && me && me.id && !isGuest) loadRegisteredPlayers();
+  });
 
   async function enterServerPlayer(player) {
     me = player;
