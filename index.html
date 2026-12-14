@@ -11400,16 +11400,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   const localCloseServerResult=window.closeRes;
   window.closeRes=function(){
     if(serverResultMatchId)serverResultModalDismissed=true;
-    const closed=localCloseServerResult.apply(this,arguments);
-    // Once the result card is dismissed, fetch both seated players' authoritative
-    // ratings again so the next game never starts from a one-sided stale cache.
-    const refreshAfterResult=()=>{
-      if(serverResultBusy||visibleRatingsRefreshBusy){window.setTimeout(refreshAfterResult,250);return;}
-      lastVisibleRatingsRefresh=0;
-      refreshVisibleServerRatings();
-    };
-    window.setTimeout(refreshAfterResult,150);
-    return closed;
+    return localCloseServerResult.apply(this,arguments);
   };
   function serverTimestampMicros(value){
     const raw=String(value||'');
