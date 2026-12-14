@@ -12418,12 +12418,35 @@ async function refreshRemoteProfiles(){
 <style id="galma-landscape-tablet-requested-adjustments-2026-12-12">
 /* Точечная настройка только горизонтального сенсорного планшета. */
 @media (min-width:768px) and (max-width:1366px) and (orientation:landscape) and (pointer:coarse){
-  /* Бордовая обводка кнопок Газетты. */
+  /* Убираем квадратный контур у кнопок «Закрыть» и «Читать выпуск». */
   #galmaGazetteBanner .gazette-read-btn,
   #galmaGazetteBanner .gazette-collapse{
-    border:1.5px solid #650d20!important;
-    outline:1px solid rgba(53,5,16,.78)!important;
-    box-shadow:inset 0 0 0 1px rgba(111,17,37,.55),0 2px 5px rgba(0,0,0,.8)!important;
+    outline:0!important;
+    box-shadow:none!important;
+  }
+  #galmaGazetteBanner .gazette-read-btn{
+    border:0!important;
+  }
+  #galmaGazetteBanner .gazette-collapse{
+    border:0!important;
+  }
+  /* Максимально увеличиваем аватары игроков в карточках столов, не меняя карточки. */
+  #tabHall .t-card .table-player .ava-xs,
+  #tabHall .t-card .table-player .ava-empty{
+    width:66px!important;height:66px!important;
+    min-width:66px!important;min-height:66px!important;
+  }
+  /* Выбранный портрет подсвечивается круглым золотым ореолом, без квадратной outline. */
+  #mAvatarBank #presetGrid .preset-item{
+    outline:0!important;outline-offset:0!important;
+    transition:filter .16s ease,box-shadow .16s ease!important;
+  }
+  #mAvatarBank #presetGrid .preset-item.selected{
+    outline:0!important;
+    filter:brightness(1.1) saturate(1.08)!important;
+    box-shadow:0 0 0 2px rgba(255,218,145,.58),
+      0 0 12px 4px rgba(238,183,91,.58),
+      0 0 22px 7px rgba(210,160,80,.22)!important;
   }
   /* Эмблема ещё немного левее; надпись и профиль не перемещаются. */
   #vClub .hdr .logo-img,
