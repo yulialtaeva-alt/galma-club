@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Гальма — Уголки с Ари и Морти — восстановленная Galma43</title>
 <link rel="apple-touch-icon" href="logo.webp">
+<link rel="preload" as="image" href="classic-white.png?v=4" fetchpriority="high">
 <link rel="preload" as="image" href="news_heroes.webp?v=2" fetchpriority="high">
 <link rel="preload" as="image" href="gazette_card.webp" fetchpriority="high">
 <link rel="preload" as="image" href="gazette_photo.webp" fetchpriority="high">
@@ -4675,7 +4676,7 @@ function toggleMenu(s){$('sideMenu').classList.toggle('hidden',!s)}
 // Предварительно загружаем изображения шашек, чтобы при открытии стола
 // браузер не ждал их загрузки отдельно для каждой клетки.
 (function preloadPieceAssets(){
-  const assets=['piece-pearl.png','piece-pink.png','classic-white.png?v=3','classic-green.png?v=3','IMG_2455.png','IMG_2456.png'];
+  const assets=['piece-pearl.png','piece-pink.png','classic-white.png?v=4','classic-green.png?v=3','IMG_2455.png','IMG_2456.png'];
   window.galmaPieceAssetsReady=Promise.all(assets.map(src=>new Promise(resolve=>{
     const img=new Image();img.onload=resolve;img.onerror=resolve;img.src=src;
     if(img.complete)resolve();
@@ -5766,7 +5767,7 @@ function drawBoard(){
     if(val===0){cl.querySelectorAll('.p-img,.p-fb').forEach(el=>el.remove());piece=null;}
     else{
       const isClassic=activeTheme==='th-classic';
-      const src=rubyOnyx?(val===1?'IMG_2455.png':'IMG_2504.png'):(activeTheme==='th-glam'?(val===1?'piece-pearl.png':'piece-pink.png'):(val===1?'classic-white.png?v=3':'classic-green.png?v=3'));
+      const src=rubyOnyx?(val===1?'IMG_2455.png':'IMG_2504.png'):(activeTheme==='th-glam'?(val===1?'piece-pearl.png':'piece-pink.png'):(val===1?'classic-white.png?v=4':'classic-green.png?v=3'));
       if(imgPiece&&imgPiece.getAttribute('src')!==src){cl.querySelectorAll('.p-img,.p-fb').forEach(el=>el.remove());piece=null;}
       else if(imgPiece&&fbPiece)piece=fbPiece;
       if(!piece){
