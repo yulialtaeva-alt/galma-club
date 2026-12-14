@@ -10562,6 +10562,22 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
           me.penaltyUntil=Math.max(oldPenalty,Number(fresh.penaltyUntil)||0);
         }
       });
+      // The own profile row may be absent from the public profiles query under
+      // row-level visibility rules. Apply the authenticated player's ratings
+      // directly from the ratings response, independently of profile hydration.
+      const ownRatingRows=ratingRows.filter(item=>String(item.player_id)===String(me.id));
+      if(ownRatingRows.length){
+        if(!me.rat||typeof me.rat!=='object')me.rat={};
+        ownRatingRows.forEach(item=>{
+          const mode=String(item.mode||'');
+          if(!['total','m3x3','m3x4','tri'].includes(mode))return;
+          if(!me.rat[mode]||typeof me.rat[mode]!=='object')me.rat[mode]={r:50,w:0,l:0,d:0};
+          me.rat[mode].r=Number(item.rating??50);
+          me.rat[mode].w=Number(item.wins)||0;
+          me.rat[mode].l=Number(item.losses)||0;
+          me.rat[mode].d=Number(item.draws)||0;
+        });
+      }
       if(typeof updateHdr==='function')updateHdr();
       refreshVisibleRatingText();
     }catch(error){console.warn('Galma visible ratings refresh failed:',error);}
