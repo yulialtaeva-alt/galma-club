@@ -10856,7 +10856,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         return target;
       }
     }
-    if(remoteMoveAnimating&&!skipRemoteAnimation){pendingRemoteRow=row;return target;}
+    if(remoteMoveAnimating&&!skipRemoteAnimation){if(!pendingRemoteRow||Number(row.revision||0)>=Number(pendingRemoteRow.revision||0))pendingRemoteRow=row;return target;}
     curT=target;
     connectServerTableRealtime(target);
     if(target.serverStatus==='playing'){
@@ -11031,7 +11031,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if(!curT||!curT.serverBacked)return;
     const row=(rows||[]).find(x=>String(x.id)===String(curT.id));
     if(!row)return;
-    if(moveBusy){pendingServerRow=row;return;}
+    if(moveBusy){if(!pendingServerRow||Number(row.revision||0)>=Number(pendingServerRow.revision||0))pendingServerRow=row;return;}
     const wasStatus=curT.serverStatus;
     const target=applyServerState(row);
     syncServerDrawOffer(row);
