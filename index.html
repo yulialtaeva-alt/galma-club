@@ -10839,8 +10839,9 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       const remote=added.length===1?added[0]:null;
       const sameMatch=String(previous.state?.matchId||'')===String(target.state?.matchId||'');
       const ownMove=remote&&String(remote.actor_id||'')===String(me&&me.id||'');
-      // Do not repaint an acknowledged own move over its still-running local animation.
-      if(sameMatch&&remote&&ownMove&&moveBusy){
+      // Do not repaint any server snapshot over a still-running local move.
+      // Realtime and hall refreshes may contain incomplete or multiple history entries.
+      if(sameMatch&&moveBusy&&target.serverStatus==='playing'){
         if(!pendingServerRow||Number(row.revision||0)>=Number(pendingServerRow.revision||0))pendingServerRow=row;
         return target;
       }
