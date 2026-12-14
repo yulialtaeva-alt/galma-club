@@ -3561,6 +3561,23 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
 }
 </style>
 
+<style id="galma-selected-piece-stability">
+/* Keep selected checkers at their resting size on touch screens; selection
+   remains visible through its existing outline/glow, without a scale jump. */
+.board-wrap .cell .p-img.sel,
+.board-wrap .cell .p-fb.sel{
+  animation:none!important;
+  transition:none!important;
+}
+.board-wrap.th-classic .cell .p-img.sel,
+.board-wrap.th-classic .cell .p-fb.sel{
+  transform:none!important;
+}
+.board-wrap.th-madem .cell .p-img.ruby-piece.sel{transform:scale(1.15)!important}
+.board-wrap.th-madem .cell .p-img.onyx-piece.sel{transform:scale(.98)!important}
+.board-wrap.th-madem .cell .p-fb.onyx-piece.sel{transform:scale(.92)!important}
+.board-wrap .cell .p-img.glam-piece.sel{transform:translate3d(0,-1.5px,0)!important}
+</style>
 </head>
 <body>
 <!-- СТАРТОВАЯ ЗАСТАВКА -->
@@ -10759,6 +10776,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       // Restoring it here can flash the checker back on its old square on iOS Safari.
       piece.style.visibility='hidden';
       const stepMs=310,holdMs=65,soundLeadMs=350,totalMs=path.length*stepMs+Math.max(0,path.length-1)*holdMs;
+      // Match the move sound to every landing in the remote RAF animation.
       for(let i=1;i<=path.length;i++){
         const landMs=i*stepMs+(i-1)*holdMs-soundLeadMs;
         playMoveSound(Math.max(0,landMs)/1000);
