@@ -5943,7 +5943,7 @@ updateSoundButton();
 window.prepareGalmaGambitAudio();
 preloadGambitCelebrationAudio();
 
-function animateMovePath(path,index=0,token=moveToken){
+function animateMovePath(path,index=0,token=moveToken,serverManaged=false){
   if(token!==moveToken)return;
   if(!sel||!path||!path.length){moveBusy=false;return;}
   const from={r:sel.r,c:sel.c},to={r:path[path.length-1][0],c:path[path.length-1][1]};
@@ -5981,7 +5981,7 @@ function animateMovePath(path,index=0,token=moveToken){
     const dx=(r.left+r.width/2)-(base.left+base.width/2);
     const dy=(r.top+r.height/2)-(base.top+base.height/2);
     const landedOffset=(i*stepMs+(i-1)*holdMs)/totalMs;
-    const landedTransform=`translate3d(${dx}px,${dy}px,0) scale(1.035)`;
+    const landedTransform=`translate3d(${dx}px,${dy}px,0) scale(${serverManaged?1:1.035})`;
     frames.push({transform:landedTransform,offset:landedOffset,easing:'cubic-bezier(.16,.84,.32,1)'});
     /* A 65 ms hold on intermediate squares only; never pause on the final square. */
     if(i<path.length)frames.push({transform:landedTransform,offset:(i*stepMs+i*holdMs)/totalMs});
@@ -5991,11 +5991,12 @@ function animateMovePath(path,index=0,token=moveToken){
     if(moveAnim===anim)moveAnim=null;
     if(moveGhost===ghost)moveGhost=null;
     if(moveHiddenPiece===piece)moveHiddenPiece=null;
-    piece.style.visibility='';ghost.remove();
+    if(!serverManaged)piece.style.visibility='';ghost.remove();
   };
   const commit=()=>{
     if(finished)return;finished=true;cleanup();
     if(token!==moveToken)return;
+    if(serverManaged){sel=null;hints=[];return;}
     const val=brd[from.r][from.c];
     if(!val||brd[to.r][to.c]!==0){moveBusy=false;sel=null;hints=[];drawBoard();return;}
     recordMove(val,from,to);brd[from.r][from.c]=0;brd[to.r][to.c]=val;
@@ -10768,7 +10769,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         const eased=1-Math.pow(1-within,3);
         const a=offsets[segment],b=offsets[segment+1];
         const x=a.x+(b.x-a.x)*eased,y=a.y+(b.y-a.y)*eased;
-        ghost.style.transform='translate3d('+x+'px,'+y+'px,0) scale(1.035)';
+        ghost.style.transform='translate3d('+x+'px,'+y+'px,0)';
         if(elapsed>=totalMs){finish();return;}
         frameId=requestAnimationFrame(paint);
       };
@@ -11222,7 +11223,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         const enriched=await withServerMoveHistory(data);
         pendingServerRow=enriched;
         sel=from;
-        animateMovePath(path,0,++moveToken);
+        animateMovePath(path,0,++moveToken,true);
         const duration=path.length*310+Math.max(0,path.length-1)*65+180;
         setTimeout(()=>{
           const latest=pendingServerRow||enriched;pendingServerRow=null;
