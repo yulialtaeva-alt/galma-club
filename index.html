@@ -10539,14 +10539,22 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if(!ids.length)return;
     visibleRatingsRefreshBusy=true;lastVisibleRatingsRefresh=Date.now();const requestVersion=++visibleRatingRefreshVersion;
     try{
-      const [profilesResult,ratingsResult]=await Promise.all([
+      const [profilesResult,ratingsResult,ownRatingsResult]=await Promise.all([
         sb.from('profiles').select('*').in('id',ids),
-        sb.from('ratings').select('*').in('player_id',ids)
+        sb.from('ratings').select('*').in('player_id',ids),
+        // Read the signed-in player's rows with an exact owner filter as well.
+        // Some RLS policies expose these rows reliably only through this query.
+        sb.from('ratings').select('*').eq('player_id',String(me.id))
       ]);
       if(profilesResult.error)throw profilesResult.error;
       if(ratingsResult.error)throw ratingsResult.error;
+      if(ownRatingsResult.error)throw ownRatingsResult.error;
       if(requestVersion!==visibleRatingRefreshVersion)return;
-      const ratingRows=ratingsResult.data||[];
+      const ratingRows=[...(ratingsResult.data||[])];
+      (ownRatingsResult.data||[]).forEach(ownRow=>{
+        const index=ratingRows.findIndex(row=>String(row.player_id)===String(ownRow.player_id)&&String(row.mode)===String(ownRow.mode));
+        if(index>=0)ratingRows[index]=ownRow;else ratingRows.push(ownRow);
+      });
       (profilesResult.data||[]).forEach(profile=>{
         const id=String(profile.id);
         const fresh=profileToPlayer(profile,ratingRows.filter(item=>String(item.player_id)===id));
@@ -11505,7 +11513,13 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if(profilesResult.error)throw profilesResult.error;
     if(ratingsResult.error)throw ratingsResult.error;
     if(requestVersion!==null&&requestVersion!==matchRatingRefreshVersion)return ratingsResult.data||[];
-    const rows=ratingsResult.data||[];
+    const ownRatingsResult=await sb.from('ratings').select('*').eq('player_id',String(me.id));
+    if(ownRatingsResult.error)throw ownRatingsResult.error;
+    const rows=[...(ratingsResult.data||[])];
+    (ownRatingsResult.data||[]).forEach(ownRow=>{
+      const index=rows.findIndex(item=>String(item.player_id)===String(ownRow.player_id)&&String(item.mode)===String(ownRow.mode));
+      if(index>=0)rows[index]=ownRow;else rows.push(ownRow);
+    });
     const opponentProfile=(profilesResult.data||[]).find(p=>String(p.id)===String(opponentId));
     if(opponentProfile){
       const freshOpponent=profileToPlayer(opponentProfile,rows.filter(r=>String(r.player_id)===String(opponentId)));
