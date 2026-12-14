@@ -10463,18 +10463,27 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if(!ids.length)return;
     visibleRatingsRefreshBusy=true;lastVisibleRatingsRefresh=Date.now();
     try{
-      const {data,error}=await sb.from('ratings').select('player_id,mode,rating,wins,losses,draws').in('player_id',ids);
-      if(error)throw error;
-      (data||[]).forEach(item=>{
-        const id=String(item.player_id),player=id===String(me.id)?me:bots.find(p=>String(p.id)===id);
-        if(!player)return;
-        if(!player.rat||typeof player.rat!=='object')player.rat={};
-        const mode=String(item.mode);
-        if(!player.rat[mode])player.rat[mode]={r:0,w:0,l:0,d:0};
-        player.rat[mode].r=Number(item.rating)||0;
-        player.rat[mode].w=Number(item.wins)||0;
-        player.rat[mode].l=Number(item.losses)||0;
-        player.rat[mode].d=Number(item.draws)||0;
+      const [profilesResult,ratingsResult]=await Promise.all([
+        sb.from('profiles').select('*').in('id',ids),
+        sb.from('ratings').select('*').in('player_id',ids)
+      ]);
+      if(profilesResult.error)throw profilesResult.error;
+      if(ratingsResult.error)throw ratingsResult.error;
+      const ratingRows=ratingsResult.data||[];
+      (profilesResult.data||[]).forEach(profile=>{
+        const id=String(profile.id);
+        const fresh=profileToPlayer(profile,ratingRows.filter(item=>String(item.player_id)===id));
+        const index=bots.findIndex(player=>String(player.id)===id);
+        if(index>=0){
+          const old=bots[index];
+          fresh.penaltyUntil=Math.max(Number(old.penaltyUntil)||0,Number(fresh.penaltyUntil)||0);
+          bots[index]=fresh;
+        }else if(id!==String(me.id))bots.push(fresh);
+        if(id===String(me.id)){
+          const oldPenalty=Number(me.penaltyUntil)||0;
+          me.rat=fresh.rat;
+          me.penaltyUntil=Math.max(oldPenalty,Number(fresh.penaltyUntil)||0);
+        }
       });
       if(typeof updateHdr==='function')updateHdr();
       if(typeof drawHall==='function')drawHall();
