@@ -10342,12 +10342,14 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const key=ids.join(',');
     const missing=ids.some(id=>!bots.some(player=>String(player.id)===id));
     if(!missing&&key===serverRosterCacheKey&&Date.now()-serverRosterHydratedAt<15000)return;
+    const requestVersion=++ratingRefreshVersion;
     const [profilesResult,ratingsResult]=await Promise.all([
       sb.from('profiles').select('*').in('id',ids),
       sb.from('ratings').select('*').in('player_id',ids)
     ]);
     if(profilesResult.error)throw profilesResult.error;
     if(ratingsResult.error)throw ratingsResult.error;
+    if(requestVersion!==ratingRefreshVersion)return;
     const ratingRows=ratingsResult.data||[];
     (profilesResult.data||[]).forEach(profile=>{
       const fresh=profileToPlayer(profile,ratingRows.filter(item=>String(item.player_id)===String(profile.id)));
@@ -10517,7 +10519,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   }
   let liveRatingRefreshBusy=false,activeStateRefreshBusy=false,visibleRatingsRefreshBusy=false,lastVisibleRatingsRefresh=0,ratingRefreshVersion=0;
   async function refreshVisibleServerRatings(){
-    if(visibleRatingsRefreshBusy||!me||!me.id||Date.now()-lastVisibleRatingsRefresh<3000)return;
+    if(visibleRatingsRefreshBusy||serverResultBusy||!me||!me.id||Date.now()-lastVisibleRatingsRefresh<3000)return;
     const ids=[...new Set([String(me.id),...tbls.filter(t=>t&&t.serverBacked).flatMap(t=>[t.p1,t.p2,...(t.sp||[])])
       .filter(id=>id&&id!=='me').map(String)])];
     if(!ids.length)return;
@@ -10745,6 +10747,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   }
   function applyServerState(row,skipRemoteAnimation=false){
     const previous=curT&&String(curT.id)===String(row.id)?curT:null;
+    if(previous&&Number(row.revision||0)<Number(previous.serverRevision||0))return previous;
     const target=replaceServerRow(row);
     const preserveMoveHints=Boolean(previous&&role==='player'&&target.serverStatus==='playing'&&
       Number(previous.serverRevision)===Number(target.serverRevision)&&
@@ -10782,7 +10785,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         remoteMoveAnimating=true;
         animateServerRemoteMove(remote).then(()=>{
           remoteMoveAnimating=false;
-          const latest=pendingRemoteRow||row;pendingRemoteRow=null;
+          const queued=pendingRemoteRow;pendingRemoteRow=null;
+          const latest=queued&&Number(queued.revision||0)>Number(row.revision||0)?queued:row;
           applyServerState(latest,true);
         });
         return target;
@@ -11387,6 +11391,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   }
   async function refreshServerMatchRatings(opponentId,preloadedProfiles,preloadedRatings){
     const ids=[String(me.id),String(opponentId)];
+    const requestVersion=++ratingRefreshVersion;
     let profilesResult,ratingsResult;
     if(Array.isArray(preloadedProfiles)&&Array.isArray(preloadedRatings)){
       profilesResult={data:preloadedProfiles,error:null};ratingsResult={data:preloadedRatings,error:null};
@@ -11398,8 +11403,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     }
     if(profilesResult.error)throw profilesResult.error;
     if(ratingsResult.error)throw ratingsResult.error;
-    // A result refresh supersedes any older hall-rating request still in flight.
-    ratingRefreshVersion++;
+    if(requestVersion!==ratingRefreshVersion)return ratingsResult.data||[];
     const rows=ratingsResult.data||[];
     const opponentProfile=(profilesResult.data||[]).find(p=>String(p.id)===String(opponentId));
     if(opponentProfile){
@@ -11490,19 +11494,23 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       // Show a visible placeholder immediately; never leave the result card silently without rating.
       updateServerResultNotice('Загружаем подтверждённый рейтинг…');
       const ids=[String(me.id),String(meta.opponentId)];
-      const [matchResult,profilesResult,ratingsResult]=await Promise.all([
-        sb.from('galma_matches').select('id,player1_id,player2_id,mode,rating_deltas,rated,status').eq('id',meta.matchId).maybeSingle(),
+      const [profilesResult,ratingsResult]=await Promise.all([
         sb.from('profiles').select('*').in('id',ids),
         sb.from('ratings').select('*').in('player_id',ids)
       ]);
       if(profilesResult.error)throw profilesResult.error;
       if(ratingsResult.error)throw ratingsResult.error;
-      // The match ledger can be hidden by row-level policy on some sessions.
-      // Current ratings are still useful and must be shown even if its read fails.
-      const matchRecord=matchResult.error?null:(matchResult.data||null),profileRows=profilesResult.data||[],ratingRows=ratingsResult.data||[];
-      updateServerResultRatings(sourceRow||context,meta.mode,matchRecord,ratingRows,profileRows);
+      const profileRows=profilesResult.data||[],ratingRows=ratingsResult.data||[];
+      // Paint confirmed current ratings immediately. The optional match ledger
+      // is fetched afterwards and must never hold the result card open.
+      updateServerResultRatings(sourceRow||context,null,null,ratingRows,profileRows);
       serverResultLastSyncedMatchId=meta.matchId;serverResultLastSyncedAt=Date.now();
-      if(matchResult.error)console.warn('Galma match ledger unavailable; showing current ratings:',matchResult.error);
+      sb.from('galma_matches').select('id,player1_id,player2_id,mode,rating_deltas,rated,status').eq('id',meta.matchId).maybeSingle()
+        .then(({data,error})=>{
+          if(error||!data)return;
+          if(String(serverResultMatchId||'')!==String(meta.matchId))return;
+          updateServerResultRatings(sourceRow||context,meta.mode,data,ratingRows,profileRows);
+        }).catch(error=>console.warn('Galma match ledger unavailable; current ratings remain visible:',error));
       try{await refreshServerMatchRatings(meta.opponentId,profileRows,ratingRows);}
       catch(cacheError){console.warn('Galma result rating cache refresh failed:',cacheError);}
     }catch(error){
