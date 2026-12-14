@@ -10370,7 +10370,12 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       // only once below when the visible table roster actually changes.
       // Process challenge/game status before optional profile and move-history requests.
       // Those enrichments can be slower than the authoritative table-state read.
-      // A roster/profile/rating lookup must never block the authoritative hall table list.
+      // Deliver challenge/status changes immediately; only live-to-live board updates
+      // must wait for move history so remote pieces can be animated from their origin.
+      const earlyActiveRow=curT&&curT.serverBacked?syncedRows.find(row=>String(row.id)===String(curT.id)):null;
+      const syncActiveEarly=Boolean(earlyActiveRow&&(earlyActiveRow.status!=='playing'||curT.serverStatus!=='playing'));
+      if(syncActiveEarly)syncServerActive(syncedRows);
+      // A roster/profile/rating lookup must never delay an incoming challenge.
       try{await hydrateServerHallRoster(syncedRows);}
       catch(rosterError){console.warn('Galma hall roster hydration failed; rendering tables anyway:',rosterError);}
       const uid=String(me&&me.id||'');
@@ -10388,9 +10393,9 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         const enriched=await withServerMoveHistory(historyTarget);
         syncedRows=syncedRows.map(row=>String(row.id)===String(enriched.id)?enriched:row);
       }
-      // Resolve the authoritative move path before applying the new board,
+      // Resolve the authoritative move path before applying a live-to-live board update,
       // otherwise the piece has already jumped and cannot be animated.
-      syncServerActive(syncedRows);
+      if(!syncActiveEarly)syncServerActive(syncedRows);
       const previousServerRows=tbls.filter(t=>t.serverBacked);
       const serverRows=syncedRows.filter(row=>row.status!=='closed').map(row=>{
         const mapped=mapServerTable(row);
