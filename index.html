@@ -10530,15 +10530,22 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     }
     if(remoteMoveAnimating&&!skipRemoteAnimation){pendingRemoteRow=row;return target;}
     curT=target;
-    if(target.serverStatus==='playing')hide('mRes');
+    if(target.serverStatus==='playing'){
+      hide('mRes');
+      const postStatus=$('postGameStatus');
+      if(postStatus){postStatus.classList.add('hidden');postStatus.textContent='';}
+    }
     applyServerMatchSeries(row);
     const uid=String(me&&me.id||'');
     myCol=String(row.player1_id||'')===uid?1:String(row.player2_id||'')===uid?2:myCol;
     if(role==='spectator')vSide=target.cCol||1;else vSide=myCol||1;
     const st=ensureTableState(target);
     if(target.serverStatus==='playing'||target.serverStatus==='postgame'){
-      if(target.serverStatus==='playing')loadTableState(target);
-      else{
+      if(target.serverStatus==='playing'){
+        loadTableState(target);
+        const postStatus=$('postGameStatus');
+        if(postStatus){postStatus.classList.add('hidden');postStatus.textContent='';}
+      }else{
         st.board=emptyBoard();st.turn=1;
         st.m1=Number(st.m1)||0;st.m2=Number(st.m2)||0;
         st.tms=st.tms||{t1:target.tSec,r1:target.rSec,t2:target.tSec,r2:target.rSec};
@@ -11149,7 +11156,13 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     // A resignation clears one seat and may move the table to "waiting" before
     // the remaining client receives the result. The committed row is sufficient
     // to refresh ratings even if that client has already lost its local table context.
-    if(serverResultBusy||!context||(!context.serverBacked&&!(context.state&&context.state.match_id)))return;
+    if(!context||(!context.serverBacked&&!(context.state&&context.state.match_id)))return;
+    // A concurrent refresh must not silently discard the result-card update.
+    // Queue a short retry so the modal is populated after the active request finishes.
+    if(serverResultBusy){
+      window.setTimeout(()=>syncServerMatchResult(sourceRow,tableContext),250);
+      return;
+    }
     let meta;
     try{meta=serverResultMeta(sourceRow||context);}
     catch(error){console.warn('Server match result metadata unavailable:',error);return;}
