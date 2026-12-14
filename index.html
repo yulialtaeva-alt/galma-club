@@ -11250,7 +11250,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         if(moveResult.error)throw moveResult.error;
         const data=moveResult.data;
         const enriched=await withServerMoveHistory(data);
-        pendingServerRow=enriched;
+        if(!pendingServerRow||Number(enriched.revision||0)>=Number(pendingServerRow.revision||0))pendingServerRow=enriched;
         sel=from;
         animateMovePath(path,0,++moveToken,true);
         const duration=path.length*310+Math.max(0,path.length-1)*65+180;
