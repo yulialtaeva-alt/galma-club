@@ -10601,9 +10601,26 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if(channel){sb.removeChannel(channel);channel=null;}
     activeUid=uid;
     channel=sb.channel('galma-server-hall-'+uid)
-      .on('postgres_changes',{event:'*',schema:'public',table:'galma_tables'},()=>{
+      .on('postgres_changes',{event:'*',schema:'public',table:'galma_tables'},payload=>{
+        const row=payload&&payload.new;
+        const currentId=curT&&curT.serverBacked?String(curT.id):'';
+        const rowId=row&&row.id?String(row.id):'';
+        // Apply actionable challenge/seat transitions from the realtime payload
+        // immediately; the full hall refresh may be busy with roster/history work.
+        if(row&&rowId&&row.status!=='playing'&&
+           (row.status==='challenge'||row.status==='waiting'||row.status==='postgame'||row.status==='closed')){
+          const uidNow=String(me&&me.id||'');
+          const isParticipant=String(row.player1_id||'')===uidNow||String(row.player2_id||'')===uidNow;
+          if(row.status==='challenge'&&isParticipant&&(!currentId||currentId!==rowId||$('vGame').classList.contains('hidden'))){
+            enterServerTable(row,'player');
+          }else if(currentId===rowId){
+            syncServerActive([row]);
+          }
+        }else if(row&&rowId&&currentId===rowId&&curT.serverStatus!=='playing'){
+          syncServerActive([row]);
+        }
         clearTimeout(refreshTimer);
-        refreshTimer=setTimeout(refreshServerHall,180);
+        refreshTimer=setTimeout(refreshServerHall,80);
       })
       .on('postgres_changes',{event:'INSERT',schema:'public',table:'galma_table_moves'},payload=>{
         if(curT&&curT.serverBacked&&String(payload.new?.table_id||'')===String(curT.id)){
