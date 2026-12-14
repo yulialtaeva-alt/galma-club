@@ -10517,7 +10517,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if(target.serverStatus==='playing'||target.serverStatus==='postgame'){
       if(target.serverStatus==='playing')loadTableState(target);
       else{
-        st.board=Array.isArray(st.board)?st.board:emptyBoard();st.turn=Number(st.turn)||1;
+        st.board=emptyBoard();st.turn=1;
         st.m1=Number(st.m1)||0;st.m2=Number(st.m2)||0;
         st.tms=st.tms||{t1:target.tSec,r1:target.rSec,t2:target.tSec,r2:target.rSec};
       }
@@ -10544,6 +10544,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const target=replaceServerRow(row),uid=String(me&&me.id||'');
     locallyExitedServerTables.delete(String(target.serverId));
     curT=target;role=requestedRole;myCol=String(row.player1_id||'')===uid?1:2;
+    if(target.serverStatus==='playing')hide('mRes');
     applyServerMatchSeries(row);
     vSide=requestedRole==='spectator'?(target.cCol||1):myCol;
     activeTableId=target.id;
@@ -10552,7 +10553,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     $('mainWrap').classList.remove('hall-wide');show('vGame');applyBoardTheme();
     if(target.serverStatus==='postgame'){
       const st=ensureTableState(target);
-      st.board=Array.isArray(st.board)?st.board:emptyBoard();st.turn=Number(st.turn)||1;
+      st.board=emptyBoard();st.turn=1;
       st.m1=Number(st.m1)||0;st.m2=Number(st.m2)||0;
       st.tms=st.tms||{t1:target.tSec,r1:target.rSec,t2:target.tSec,r2:target.rSec};
     }else loadTableState(target);
@@ -11088,20 +11089,29 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const read=id=>{const p=String(id)===String(me&&me.id)?me:findP(id);return Math.round(Number(p?.rat?.[mode]?.r)||0);};
     return {p1:read(ids.p1),p2:read(ids.p2)};
   }
-  function updateServerResultRatings(row,mode,before){
+  function updateServerResultRatings(row,mode,matchRecord){
     const ids=serverMatchPlayerIds(row);
-    const p1=String(ids.p1)===String(me&&me.id)?me:findP(ids.p1);
-    const p2=String(ids.p2)===String(me&&me.id)?me:findP(ids.p2);
-    const read=(p,id)=>Math.round(Number(p?.rat?.[mode]?.r)||0);
-    const now1=read(p1,ids.p1),now2=read(p2,ids.p2);
-    const delta1=now1-(Number(before?.p1)||0),delta2=now2-(Number(before?.p2)||0);
-    const fmt=n=>(n>0?'+':'')+n;
-    const line=(p,id,r,d)=>'<div style="display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid rgba(212,175,55,.18)"><span>'+escChat(p?.nick||'Игрок')+'</span><b style="white-space:nowrap">'+r+' <span style="font-size:13px;color:#d8c29f">('+fmt(d)+')</span></b></div>';
+    const record=matchRecord||{};
+    const deltas=record.rating_deltas||{};
+    const recordP1=String(record.player1_id||ids.p1),recordP2=String(record.player2_id||ids.p2);
+    const deltaById={
+      [recordP1]:Number(deltas.player1_mode)||0,
+      [recordP2]:Number(deltas.player2_mode)||0
+    };
+    const line=(id)=>{
+      const p=String(id)===String(me&&me.id)?me:findP(id);
+      const now=Math.round(Number(p?.rat?.[mode]?.r)||0);
+      const delta=Number(deltaById[String(id)])||0;
+      const before=now-delta;
+      const sign=delta>0?'+':'';
+      const color=delta>0?'#83d49a':delta<0?'#ef8c86':'#cdbb9e';
+      return '<div style="display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid rgba(212,175,55,.18)"><span>'+escChat(p?.nick||'Игрок')+'</span><b style="white-space:nowrap">'+before+' → '+now+' <span style="font-size:13px;color:'+color+'">('+sign+delta+')</span></b></div>';
+    };
     const box=$('resB');if(!box)return;
     let note=box.querySelector('.galma-server-result-note');
     if(!note){note=document.createElement('div');note.className='galma-result-note galma-server-result-note';box.appendChild(note);}
-    note.style.cssText='margin-top:14px;padding-top:10px;border-top:1px solid rgba(212,175,55,.35);font-size:18px;color:#f3c677';
-    note.innerHTML='<div style="font-size:12px;letter-spacing:1px;text-transform:uppercase;margin-bottom:5px">Рейтинг · '+escChat(GALMA_LEAGUE_MODE_NAMES[mode]||mode)+'</div>'+line(p1,ids.p1,now1,delta1)+line(p2,ids.p2,now2,delta2);
+    note.style.cssText='margin-top:14px;padding-top:10px;border-top:1px solid rgba(212,175,55,.35);font-size:16px;color:#f3c677';
+    note.innerHTML='<div style="font-size:12px;letter-spacing:1px;text-transform:uppercase;margin-bottom:5px">Рейтинг · '+escChat(GALMA_LEAGUE_MODE_NAMES[mode]||mode)+'</div>'+line(ids.p1)+line(ids.p2);
   }
   function stopServerResultPolling(){
     if(serverResultPoll){clearInterval(serverResultPoll);serverResultPoll=null;}
@@ -11122,14 +11132,15 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     try{meta=serverResultMeta(sourceRow||context);}
     catch(error){console.warn('Server match result metadata unavailable:',error);return;}
     serverResultBusy=true;
-    const ratingBefore=serverResultRatingSnapshot(sourceRow||context,meta.mode);
     serverResultMatchId=meta.matchId;
     stopServerResultPolling();
     try{
-      // The database finalizes the match and ratings in the same transaction
-      // that changes the server table from playing to postgame.
+      // Read the authoritative rating deltas saved by the same transaction
+      // that finalized this match; a client-side "before" snapshot is already too late.
+      const {data:matchRecord,error:matchError}=await sb.from('galma_matches').select('*').eq('id',meta.matchId).maybeSingle();
+      if(matchError)throw matchError;
       await refreshServerMatchRatings(meta.opponentId);
-      updateServerResultRatings(sourceRow||context,meta.mode,ratingBefore);
+      updateServerResultRatings(sourceRow||context,meta.mode,matchRecord);
     }catch(error){
       console.error('Automatic server match rating refresh failed:',error);
       updateServerResultNotice('Результат зафиксирован сервером. Не удалось обновить отображение рейтинга — он будет загружен при следующем обновлении.');
@@ -11210,7 +11221,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if($('resT'))$('resT').innerText=winner===0?'Ничья':'Победа '+(winnerPlayer?winnerPlayer.nick:(winner===1?'Белых ⚪':'Черных 🟢'));
     const spectator=role==='spectator';
     const details='<div style="margin-bottom:8px;font-weight:700">'+escChat(text)+'</div>'+serverMatchScoreHtml(row);
-    const resultActions='<div class="galma-server-result-note" style="color:#d8c29f;font-size:12px">Результат зафиксирован сервером. Рейтинг рассчитан автоматически по действующим условиям.</div>'+(spectator||reason==='resignation'?'':'<button type="button" id="serverRematchBtn" onclick="requestMatchInvite()" style="width:100%;margin-top:12px">'+(winner===0?'Ещё':won?'Ещё':'Реванш')+'</button>');
+    const resultActions=(spectator||reason==='resignation'?'':'<button type="button" id="serverRematchBtn" onclick="requestMatchInvite()" style="width:100%;margin-top:12px">'+(winner===0?'Ещё':won?'Ещё':'Реванш')+'</button>');
     if($('resB'))$('resB').innerHTML=voiceHtml+drawHtml+winnerHtml+loserHtml+details+resultActions;
     serverResultModalDismissed=false;
     show('mRes');
