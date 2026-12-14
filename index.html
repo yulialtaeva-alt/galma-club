@@ -11316,16 +11316,9 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   };
   const localOfferDraw=window.offerDraw;
   const localAnsDraw=window.ansDraw;
-  const localTickAll=window.tickAllTableClocks;
-  if(typeof localTickAll==='function'){
-    window.tickAllTableClocks=function(){
-      const serverTables=tbls.filter(t=>t.serverBacked);
-      const keep=tbls;
-      tbls=keep.filter(t=>!t.serverBacked);
-      try{return localTickAll.apply(this,arguments);}
-      finally{tbls=keep;}
-    };
-  }
+  // Keep server-backed tables in the shared clock loop. The original
+  // tickAllTableClocks routes them to galmaServerClockTick; filtering them
+  // here would leave both players' turn and round clocks frozen.
   const timeoutClaims=new Set();
   window.galmaServerClockTick=function(table){
     if(!table||!table.serverBacked||!table.state)return;
