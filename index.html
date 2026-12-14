@@ -6090,7 +6090,8 @@ async function sendBoardReaction(src){
       await new Promise(resolve=>setTimeout(resolve,100));
     }
     if(curT!==table||!galmaTableRealtimeChannel||!galmaTableRealtimeReady||galmaTableRealtimeId!==tableId){
-      pop('Стикер пока недоступен','Не удалось подключиться к столу. Попробуйте ещё раз чуть позже.',false);return;
+      const detail=galmaTableRealtimeLastError?(' Причина: '+galmaTableRealtimeLastError):'';
+      pop('Стикер пока недоступен','Не удалось подключиться к столу. '+(detail||'Подписка не подтвердилась за 8 секунд.')+' Попробуйте ещё раз чуть позже.',false);return;
     }
   }
   if(curT!==table||role!=='player'||!gameLive)return;
@@ -6625,7 +6626,7 @@ async function captureTablePhoto(){
  if(!published){st.cameraShotAt=0;updateTableCameraButton();pop('Снимок не опубликован','Общая гостиная не приняла изображение. Попробуйте ещё раз.',true);return;}
  saveActiveTableState();updateTableCameraButton();
 }
-let galmaTableRealtimeChannel=null,galmaTableRealtimeId='',galmaTableRealtimeReady=false,galmaTableChatLoadId='',galmaTableRealtimeConnectId='',galmaTableRealtimeConnectPromise=null;
+let galmaTableRealtimeChannel=null,galmaTableRealtimeId='',galmaTableRealtimeReady=false,galmaTableRealtimeLastError='',galmaTableChatLoadId='',galmaTableRealtimeConnectId='',galmaTableRealtimeConnectPromise=null;
 function closeGalmaTableRealtime(){
  if(galmaTableRealtimeChannel){try{sb.removeChannel(galmaTableRealtimeChannel);}catch(error){}}
  galmaTableRealtimeChannel=null;galmaTableRealtimeId='';galmaTableRealtimeReady=false;galmaTableChatLoadId='';
@@ -6661,6 +6662,7 @@ async function connectServerTableRealtime(table){
    await sb.realtime.setAuth(accessToken);
   }catch(error){
    galmaTableRealtimeReady=false;
+   galmaTableRealtimeLastError='AUTH: '+String(error&&error.message||error||'ошибка авторизации');
    console.warn('Galma table realtime auth failed:',error);
    return false;
   }
@@ -6679,10 +6681,11 @@ async function connectServerTableRealtime(table){
    .subscribe((status,error)=>{
      if(galmaTableRealtimeChannel!==channel)return;
      if(status==='SUBSCRIBED'){
-       galmaTableRealtimeReady=true;
+       galmaTableRealtimeReady=true;galmaTableRealtimeLastError='';
        loadServerTableChat(tableId).catch(error=>console.warn('Galma table chat history failed:',error));
-     }else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){
+     }else{
        galmaTableRealtimeReady=false;
+       galmaTableRealtimeLastError=String(status||'UNKNOWN')+(error&&error.message?': '+error.message:'');
        console.warn('Galma table realtime status:',status,error||'');
      }
    });
