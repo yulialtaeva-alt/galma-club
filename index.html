@@ -4873,7 +4873,7 @@ function drawHall(){
   $('tGrid').innerHTML=sorted.map((t,idx)=>{
     const p1=t.p1?findP(t.p1):null,p2=t.p2?findP(t.p2):null;
     const player=p=>p?`<div class="table-player" aria-label="${escChat(p.nick)}"><div class="ava-xs ${publicRatingStyle(p,'total').c}">${avaH(p)}</div><div class="table-nick" title="${escChat(p.nick)}">${escChat(p.nick)}</div><div class="table-rating">${displayRating(p)}</div></div>`:`<div class="table-player"><div class="ava-empty">+</div></div>`;
-    const isMyContact=id=>me.contacts.some(cid=>String(cid)===String(id));const hasContactAtTable=[p1,p2].some(p=>p&&isMyContact(p.id))||(t.sp||[]).some(isMyContact);
+    const isMyContact=id=>Array.isArray(me&&me.contacts)&&me.contacts.some(cid=>String(cid)===String(id));const hasContactAtTable=[p1,p2].some(p=>p&&isMyContact(p.id))||(Array.isArray(t.sp)?t.sp:[]).some(isMyContact);
     const cardClasses=`t-card skin-${idx%2} rot-${idx%4}${hasContactAtTable?' has-contact-spectator':''}`;
     const rawTitle=String(t.n??'');
     const cardTitle=/стол/i.test(rawTitle)?rawTitle:`Стол ${rawTitle}`;
