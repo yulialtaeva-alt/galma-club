@@ -103,7 +103,7 @@ button.sec{background:rgba(48,36,27,.92);color:#f5e6d3;border:1px solid rgba(212
 .player-strip{display:flex;justify-content:space-between;align-items:center;background:rgba(16,11,8,.92);border:1px solid rgba(212,175,55,.32);border-radius:10px;padding:4px 8px;margin-bottom:4px}
 .player-strip.active-turn{border:2px solid #f3c677;background:linear-gradient(90deg,rgba(91,61,25,.94),rgba(25,17,11,.97));box-shadow:0 0 0 1px rgba(243,198,119,.22),0 0 14px rgba(243,198,119,.42),inset 0 0 12px rgba(243,198,119,.12)}
 .bar-bg{width:84px;height:5px;background:rgba(255,255,255,.15);border-radius:4px;overflow:hidden;margin-top:2px}
-.bar-fill{height:100%;background:#2ecc71;transition:width .08s linear!important;will-change:width}
+.bar-fill{height:100%;background:#2ecc71;transition:none!important;will-change:width}
 .arena{display:flex;align-items:center;gap:6px;margin:4px 0}
 .move-box{width:54px;background:rgba(16,11,8,.92);border:1px solid rgba(212,175,55,.35);border-radius:10px;padding:8px 4px;text-align:center;flex-shrink:0}
 /* 3 СТИЛЯ ДОСКИ: КЛАССИЧЕСКАЯ, МОРСКАЯ, ГЛАМУРНАЯ */
@@ -10719,6 +10719,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       const start=piece.getBoundingClientRect(),base=cells[0].getBoundingClientRect();
       const ghost=piece.cloneNode(true);ghost.removeAttribute('id');ghost.className='moving-piece-ghost';
       Object.assign(ghost.style,{position:'fixed',left:start.left+'px',top:start.top+'px',width:start.width+'px',height:start.height+'px',minWidth:start.width+'px',minHeight:start.height+'px',maxWidth:start.width+'px',maxHeight:start.height+'px',margin:'0',zIndex:'99999',pointerEvents:'none',transform:'translate3d(0,0,0)',willChange:'transform',visibility:'visible',objectFit:'contain',filter:getComputedStyle(piece).filter,borderRadius:getComputedStyle(piece).borderRadius});
+      const originalPieceVisibility=piece.style.visibility;
       document.body.appendChild(ghost);piece.style.visibility='hidden';
       const stepMs=310,holdMs=65,leadMs=60,soundLeadMs=350,totalMs=path.length*stepMs+Math.max(0,path.length-1)*holdMs;
       for(let i=1;i<=path.length;i++){const landMs=leadMs+i*stepMs+(i-1)*holdMs-soundLeadMs;playMoveSound(Math.max(0,landMs)/1000);}
@@ -10729,7 +10730,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         frames.push({transform,offset,easing:'cubic-bezier(.16,.84,.32,1)'});
         if(i<path.length)frames.push({transform,offset:(i*stepMs+i*holdMs)/totalMs});
       }
-      let done=false,frameId=0;const finish=()=>{if(done)return;done=true;if(frameId)cancelAnimationFrame(frameId);piece.remove();ghost.remove();resolve(true);};
+      let done=false,frameId=0;const finish=()=>{if(done)return;done=true;if(frameId)cancelAnimationFrame(frameId);piece.style.visibility=originalPieceVisibility;ghost.remove();resolve(true);};
       // Use the display's animation frame clock instead of Web Animations API.
       // iPad Safari can briefly repaint the hidden source checker after WAAPI finishes.
       const segmentMs=stepMs+holdMs;
