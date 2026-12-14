@@ -10733,23 +10733,31 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       const cells=points.map(point=>document.querySelector(`.cell[data-r="${point.r}"][data-c="${point.c}"]`));
       const piece=cells[0]?.querySelector('.p-img,.p-fb');
       if(!piece||cells.some(cell=>!cell)){resolve(false);return;}
-      const start=piece.getBoundingClientRect(),base=cells[0].getBoundingClientRect();
+      const start=piece.getBoundingClientRect();
+      const originX=start.left+start.width/2,originY=start.top+start.height/2;
+      const offsets=cells.map(cell=>{
+        const rect=cell.getBoundingClientRect();
+        return {x:rect.left+rect.width/2-originX,y:rect.top+rect.height/2-originY};
+      });
       const ghost=piece.cloneNode(true);ghost.removeAttribute('id');ghost.className='moving-piece-ghost';
       Object.assign(ghost.style,{position:'fixed',left:start.left+'px',top:start.top+'px',width:start.width+'px',height:start.height+'px',minWidth:start.width+'px',minHeight:start.height+'px',maxWidth:start.width+'px',maxHeight:start.height+'px',margin:'0',zIndex:'99999',pointerEvents:'none',transform:'translate3d(0,0,0)',willChange:'transform',visibility:'visible',objectFit:'contain',filter:getComputedStyle(piece).filter,borderRadius:getComputedStyle(piece).borderRadius});
-      const originalPieceVisibility=piece.style.visibility;
-      document.body.appendChild(ghost);piece.style.visibility='hidden';
-      const stepMs=310,holdMs=65,leadMs=60,soundLeadMs=350,totalMs=path.length*stepMs+Math.max(0,path.length-1)*holdMs;
-      for(let i=1;i<=path.length;i++){const landMs=leadMs+i*stepMs+(i-1)*holdMs-soundLeadMs;playMoveSound(Math.max(0,landMs)/1000);}
-      const frames=[{transform:'translate3d(0,0,0) scale(1)',offset:0}];
-      for(let i=1;i<cells.length;i++){
-        const rect=cells[i].getBoundingClientRect(),dx=(rect.left+rect.width/2)-(base.left+base.width/2),dy=(rect.top+rect.height/2)-(base.top+base.height/2);
-        const offset=(i*stepMs+(i-1)*holdMs)/totalMs,transform=`translate3d(${dx}px,${dy}px,0) scale(1.035)`;
-        frames.push({transform,offset,easing:'cubic-bezier(.16,.84,.32,1)'});
-        if(i<path.length)frames.push({transform,offset:(i*stepMs+i*holdMs)/totalMs});
+      document.body.appendChild(ghost);
+      // Keep the source square hidden until the authoritative board is repainted.
+      // Restoring it here can flash the checker back on its old square on iOS Safari.
+      piece.style.visibility='hidden';
+      const stepMs=310,holdMs=65,soundLeadMs=350,totalMs=path.length*stepMs+Math.max(0,path.length-1)*holdMs;
+      for(let i=1;i<=path.length;i++){
+        const landMs=i*stepMs+(i-1)*holdMs-soundLeadMs;
+        playMoveSound(Math.max(0,landMs)/1000);
       }
-      let done=false,frameId=0;const finish=()=>{if(done)return;done=true;if(frameId)cancelAnimationFrame(frameId);piece.style.visibility=originalPieceVisibility;ghost.remove();resolve(true);};
-      // Use the display's animation frame clock instead of Web Animations API.
-      // iPad Safari can briefly repaint the hidden source checker after WAAPI finishes.
+      let done=false,frameId=0;
+      const finish=()=>{
+        if(done)return;
+        done=true;
+        if(frameId)cancelAnimationFrame(frameId);
+        ghost.remove();
+        resolve(true);
+      };
       const segmentMs=stepMs+holdMs;
       const started=performance.now();
       const paint=now=>{
@@ -10758,14 +10766,9 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         const segment=Math.min(path.length-1,Math.floor(elapsed/segmentMs));
         const within=segment===path.length-1&&elapsed>=totalMs?1:Math.min(1,Math.max(0,(elapsed-segment*segmentMs)/stepMs));
         const eased=1-Math.pow(1-within,3);
-        const a=cells[segment].getBoundingClientRect(),b=cells[segment+1].getBoundingClientRect();
-        const dx=(b.left+b.width/2)-(a.left+a.width/2),dy=(b.top+b.height/2)-(a.top+a.height/2);
-        const priorX=segment===0?0:points[segment].x||0;
-        const priorY=segment===0?0:points[segment].y||0;
-        const origin=cells[0].getBoundingClientRect();
-        const endX=(b.left+b.width/2)-(origin.left+origin.width/2),endY=(b.top+b.height/2)-(origin.top+origin.height/2);
-        const startX=(a.left+a.width/2)-(origin.left+origin.width/2),startY=(a.top+a.height/2)-(origin.top+origin.height/2);
-        ghost.style.transform='translate3d('+(startX+(endX-startX)*eased)+'px,'+(startY+(endY-startY)*eased)+'px,0) scale(1.035)';
+        const a=offsets[segment],b=offsets[segment+1];
+        const x=a.x+(b.x-a.x)*eased,y=a.y+(b.y-a.y)*eased;
+        ghost.style.transform='translate3d('+x+'px,'+y+'px,0) scale(1.035)';
         if(elapsed>=totalMs){finish();return;}
         frameId=requestAnimationFrame(paint);
       };
