@@ -5586,7 +5586,7 @@ function serverMatchScoreHtml(row){
   const score=serverMatchSeriesScore(row);
   const fmt=n=>Number.isInteger(n)?String(n):n.toFixed(1).replace('.',',');
   const scoreText=fmt(score.p1+score.draws*0.5)+' : '+fmt(score.p2+score.draws*0.5);
-  return `<div class="galma-result-score">Счёт матча:<br>${name1} <span style="white-space:nowrap;display:inline-block">${scoreText}</span> ${name2}<br>Партий: ${score.games}</div>`;
+  return `<div class="galma-result-score">Счёт матча:<br>${name1} <span style="white-space:nowrap;display:inline-block">${scoreText}</span> ${name2}<br>Партий: ${score.games} · Ничьих: ${score.draws}</div>`;
 }
 function startMatch(){
   initMoveAudio();
@@ -6333,8 +6333,8 @@ function endG(w,rsn){
   const scoreP2Name=findP(matchP2Id)?.nick||'Игрок 2';
   const scoreNums=matchScoreText();
   const gamesLabel=matchScore.games===1?'партия':matchScore.games>=2&&matchScore.games<=4?'партии':'партий';
-  const scoreText=`Счёт матча: ${scoreP1Name} ${scoreNums} ${scoreP2Name} (${matchScore.games} ${gamesLabel})`;
-  const scoreHtml=`Счёт матча: ${escChat(scoreP1Name)} <span style="white-space:nowrap;display:inline-block">${scoreNums}</span> ${escChat(scoreP2Name)} (${matchScore.games} ${gamesLabel})`;
+  const scoreText=`Счёт матча: ${scoreP1Name} ${scoreNums} ${scoreP2Name} (${matchScore.games} ${gamesLabel}; ничьих: ${matchScore.draws})`;
+  const scoreHtml=`Счёт матча: ${escChat(scoreP1Name)} <span style="white-space:nowrap;display:inline-block">${scoreNums}</span> ${escChat(scoreP2Name)} (${matchScore.games} ${gamesLabel}; ничьих: ${matchScore.draws})`;
   $('resT').innerText=w===0?'Ничья':`Победа ${winner?winner.nick:(w===1?'Белых ⚪':'Черных 🟢')}`;
   const actionLabel=w===0?'Ещё':(w===myCol?'Ещё':'Реванш');postGameActionLabel=actionLabel;
   const actionHtml=role==='player'&&curT.p1&&curT.p2?`<button style="width:100%;margin-top:12px" onclick="requestMatchInvite()">${actionLabel}</button>`:'';
