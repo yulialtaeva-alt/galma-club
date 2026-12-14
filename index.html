@@ -6628,7 +6628,7 @@ async function captureTablePhoto(){
 }
 let galmaTableRealtimeChannel=null,galmaTableRealtimeId='',galmaTableRealtimeReady=false,galmaTableRealtimeLastError='',galmaTableChatLoadId='',galmaTableRealtimeConnectId='',galmaTableRealtimeConnectPromise=null;
 function closeGalmaTableRealtime(){
- if(galmaTableRealtimeChannel){try{sb.removeChannel(galmaTableRealtimeChannel);}catch(error){}}
+ if(galmaTableRealtimeChannel){try{const client=window.galmaSupabase;if(client)client.removeChannel(galmaTableRealtimeChannel);}catch(error){}}
  galmaTableRealtimeChannel=null;galmaTableRealtimeId='';galmaTableRealtimeReady=false;galmaTableChatLoadId='';
 }
 function appendServerTableMessage(row){
@@ -6640,6 +6640,7 @@ function appendServerTableMessage(row){
  tMsgs=tMsgs.slice(-200);drawTChat();
 }
 async function loadServerTableChat(tableId){
+ const sb=window.galmaSupabase;if(!sb)return;
  if(galmaTableChatLoadId===tableId)return;
  galmaTableChatLoadId=tableId;
  const {data,error}=await sb.from('galma_table_messages')
@@ -6651,6 +6652,8 @@ async function loadServerTableChat(tableId){
 async function connectServerTableRealtime(table){
  const tableId=String(table&&(table.serverId||table.id)||'');
  if(!table||!table.serverBacked||!tableId){closeGalmaTableRealtime();return false;}
+ const sb=window.galmaSupabase;
+ if(!sb){galmaTableRealtimeReady=false;galmaTableRealtimeLastError='CLIENT: Supabase ещё не инициализирован';return false;}
  if(galmaTableRealtimeId===tableId&&galmaTableRealtimeChannel&&galmaTableRealtimeReady)return true;
  if(galmaTableRealtimeConnectId===tableId&&galmaTableRealtimeConnectPromise)return galmaTableRealtimeConnectPromise;
  const connectTask=(async()=>{
@@ -6703,6 +6706,8 @@ async function connectServerTableRealtime(table){
 async function sendT(){
  const input=$('tInp'),v=input.value.trim().slice(0,500);if(!v)return;
  if(curT&&curT.serverBacked){
+  const sb=window.galmaSupabase;
+  if(!sb){pop('Сообщение не отправлено','Подключение к серверу ещё не готово.',true);return;}
   if(!me||!me.id){pop('Сообщение не отправлено','Профиль ещё не подключён к серверу.',true);return;}
   try{
    const {data,error}=await sb.from('galma_table_messages').insert({
