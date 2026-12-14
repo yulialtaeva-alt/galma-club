@@ -5484,7 +5484,7 @@ function expireWaitingTable(tableId){
   const isCurrent=Boolean(curT&&curT.id===tableId);
   if(isCurrent){stopOpponentWait();stopMatchReplyClock();matchInvitePending=false;hide('mMatchReply');clearInterval(iv);iv=null;}
   tbls=tbls.filter(t=>t.id!==tableId);
-  if(isCurrent){resetTableFullscreen();clearRegularTableSession();gameLive=false;curT=null;activeTableId=null;waitOpponentDeadline=0;hide('vGame');$('mainWrap').classList.add('hall-wide');show('vClub');drawHall();}
+  if(isCurrent){resetTableFullscreen();clearRegularTableSession();gameLive=false;closeGalmaTableRealtime();curT=null;activeTableId=null;waitOpponentDeadline=0;hide('vGame');$('mainWrap').classList.add('hall-wide');show('vClub');drawHall();}
   else drawHall();
 }
 
@@ -6046,7 +6046,15 @@ function sendBoardReaction(src){
   if(!st.reactionUsed||typeof st.reactionUsed!=='object')st.reactionUsed={};
   if(st.reactionUsed[key]===turnKey){syncMissclickButton();return;}
   st.reactionUsed[key]=turnKey;
-  GalmaReactionTransport.publish({src,from:key,at:Date.now()});
+  const reaction={src,from:key,at:Date.now()};
+  if(curT.serverBacked){
+    const channel=galmaTableRealtimeChannel;
+    if(!channel||!galmaTableRealtimeReady){delete st.reactionUsed[key];syncMissclickButton();pop('Стикер пока недоступен','Подключение стола ещё не готово. Попробуйте через секунду.',false);return;}
+    channel.send({type:'broadcast',event:'reaction',payload:reaction}).then(status=>{
+      if(status==='ok')GalmaReactionTransport.publish(reaction);
+      else{delete st.reactionUsed[key];syncMissclickButton();pop('Стикер не отправлен','Сервер не принял реакцию.',true);}
+    }).catch(error=>{delete st.reactionUsed[key];syncMissclickButton();console.warn('Galma table reaction failed:',error);});
+  }else GalmaReactionTransport.publish(reaction);
   reactionPaletteOpen=false;syncMissclickButton();saveActiveTableState();
 }
 function useMissclickSticker(){sendBoardReaction('missclick_oi.webp');}
@@ -6131,7 +6139,7 @@ function expirePostGameTableById(tableId){
   if(!expired.state||typeof expired.state!=='object')expired.state={};
   expired.state.postGameDeadline=0;
   resetMatchState(expired);tbls=tbls.filter(t=>t.id!==expired.id);
-  if(curT&&curT.id===expired.id){resetTableFullscreen();clearRegularTableSession();stopPostGameClock();stopMatchReplyClock();matchInvitePending=false;activeTableId=null;waitOpponentDeadline=0;curT=null;role='spectator';hide('mRes');hide('mMatchReply');hide('mPrev');hide('mDraw');hide('mDrawSent');hide('mDrawAsk');hide('mExitAsk');hide('vGame');$('mainWrap').classList.add('hall-wide');show('vClub');drawHall();}else drawHall();
+  if(curT&&curT.id===expired.id){resetTableFullscreen();clearRegularTableSession();stopPostGameClock();stopMatchReplyClock();matchInvitePending=false;activeTableId=null;waitOpponentDeadline=0;closeGalmaTableRealtime();curT=null;role='spectator';hide('mRes');hide('mMatchReply');hide('mPrev');hide('mDraw');hide('mDrawSent');hide('mDrawAsk');hide('mExitAsk');hide('vGame');$('mainWrap').classList.add('hall-wide');show('vClub');drawHall();}else drawHall();
 }
 function expirePostGameTable(){if(curT)expirePostGameTableById(curT.id);}
 function startPostGameClock(){
@@ -6566,13 +6574,78 @@ async function captureTablePhoto(){
  if(!published){st.cameraShotAt=0;updateTableCameraButton();pop('Снимок не опубликован','Общая гостиная не приняла изображение. Попробуйте ещё раз.',true);return;}
  saveActiveTableState();updateTableCameraButton();
 }
-function sendT(){const v=$('tInp').value.trim().slice(0,500);if(!v)return;tMsgs.push({s:me.nick,t:v,h:role==='spectator'&&$('spChk').checked});tMsgs=tMsgs.slice(-200);$('tInp').value='';drawTChat();if(role==='spectator'){const st=ensureTableState(curT);st.tMsgs=tMsgs.slice(-200);saveRegularTableSession();}else saveActiveTableState();}
+let galmaTableRealtimeChannel=null,galmaTableRealtimeId='',galmaTableRealtimeReady=false,galmaTableChatLoadId='';
+function closeGalmaTableRealtime(){
+ if(galmaTableRealtimeChannel){try{sb.removeChannel(galmaTableRealtimeChannel);}catch(error){}}
+ galmaTableRealtimeChannel=null;galmaTableRealtimeId='';galmaTableRealtimeReady=false;galmaTableChatLoadId='';
+}
+function appendServerTableMessage(row){
+ if(!row||!row.id||!curT||!curT.serverBacked||String(row.table_id)!==String(curT.serverId||curT.id))return;
+ const id=String(row.id);if(tMsgs.some(item=>String(item.id||'')===id))return;
+ const player=findP(row.author_id);
+ tMsgs.push({id,authorId:String(row.author_id||''),s:player&&player.nick||'Игрок',
+  t:String(row.message||''),h:Boolean(row.spectators_only),at:Date.parse(row.created_at||'')||Date.now()});
+ tMsgs=tMsgs.slice(-200);drawTChat();
+}
+async function loadServerTableChat(tableId){
+ if(galmaTableChatLoadId===tableId)return;
+ galmaTableChatLoadId=tableId;
+ const {data,error}=await sb.from('galma_table_messages')
+  .select('id,table_id,author_id,message,spectators_only,created_at')
+  .eq('table_id',tableId).order('created_at',{ascending:true}).limit(200);
+ if(error){console.warn('Galma table chat history failed:',error);return;}
+ (data||[]).forEach(appendServerTableMessage);
+}
+async function connectServerTableRealtime(table){
+ const tableId=String(table&&(table.serverId||table.id)||'');
+ if(!table||!table.serverBacked||!tableId){closeGalmaTableRealtime();return false;}
+ if(galmaTableRealtimeId===tableId&&galmaTableRealtimeChannel)return galmaTableRealtimeReady;
+ closeGalmaTableRealtime();tMsgs=[];drawTChat();
+ galmaTableRealtimeId=tableId;
+ const channel=sb.channel('galma-table:'+tableId,{config:{private:true,broadcast:{self:false}}});
+ galmaTableRealtimeChannel=channel;
+ channel
+  .on('postgres_changes',{event:'INSERT',schema:'public',table:'galma_table_messages',filter:'table_id=eq.'+tableId},payload=>{
+    appendServerTableMessage(payload&&payload.new);
+  })
+  .on('broadcast',{event:'reaction'},event=>{
+    const payload=event&&event.payload;
+    if(payload&&String(payload.from||'')!==String(me&&me.id||''))showBoardReaction(payload);
+  })
+  .subscribe(status=>{
+    if(galmaTableRealtimeChannel!==channel)return;
+    if(status==='SUBSCRIBED'){
+      galmaTableRealtimeReady=true;
+      loadServerTableChat(tableId).catch(error=>console.warn('Galma table chat history failed:',error));
+    }else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){
+      galmaTableRealtimeReady=false;
+      console.warn('Galma table realtime status:',status);
+    }
+  });
+ return true;
+}
+async function sendT(){
+ const input=$('tInp'),v=input.value.trim().slice(0,500);if(!v)return;
+ if(curT&&curT.serverBacked){
+  if(!me||!me.id)return;
+  const {data,error}=await sb.from('galma_table_messages').insert({
+   table_id:String(curT.serverId||curT.id),author_id:String(me.id),
+   message:v,spectators_only:role==='spectator'&&$('spChk').checked
+  }).select('id,table_id,author_id,message,spectators_only,created_at').single();
+  if(error){console.warn('Galma table chat send failed:',error);pop('Сообщение не отправлено','Сервер не принял сообщение. Попробуйте ещё раз.',true);return;}
+  input.value='';appendServerTableMessage(data);return;
+ }
+ tMsgs.push({s:me.nick,t:v,h:role==='spectator'&&$('spChk').checked});
+ tMsgs=tMsgs.slice(-200);input.value='';drawTChat();
+ if(role==='spectator'){const st=ensureTableState(curT);st.tMsgs=tMsgs.slice(-200);saveRegularTableSession();}
+ else saveActiveTableState();
+}
 
 
 function largeChatEmoji(value){return escChat(value).replace(/(\p{Extended_Pictographic})/gu,'<span class="chat-emoji-large">$1</span>')}
 function chatMentionMarkup(value){return largeChatEmoji(value).replace(/@([A-Za-zА-Яа-яЁё0-9_-]+)/g,'<span style="color:#ffe08a;font-weight:700;background:rgba(229,189,119,0.16);padding:0 4px;border-radius:4px">@$1</span>')}
 function insertTableMention(inputId,nick){const input=$(inputId);if(!input)return;input.value+=(input.value&&!/\s$/.test(input.value)?' ':'')+'@'+String(nick||'')+', ';input.focus()}
-function drawTChat(){const v=role==='player'?tMsgs.filter(x=>!x.h):tMsgs;$('tLog').innerHTML=v.map(x=>{const p=findP(x.s);const sender=p?'<b onclick="insertTableMention(&quot;tInp&quot;,&quot;'+escChat(p.nick)+'&quot;)" style="color:#f3c677;cursor:pointer">'+escChat(x.s)+'</b>':'<b>'+escChat(x.s)+'</b>';return '<div class="table-chat-message">'+sender+(x.h?' [Зрителям]':'')+': '+(x.img?'<div class="table-chat-photo"><img src="'+x.img+'" alt="Снимок игровой доски"></div>':chatMentionMarkup(x.t))+'</div>'}).join('');$('tLog').scrollTop=$('tLog').scrollHeight;updateTableCameraButton();}
+function drawTChat(){const v=role==='player'?tMsgs.filter(x=>!x.h):tMsgs;$('tLog').innerHTML=v.map(x=>{const p=findP(x.authorId)||findP(x.s),nick=p&&p.nick||x.s||'Игрок';const sender=p?'<b onclick="insertTableMention(&quot;tInp&quot;,&quot;'+escChat(nick)+'&quot;)" style="color:#f3c677;cursor:pointer">'+escChat(nick)+'</b>':'<b>'+escChat(nick)+'</b>';return '<div class="table-chat-message">'+sender+(x.h?' [Зрителям]':'')+': '+(x.img?'<div class="table-chat-photo"><img src="'+x.img+'" alt="Снимок игровой доски"></div>':chatMentionMarkup(x.t))+'</div>'}).join('');$('tLog').scrollTop=$('tLog').scrollHeight;updateTableCameraButton();}
 // Компактная панель эмодзи для всех трёх чатов. Любые эмодзи с клавиатуры телефона тоже поддерживаются.
 const chatEmojiSet=['😀','😂','😉','😊','😍','🥰','😎','🤔','😢','😡','👍','👏','❤️','🔥','🎉','🤝','✌🏽','🤟','🖕'];
 function initEmojiPickers(){[['tEmoji','tInp'],['lEmoji','lInp'],['pmEmoji','pmIn'],['labEmoji','labChatInput']].forEach(([panel,input])=>{const el=$(panel);if(el)el.innerHTML=chatEmojiSet.map(e=>`<button type="button" onclick="insertChatEmoji('${input}','${e}')" aria-label="${e}">${e}</button>`).join('')})}
@@ -10319,7 +10392,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
             shownPostgameMatchId=null;
           }
           // Do not let an old local snapshot masquerade as an authenticated server game.
-          resetTableFullscreen();clearRegularTableSession();curT=null;activeTableId=null;gameLive=false;
+          resetTableFullscreen();clearRegularTableSession();closeGalmaTableRealtime();curT=null;activeTableId=null;gameLive=false;
           hide('vGame');$('mainWrap').classList.add('hall-wide');show('vClub');
         }
       }
@@ -10558,6 +10631,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     }
     if(remoteMoveAnimating&&!skipRemoteAnimation){pendingRemoteRow=row;return target;}
     curT=target;
+    connectServerTableRealtime(target);
     if(target.serverStatus==='playing'){
       stopPostGameClock();
       hide('mRes');
@@ -10602,6 +10676,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const target=replaceServerRow(row),uid=String(me&&me.id||'');
     locallyExitedServerTables.delete(String(target.serverId));
     curT=target;role=requestedRole;myCol=String(row.player1_id||'')===uid?1:2;
+    connectServerTableRealtime(target);
     if(target.serverStatus==='playing')hide('mRes');
     applyServerMatchSeries(row);
     vSide=requestedRole==='spectator'?(target.cCol||1):myCol;
@@ -10642,7 +10717,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if(spectator){enterServerTable(row,'spectator');return;}
     resetTableFullscreen();clearRegularTableSession();stopOpponentWait();stopMatchReplyClock();
     hide('vGame');$('mainWrap').classList.add('hall-wide');show('vClub');
-    curT=null;activeTableId=null;role='spectator';refreshServerHall();
+    closeGalmaTableRealtime();curT=null;activeTableId=null;role='spectator';refreshServerHall();
   }
   function showServerChallenge(row){
     const uid=String(me&&me.id||''),challenger=String(row.challenger_id||'');
@@ -10734,7 +10809,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if(wasStatus==='challenge'&&row.status==='waiting'&&!stillMember){
       if(serverChallengeTimer)clearInterval(serverChallengeTimer);
       serverChallengeTimer=null;matchInvitePending=false;hide('mMatchReply');resetTableFullscreen();clearRegularTableSession();
-      stopOpponentWait();hide('vGame');$('mainWrap').classList.add('hall-wide');show('vClub');curT=null;activeTableId=null;role='spectator';
+      stopOpponentWait();hide('vGame');$('mainWrap').classList.add('hall-wide');show('vClub');closeGalmaTableRealtime();curT=null;activeTableId=null;role='spectator';
       return;
     }
     if((row.status==='challenge'||row.status==='playing')&&wasStatus==='postgame'){
@@ -10766,7 +10841,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       pop('Вызов завершён','Состояние стола обновлено.',false);
     }
     if(row.status==='closed'){
-      resetTableFullscreen();clearRegularTableSession();stopOpponentWait();hide('vGame');$('mainWrap').classList.add('hall-wide');show('vClub');curT=null;activeTableId=null;
+      resetTableFullscreen();clearRegularTableSession();stopOpponentWait();hide('vGame');$('mainWrap').classList.add('hall-wide');show('vClub');closeGalmaTableRealtime();curT=null;activeTableId=null;
     }
   }
   async function serverJoin(requestedRole){
