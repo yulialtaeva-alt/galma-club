@@ -9932,6 +9932,11 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if (typeof markProfileActive === 'function') markProfileActive(me);
     if (typeof saveM === 'function') saveM();
     hide('vAuth');
+    // A local table snapshot may have been restored before the authenticated
+    // profile finished loading. Do not leave that old view visible beneath
+    // the hall; the server-hall bridge will reopen the authoritative table
+    // after galma-profile-ready is dispatched below.
+    hide('vGame');
     show('vClub');
     if (typeof drawHall === 'function') drawHall();
     await loadRegisteredPlayers();
