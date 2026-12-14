@@ -10626,7 +10626,6 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   window.createTable=async function(){
     if(!me||!me.id||isGuest||!activeUid)return localCreateTable.apply(this,arguments);
     if(serverCreatePending)return;
-    serverCreatePending=true;
     if(tbls.some(t=>t.serverBacked&&(t.owner==='me'||t.p1==='me'||t.p2==='me'||(t.sp||[]).includes('me'))))
       return pop('Стол уже существует','Сначала выйдите из текущего стола.',true);
     const m=$('crMode').value,timePreset=$('crTime').value,colorRaw=$('crColor').value;
@@ -10643,6 +10642,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const tableTheme=canUseRubyOnyx(me)&&me.bTheme==='th-madem'?'th-madem':(me.bTheme||'th-classic');
     const title='№'+(tbls.filter(t=>t.serverBacked).length+1)+' • '+labelMode(m);
     const button=$('mCreate')?.querySelector('button:not(.close-x)');
+    serverCreatePending=true;
     if(button)button.disabled=true;
     try{
       const {data,error}=await sb.rpc('galma_create_table',{
