@@ -103,7 +103,7 @@ button.sec{background:rgba(48,36,27,.92);color:#f5e6d3;border:1px solid rgba(212
 .player-strip{display:flex;justify-content:space-between;align-items:center;background:rgba(16,11,8,.92);border:1px solid rgba(212,175,55,.32);border-radius:10px;padding:4px 8px;margin-bottom:4px}
 .player-strip.active-turn{border:2px solid #f3c677;background:linear-gradient(90deg,rgba(91,61,25,.94),rgba(25,17,11,.97));box-shadow:0 0 0 1px rgba(243,198,119,.22),0 0 14px rgba(243,198,119,.42),inset 0 0 12px rgba(243,198,119,.12)}
 .bar-bg{width:84px;height:5px;background:rgba(255,255,255,.15);border-radius:4px;overflow:hidden;margin-top:2px}
-.bar-fill{height:100%;background:#2ecc71;transition:width 1s linear}
+.bar-fill{height:100%;background:#2ecc71;transition:width .1s linear}
 .arena{display:flex;align-items:center;gap:6px;margin:4px 0}
 .move-box{width:54px;background:rgba(16,11,8,.92);border:1px solid rgba(212,175,55,.35);border-radius:10px;padding:8px 4px;text-align:center;flex-shrink:0}
 /* 3 СТИЛЯ ДОСКИ: КЛАССИЧЕСКАЯ, МОРСКАЯ, ГЛАМУРНАЯ */
@@ -11322,7 +11322,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       st.tms=liveTms;
       st.clockUpdatedAt=(Number(st.clockUpdatedAt)||now)+elapsed*1000;
     }
-    const displayTurnLeft=Math.max(0,Number(liveTms[turnKey])||0-Math.min(fraction,Number(liveTms[turnKey])||0));
+    const displayTurnLeft=Math.max(0,(Number(liveTms[turnKey])||0)-Math.min(fraction,Number(liveTms[turnKey])||0));
     const displayRoundLeft=Math.max(0,(Number(liveTms[roundKey])||0)-Math.max(0,fraction-(Number(liveTms[turnKey])||0)));
     if(curT&&String(curT.id)===String(table.id)){
       tms=liveTms;
