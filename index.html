@@ -6083,7 +6083,7 @@ GalmaReactionTransport.subscribe(showBoardReaction);
 async function sendBoardReaction(src){
   if(role!=='player'||!gameLive||!curT)return;
   const table=curT,tableId=String(table.serverId||table.id||''),serverBacked=Boolean(table.serverBacked);
-  if(serverBacked&&(!galmaTableRealtimeChannel||galmaTableRealtimeId!==tableId))connectServerTableRealtime(table);
+  if(serverBacked&&(!galmaTableRealtimeChannel||galmaTableRealtimeId!==tableId||!galmaTableRealtimeReady))await connectServerTableRealtime(table);
   if(serverBacked){
     const deadline=Date.now()+8000;
     while(Date.now()<deadline&&curT===table&&(!galmaTableRealtimeReady||galmaTableRealtimeId!==tableId||!galmaTableRealtimeChannel)){
@@ -6625,7 +6625,7 @@ async function captureTablePhoto(){
  if(!published){st.cameraShotAt=0;updateTableCameraButton();pop('Снимок не опубликован','Общая гостиная не приняла изображение. Попробуйте ещё раз.',true);return;}
  saveActiveTableState();updateTableCameraButton();
 }
-let galmaTableRealtimeChannel=null,galmaTableRealtimeId='',galmaTableRealtimeReady=false,galmaTableChatLoadId='';
+let galmaTableRealtimeChannel=null,galmaTableRealtimeId='',galmaTableRealtimeReady=false,galmaTableChatLoadId='',galmaTableRealtimeConnectId='',galmaTableRealtimeConnectPromise=null;
 function closeGalmaTableRealtime(){
  if(galmaTableRealtimeChannel){try{sb.removeChannel(galmaTableRealtimeChannel);}catch(error){}}
  galmaTableRealtimeChannel=null;galmaTableRealtimeId='';galmaTableRealtimeReady=false;galmaTableChatLoadId='';
@@ -6650,41 +6650,52 @@ async function loadServerTableChat(tableId){
 async function connectServerTableRealtime(table){
  const tableId=String(table&&(table.serverId||table.id)||'');
  if(!table||!table.serverBacked||!tableId){closeGalmaTableRealtime();return false;}
- if(galmaTableRealtimeId===tableId&&galmaTableRealtimeChannel)return galmaTableRealtimeReady;
- try{
-  const {data:sessionData,error:sessionError}=await sb.auth.getSession();
-  if(sessionError)throw sessionError;
-  const accessToken=sessionData&&sessionData.session&&sessionData.session.access_token;
-  if(!accessToken)throw new Error('Для закрытого канала не найдена активная сессия игрока.');
-  await sb.realtime.setAuth(accessToken);
- }catch(error){
-  galmaTableRealtimeReady=false;
-  console.warn('Galma table realtime auth failed:',error);
-  return false;
+ if(galmaTableRealtimeId===tableId&&galmaTableRealtimeChannel&&galmaTableRealtimeReady)return true;
+ if(galmaTableRealtimeConnectId===tableId&&galmaTableRealtimeConnectPromise)return galmaTableRealtimeConnectPromise;
+ const connectTask=(async()=>{
+  try{
+   const {data:sessionData,error:sessionError}=await sb.auth.getSession();
+   if(sessionError)throw sessionError;
+   const accessToken=sessionData&&sessionData.session&&sessionData.session.access_token;
+   if(!accessToken)throw new Error('Для закрытого канала не найдена активная сессия игрока.');
+   await sb.realtime.setAuth(accessToken);
+  }catch(error){
+   galmaTableRealtimeReady=false;
+   console.warn('Galma table realtime auth failed:',error);
+   return false;
+  }
+  closeGalmaTableRealtime();tMsgs=[];drawTChat();
+  galmaTableRealtimeId=tableId;
+  const channel=sb.channel('galma-table:'+tableId,{config:{private:true,broadcast:{self:false,ack:true}}});
+  galmaTableRealtimeChannel=channel;
+  channel
+   .on('postgres_changes',{event:'INSERT',schema:'public',table:'galma_table_messages',filter:'table_id=eq.'+tableId},payload=>{
+     appendServerTableMessage(payload&&payload.new);
+   })
+   .on('broadcast',{event:'reaction'},event=>{
+     const payload=event&&event.payload;
+     if(payload&&String(payload.from||'')!==String(me&&me.id||''))showBoardReaction(payload);
+   })
+   .subscribe((status,error)=>{
+     if(galmaTableRealtimeChannel!==channel)return;
+     if(status==='SUBSCRIBED'){
+       galmaTableRealtimeReady=true;
+       loadServerTableChat(tableId).catch(error=>console.warn('Galma table chat history failed:',error));
+     }else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){
+       galmaTableRealtimeReady=false;
+       console.warn('Galma table realtime status:',status,error||'');
+     }
+   });
+  return true;
+ })();
+ galmaTableRealtimeConnectId=tableId;
+ galmaTableRealtimeConnectPromise=connectTask;
+ try{return await connectTask;}
+ finally{
+  if(galmaTableRealtimeConnectPromise===connectTask){
+   galmaTableRealtimeConnectPromise=null;galmaTableRealtimeConnectId='';
+  }
  }
- closeGalmaTableRealtime();tMsgs=[];drawTChat();
- galmaTableRealtimeId=tableId;
- const channel=sb.channel('galma-table:'+tableId,{config:{private:true,broadcast:{self:false,ack:true}}});
- galmaTableRealtimeChannel=channel;
- channel
-  .on('postgres_changes',{event:'INSERT',schema:'public',table:'galma_table_messages',filter:'table_id=eq.'+tableId},payload=>{
-    appendServerTableMessage(payload&&payload.new);
-  })
-  .on('broadcast',{event:'reaction'},event=>{
-    const payload=event&&event.payload;
-    if(payload&&String(payload.from||'')!==String(me&&me.id||''))showBoardReaction(payload);
-  })
-  .subscribe((status,error)=>{
-    if(galmaTableRealtimeChannel!==channel)return;
-    if(status==='SUBSCRIBED'){
-      galmaTableRealtimeReady=true;
-      loadServerTableChat(tableId).catch(error=>console.warn('Galma table chat history failed:',error));
-    }else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){
-      galmaTableRealtimeReady=false;
-      console.warn('Galma table realtime status:',status,error||'');
-    }
-  });
- return true;
 }
 async function sendT(){
  const input=$('tInp'),v=input.value.trim().slice(0,500);if(!v)return;
