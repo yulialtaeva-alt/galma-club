@@ -6093,7 +6093,7 @@ function sendBoardReaction(src){
     channel.send({type:'broadcast',event:'reaction',payload:reaction}).then(status=>{
       if(status==='ok')GalmaReactionTransport.publish(reaction);
       else{delete st.reactionUsed[key];syncMissclickButton();pop('Стикер не отправлен','Сервер не принял реакцию.',true);}
-    }).catch(error=>{delete st.reactionUsed[key];syncMissclickButton();console.warn('Galma table reaction failed:',error);});
+    }).catch(error=>{delete st.reactionUsed[key];syncMissclickButton();console.warn('Galma table reaction failed:',error);pop('Стикер не отправлен',String(error&&error.message||'Ошибка соединения с сервером. Попробуйте ещё раз.'),true);});
   }else GalmaReactionTransport.publish(reaction);
   reactionPaletteOpen=false;syncMissclickButton();saveActiveTableState();
 }
@@ -6642,7 +6642,7 @@ async function connectServerTableRealtime(table){
  if(galmaTableRealtimeId===tableId&&galmaTableRealtimeChannel)return galmaTableRealtimeReady;
  closeGalmaTableRealtime();tMsgs=[];drawTChat();
  galmaTableRealtimeId=tableId;
- const channel=sb.channel('galma-table:'+tableId,{config:{private:true,broadcast:{self:false}}});
+ const channel=sb.channel('galma-table:'+tableId,{config:{private:true,broadcast:{self:false,ack:true}}});
  galmaTableRealtimeChannel=channel;
  channel
   .on('postgres_changes',{event:'INSERT',schema:'public',table:'galma_table_messages',filter:'table_id=eq.'+tableId},payload=>{
