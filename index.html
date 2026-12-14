@@ -10660,6 +10660,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       await serverJoin('player');
     }catch(error){
       console.error('Galma server table creation failed:',error);
+      try{await refreshServerHall();}catch(syncError){console.warn('Galma table list refresh after create failure:',syncError);}
       const detail=String(error&&error.message||'');
       const message=/already at another table/i.test(detail)?'Вы уже участвуете в другом столе. Сначала выйдите из него.':
         /rating requirement/i.test(detail)?'Ваш рейтинг ниже минимального для этого стола.':
@@ -11114,11 +11115,28 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     moveBusy=true;sel=null;hints=[];
     (async()=>{
       try{
-        const {data,error}=await sb.rpc('galma_submit_move',{
+        let moveResult=await sb.rpc('galma_submit_move',{
           p_table_id:tableId,p_expected_revision:revision,
           p_from_row:from.r,p_from_col:from.c,p_to_row:to.r,p_to_col:to.c
         });
-        if(error)throw error;
+        if(moveResult.error&&/outdated|revision/i.test(String(moveResult.error.message||''))){
+          // Recover once from a harmless revision race: re-read the authoritative
+          // position and retry only if it is still this player's turn and the
+          // selected source/destination cells have not changed.
+          const latestResult=await sb.from('galma_tables').select('*').eq('id',tableId).single();
+          if(latestResult.error)throw latestResult.error;
+          const latestRow=latestResult.data,latestBoard=latestRow&&latestRow.state&&latestRow.state.board;
+          const stillOurTurn=latestRow&&latestRow.status==='playing'&&Number(latestRow.state?.turn)===Number(myCol);
+          const cellsUnchanged=Array.isArray(latestBoard)&&Number(latestBoard[from.r]?.[from.c])===Number(myCol)&&Number(latestBoard[to.r]?.[to.c])===0;
+          if(stillOurTurn&&cellsUnchanged){
+            moveResult=await sb.rpc('galma_submit_move',{
+              p_table_id:tableId,p_expected_revision:Number(latestRow.revision),
+              p_from_row:from.r,p_from_col:from.c,p_to_row:to.r,p_to_col:to.c
+            });
+          }
+        }
+        if(moveResult.error)throw moveResult.error;
+        const data=moveResult.data;
         const enriched=await withServerMoveHistory(data);
         pendingServerRow=enriched;
         sel=from;
