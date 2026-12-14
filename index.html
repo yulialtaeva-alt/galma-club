@@ -10963,7 +10963,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       matchInvitePending=false;hide('mMatchReply');serverChallengeShownKey='';
       if(serverChallengeTimer)clearInterval(serverChallengeTimer);
       serverChallengeTimer=null;
-      const mapped=applyServerState(data);
+      // enterServerTable already maps and applies this authoritative row.
+      // Avoid applying the same server state twice before showing the board.
       if(data.status==='playing')enterServerTable(data,'player');
       else{
         const uid=String(me&&me.id||''),stillSeated=String(data.player1_id||'')===uid||String(data.player2_id||'')===uid;
@@ -11236,12 +11237,17 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const outcome=winner===0?'draw':(winner===ownSide?'win':'loss');
     return {matchId:String(state.match_id),opponentId,mode:String(row.mode),outcome,moveCount:Number.isInteger(moveCount)&&moveCount>=0?moveCount:0,durationMs:Number.isFinite(started)&&Number.isFinite(ended)&&ended>=started?Math.max(0,Math.round((ended-started)/1000)):0,winner,ownSide};
   }
-  async function refreshServerMatchRatings(opponentId){
+  async function refreshServerMatchRatings(opponentId,preloadedProfiles,preloadedRatings){
     const ids=[String(me.id),String(opponentId)];
-    const [profilesResult,ratingsResult]=await Promise.all([
-      sb.from('profiles').select('*').in('id',ids),
-      sb.from('ratings').select('*').in('player_id',ids)
-    ]);
+    let profilesResult,ratingsResult;
+    if(Array.isArray(preloadedProfiles)&&Array.isArray(preloadedRatings)){
+      profilesResult={data:preloadedProfiles,error:null};ratingsResult={data:preloadedRatings,error:null};
+    }else{
+      [profilesResult,ratingsResult]=await Promise.all([
+        sb.from('profiles').select('*').in('id',ids),
+        sb.from('ratings').select('*').in('player_id',ids)
+      ]);
+    }
     if(profilesResult.error)throw profilesResult.error;
     if(ratingsResult.error)throw ratingsResult.error;
     const rows=ratingsResult.data||[];
@@ -11276,19 +11282,22 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const read=id=>{const p=String(id)===String(me&&me.id)?me:findP(id);return Math.round(Number(p?.rat?.[mode]?.r)||0);};
     return {p1:read(ids.p1),p2:read(ids.p2)};
   }
-  function updateServerResultRatings(row,mode,matchRecord,ratingRows){
+  function updateServerResultRatings(row,mode,matchRecord,ratingRows,profileRows){
     const ids=serverMatchPlayerIds(row),record=matchRecord||{},deltas=record.rating_deltas||{};
+    const profileById=Object.fromEntries((profileRows||[]).map(profile=>[String(profile.id),profile]));
     const recordP1=String(record.player1_id||ids.p1),recordP2=String(record.player2_id||ids.p2);
     const deltaById={[recordP1]:Number(deltas.player1_mode)||0,[recordP2]:Number(deltas.player2_mode)||0};
     const ratingById={};
     (ratingRows||[]).filter(x=>String(x.mode)===String(mode)).forEach(x=>ratingById[String(x.player_id)]=Number(x.rating));
     const line=id=>{
       const p=String(id)===String(me&&me.id)?me:findP(id);
+      const profile=profileById[String(id)]||{};
+      const nick=p?.nick||profile.nick||profile.nickname||profile.display_name||'Игрок';
       const delta=Number(deltaById[String(id)])||0;
       const cached=Math.round(Number(p?.rat?.[mode]?.r)||0);
       const now=Number.isFinite(ratingById[String(id)])?Math.round(ratingById[String(id)]):cached;
       const before=now-delta,sign=delta>0?'+':'',color=delta>0?'#83d49a':delta<0?'#ef8c86':'#cdbb9e';
-      return '<div style="display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid rgba(212,175,55,.18)"><span>'+escChat(p?.nick||'Игрок')+'</span><b style="white-space:nowrap">'+before+' → '+now+' <span style="font-size:13px;color:'+color+'">('+sign+delta+')</span></b></div>';
+      return '<div style="display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid rgba(212,175,55,.18)"><span>'+escChat(nick)+'</span><b style="white-space:nowrap">'+before+' → '+now+' <span style="font-size:13px;color:'+color+'">('+sign+delta+')</span></b></div>';
     };
     const box=$('resB');if(!box)return;
     let note=box.querySelector('.galma-server-result-note');
@@ -11327,12 +11336,22 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     serverResultMatchId=meta.matchId;
     stopServerResultPolling();
     try{
-      // Read the authoritative rating deltas saved by the same transaction
-      // that finalized this match; a client-side "before" snapshot is already too late.
-      const {data:matchRecord,error:matchError}=await sb.from('galma_matches').select('*').eq('id',meta.matchId).maybeSingle();
-      if(matchError)throw matchError;
-      const freshRatings=await refreshServerMatchRatings(meta.opponentId);
-      updateServerResultRatings(sourceRow||context,meta.mode,matchRecord,freshRatings);
+      // Fetch the match ledger and both players' current ratings concurrently.
+      // The result card must not wait for a second, sequential profile/rating round-trip.
+      const ids=[String(me.id),String(meta.opponentId)];
+      const [matchResult,profilesResult,ratingsResult]=await Promise.all([
+        sb.from('galma_matches').select('id,player1_id,player2_id,mode,rating_deltas,rated,status').eq('id',meta.matchId).maybeSingle(),
+        sb.from('profiles').select('*').in('id',ids),
+        sb.from('ratings').select('*').in('player_id',ids)
+      ]);
+      if(matchResult.error)throw matchResult.error;
+      if(profilesResult.error)throw profilesResult.error;
+      if(ratingsResult.error)throw ratingsResult.error;
+      const matchRecord=matchResult.data||null,profileRows=profilesResult.data||[],ratingRows=ratingsResult.data||[];
+      // Render from authoritative rows immediately; cache/profile refresh follows without another network wait.
+      updateServerResultRatings(sourceRow||context,meta.mode,matchRecord,ratingRows,profileRows);
+      try{await refreshServerMatchRatings(meta.opponentId,profileRows,ratingRows);}
+      catch(cacheError){console.warn('Galma result rating cache refresh failed:',cacheError);}
     }catch(error){
       console.error('Automatic server match rating refresh failed:',error);
     }finally{serverResultBusy=false;}
