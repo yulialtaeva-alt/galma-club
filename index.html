@@ -10352,9 +10352,10 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       });
     if(syncPollTimer)clearInterval(syncPollTimer);
     syncPollTimer=setInterval(()=>{
-      if(!curT||!curT.serverBacked)return;
+      // Keep the public hall fresh even while this player is only viewing the hall.
+      // Realtime is an accelerator, not the sole delivery path for newly created tables.
       refreshServerHall();
-      if(liveRatingRefreshBusy||!me||!me.id)return;
+      if(!curT||!curT.serverBacked||liveRatingRefreshBusy||!me||!me.id)return;
       liveRatingRefreshBusy=true;
       const ids=serverMatchPlayerIds(curT),opponentId=String(ids.p1)===String(me.id)?ids.p2:ids.p1;
       if(!opponentId){liveRatingRefreshBusy=false;return;}
@@ -11141,7 +11142,10 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     note.textContent=message;
   }
   async function syncServerMatchResult(sourceRow,tableContext){
-    const context=tableContext||curT||(sourceRow&&sourceRow.state&&sourceRow.state.match_id?sourceRow:null);
+    // Prefer an actual server-backed context. A stale local/demo curT must not
+    // shadow the authoritative completed server row passed by the result flow.
+    const currentContext=curT&&(curT.serverBacked||(curT.state&&curT.state.match_id))?curT:null;
+    const context=tableContext||currentContext||(sourceRow&&sourceRow.state&&sourceRow.state.match_id?sourceRow:null);
     // A resignation clears one seat and may move the table to "waiting" before
     // the remaining client receives the result. The committed row is sufficient
     // to refresh ratings even if that client has already lost its local table context.
