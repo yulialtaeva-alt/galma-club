@@ -10794,8 +10794,21 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     });
   }
   function finishServerMoveGhost(){
-    if(moveHiddenPiece){moveHiddenPiece.style.visibility='';moveHiddenPiece=null;}
+    // Keep the travelling checker at its destination until the board renderer
+    // has actually cleared its original square. A delayed/stale snapshot must
+    // never make the hidden source checker flash back into view.
+    if(moveHiddenPiece&&moveHiddenPiece.isConnected){
+      const sourceCell=moveHiddenPiece.closest('.cell');
+      const sourceRow=sourceCell?Number(sourceCell.dataset.r):NaN;
+      const sourceCol=sourceCell?Number(sourceCell.dataset.c):NaN;
+      const sourceStillOccupied=Number.isInteger(sourceRow)&&Number.isInteger(sourceCol)&&
+        Number(brd?.[sourceRow]?.[sourceCol])!==0;
+      if(sourceStillOccupied)return false;
+      moveHiddenPiece.remove();
+    }
+    moveHiddenPiece=null;
     if(moveGhost){moveGhost.remove();moveGhost=null;}
+    return true;
   }
   function replaceServerRow(row){
     const mapped=mapServerTable(row);
