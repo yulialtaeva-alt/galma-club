@@ -10636,17 +10636,21 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         const rowId=row&&row.id?String(row.id):'';
         // Apply actionable challenge/seat transitions from the realtime payload
         // immediately; the full hall refresh may be busy with roster/history work.
-        if(row&&rowId&&row.status!=='playing'&&
-           (row.status==='challenge'||row.status==='waiting'||row.status==='postgame'||row.status==='closed')){
+        if(row&&rowId){
           const uidNow=String(me&&me.id||'');
           const isParticipant=String(row.player1_id||'')===uidNow||String(row.player2_id||'')===uidNow;
-          if(row.status==='challenge'&&isParticipant&&(!currentId||currentId!==rowId||$('vGame').classList.contains('hidden'))){
+          const tableIsNotVisible=!currentId||currentId!==rowId||$('vGame').classList.contains('hidden');
+          // A seat becoming occupied starts the game immediately for both players.
+          // Do not wait for the next hall poll to discover a playing row.
+          if(row.status==='playing'&&isParticipant&&tableIsNotVisible){
             enterServerTable(row,'player');
-          }else if(currentId===rowId){
+          }else if(row.status==='challenge'&&isParticipant&&tableIsNotVisible){
+            enterServerTable(row,'player');
+          }else if(currentId===rowId&&curT.serverStatus!=='playing'){
+            syncServerActive([row]);
+          }else if(currentId===rowId&&row.status!=='playing'){
             syncServerActive([row]);
           }
-        }else if(row&&rowId&&currentId===rowId&&curT.serverStatus!=='playing'){
-          syncServerActive([row]);
         }
         clearTimeout(refreshTimer);
         refreshTimer=setTimeout(refreshServerHall,80);
