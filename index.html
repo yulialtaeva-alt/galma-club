@@ -5773,9 +5773,21 @@ function drawBoard(){
       if(!piece){
         const img=document.createElement('img');img.src=src;img.decoding='sync';img.loading='eager';img.draggable=false;
         img.className='p-img'+(activeTheme==='th-glam'?' glam-piece':'')+(rubyOnyx?(val===1?' ruby-piece':' onyx-piece'):'');
-        img.onerror=()=>{
+        const showPieceFallback=()=>{
           img.style.display='none';
           if(!cl.querySelector('.p-fb')){const fb=document.createElement('div');fb.className='p-fb '+(val===1?'w':'b')+(rubyOnyx?(val===1?' ruby-piece':' onyx-piece'):'');cl.appendChild(fb);}
+        };
+        const pieceFallbackTimer=setTimeout(()=>{
+          if(!img.complete||img.naturalWidth===0)showPieceFallback();
+        },900);
+        img.onload=()=>{
+          clearTimeout(pieceFallbackTimer);
+          img.style.display='';
+          cl.querySelectorAll('.p-fb').forEach(el=>el.remove());
+        };
+        img.onerror=()=>{
+          clearTimeout(pieceFallbackTimer);
+          showPieceFallback();
         };
         cl.appendChild(img);piece=img;
       }
@@ -10367,6 +10379,15 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       // Paint the authoritative table list before optional roster/history enrichment.
       const immediateRows=syncedRows.filter(row=>row.status!=='closed').map(mapServerTable);
       tbls=[...immediateRows,...tbls.filter(t=>!t.serverBacked)];
+      // Incoming/outgoing challenges are actionable immediately; do not wait
+      // for optional roster and move-history hydration before showing the prompt.
+      const uidForChallenge=String(me&&me.id||'');
+      const immediateChallenge=syncedRows.find(row=>row.status==='challenge'&&
+        (String(row.player1_id||'')===uidForChallenge||String(row.player2_id||'')===uidForChallenge));
+      if(immediateChallenge&&(!curT||!curT.serverBacked||
+         String(curT.id)!==String(immediateChallenge.id)||$('vGame').classList.contains('hidden'))){
+        enterServerTable(immediateChallenge,'player');
+      }
       // Keep the existing hall DOM in place during routine polling; it is redrawn
       // only once below when the visible table roster actually changes.
       // Process challenge/game status before optional profile and move-history requests.
