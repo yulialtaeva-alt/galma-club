@@ -10339,8 +10339,16 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     });
     serverRosterCacheKey=key;serverRosterHydratedAt=Date.now();
   }
+  function serverHallVisualSignature(list){
+    return (list||[]).filter(t=>t&&t.serverBacked).map(t=>[
+      String(t.id),String(t.n||''),String(t.m||''),String(t.p1||''),String(t.p2||''),
+      (t.sp||[]).map(String).sort().join(','),String(playerRating(t.p1?findP(t.p1):null)),
+      String(playerRating(t.p2?findP(t.p2):null))
+    ].join('|')).sort().join('||');
+  }
   async function refreshServerHall(){
     if(!activeUid||!me||String(me.id)!==activeUid)return;
+    const previousHallSignature=serverHallVisualSignature(tbls);
     if(loading){refreshQueued=true;return;}
     loading=true;
     try{
@@ -10350,7 +10358,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       // Paint the authoritative table list before optional roster/history enrichment.
       const immediateRows=syncedRows.filter(row=>row.status!=='closed').map(mapServerTable);
       tbls=[...immediateRows,...tbls.filter(t=>!t.serverBacked)];
-      if(typeof drawHall==='function'&&$('vClub')&&!$('vClub').classList.contains('hidden'))drawHall();
+      // Keep the existing hall DOM in place during routine polling; it is redrawn
+      // only once below when the visible table roster actually changes.
       // Process challenge/game status before optional profile and move-history requests.
       // Those enrichments can be slower than the authoritative table-state read.
       syncServerActive(syncedRows);
@@ -10439,7 +10448,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
           hide('vGame');$('mainWrap').classList.add('hall-wide');show('vClub');
         }
       }
-      if(typeof drawHall==='function'&&$('vClub')&&!$('vClub').classList.contains('hidden'))drawHall();
+      const nextHallSignature=serverHallVisualSignature(tbls);
+      if(nextHallSignature!==previousHallSignature&&typeof drawHall==='function'&&$('vClub')&&!$('vClub').classList.contains('hidden'))drawHall();
     }catch(error){
       console.error('Galma server hall sync failed:',error);
       window.galmaServerHallError=error.message||'Ошибка загрузки серверного зала';
