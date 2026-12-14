@@ -10324,6 +10324,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       location.reload();
     }catch(error){console.warn('Galma active-session check failed:',error);}
   }
+  let liveRatingRefreshBusy=false;
   function startRealtime(uid){
     if(activeUid===uid&&channel)return;
     if(channel){sb.removeChannel(channel);channel=null;}
@@ -10350,7 +10351,18 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')console.warn('Galma hall realtime status:',status);
       });
     if(syncPollTimer)clearInterval(syncPollTimer);
-    syncPollTimer=setInterval(()=>{if(curT&&curT.serverBacked)refreshServerHall();},3500);
+    syncPollTimer=setInterval(()=>{
+      if(!curT||!curT.serverBacked)return;
+      refreshServerHall();
+      if(liveRatingRefreshBusy||!me||!me.id)return;
+      liveRatingRefreshBusy=true;
+      const ids=serverMatchPlayerIds(curT),opponentId=String(ids.p1)===String(me.id)?ids.p2:ids.p1;
+      if(!opponentId){liveRatingRefreshBusy=false;return;}
+      refreshServerMatchRatings(opponentId).then(()=>{
+        if(!$('mRes')?.classList.contains('hidden'))syncServerMatchResult(curT,curT);
+      }).catch(error=>console.warn('Galma periodic rating refresh failed:',error))
+        .finally(()=>{liveRatingRefreshBusy=false;});
+    },3500);
     if(sessionWatchTimer)clearInterval(sessionWatchTimer);
     sessionKickout=false;
     sessionFalseChecks=0;
@@ -11236,7 +11248,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       startOpponentWait();
     }
     if(serverResultMatchId!==matchId)stopServerResultPolling();
-    if(!spectator)syncServerMatchResult(row);
+    if(!spectator)await syncServerMatchResult(row);
   }})();
 </script>
 
