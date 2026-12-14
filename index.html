@@ -10768,7 +10768,11 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         if(done)return;
         done=true;
         if(frameId)cancelAnimationFrame(frameId);
-        ghost.remove();
+        // Keep the final animation frame on screen until applyServerState
+        // has painted the authoritative destination square.
+        if(moveGhost&&moveGhost!==ghost)moveGhost.remove();
+        moveGhost=ghost;
+        moveHiddenPiece=piece;
         resolve(true);
       };
       const segmentMs=stepMs+holdMs;
