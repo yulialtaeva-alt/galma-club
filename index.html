@@ -10750,22 +10750,14 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         const landMs=i*stepMs+(i-1)*holdMs-soundLeadMs;
         playMoveSound(Math.max(0,landMs)/1000);
       }
-      let done=false,frameId=0,watchdog=0;
+      let done=false,frameId=0;
       const finish=()=>{
         if(done)return;
         done=true;
         if(frameId)cancelAnimationFrame(frameId);
-        if(watchdog)clearTimeout(watchdog);
-        // Let applyServerState repaint the authoritative board before removing
-        // the travelling checker; this avoids a one-frame gap at the landing.
+        ghost.remove();
         resolve(true);
-        Promise.resolve().then(()=>ghost.remove());
       };
-      const lastOffset=offsets[offsets.length-1];
-      watchdog=setTimeout(()=>{
-        ghost.style.transform='translate3d('+lastOffset.x+'px,'+lastOffset.y+'px,0) scale(1.035)';
-        finish();
-      },totalMs+500);
       const segmentMs=stepMs+holdMs;
       const started=performance.now();
       const paint=now=>{
