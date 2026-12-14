@@ -10334,7 +10334,9 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       const {data,error}=await sb.from('galma_tables').select('*').order('created_at',{ascending:false});
       if(error)throw error;
       let syncedRows=data||[];
-      await hydrateServerHallRoster(syncedRows);
+      // A roster/profile/rating lookup must never block the authoritative hall table list.
+      try{await hydrateServerHallRoster(syncedRows);}
+      catch(rosterError){console.warn('Galma hall roster hydration failed; rendering tables anyway:',rosterError);}
       const uid=String(me&&me.id||'');
       let historyTarget=curT&&curT.serverBacked?syncedRows.find(row=>String(row.id)===String(curT.id)):null;
       if(!historyTarget){
