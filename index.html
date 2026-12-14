@@ -11503,7 +11503,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       const profileRows=profilesResult.data||[],ratingRows=ratingsResult.data||[];
       // Paint confirmed current ratings immediately. The optional match ledger
       // is fetched afterwards and must never hold the result card open.
-      updateServerResultRatings(sourceRow||context,null,null,ratingRows,profileRows);
+      updateServerResultRatings(sourceRow||context,meta.mode,null,ratingRows,profileRows);
       serverResultLastSyncedMatchId=meta.matchId;serverResultLastSyncedAt=Date.now();
       sb.from('galma_matches').select('id,player1_id,player2_id,mode,rating_deltas,rated,status').eq('id',meta.matchId).maybeSingle()
         .then(({data,error})=>{
