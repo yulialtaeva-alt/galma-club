@@ -6080,16 +6080,27 @@ function showBoardReaction(payload){
   window.setTimeout(()=>{if(sticker.isConnected)sticker.remove();},2300);
 }
 GalmaReactionTransport.subscribe(showBoardReaction);
-function sendBoardReaction(src){
+async function sendBoardReaction(src){
   if(role!=='player'||!gameLive||!curT)return;
-  const st=ensureTableState(curT),key=String(me&&me.id||'me'),turnKey=reactionTurnKey();
+  const table=curT,tableId=String(table.serverId||table.id||''),serverBacked=Boolean(table.serverBacked);
+  if(serverBacked&&(!galmaTableRealtimeChannel||galmaTableRealtimeId!==tableId))connectServerTableRealtime(table);
+  if(serverBacked){
+    const deadline=Date.now()+8000;
+    while(Date.now()<deadline&&curT===table&&(!galmaTableRealtimeReady||galmaTableRealtimeId!==tableId||!galmaTableRealtimeChannel)){
+      await new Promise(resolve=>setTimeout(resolve,100));
+    }
+    if(curT!==table||!galmaTableRealtimeChannel||!galmaTableRealtimeReady||galmaTableRealtimeId!==tableId){
+      pop('Стикер пока недоступен','Не удалось подключиться к столу. Попробуйте ещё раз чуть позже.',false);return;
+    }
+  }
+  if(curT!==table||role!=='player'||!gameLive)return;
+  const st=ensureTableState(table),key=String(me&&me.id||'me'),turnKey=reactionTurnKey();
   if(!st.reactionUsed||typeof st.reactionUsed!=='object')st.reactionUsed={};
   if(st.reactionUsed[key]===turnKey){syncMissclickButton();return;}
   st.reactionUsed[key]=turnKey;
   const reaction={src,from:key,at:Date.now()};
-  if(curT.serverBacked){
+  if(serverBacked){
     const channel=galmaTableRealtimeChannel;
-    if(!channel||!galmaTableRealtimeReady||galmaTableRealtimeId!==String(curT.serverId||curT.id)){delete st.reactionUsed[key];syncMissclickButton();pop('Стикер пока недоступен','Подключение стола ещё не готово. Попробуйте через секунду.',false);return;}
     channel.send({type:'broadcast',event:'reaction',payload:reaction}).then(status=>{
       if(status==='ok')GalmaReactionTransport.publish(reaction);
       else{delete st.reactionUsed[key];syncMissclickButton();pop('Стикер не отправлен','Сервер не принял реакцию.',true);}
