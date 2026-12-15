@@ -8095,6 +8095,35 @@ const labActivityHost=$('vLab');if(labActivityHost){labActivityHost.addEventList
    }
    return rows.map(row=>mapServerReplay(row,nickById));
   }
+  async function loadServerPersonalRecords(){
+   const sb=window.galmaSupabase;
+   if(!sb||!me||!me.id||isGuest)return [];
+   const {data,error}=await sb.from('galma_observatory_records')
+    .select('id,title,mode,record_type,source_match_id,base_board,moves,move_count,final_board,created_at,updated_at')
+    .order('updated_at',{ascending:false}).limit(50);
+   if(error)throw error;
+   return (Array.isArray(data)?data:[]).map(row=>{
+    const moves=(Array.isArray(row.moves)?row.moves:[]).map(m=>({
+     side:Number(m.side)||1,
+     from:String(m.from??(Number(m.from_row)+','+Number(m.from_col))),
+     to:String(m.to??(Number(m.to_row)+','+Number(m.to_col))),
+     path:Array.isArray(m.path)?m.path:[]
+    }));
+    const ts=Date.parse(row.updated_at||row.created_at)||Date.now();
+    return {
+     id:'obsrec_'+String(row.id),serverRecordId:String(row.id),
+     ts,dateStr:new Date(ts).toLocaleString('ru-RU'),category:'saved',
+     mode:row.mode||'m3x3',title:row.title||'Моя запись',
+     resultText:row.title||'Моя запись',p1Id:me.id,p1Nick:me.nick,
+     p2Id:null,p2Nick:row.record_type==='saved_match'?'Партия из зала':'Личный разбор',
+     baseBoard:Array.isArray(row.base_board)?row.base_board:homeBoard(row.mode||'m3x3'),
+     board:Array.isArray(row.final_board)?row.final_board:(Array.isArray(row.base_board)?row.base_board:homeBoard(row.mode||'m3x3')),
+     moves,moveCount:Number(row.move_count)||moves.length,
+     sourceArchiveId:row.source_match_id?'server_match_'+String(row.source_match_id):null,
+     recordType:row.record_type
+    };
+   });
+  }
   window.labRenderArchive=async function(){
    const host=$('labArchiveList');if(!host)return;
    const request=++archiveRequest;
@@ -8104,7 +8133,10 @@ const labActivityHost=$('vLab');if(labActivityHost){labActivityHost.addEventList
    if(!Array.isArray(gambit))gambit=[];
    let serverGames=[];
    try{serverGames=await loadServerReplayArchive()}catch(error){console.warn('Galma server replay archive load failed:',error&&error.message||error)}
+   let serverSaved=[];try{serverSaved=await loadServerPersonalRecords()}catch(error){console.warn('Galma Observatory personal records load failed:',error&&error.message||error)}
    if(request!==archiveRequest)return;
+   const serverSavedIds=new Set(serverSaved.map(x=>String(x.serverRecordId||'')));
+   saved=saved.filter(x=>!x.serverRecordId||!serverSavedIds.has(String(x.serverRecordId))).concat(serverSaved);
    games=cleanGameArchive(games);
    const serverMatchIds=new Set(serverGames.map(game=>String(game.matchId||'')));
    const samePlayers=(a,b)=>[String(a.p1Id||''),String(a.p2Id||'')].sort().join('|')===[String(b.p1Id||''),String(b.p2Id||'')].sort().join('|');
@@ -8127,8 +8159,56 @@ const labActivityHost=$('vLab');if(labActivityHost){labActivityHost.addEventList
    window._labArchiveLookup=[...games,...saved,...gambit];
   };
   window.labLoadArchivedGame=function(id){const g=(window._labArchiveLookup||[]).find(x=>String(x.id)===String(id));if(g)window.labOpenRecordEntry(g)};
-  window.labSaveHallRecord=function(id){const g=(window._labArchiveLookup||[]).find(x=>String(x.id)===String(id));if(!g||g.category!=='hall')return;let list=[];try{list=JSON.parse(localStorage.getItem('galma_my_game_records')||'[]')}catch(e){}if(list.length>=50)return pop('Архив заполнен','В «Мои записи» можно хранить до 50 партий. Удалите старую запись в профиле, чтобы сохранить новую.',true);if(list.some(x=>x.sourceArchiveId===g.id))return pop('Уже сохранено','Эта партия уже есть в «Мои записи».');const copy={...g,id:'personal_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,6),category:'saved',sourceArchiveId:g.id,title:g.resultText||'Партия из зала'};list.push(copy);try{localStorage.setItem('galma_my_game_records',JSON.stringify(list))}catch(e){return pop('Не удалось сохранить','Недостаточно места в памяти браузера.',true)}pop('Сохранено','Партия добавлена в «Мои записи».');labRenderArchive()};
-  window.labSaveRecord=function(){if(!state)return;let list=[];try{list=JSON.parse(localStorage.getItem('galma_my_game_records')||'[]')}catch(e){}if(list.length>=50)return pop('Архив заполнен','В «Моих записях» можно хранить до 50 партий. Удалите старую запись в профиле, чтобы сохранить новую.',true);const title=prompt('Название записи:',replay&&replay.activeBranch?'Мой вариант разбора':'Разбор позиции');if(title===null)return;const note=String(title).trim().slice(0,80);if(!note)return pop('Название не указано','Введите короткое название записи.',true);const moves=replay?(replay.activeBranch?replay.baseMoves.slice(0,replay.branchOrigin).concat(replay.branchMoves):replay.baseMoves).slice(0,replay.step):[];const record={id:'personal_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,6),ts:Date.now(),dateStr:new Date().toLocaleString('ru-RU'),category:'saved',mode:state.mode,title:note,baseBoard:replay?labCloneBoard(replay.baseBoard):labCloneBoard(state.board),p1Id:me.id,p1Nick:me.nick,p2Id:null,p2Nick:'Моя запись',winnerId:null,resultText:note,moves,board:labCloneBoard(state.board)};list.push(record);try{localStorage.setItem('galma_my_game_records',JSON.stringify(list))}catch(e){return pop('Не удалось сохранить','Недостаточно места в памяти браузера.',true)}pop('Сохранено','Запись добавлена в личный раздел «Мои записи».')};
+  window.labSaveHallRecord=async function(id){
+   const g=(window._labArchiveLookup||[]).find(x=>String(x.id)===String(id));
+   if(!g||g.category!=='hall')return;
+   const sb=window.galmaSupabase;
+   if(!sb||!me||!me.id||isGuest)return pop('Вход необходим','Чтобы хранить запись на сервере, войдите в клуб.',true);
+   const moves=Array.isArray(g.moves)?g.moves:[];
+   const payload={owner_id:me.id,title:String(g.resultText||'Партия из зала').slice(0,100),mode:g.mode||'m3x3',record_type:'saved_match',source_match_id:g.matchId||null,base_board:g.baseBoard||homeBoard(g.mode||'m3x3'),moves,move_count:Number(g.moveCount)||moves.length,final_board:g.board||g.baseBoard||homeBoard(g.mode||'m3x3')};
+   try{
+    const {error}=await sb.from('galma_observatory_records').insert(payload);
+    if(error)throw error;
+    pop('Сохранено','Партия добавлена в ваши личные записи. В общий архив копия не создаётся.');
+    await labRenderArchive();
+   }catch(error){
+    console.error('Observatory save hall record failed:',error);
+    const msg=String(error&&error.message||'');
+    if(/duplicate key|unique constraint/i.test(msg))return pop('Уже сохранено','Эта партия уже есть в «Моих записях».');
+    if(/limit reached/i.test(msg))return pop('Архив заполнен','В «Моих записях» можно хранить до 50 записей.',true);
+    pop('Не удалось сохранить','Сервер не принял запись. Попробуйте ещё раз.',true);
+   }
+  };
+  window.labSaveRecord=async function(){
+   if(!state)return;
+   const title=prompt('Название записи:',replay&&replay.activeBranch?'Мой вариант разбора':'Разбор позиции');
+   if(title===null)return;
+   const note=String(title).trim().slice(0,80);
+   if(!note)return pop('Название не указано','Введите короткое название записи.',true);
+   const moves=replay?(replay.activeBranch?replay.baseMoves.slice(0,replay.branchOrigin).concat(replay.branchMoves):replay.baseMoves).slice(0,replay.step):[];
+   const baseBoard=replay?labCloneBoard(replay.baseBoard):labCloneBoard(state.board);
+   const finalBoard=labCloneBoard(state.board);
+   const sb=window.galmaSupabase;
+   if(sb&&me&&me.id&&!isGuest){
+    try{
+     const {error}=await sb.from('galma_observatory_records').insert({owner_id:me.id,title:note,mode:state.mode,record_type:'analysis',base_board:baseBoard,moves,move_count:moves.length,final_board:finalBoard});
+     if(error)throw error;
+     pop('Сохранено','Личный разбор сохранён на сервере. В общий архив он не попадает.');
+     await labRenderArchive();
+     return;
+    }catch(error){
+     console.error('Observatory save analysis failed:',error);
+     const msg=String(error&&error.message||'');
+     if(/limit reached/i.test(msg))return pop('Архив заполнен','В «Моих записях» можно хранить до 50 записей.',true);
+     return pop('Не удалось сохранить','Сервер не принял личную запись. Попробуйте ещё раз.',true);
+    }
+   }
+   let list=[];try{list=JSON.parse(localStorage.getItem('galma_my_game_records')||'[]')}catch(e){}
+   if(list.length>=50)return pop('Архив заполнен','В «Моих записях» можно хранить до 50 записей.',true);
+   const record={id:'personal_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,6),ts:Date.now(),dateStr:new Date().toLocaleString('ru-RU'),category:'saved',mode:state.mode,title:note,baseBoard,p1Id:me&&me.id,p1Nick:me&&me.nick,p2Id:null,p2Nick:'Моя запись',winnerId:null,resultText:note,moves,board:finalBoard};
+   list.push(record);try{localStorage.setItem('galma_my_game_records',JSON.stringify(list))}catch(e){return pop('Не удалось сохранить','Недостаточно места в памяти браузера.',true)}
+   pop('Сохранено','Запись сохранена локально. Для серверного хранения войдите в клуб.');
+  };
   window.labJoin=function(){if(!state||role==='owner'||role==='player')return;if(state.locked||state.joinClosed)return pop('Подсадка закрыта','Участники стола временно запретили присоединение новых игроков.',true);if(state.seat2)return pop('Место занято','За столом уже есть участник.',true);state.seat2=me.nick;role='player';state.messages.push({name:'Система',text:me.nick+' занял место за столом.'});resetIdle();render();drawHall()};
  window.labSpectate=function(){if(!state||role==='owner')return;if(role==='player')return pop('Вы уже участник','Участник не может переключиться в зрители.',true);role='spectator';selected=null;render()};
  window.labSendChat=function(){if(!state)return;const input=$('labChatInput'),v=input.value.trim().slice(0,500);if(!v)return;state.messages.push({name:me.nick,text:v});state.messages=state.messages.slice(-100);input.value='';resetIdle();renderChat()};
