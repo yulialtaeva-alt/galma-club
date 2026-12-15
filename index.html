@@ -8713,9 +8713,8 @@ body.galma-hq-open{overflow:hidden!important}
  const $=id=>document.getElementById(id);
  const oldDraw=window.drawGambitRecordStrip;
  function updateRecord(){
-   const host=$('gambitRecordStrip');if(!host)return;
-   let w=null;try{w=window.galmaGambitGetWinner?window.galmaGambitGetWinner():null;if(!w)w=JSON.parse(localStorage.getItem('galma_gambit_winner_v1')||'null')}catch(e){}
-   host.innerHTML=w?'<div style="font-size:11px;letter-spacing:.12em;color:#c9a96d">ЛУЧШИЙ РЕЗУЛЬТАТ СЕЗОНА</div><b style="font-size:24px;color:#f3c677">'+Number(w.movesCount||0)+' ходов</b>':'<span style="color:#cdbb9f">Лучший результат сезона ещё не установлен</span>';
+   if(typeof window.updateGambitLeader==='function')window.updateGambitLeader();
+   else if(typeof oldDraw==='function')oldDraw();
  }
  const oldStart=window.startGoldGambit;
  window.startGoldGambit=function(){if(oldStart)oldStart.apply(this,arguments);setTimeout(updateRecord,0)};
