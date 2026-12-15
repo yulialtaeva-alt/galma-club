@@ -3607,6 +3607,19 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
 #tabLounge .emoji-input-row>button:last-child{border-radius:10px!important;background:linear-gradient(145deg,#8a5d3d,#56303a)!important;border:1px solid rgba(235,197,133,.55)!important;color:#fff0d5!important;box-shadow:inset 0 1px rgba(255,255,255,.15),0 3px 9px rgba(0,0,0,.24)!important;font-family:Georgia,serif!important;letter-spacing:.02em}
 @media(max-width:420px){#tabLounge .lobby-search-popover{right:40px!important;width:min(320px,calc(100vw - 28px))!important}}
 </style>
+<style id="galma-private-message-actions">
+#pmRead .pm-message-row{display:flex;align-items:flex-start;gap:5px;margin:0 0 7px;position:relative}
+#pmRead .pm-message-card{flex:1;min-width:0;padding:7px 9px;border:1px solid rgba(212,175,55,.16);border-radius:8px;background:rgba(12,9,7,.38)}
+#pmRead .pm-message-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:3px}
+#pmRead .pm-message-meta span{font-size:10px;color:#8c7a6b;white-space:nowrap}
+#pmRead .pm-message-text{overflow-wrap:anywhere;white-space:pre-wrap;color:#f0e3d1}
+#pmRead .pm-message-actions{position:relative;flex:0 0 27px}
+#pmRead .pm-more{width:27px;height:27px;padding:0;border:1px solid rgba(212,175,55,.24);border-radius:7px;background:rgba(34,20,17,.72);color:#d8b879;font-size:19px;line-height:1}
+#pmRead .pm-action-menu{position:absolute;z-index:20;right:0;top:29px;min-width:148px;padding:4px;border:1px solid rgba(212,175,55,.35);border-radius:9px;background:#211512;box-shadow:0 8px 24px #000a}
+#pmRead .pm-action-menu button{display:block;width:100%;padding:9px 10px;border:0;border-radius:6px;background:transparent;color:#ead9c2;text-align:left;font-size:12px}
+#pmRead .pm-action-menu button:active{background:rgba(212,175,55,.12)}
+#pmRead .pm-action-menu button.danger{color:#e4a09a}
+</style>
 </head>
 <body>
 <!-- СТАРТОВАЯ ЗАСТАВКА -->
@@ -10547,13 +10560,15 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       const mine=String(row.sender_id||'')===uid;
       const author=mine?(me&&me.nick||'Вы'):(findP(row.sender_id)&&findP(row.sender_id).nick||'Игрок');
       const at=Date.parse(row.created_at||'')||Date.now();
+      const messageId=String(row.id||'').replace(/[^a-zA-Z0-9_-]/g,'');
+      const menu=messageId?'<div class="pm-message-actions"><button type="button" class="pm-more" aria-label="Действия с сообщением" aria-expanded="false" onclick="galmaPrivateToggleMessageMenu(event,\''+messageId+'\')">…</button><div class="pm-action-menu hidden" id="pmMenu_'+messageId+'"><button type="button" onclick="galmaPrivateMessageAction(\''+messageId+'\',\'copy\')">Копировать</button>'+(mine?'<button type="button" onclick="galmaPrivateMessageAction(\''+messageId+'\',\'edit\')">Редактировать</button><button type="button" class="danger" onclick="galmaPrivateMessageAction(\''+messageId+'\',\'delete\')">Удалить</button>':'')+'</div></div>':'';
       if(row.kind==='game-record'){
         const rec=row.metadata&&row.metadata.record||{};
         if(rec.id)galmaPrivateRecordCache.set(String(rec.id),rec);
         const safeId=String(rec.id||'').replace(/[^a-zA-Z0-9_-]/g,'');
-        return '<div style="margin-bottom:8px;padding:9px;border:1px solid rgba(212,175,55,.3);border-radius:8px;background:rgba(12,9,7,.42)"><b style="color:#f3c677">🔭 '+escChat(author)+' отправил запись</b><div style="font-size:11px;color:#e6d5bd;margin:4px 0">'+escChat(rec.title||row.message||'Партия')+'</div><button class="sec" style="width:100%" onclick="openSharedGameRecord(\''+safeId+'\')">Открыть в Обсерватории ↗</button></div>';
+        return '<div class="pm-message-row"><div class="pm-message-card"><b style="color:#f3c677">🔭 '+escChat(author)+' отправил запись</b><div style="font-size:11px;color:#e6d5bd;margin:4px 0">'+escChat(rec.title||row.message||'Партия')+'</div><button class="sec" style="width:100%" onclick="openSharedGameRecord(\''+safeId+'\')">Открыть в Обсерватории ↗</button></div>'+menu+'</div>';
       }
-      return '<div style="margin-bottom:6px"><b style="color:#f3c677">'+escChat(author)+':</b> '+escChat(String(row.message||''))+' <span style="font-size:10px;color:#8c7a6b">'+new Date(at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+'</span></div>';
+      return '<div class="pm-message-row"><div class="pm-message-card"><div class="pm-message-meta"><b style="color:#f3c677">'+escChat(author)+'</b><span>'+new Date(at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+'</span></div><div class="pm-message-text">'+escChat(String(row.message||''))+'</div></div>'+menu+'</div>';
     }).join('');
     const log=$('pmRead'),nextHtml=html||'<div style="color:#d1bfa7">Сообщений за последние 30 дней нет</div>';
     if(log.innerHTML!==nextHtml){
@@ -10562,6 +10577,51 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       if(wasAtBottom)log.scrollTop=log.scrollHeight;
     }
   }
+  window.galmaPrivateToggleMessageMenu=function(event,id){
+    if(event)event.stopPropagation();
+    const target=$('pmMenu_'+String(id||''));
+    if(!target)return;
+    document.querySelectorAll('#pmRead .pm-action-menu').forEach(menu=>{if(menu!==target)menu.classList.add('hidden');});
+    document.querySelectorAll('#pmRead .pm-more').forEach(button=>{if(button!==event.currentTarget)button.setAttribute('aria-expanded','false');});
+    const opening=target.classList.contains('hidden');
+    target.classList.toggle('hidden',!opening);
+    if(event.currentTarget)event.currentTarget.setAttribute('aria-expanded',opening?'true':'false');
+  };
+  window.galmaPrivateMessageAction=async function(id,action){
+    const messageId=String(id||'');
+    const closeMenu=()=>{const menu=$('pmMenu_'+messageId);if(menu)menu.classList.add('hidden');document.querySelectorAll('#pmRead .pm-more').forEach(button=>button.setAttribute('aria-expanded','false'));};
+    const row=(window.galmaPrivateRowsCache||[]).find(item=>String(item.id)===messageId);
+    if(!row||!me||String(row.sender_id)!==String(me.id)&&action!=='copy'){closeMenu();return;}
+    closeMenu();
+    if(action==='copy'){
+      try{await navigator.clipboard.writeText(String(row.message||''));pop('Скопировано','Текст сообщения скопирован.');}
+      catch(error){pop('Не удалось скопировать','Браузер не разрешил доступ к буферу обмена.',true);}
+      return;
+    }
+    if(action==='edit'){
+      if(row.kind!=='message')return;
+      const updated=prompt('Изменить сообщение:',String(row.message||''));
+      if(updated===null)return;
+      const body=String(updated).trim();
+      if(!body){pop('Пустое сообщение','Введите текст или отмените редактирование.',true);return;}
+      if(body===String(row.message||''))return;
+      try{
+        const {error}=await sb.from('galma_private_messages').update({message:body}).eq('id',messageId).eq('sender_id',String(me.id));
+        if(error)throw error;
+        await loadGalmaPrivateThread(pmPeerId,findP(pmPeerId)&&findP(pmPeerId).nick,true);
+      }catch(error){console.warn('Galma private message edit failed:',error);pop('Не удалось изменить сообщение','Проверьте соединение и попробуйте ещё раз.',true);}
+      return;
+    }
+    if(action==='delete'){
+      if(!confirm('Удалить это сообщение? Восстановить его будет нельзя.'))return;
+      try{
+        const {error}=await sb.from('galma_private_messages').delete().eq('id',messageId).eq('sender_id',String(me.id));
+        if(error)throw error;
+        await loadGalmaPrivateThread(pmPeerId,findP(pmPeerId)&&findP(pmPeerId).nick,true);
+      }catch(error){console.warn('Galma private message delete failed:',error);pop('Не удалось удалить сообщение','Проверьте соединение и попробуйте ещё раз.',true);}
+    }
+  };
+  document.addEventListener('click',event=>{if(!event.target.closest('#pmRead .pm-message-actions')){document.querySelectorAll('#pmRead .pm-action-menu').forEach(menu=>menu.classList.add('hidden'));document.querySelectorAll('#pmRead .pm-more').forEach(button=>button.setAttribute('aria-expanded','false'));}});
   async function fetchAllGalmaPrivateRows(buildQuery){
     const pageSize=500,all=[];
     for(let offset=0;;offset+=pageSize){
@@ -10588,6 +10648,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const rows=[...sentRows,...receivedRows].sort((a,b)=>(Date.parse(a.created_at)||0)-(Date.parse(b.created_at)||0)||String(a.id).localeCompare(String(b.id)));
     pmPeerId=peer;
     const player=findP(peer);$('pmH').innerText='Чат: '+(player&&player.nick||nick||'Игрок');
+    window.galmaPrivateRowsCache=rows;
     renderGalmaPrivateRows(peer,rows);
     const unread=(received.data||[]).filter(row=>!row.read_at).map(row=>row.id);
     if(unread.length)sb.from('galma_private_messages').update({read_at:new Date().toISOString()})
