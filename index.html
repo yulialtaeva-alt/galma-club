@@ -10650,6 +10650,28 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     target.classList.toggle('hidden',!opening);
     if(event.currentTarget)event.currentTarget.setAttribute('aria-expanded',opening?'true':'false');
   };
+  function galmaPrivateActionDialog(mode,initial){
+    return new Promise(resolve=>{
+      const old=$('pmActionDialog');if(old)old.remove();
+      const layer=document.createElement('div');layer.id='pmActionDialog';layer.className='modal-bg';layer.style.zIndex='5200';
+      const box=document.createElement('div');box.className='modal-win';box.style.cssText='max-width:360px;border:1px solid rgba(218,180,112,.72);background:linear-gradient(145deg,#28151a,#10090b);box-shadow:0 16px 44px #000c';
+      const head=document.createElement('div');head.className='modal-head';
+      const title=document.createElement('h3');title.textContent=mode==='edit'?'Редактировать сообщение':'Удалить сообщение?';head.appendChild(title);
+      const close=document.createElement('button');close.type='button';close.className='close-x';close.textContent='×';head.appendChild(close);box.appendChild(head);
+      let field=null;
+      if(mode==='edit'){field=document.createElement('textarea');field.id='pmActionEditInput';field.value=String(initial||'');field.maxLength=500;field.rows=4;field.style.cssText='width:100%;min-height:105px;resize:vertical;background:rgba(5,4,4,.82);border:1px solid rgba(212,175,55,.45);border-radius:9px;color:#f5e6d3;padding:10px';box.appendChild(field);}
+      else{const note=document.createElement('p');note.textContent='Сообщение будет удалено из переписки без возможности восстановления.';note.style.cssText='font-size:13px;line-height:1.5;color:#e4d1b8';box.appendChild(note);}
+      const actions=document.createElement('div');actions.style.cssText='display:flex;justify-content:flex-end;gap:8px;margin-top:10px';
+      const cancel=document.createElement('button');cancel.type='button';cancel.className='sec';cancel.textContent='Отмена';
+      const ok=document.createElement('button');ok.type='button';ok.textContent=mode==='edit'?'Сохранить':'Удалить';if(mode==='delete')ok.style.cssText='background:linear-gradient(180deg,#a64b4b,#70252d);color:#fff0e8';
+      actions.append(cancel,ok);box.appendChild(actions);layer.appendChild(box);document.body.appendChild(layer);
+      let settled=false;const finish=value=>{if(settled)return;settled=true;layer.remove();resolve(value)};
+      close.addEventListener('click',()=>finish(null));cancel.addEventListener('click',()=>finish(null));
+      ok.addEventListener('click',()=>finish(mode==='edit'?field.value:true));
+      layer.addEventListener('click',event=>{if(event.target===layer)finish(null)});
+      if(field){field.focus();field.setSelectionRange(field.value.length,field.value.length);}
+    });
+  }
   window.galmaPrivateMessageAction=async function(id,action){
     const messageId=String(id||'');
     const closeMenu=()=>{const menu=$('pmMenu_'+messageId);if(menu)menu.classList.add('hidden');document.querySelectorAll('#pmRead .pm-more').forEach(button=>button.setAttribute('aria-expanded','false'));};
@@ -10663,7 +10685,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     }
     if(action==='edit'){
       if(row.kind!=='message')return;
-      const updated=prompt('Изменить сообщение:',String(row.message||''));
+      const updated=await galmaPrivateActionDialog('edit',String(row.message||''));
       if(updated===null)return;
       const body=String(updated).trim();
       if(!body){pop('Пустое сообщение','Введите текст или отмените редактирование.',true);return;}
@@ -10673,17 +10695,17 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         if(error)throw error;
         if(!data)throw new Error('Сервер не изменил сообщение: запись не найдена или операция запрещена политикой доступа.');
         await loadGalmaPrivateThread(pmPeerId,findP(pmPeerId)&&findP(pmPeerId).nick,true);
-      }catch(error){console.warn('Galma private message edit failed:',error);pop('Не удалось изменить сообщение','Проверьте соединение и попробуйте ещё раз.',true);}
+      }catch(error){console.warn('Galma private message edit failed:',error);pop('Не удалось изменить сообщение',String(error&&error.message||'Проверьте соединение и попробуйте ещё раз.'),true);}
       return;
     }
     if(action==='delete'){
-      if(!confirm('Удалить это сообщение? Восстановить его будет нельзя.'))return;
+      if(!(await galmaPrivateActionDialog('delete')))return;
       try{
         const {data,error}=await sb.from('galma_private_messages').delete().eq('id',messageId).eq('sender_id',String(me.id)).select('id').maybeSingle();
         if(error)throw error;
         if(!data)throw new Error('Сервер не удалил сообщение: запись не найдена или операция запрещена политикой доступа.');
         await loadGalmaPrivateThread(pmPeerId,findP(pmPeerId)&&findP(pmPeerId).nick,true);
-      }catch(error){console.warn('Galma private message delete failed:',error);pop('Не удалось удалить сообщение','Проверьте соединение и попробуйте ещё раз.',true);}
+      }catch(error){console.warn('Galma private message delete failed:',error);pop('Не удалось удалить сообщение',String(error&&error.message||'Проверьте соединение и попробуйте ещё раз.'),true);}
     }
   };
   document.addEventListener('click',event=>{if(!event.target.closest('#pmRead .pm-message-actions')){document.querySelectorAll('#pmRead .pm-action-menu').forEach(menu=>menu.classList.add('hidden'));document.querySelectorAll('#pmRead .pm-more').forEach(button=>button.setAttribute('aria-expanded','false'));}});
