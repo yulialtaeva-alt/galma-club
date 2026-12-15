@@ -8279,10 +8279,12 @@ function finish(){
    isGlobal?'Ты поймал Кролика и установил новый рекорд сезона. +15 к клубному рейтингу.':
    isNew?'Личный результат улучшен. Место в общем рейтинге: №'+Number(result.rank||0)+'.':
    'Сегодня рекорд устоял. Лучший результат — '+bestScore+' зачётных ходов.';
-  const finalLine=completed.warm||error?'': '<div class="gambit-final-reveal">А имя победителя откроется только в финале сезона. До последней секунды всё может измениться…</div>';
+  const finalLine='';
   const finishTitle=completed.warm?'Разминка окончена':error?'Партия завершена':isGlobal?'Кролик пойман!':isNew?'Личный рекорд обновлён':'Кролик пока впереди…';
   const finishEl=$('gambitFinish');
   const unbeaten=!isNew&&!completed.warm&&!error;
+  if(finishEl.parentElement!==document.body)document.body.appendChild(finishEl);
+  finishEl.classList.add('gambit-finish-overlay');
   finishEl.classList.toggle('gambit-unbeaten',unbeaten);
   finishEl.innerHTML='<div class="galma-admin-section gambit-result-card">'+salute+'<div class="gambit-finish-ornament'+(!isNew?' gambit-pulse-stars':'')+'" aria-hidden="true">✦　♛　✦</div><h4>'+finishTitle+'</h4><b class="gambit-finish-score">'+score+' зачётных ходов</b><div class="galma-admin-muted">Фактически сделано: '+completed.moves+' · бонусы: −'+(completed.bonusTotal||0)+'<br>'+note+'</div>'+finalLine+'<button type="button" class="gambit-finish-close" onclick="document.getElementById(\'gambitFinish\').classList.add(\'hidden\')">Закрыть</button></div>';
   if(isGlobal&&window.showGambitRecordBreakSticker&&!optimisticRecordCelebration)window.showGambitRecordBreakSticker(me.nick||'Игрок',me.id||'me',score);
@@ -8712,7 +8714,7 @@ body.galma-hq-open{overflow:hidden!important}
  const oldDraw=window.drawGambitRecordStrip;
  function updateRecord(){
    const host=$('gambitRecordStrip');if(!host)return;
-   let w=null;try{w=JSON.parse(localStorage.getItem('galma_gambit_winner_v1')||'null')}catch(e){}
+   let w=null;try{w=window.galmaGambitGetWinner?window.galmaGambitGetWinner():null;if(!w)w=JSON.parse(localStorage.getItem('galma_gambit_winner_v1')||'null')}catch(e){}
    host.innerHTML=w?'<div style="font-size:11px;letter-spacing:.12em;color:#c9a96d">ЛУЧШИЙ РЕЗУЛЬТАТ СЕЗОНА</div><b style="font-size:24px;color:#f3c677">'+Number(w.movesCount||0)+' ходов</b>':'<span style="color:#cdbb9f">Лучший результат сезона ещё не установлен</span>';
  }
  const oldStart=window.startGoldGambit;
@@ -8931,6 +8933,8 @@ body.galma-hq-open{overflow:hidden!important}
  function phase(){const n=Date.now(),i=Math.floor(Math.max(0,n-EPOCH)/CYCLE),o=(n-EPOCH)-i*CYCLE,start=EPOCH+i*CYCLE,control=(function(){try{return JSON.parse(localStorage.getItem('galma_gambit_season_control_v1')||'null')}catch(e){return null}})(),open=Boolean(control&&control.status==='open'),manualEnd=Number(control&&control.deadlineMs||0),openEnd=manualEnd||start+OPEN;return{open,index:i,start,openEnd,nextStart:start+CYCLE,remaining:open?Math.max(0,openEnd-n):CYCLE-o}}
  function showCelebration(nick,id,reveal=false,profileSnapshot=null,finalMessage=null,seasonNo=null,recordScore=null){
     const root=$('galmaGambitCelebration');if(!root)return;
+    if(root.parentElement!==document.body)document.body.appendChild(root);
+    root.style.position='fixed';root.style.inset='0';root.style.zIndex='2147483003';
     root.classList.toggle('record-mode',!reveal);
     /* Запускаем звук до создания конфетти и анимаций — без визуальной очереди. */
     if(typeof window.playGalmaGambitSound==='function')window.playGalmaGambitSound(reveal?'award':'record');
@@ -13008,6 +13012,19 @@ async function refreshRemoteProfiles(){
   if(privateResult.data)ownPrivate=privateResult.data;
   await refreshLeaderboard();
   await refreshPersonalBests();
+  try{
+   const ratingResult=await sb.from('ratings').select('mode,rating,wins,losses,draws').eq('player_id',uid);
+   if(ratingResult.error)throw ratingResult.error;
+   if(me&&String(me.id)===String(uid)){
+    if(!me.rat||typeof me.rat!=='object')me.rat={};
+    (ratingResult.data||[]).forEach(row=>{
+     const mode=String(row.mode||'');if(!['total','m3x3','m3x4','tri'].includes(mode))return;
+     if(!me.rat[mode])me.rat[mode]={r:50,w:0,l:0,d:0};
+     me.rat[mode].r=Number(row.rating)||0;me.rat[mode].w=Number(row.wins)||0;me.rat[mode].l=Number(row.losses)||0;me.rat[mode].d=Number(row.draws)||0;
+    });
+    if(typeof saveM==='function')saveM();else if(typeof updateHdr==='function')updateHdr();
+   }
+  }catch(ratingError){console.warn('Gambit rating refresh failed:',ratingError&&ratingError.message||ratingError)}
   applyRemote();
   return data;
  }
@@ -14527,6 +14544,59 @@ button:focus-visible{outline:2px solid rgba(232,190,112,.82)!important;outline-o
   }
 }
 </style>
+
+
+<style id="galma-gambit-viewport-layer-fix">
+/* Gambit result and celebration are viewport overlays, never part of the board layout. */
+#mGoldGambit.galma-gambit-screen{
+  position:fixed!important;inset:0!important;z-index:2147483000!important;
+}
+#gambitFinish.gambit-finish-overlay:not(.hidden){
+  position:fixed!important;inset:0!important;z-index:2147483002!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  width:100vw!important;width:100dvw!important;height:100vh!important;height:100dvh!important;
+  max-width:none!important;max-height:none!important;margin:0!important;
+  padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))!important;
+  box-sizing:border-box!important;overflow:auto!important;
+  background:rgba(5,3,4,.78)!important;backdrop-filter:blur(3px)!important;
+  -webkit-overflow-scrolling:touch!important;pointer-events:auto!important;
+}
+#gambitFinish.gambit-finish-overlay.hidden{display:none!important}
+#gambitFinish.gambit-finish-overlay .gambit-result-card{
+  box-sizing:border-box!important;width:min(540px,calc(100vw - 32px))!important;
+  max-width:540px!important;max-height:calc(100dvh - 40px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;
+  overflow-y:auto!important;overscroll-behavior:contain!important;
+  margin:auto!important;padding:clamp(16px,3vw,26px)!important;
+  text-align:center!important;
+  box-shadow:0 18px 60px rgba(0,0,0,.68),0 0 0 1px rgba(235,191,108,.24)!important;
+}
+#gambitFinish.gambit-finish-overlay .gambit-finish-close{
+  display:block!important;min-width:132px!important;min-height:42px!important;
+  margin:18px auto 0!important;padding:9px 24px!important;
+  border:1px solid rgba(219,173,99,.78)!important;border-radius:7px!important;
+  color:#f1d8aa!important;background:linear-gradient(180deg,rgba(89,32,39,.96),rgba(35,12,19,.98))!important;
+  font:17px Forum,Georgia,serif!important;
+}
+#galmaGambitCelebration{z-index:2147483003!important}
+#galmaGambitCelebration .gambit-confetti{position:absolute!important;inset:0!important;overflow:hidden!important}
+@media(orientation:landscape) and (min-width:701px) and (max-height:900px){
+  #gambitFinish.gambit-finish-overlay:not(.hidden){padding:12px!important}
+  #gambitFinish.gambit-finish-overlay .gambit-result-card{width:min(500px,calc(100vw - 36px))!important}
+}
+</style>
+<script id="galma-gambit-foreground-entry-fix">
+(function(){
+  const originalStart=window.startGoldGambit;
+  window.startGoldGambit=function(){
+    const modal=document.getElementById('mGoldGambit');
+    if(modal){
+      if(modal.parentElement!==document.body)document.body.appendChild(modal);
+      modal.style.position='fixed';modal.style.inset='0';modal.style.zIndex='2147483000';
+    }
+    if(originalStart)return originalStart.apply(this,arguments);
+  };
+})();
+</script>
 
 </body>
 </html>
