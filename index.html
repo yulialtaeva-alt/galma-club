@@ -8874,6 +8874,15 @@ body.galma-hq-open{overflow:hidden!important}
 .gambit-celebrate-title{font-size:10px;letter-spacing:.22em;color:#d9b66e;text-transform:uppercase}
 .gambit-celebrate-name{margin:6px 0;font-size:25px;font-weight:900;color:#ffe1a2;text-shadow:0 0 16px rgba(255,193,78,.5)}
 .gambit-celebrate-copy{font-size:13px;color:#e7d4b3}
+#galmaGambitCelebration.record-mode .gambit-season-winner-card{display:none}
+#galmaGambitCelebration.record-mode .gambit-record-card{display:block}
+.gambit-record-card{display:none;position:relative;z-index:3;width:min(88vw,420px);aspect-ratio:640/677;padding:0;border:0;border-radius:0;background:transparent;box-shadow:0 0 45px rgba(245,183,73,.4);animation:gambitCardRise .8s cubic-bezier(.2,.8,.2,1) both}
+.gambit-record-art{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.gambit-record-copy{position:absolute;top:25%;left:14%;right:14%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#ffe2aa;text-shadow:0 2px 5px rgba(24,7,7,.95),0 0 14px rgba(244,188,99,.4)}
+.gambit-record-copy .gambit-celebrate-title{font:700 clamp(15px,3.8vw,20px)/1.15 Georgia,serif;letter-spacing:.01em;text-transform:none;color:#ffe0a1}
+.gambit-record-copy .gambit-celebrate-name{margin:10px 0 8px;font:700 clamp(31px,8vw,43px)/1 Georgia,serif;color:#fff0c5;text-shadow:0 0 18px rgba(255,193,78,.65)}
+.gambit-record-copy .gambit-celebrate-copy{font:italic clamp(12px,3vw,16px)/1.35 Georgia,serif;color:#f4d7aa}
+@media(max-width:480px){.gambit-record-card{width:min(94vw,420px)}.gambit-record-copy{top:25%;left:13%;right:13%}.gambit-record-copy .gambit-celebrate-title{font-size:clamp(14px,4vw,18px)}.gambit-record-copy .gambit-celebrate-name{margin:8px 0;font-size:clamp(29px,8.5vw,39px)}.gambit-record-copy .gambit-celebrate-copy{font-size:clamp(11px,3.2vw,14px)}}
 .gambit-confetti{position:absolute;inset:0;z-index:1;overflow:hidden;pointer-events:none}
 .gambit-confetti-piece{position:absolute;top:-9vh;display:block;opacity:0;animation:gambitConfettiFall var(--fall,4.8s) cubic-bezier(.18,.62,.36,1) var(--delay,0s) forwards;will-change:transform,opacity}
 @keyframes gambitConfettiFall{0%{opacity:0;transform:translate3d(0,-5vh,0) rotate(0)}8%{opacity:1}85%{opacity:.95}100%{opacity:0;transform:translate3d(var(--drift,20px),112vh,0) rotate(var(--spin,680deg))}}
@@ -8882,22 +8891,23 @@ body.galma-hq-open{overflow:hidden!important}
 @keyframes gambitCardRise{from{opacity:0;transform:translateY(30px) scale(.82)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(prefers-reduced-motion:reduce){#galmaGambitCelebration.show,.gambit-celebrate-card{animation:none!important}}
 </style>
-<div id="galmaGambitCelebration" aria-live="polite"><div class="gambit-celebrate-card"><div id="gambitCelebrateAvatar" class="gambit-celebrate-avatar"></div><div class="gambit-celebrate-title">Новый Золотой мэтр Galma</div><div id="gambitCelebrateName" class="gambit-celebrate-name"></div><div class="gambit-celebrate-copy">Золотая корона меняет владельца. Поздравляем!</div></div></div>
+<div id="galmaGambitCelebration" aria-live="polite"><div class="gambit-celebrate-card gambit-record-card"><img class="gambit-record-art" src="IMG_2642.webp" alt=""><div class="gambit-record-copy"><div class="gambit-celebrate-title">Новый рекорд Золотого гамбита!</div><div id="gambitCelebrateName" class="gambit-celebrate-name"></div><div class="gambit-celebrate-copy">Кролик снова ускорился.<br>И теперь он первый в общем рейтинге сезона.</div></div></div><div class="gambit-celebrate-card gambit-season-winner-card"><div id="gambitCelebrateAvatar" class="gambit-celebrate-avatar"></div><div class="gambit-celebrate-title">Новый Золотой мэтр Galma</div><div id="gambitCelebrateWinnerName" class="gambit-celebrate-name"></div><div class="gambit-celebrate-copy">Золотая корона меняет владельца. Поздравляем!</div></div></div>
 <script id="galma-gambit-season-runtime">
 (function(){
  const $=id=>document.getElementById(id),DAY=86400000,EPOCH=Date.UTC(2026,11,7),OPEN=14*DAY,CYCLE=28*DAY;
  function phase(){const n=Date.now(),i=Math.floor(Math.max(0,n-EPOCH)/CYCLE),o=(n-EPOCH)-i*CYCLE,start=EPOCH+i*CYCLE,control=(function(){try{return JSON.parse(localStorage.getItem('galma_gambit_season_control_v1')||'null')}catch(e){return null}})(),open=Boolean(control&&control.status==='open'),manualEnd=Number(control&&control.deadlineMs||0),openEnd=manualEnd||start+OPEN;return{open,index:i,start,openEnd,nextStart:start+CYCLE,remaining:open?Math.max(0,openEnd-n):CYCLE-o}}
- function showCelebration(nick,id,reveal=false,profileSnapshot=null,finalMessage=null,seasonNo=null){
+ function showCelebration(nick,id,reveal=false,profileSnapshot=null,finalMessage=null,seasonNo=null,recordScore=null){
     const root=$('galmaGambitCelebration');if(!root)return;
+    root.classList.toggle('record-mode',!reveal);
     /* Запускаем звук до создания конфетти и анимаций — без визуальной очереди. */
     if(typeof window.playGalmaGambitSound==='function')window.playGalmaGambitSound(reveal?'award':'record');
     const p=reveal?(profileSnapshot||(typeof findP==='function'?(id==='me'?me:findP(id)):null)):null,box=$('gambitCelebrateAvatar');
     if(box)box.innerHTML=reveal&&p&&typeof avaH==='function'?avaH(p):'<span style="font-size:48px;line-height:80px">♛</span>';
-    const name=$('gambitCelebrateName');if(name)name.textContent=reveal?(nick||p&&p.nick||'Победитель'):'ЛИЧНОСТЬ СКРЫТА ДО ФИНАЛА';
+    const name=reveal?$('gambitCelebrateWinnerName'):$('gambitCelebrateName');if(name)name.textContent=reveal?(nick||p&&p.nick||'Победитель'):(Number(recordScore||0)+' ходов');
     if(!reveal){
-      const title=root.querySelector('.gambit-celebrate-title'),copy=root.querySelector('.gambit-celebrate-copy');
-      if(title)title.textContent='НОВЫЙ РЕКОРД ЗОЛОТОГО ГАМБИТА';
-      if(copy)copy.textContent='Рекорд побит. Имя рекордсмена откроется в конце сезона.';
+      const title=root.querySelector('.gambit-record-copy .gambit-celebrate-title'),copy=root.querySelector('.gambit-record-copy .gambit-celebrate-copy');
+      if(title)title.textContent='Новый рекорд Золотого гамбита!';
+      if(copy)copy.innerHTML='Кролик снова ускорился.<br>И теперь он первый в общем рейтинге сезона.';
     }else if(seasonNo){
       const title=root.querySelector('.gambit-celebrate-title'),copy=root.querySelector('.gambit-celebrate-copy');
       if(title)title.textContent='ПОБЕДИТЕЛЬ СЕЗОНА №'+Number(seasonNo);
@@ -8971,13 +8981,10 @@ body.galma-hq-open{overflow:hidden!important}
 <script id="galma-gambit-record-events">
 (function(){
  function recordSticker(nick,id,score){
-  let el=document.getElementById('galmaGambitRecordSticker');
-  if(!el){el=document.createElement('div');el.id='galmaGambitRecordSticker';el.innerHTML='<div class="gambit-sticker-ava" id="gambitStickerAvatar">✦</div><div><small>РЕКОРД ЗОЛОТОГО ГАМБИТА ПОБИТ</small><strong id="gambitStickerScore"></strong><div id="gambitStickerNick" style="font-size:11px;color:#d8c5a8">Личность откроется в конце сезона</div></div>';document.body.appendChild(el)}
-  const av=document.getElementById('gambitStickerAvatar');if(av)av.textContent='♛';
-  const sc=document.getElementById('gambitStickerScore');if(sc)sc.textContent=Number(score||0)+' ходов';
-  el.classList.remove('show');void el.offsetWidth;el.classList.add('show');
-  if(window.showGambitTitleCelebration)window.showGambitTitleCelebration('',null,false);
-  clearTimeout(window.galmaGambitRecordStickerTimer);window.galmaGambitRecordStickerTimer=setTimeout(()=>el.classList.remove('show'),5200);
+  /* Единственная карточка рекорда: не создаём отдельное второе табло. */
+  const old=document.getElementById('galmaGambitRecordSticker');if(old)old.remove();
+  clearTimeout(window.galmaGambitRecordStickerTimer);
+  if(window.showGambitTitleCelebration)window.showGambitTitleCelebration('',null,false,null,null,null,score);
  }
  window.showGambitRecordBreakSticker=recordSticker;
  window.showGambitSeasonWinnerCelebration=function(nick,id,score,season,message,profileSnapshot){
