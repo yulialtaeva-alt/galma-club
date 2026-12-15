@@ -7865,11 +7865,11 @@ initEmojiPickers();
  const $=id=>document.getElementById(id);
  const uid=()=> 'lab_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,7);
  function read(){try{let a=JSON.parse(localStorage.getItem(KEY)||'null');if(!Array.isArray(a)){const old=JSON.parse(localStorage.getItem(OLD)||'null');a=old&&old.active?[old]:[]}return a.filter(x=>x&&x.active)}catch(e){return []}}
- let labRoomChannel=null,labRoomSyncTimer=null,labInvitePollTimer=null,labInvitePollBusy=false,labServerRoomsTimer=null,labIdleWarningTimer=null;
+ let labRoomChannel=null,labRoomSyncTimer=null,labInvitePollTimer=null,labInvitePollBusy=false,labServerRoomsTimer=null,labIdleWarningTimer=null,labLastActivityPingAt=0;
  async function labRefreshServerRooms(){
   const sb=window.galmaSupabase;if(!sb||!me||!me.id||isGuest)return;
   try{
-   const {data,error}=await sb.from('galma_observatory_rooms').select('id,owner_id,mode,title,board_state,moves,locked,invisible,status,created_at,updated_at').eq('status','active').eq('locked',false).eq('invisible',false).order('created_at',{ascending:false}).limit(40);
+   const {data,error}=await sb.from('galma_observatory_rooms').select('id,owner_id,mode,title,board_state,moves,locked,invisible,status,created_at,updated_at,last_activity_at').eq('status','active').eq('locked',false).eq('invisible',false).order('created_at',{ascending:false}).limit(40);
    if(error)throw error;
    const rows=Array.isArray(data)?data:[],remoteIds=new Set(rows.map(r=>String(r.id)));let changed=false;
    const ownerIds=[...new Set(rows.map(r=>String(r.owner_id)).filter(id=>id!==String(me.id)))];
@@ -7879,8 +7879,8 @@ initEmojiPickers();
     const id='obs_srv_'+row.id,profile=profiles.find(p=>String(p.id)===String(row.owner_id));
     const ownerPlayer=profile?{id:profile.id,nick:profile.nickname||'Игрок',avaT:profile.avatar_type||'e',avaV:profile.avatar_value||'?',rat:{total:{r:0}}}:null;
     let t=tables.find(x=>String(x.serverRoomId)===String(row.id));
-    if(!t){t={id,serverRoomId:String(row.id),active:true,mode:row.mode,board:Array.isArray(row.board_state)?row.board_state:homeBoard(row.mode),moves:Array.isArray(row.moves)?row.moves.length:0,locked:false,joinClosed:false,invisible:false,ownerPresent:true,ownerId:row.owner_id,owner:ownerPlayer&&ownerPlayer.nick||'Игрок',ownerPlayer,viewers:[],createdAt:Date.parse(row.created_at)||Date.now(),lastMoveAt:Date.parse(row.updated_at)||Date.now(),messages:[],hints:[],observatoryServerPublic:true};tables.push(t);changed=true}
-    else{const nextBoard=Array.isArray(row.board_state)?row.board_state:t.board,nextMoves=Array.isArray(row.moves)?row.moves.length:t.moves;if(t.mode!==row.mode||JSON.stringify(t.board)!==JSON.stringify(nextBoard)||t.moves!==nextMoves||t.lastMoveAt!==(Date.parse(row.updated_at)||t.lastMoveAt))changed=true;t.mode=row.mode;t.board=nextBoard;t.moves=nextMoves;t.ownerPlayer=ownerPlayer||t.ownerPlayer;t.owner=t.ownerPlayer&&t.ownerPlayer.nick||t.owner;t.lastMoveAt=Date.parse(row.updated_at)||t.lastMoveAt}
+    if(!t){t={id,serverRoomId:String(row.id),active:true,mode:row.mode,board:Array.isArray(row.board_state)?row.board_state:homeBoard(row.mode),moves:Array.isArray(row.moves)?row.moves.length:0,locked:false,joinClosed:false,invisible:false,ownerPresent:true,ownerId:row.owner_id,owner:ownerPlayer&&ownerPlayer.nick||'Игрок',ownerPlayer,viewers:[],createdAt:Date.parse(row.created_at)||Date.now(),lastMoveAt:Date.parse(row.updated_at)||Date.now(),lastActivityAt:Date.parse(row.last_activity_at)||Date.parse(row.updated_at)||Date.now(),messages:[],hints:[],observatoryServerPublic:true};tables.push(t);changed=true}
+    else{const nextBoard=Array.isArray(row.board_state)?row.board_state:t.board,nextMoves=Array.isArray(row.moves)?row.moves.length:t.moves;if(t.mode!==row.mode||JSON.stringify(t.board)!==JSON.stringify(nextBoard)||t.moves!==nextMoves||t.lastMoveAt!==(Date.parse(row.updated_at)||t.lastMoveAt))changed=true;t.mode=row.mode;t.board=nextBoard;t.moves=nextMoves;t.ownerPlayer=ownerPlayer||t.ownerPlayer;t.owner=t.ownerPlayer&&t.ownerPlayer.nick||t.owner;t.lastMoveAt=Date.parse(row.updated_at)||t.lastMoveAt;t.lastActivityAt=Date.parse(row.last_activity_at)||t.lastActivityAt||t.lastMoveAt}
    });
    const before=tables.length;tables=tables.filter(t=>!t.observatoryServerPublic||remoteIds.has(String(t.serverRoomId)));if(tables.length!==before)changed=true;
    if(state&&state.observatoryServerPublic&&!remoteIds.has(String(state.serverRoomId))){state=null;selected=null;if(!$('vLab').classList.contains('hidden')){hide('vLab');show('vClub')}changed=true}
@@ -7890,7 +7890,7 @@ initEmojiPickers();
  function startLabServerRoomPolling(){if(labServerRoomsTimer||!window.galmaSupabase)return;labRefreshServerRooms();labServerRoomsTimer=setInterval(labRefreshServerRooms,5000)}
  async function labEnsureServerRoom(t){const sb=window.galmaSupabase;if(!sb||!me||!me.id||isGuest)throw new Error('Для совместной Обсерватории нужен вход в клуб.');if(t.serverRoomId)return t.serverRoomId;const {data,error}=await sb.rpc('galma_observatory_create_room',{p_mode:t.mode,p_title:'Стол Обсерватории',p_board_state:t.board,p_source_record_id:null});if(error)throw error;t.serverRoomId=String(data);save();return t.serverRoomId}
  function labScheduleRoomSync(){if(!state||role!=='owner'||!state.serverRoomId)return;if(labRoomSyncTimer)clearTimeout(labRoomSyncTimer);const snap=state,roomId=state.serverRoomId;labRoomSyncTimer=setTimeout(async()=>{const sb=window.galmaSupabase;if(!sb||!snap||!roomId)return;try{const moves=replay?(replay.activeBranch?replay.baseMoves.slice(0,replay.branchOrigin).concat(replay.branchMoves):replay.baseMoves).slice(0,replay.step):[];const {error}=await sb.from('galma_observatory_rooms').update({board_state:snap.board,moves,locked:Boolean(snap.locked),invisible:Boolean(snap.invisible),updated_at:new Date().toISOString()}).eq('id',roomId).eq('owner_id',me.id);if(error)throw error}catch(error){console.warn('Observatory room sync failed:',error)}},250)}
- function labSubscribeRoom(roomId){const sb=window.galmaSupabase;if(!sb||!roomId)return;if(labRoomChannel){try{sb.removeChannel(labRoomChannel)}catch(e){}labRoomChannel=null}const channel=sb.channel('galma-observatory-room:'+roomId);labRoomChannel=channel;channel.on('postgres_changes',{event:'UPDATE',schema:'public',table:'galma_observatory_rooms',filter:'id=eq.'+roomId},payload=>{const row=payload&&payload.new;if(!row||!state||String(state.serverRoomId)!==String(row.id))return;if(row.status==='closed'){tables=tables.filter(t=>String(t.serverRoomId)!==String(row.id));state=null;selected=null;if(idleTimer)clearTimeout(idleTimer);hide('vLab');show('vClub');save();drawHall();pop('Обсерватория закрыта','Создатель закрыл стол.',false);return}if(role!=='owner'&&Array.isArray(row.board_state)){state.board=row.board_state;state.moves=Array.isArray(row.moves)?row.moves.length:Number(state.moves)||0;render()}}).on('postgres_changes',{event:'INSERT',schema:'public',table:'galma_observatory_messages',filter:'room_id=eq.'+roomId},payload=>{const row=payload&&payload.new;if(!row||!state||String(state.serverRoomId)!==String(row.room_id))return;state.messages=Array.isArray(state.messages)?state.messages:[];if(!state.messages.some(m=>m.serverId===row.id))state.messages.push({serverId:row.id,name:row.sender_id===me.id?me.nick:(findP(row.sender_id)?.nick||'Участник'),text:row.message});state.messages=state.messages.slice(-100);renderChat()}).on('postgres_changes',{event:'INSERT',schema:'public',table:'galma_observatory_room_members',filter:'room_id=eq.'+roomId},payload=>{const row=payload&&payload.new;if(!row||!state||String(state.serverRoomId)!==String(row.room_id)||row.user_id===me.id)return;const member=findP(row.user_id);state.viewers=Array.isArray(state.viewers)?state.viewers:[];if(!state.viewers.some(v=>String(v.id)===String(row.user_id)))state.viewers.push({id:row.user_id,nick:member&&member.nick||'Зритель'});render()}).subscribe()}
+ function labSubscribeRoom(roomId){const sb=window.galmaSupabase;if(!sb||!roomId)return;if(labRoomChannel){try{sb.removeChannel(labRoomChannel)}catch(e){}labRoomChannel=null}const channel=sb.channel('galma-observatory-room:'+roomId);labRoomChannel=channel;channel.on('postgres_changes',{event:'UPDATE',schema:'public',table:'galma_observatory_rooms',filter:'id=eq.'+roomId},payload=>{const row=payload&&payload.new;if(!row||!state||String(state.serverRoomId)!==String(row.id))return;if(row.status==='closed'){tables=tables.filter(t=>String(t.serverRoomId)!==String(row.id));state=null;selected=null;if(idleTimer)clearTimeout(idleTimer);if(labIdleWarningTimer)clearTimeout(labIdleWarningTimer);hide('vLab');show('vClub');save();drawHall();pop('Обсерватория закрыта','Стол закрыт после пяти минут бездействия или владельцем.',false);return}if(row.last_activity_at&&state){const activityAt=Date.parse(row.last_activity_at);if(Number.isFinite(activityAt)){state.lastActivityAt=activityAt;labScheduleIdleTimers(state.id,activityAt)}}if(role!=='owner'&&Array.isArray(row.board_state)){state.board=row.board_state;state.moves=Array.isArray(row.moves)?row.moves.length:Number(state.moves)||0;render()}}).on('postgres_changes',{event:'INSERT',schema:'public',table:'galma_observatory_messages',filter:'room_id=eq.'+roomId},payload=>{const row=payload&&payload.new;if(!row||!state||String(state.serverRoomId)!==String(row.room_id))return;state.messages=Array.isArray(state.messages)?state.messages:[];if(!state.messages.some(m=>m.serverId===row.id))state.messages.push({serverId:row.id,name:row.sender_id===me.id?me.nick:(findP(row.sender_id)?.nick||'Участник'),text:row.message});state.messages=state.messages.slice(-100);renderChat()}).on('postgres_changes',{event:'INSERT',schema:'public',table:'galma_observatory_room_members',filter:'room_id=eq.'+roomId},payload=>{const row=payload&&payload.new;if(!row||!state||String(state.serverRoomId)!==String(row.room_id)||row.user_id===me.id)return;const member=findP(row.user_id);state.viewers=Array.isArray(state.viewers)?state.viewers:[];if(!state.viewers.some(v=>String(v.id)===String(row.user_id)))state.viewers.push({id:row.user_id,nick:member&&member.nick||'Зритель'});render()}).subscribe()}
  async function labPollInvites(){const sb=window.galmaSupabase;if(labInvitePollBusy||labPendingInvite||!sb||!me||!me.id||isGuest||document.hidden)return;labInvitePollBusy=true;try{const {data,error}=await sb.from('galma_observatory_invites').select('id,room_id,inviter_id,expires_at').eq('invitee_id',me.id).eq('status','pending').gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}).limit(1);if(error)throw error;const row=Array.isArray(data)?data[0]:null;if(!row)return;const inviter=findP(row.inviter_id);let nick=inviter&&inviter.nick;if(!nick){const profile=await sb.from('profiles').select('id,nickname').eq('id',row.inviter_id).maybeSingle();nick=profile.data&&profile.data.nickname||'Игрок клуба'}labPendingInvite={server:true,inviteId:row.id,roomId:row.room_id,id:row.inviter_id,nick,expires:Date.parse(row.expires_at)||Date.now()+30000};$('labIncomingText').textContent=nick+' приглашает вас посмотреть разбор в Обсерватории.';show('mLabIncomingInvite');labStartInviteCountdown()}catch(error){console.warn('Observatory invite polling failed:',error)}finally{labInvitePollBusy=false}}
  async function labWatchInvite(inviteId,friendNick,expiresAt){
   const sb=window.galmaSupabase,until=Date.parse(expiresAt)||Date.now()+30000;let done=false;
@@ -7904,7 +7904,34 @@ initEmojiPickers();
  function current(){return state&&tables.find(t=>t.id===state.id)}
  function saveCurrent(){const i=tables.findIndex(t=>state&&t.id===state.id);if(i>=0)tables[i]=state;save();labScheduleRoomSync()}
  function modeName(m){return m==='m3x3'?'3×3':m==='m3x4'?'3×4':'Треугольник'}
- function resetIdle(){if(idleTimer)clearTimeout(idleTimer);if(labIdleWarningTimer)clearTimeout(labIdleWarningTimer);if(!state)return;const id=state.id;state.lastActivityAt=Date.now();state.lastMoveAt=state.lastActivityAt;saveCurrent();idleTimer=setTimeout(()=>{const t=tables.find(x=>x.id===id);if(!t||state!==t)return;pop('Обсерватория скоро закроется','Не было активности 4 минуты 30 секунд. Сделайте любое действие за столом в течение 30 секунд, иначе он закроется.',true);idleTimer=setTimeout(async()=>{const currentTable=tables.find(x=>x.id===id);if(!currentTable||state!==currentTable||Date.now()-Number(currentTable.lastActivityAt||currentTable.lastMoveAt||0)<INACTIVE)return;if(role==='owner'&&currentTable.serverRoomId&&window.galmaSupabase){try{const {error}=await window.galmaSupabase.from('galma_observatory_rooms').update({status:'closed',closed_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('id',currentTable.serverRoomId).eq('owner_id',me.id);if(error)throw error}catch(error){console.warn('Observatory idle close failed:',error)}}tables=tables.filter(x=>x.id!==id);if(state&&state.id===id){state=null;selected=null;hide('vLab');show('vClub')}save();drawHall()},30000)},INACTIVE-30000)}
+ function labScheduleIdleTimers(id,activityAt){
+  if(idleTimer)clearTimeout(idleTimer);if(labIdleWarningTimer)clearTimeout(labIdleWarningTimer);
+  const due=Number(activityAt||Date.now())+INACTIVE,warningAt=due-30000;
+  labIdleWarningTimer=setTimeout(()=>{if(state&&String(state.id)===String(id)&&Date.now()>=warningAt)pop('Обсерватория скоро закроется','Не было активности 4 минуты 30 секунд. Сделайте любое действие за столом в течение 30 секунд, иначе стол закроется.',true)},Math.max(0,warningAt-Date.now()));
+  idleTimer=setTimeout(async()=>{
+   const currentTable=tables.find(x=>String(x.id)===String(id));if(!currentTable||state!==currentTable)return;
+   if(currentTable.serverRoomId&&window.galmaSupabase){
+    try{
+     const {data,error}=await window.galmaSupabase.rpc('galma_observatory_close_if_idle',{p_room_id:currentTable.serverRoomId});if(error)throw error;
+     if(data===true){tables=tables.filter(x=>String(x.serverRoomId)!==String(currentTable.serverRoomId));state=null;selected=null;hide('vLab');show('vClub');save();drawHall();return}
+     const fresh=await window.galmaSupabase.from('galma_observatory_rooms').select('status,last_activity_at').eq('id',currentTable.serverRoomId).maybeSingle();
+     if(fresh.error)throw fresh.error;
+     if(fresh.data&&fresh.data.status==='active'){const at=Date.parse(fresh.data.last_activity_at)||Date.now();currentTable.lastActivityAt=at;labScheduleIdleTimers(id,at)}
+    }catch(error){console.warn('Observatory idle close check failed:',error);idleTimer=setTimeout(()=>labScheduleIdleTimers(id,Number(currentTable.lastActivityAt)||Date.now()),10000)}
+    return;
+   }
+   tables=tables.filter(x=>String(x.id)!==String(id));if(state&&String(state.id)===String(id)){state=null;selected=null;hide('vLab');show('vClub')}save();drawHall();
+  },Math.max(0,due-Date.now()));
+ }
+ function labTouchServerActivity(roomId){
+  const sb=window.galmaSupabase;if(!sb||!roomId||!me||!me.id)return;
+  const now=Date.now();if(now-labLastActivityPingAt<5000)return;labLastActivityPingAt=now;
+  sb.rpc('galma_observatory_touch_activity',{p_room_id:roomId}).then(({error})=>{if(error)throw error}).catch(error=>console.warn('Observatory activity sync failed:',error));
+ }
+ function resetIdle(){
+  if(!state)return;const id=state.id,now=Date.now();state.lastActivityAt=now;state.lastMoveAt=now;saveCurrent();
+  labScheduleIdleTimers(id,now);if(state.serverRoomId)labTouchServerActivity(state.serverRoomId);
+ }
  function boardTheme(){return 'th-classic'}
  function renderBoard(){
   const host=$('labBoard'),wrap=$('labBoardWrap');if(!host||!wrap||!state)return;
@@ -8052,7 +8079,7 @@ initEmojiPickers();
  window.labGuideMove=function(delta){if(delta<0&&labGuideStep>0){labGuideStep--;labGuidePaint();return}if(delta>0&&labGuideStep<labGuideStops.length-1){labGuideStep++;labGuidePaint();return}window.closeLabGuide()};
  window.closeLabGuide=function(){const el=$('labGuide');if(el)el.classList.add('hidden');document.querySelectorAll('.lab-tour-highlight').forEach(x=>x.classList.remove('lab-tour-highlight'));const pointer=$('labGuidePointer');if(pointer)pointer.style.display='none';const bar=$('labReplayBar');if(bar&&labGuideReplayWasHidden&&!replay)bar.hidden=true;try{localStorage.setItem('galma_lab_guide_seen','1')}catch(e){}};
  window.closeLabView=function(){if(labRoomChannel&&window.galmaSupabase){try{window.galmaSupabase.removeChannel(labRoomChannel)}catch(e){}labRoomChannel=null}if(state&&role==='spectator'){state.viewers=(state.viewers||[]).filter(v=>v&&v.id!==me.id);saveCurrent();save()}try{sessionStorage.setItem('galma_active_session',JSON.stringify({screen:'hall',tableId:null}))}catch(e){}hide('vLab');show('vClub');drawHall()};
-const labActivityHost=$('vLab');if(labActivityHost){labActivityHost.addEventListener('pointerdown',()=>{if(state)resetIdle()},{passive:true});labActivityHost.addEventListener('keydown',()=>{if(state)resetIdle()})}
+const labActivityHost=$('vLab');if(labActivityHost){['pointerdown','keydown','scroll','input'].forEach(type=>labActivityHost.addEventListener(type,()=>{if(state)resetIdle()},{passive:true}))}
  window.changeLabMode=function(mode){if(!state||role==='spectator'||!['m3x3','m3x4','tri'].includes(mode))return;state.mode=mode;state.board=homeBoard(mode);state.moves=0;state.plyCounts={1:0,2:0};replay=null;selected=null;saveCurrent();render();drawHall()};
  window.labInitial=function(){if(!state||role==='spectator')return;labStopReplay();replay=null;state.board=homeBoard(state.mode);state.moves=0;state.plyCounts={1:0,2:0};selected=null;resetIdle();render()};
  window.labClear=function(){if(!state||role==='spectator')return;labStopReplay();replay=null;state.board=Array.from({length:8},()=>Array(8).fill(0));state.moves=0;state.plyCounts={1:0,2:0};selected=null;resetIdle();render()};
@@ -13542,7 +13569,7 @@ async function refreshRemoteProfiles(){
  const api=window.galmaGambitServerState;
  if(!api)return;
  const activeKey='galma_gambit_active_v1',stageKey='galma_gambit_stage_v1';
- let lastActivity=Date.now(),inGrace=false,graceUntil=0,transitionQueue=Promise.resolve();
+ let lastActivity=Date.now(),inGrace=false,graceUntil=0,transitionQueue=Promise.resolve(),lastActivitySync=0,idleWarningShown=false;
  const read=(key)=>{try{return JSON.parse(localStorage.getItem(key)||'null')}catch(e){return null}};
  const hasActive=()=>{const a=read(activeKey);return !!(a&&!a.warm)};
  function transition(action,payload){
@@ -13610,7 +13637,7 @@ async function refreshRemoteProfiles(){
      }
      return;
     }
-    lastActivity=Date.now();
+    lastActivity=Date.now();lastActivitySync=lastActivity;idleWarningShown=false;
     return originalStart.apply(this,arguments);
    });
   };
@@ -13654,16 +13681,22 @@ async function refreshRemoteProfiles(){
  window.addEventListener('online',()=>{if(hasActive())reconnectAndResume()});
  window.addEventListener('pageshow',()=>{if(!document.hidden&&hasActive())reconnectAndResume()});
  const activity=()=>{
-  lastActivity=Date.now();
-  if(inGrace&&hasActive())reconnectAndResume();
+  if(!hasActive()||document.hidden)return;
+  lastActivity=Date.now();idleWarningShown=false;
+  if(inGrace){reconnectAndResume();return}
+  if(Date.now()-lastActivitySync>=5000){lastActivitySync=Date.now();transition('heartbeat')}
  };
  ['pointerdown','touchstart','keydown','click','scroll'].forEach(type=>window.addEventListener(type,activity,{passive:true}));
  setInterval(()=>{
   if(!hasActive()||!api.ready||document.hidden)return;
   if(inGrace){if(graceUntil&&Date.now()>=graceUntil)transition('reconnect');return}
-  if(Date.now()-lastActivity>=5*60*1000){transition('background');return}
-  transition('heartbeat');
- },30000);
+  const idleFor=Date.now()-lastActivity;
+  if(idleFor>=270000&&!idleWarningShown){
+   idleWarningShown=true;
+   if(typeof pop==='function')pop('Золотой гамбит скоро закроется','Не было активности 4 минуты 30 секунд. Сделайте любое действие в течение 30 секунд, иначе испытание закроется.',true);
+  }
+  if(idleFor>=300000){transition('background');return}
+ },5000);
  let initialStateHandled=!!api.ready;
  window.addEventListener('galma-gambit-server-state-ready',()=>{if(initialStateHandled)return;initialStateHandled=true;if(hasActive())reconnectAndResume()});
  window.galmaGambitPresenceRuntime={reconnect:reconnectAndResume,heartbeat:()=>transition('heartbeat')};
