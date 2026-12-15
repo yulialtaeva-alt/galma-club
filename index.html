@@ -6989,6 +6989,7 @@ function drawTChat(){
   const atBottom=log.scrollHeight-log.scrollTop-log.clientHeight<28;
   const existing=new Map(Array.from(log.children).map(el=>[el.dataset.chatKey,el]));
   const profiles=registryRows();
+  let cursor=log.firstElementChild;
   v.forEach((x,index)=>{
    const p=findP(x.authorId)||profiles.find(q=>String(q.id)===String(x.authorId))||findP(x.s)||profiles.find(q=>String(q.nick)===String(x.s));
    const nick=p&&p.nick||x.s||'Игрок';
@@ -7002,7 +7003,8 @@ function drawTChat(){
    let el=existing.get(key);
    if(!el){el=document.createElement('div');el.className='table-chat-message';el.dataset.chatKey=key;}
    if(el.dataset.rendered!==markup){el.innerHTML=markup;el.dataset.rendered=markup;}
-   log.appendChild(el);
+   if(el!==cursor)log.insertBefore(el,cursor);
+   cursor=el.nextElementSibling;
    existing.delete(key);
   });
   existing.forEach(el=>el.remove());
