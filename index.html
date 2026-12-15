@@ -8257,6 +8257,7 @@ function finish(){
   initialBonus:{...completed.initialBonus},
   finalBoard:completed.b.map(row=>row.slice()),stageSeed:st.seed
  }:null;
+ let optimisticRecordCelebration=false;
  function showResult(result,error){
   const isNew=Boolean(result&&result.new_record),isGlobal=isNew&&Number(result.rank)===1;
   const salute=isGlobal?'<div class="gambit-salute" aria-hidden="true">✦　✧　✦　✧　✦</div><div class="gambit-congrats">Новый рекорд Золотого гамбита!</div>':
@@ -8269,12 +8270,21 @@ function finish(){
   const finalLine=completed.warm||error?'': '<div class="gambit-final-reveal">А имя победителя откроется только в финале сезона. До последней секунды всё может измениться…</div>';
   const finishTitle=completed.warm?'Разминка окончена':error?'Послание ещё в пути':isNew?'Кролик заметил твой рывок!':'Кролик пока впереди…';
   $('gambitFinish').innerHTML='<div class="galma-admin-section gambit-result-card">'+salute+'<div class="gambit-finish-ornament'+(!isNew?' gambit-pulse-stars':'')+'" aria-hidden="true">✦　♛　✦</div><h4>'+finishTitle+'</h4><b class="gambit-finish-score">'+score+' зачётных ходов</b><div class="galma-admin-muted">Фактически сделано: '+completed.moves+' · бонусы: −'+(completed.bonusTotal||0)+'<br>'+note+'</div>'+finalLine+'</div>';
-  if(isGlobal&&window.showGambitRecordBreakSticker)window.showGambitRecordBreakSticker(me.nick||'Игрок',me.id||'me',score);
+  if(isGlobal&&window.showGambitRecordBreakSticker&&!optimisticRecordCelebration)window.showGambitRecordBreakSticker(me.nick||'Игрок',me.id||'me',score);
+  if(optimisticRecordCelebration&&!isGlobal){const celebration=document.getElementById('galmaGambitCelebration');if(celebration)celebration.classList.remove('show');}
   if(typeof window.updateGambitLeader==='function')window.updateGambitLeader();
   renderGambitWorkshop();
  }
  if(completed.warm){showResult(null,null);return}
  if(window.galmaGambitServerState&&window.galmaGambitServerState.ready&&typeof window.galmaGambitServerState.submitRecord==='function'){
+  /* Optimistic response: show the celebration immediately when the locally known seasonal
+     best is beaten, while Supabase confirms the official season-wide rank in the background. */
+  const previousWinner=winner();
+  const locallyBeaten=!previousWinner||score<Number(previousWinner.movesCount||Infinity);
+  if(locallyBeaten&&window.showGambitRecordBreakSticker){
+   optimisticRecordCelebration=true;
+   window.showGambitRecordBreakSticker(me.nick||'Игрок',me.id||'me',score);
+  }
   try{localStorage.setItem('galma_gambit_submitting_record_v1',record.id)}catch(e){}
   window.galmaGambitServerState.submitRecord(record).then(result=>showResult(result,null)).catch(error=>{
    try{localStorage.setItem('galma_gambit_pending_record_v1',JSON.stringify(record))}catch(e){}
