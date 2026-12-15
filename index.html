@@ -6946,7 +6946,8 @@ function tableMentionCandidates(){
  const t=curT;if(!t)return [];
  const pool=[me,...registryRows(),...(Array.isArray(bots)?bots:[])],allowed=new Set();
  const add=value=>{if(value==null)return;if(typeof value==='object'){if(value.id)allowed.add(String(value.id));if(value.nick)allowed.add('nick:'+String(value.nick).toLocaleLowerCase('ru-RU'));return;}const v=String(value);if(v==='me'&&me&&me.id)allowed.add(String(me.id));else if(v)allowed.add(v);};
- [t.player1_id,t.player2_id,t.p1,t.p2,t.seat2Id,t.ownerId,t.owner].forEach(add);
+ const onlySpectators=role==='spectator'&&$('spChk')&&$('spChk').checked;
+ if(!onlySpectators)[t.player1_id,t.player2_id,t.p1,t.p2,t.seat2Id,t.ownerId,t.owner].forEach(add);
  ['spectators','sp','viewers'].forEach(k=>(Array.isArray(t[k])?t[k]:[]).forEach(add));
  if(me&&me.id)allowed.add(String(me.id));
  const out=[],seen=new Set();
