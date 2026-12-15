@@ -7871,7 +7871,7 @@ initEmojiPickers();
   try{
    const {data,error}=await sb.from('galma_observatory_rooms').select('id,owner_id,mode,title,board_state,moves,locked,invisible,status,created_at,updated_at').eq('status','active').eq('locked',false).eq('invisible',false).order('created_at',{ascending:false}).limit(40);
    if(error)throw error;
-   const rows=Array.isArray(data)?data:[],remoteIds=new Set(rows.map(r=>String(r.id)));
+   const rows=Array.isArray(data)?data:[],remoteIds=new Set(rows.map(r=>String(r.id)));let changed=false;
    const ownerIds=[...new Set(rows.map(r=>String(r.owner_id)).filter(id=>id!==String(me.id)))];
    let profiles=[];if(ownerIds.length){const pr=await sb.from('profiles').select('id,nickname,avatar_type,avatar_value').in('id',ownerIds);if(!pr.error)profiles=pr.data||[]}
    rows.forEach(row=>{
@@ -7879,12 +7879,12 @@ initEmojiPickers();
     const id='obs_srv_'+row.id,profile=profiles.find(p=>String(p.id)===String(row.owner_id));
     const ownerPlayer=profile?{id:profile.id,nick:profile.nickname||'Игрок',avaT:profile.avatar_type||'e',avaV:profile.avatar_value||'?',rat:{total:{r:0}}}:null;
     let t=tables.find(x=>String(x.serverRoomId)===String(row.id));
-    if(!t){t={id,serverRoomId:String(row.id),active:true,mode:row.mode,board:Array.isArray(row.board_state)?row.board_state:homeBoard(row.mode),moves:Array.isArray(row.moves)?row.moves.length:0,locked:false,joinClosed:false,invisible:false,ownerPresent:true,ownerId:row.owner_id,owner:ownerPlayer&&ownerPlayer.nick||'Игрок',ownerPlayer,viewers:[],createdAt:Date.parse(row.created_at)||Date.now(),lastMoveAt:Date.parse(row.updated_at)||Date.now(),messages:[],hints:[],observatoryServerPublic:true};tables.push(t)}
-    else{t.mode=row.mode;t.board=Array.isArray(row.board_state)?row.board_state:t.board;t.moves=Array.isArray(row.moves)?row.moves.length:t.moves;t.ownerPlayer=ownerPlayer||t.ownerPlayer;t.owner=t.ownerPlayer&&t.ownerPlayer.nick||t.owner;t.lastMoveAt=Date.parse(row.updated_at)||t.lastMoveAt}
+    if(!t){t={id,serverRoomId:String(row.id),active:true,mode:row.mode,board:Array.isArray(row.board_state)?row.board_state:homeBoard(row.mode),moves:Array.isArray(row.moves)?row.moves.length:0,locked:false,joinClosed:false,invisible:false,ownerPresent:true,ownerId:row.owner_id,owner:ownerPlayer&&ownerPlayer.nick||'Игрок',ownerPlayer,viewers:[],createdAt:Date.parse(row.created_at)||Date.now(),lastMoveAt:Date.parse(row.updated_at)||Date.now(),messages:[],hints:[],observatoryServerPublic:true};tables.push(t);changed=true}
+    else{const nextBoard=Array.isArray(row.board_state)?row.board_state:t.board,nextMoves=Array.isArray(row.moves)?row.moves.length:t.moves;if(t.mode!==row.mode||JSON.stringify(t.board)!==JSON.stringify(nextBoard)||t.moves!==nextMoves||t.lastMoveAt!==(Date.parse(row.updated_at)||t.lastMoveAt))changed=true;t.mode=row.mode;t.board=nextBoard;t.moves=nextMoves;t.ownerPlayer=ownerPlayer||t.ownerPlayer;t.owner=t.ownerPlayer&&t.ownerPlayer.nick||t.owner;t.lastMoveAt=Date.parse(row.updated_at)||t.lastMoveAt}
    });
-   tables=tables.filter(t=>!t.observatoryServerPublic||remoteIds.has(String(t.serverRoomId)));
-   if(state&&state.observatoryServerPublic&&!remoteIds.has(String(state.serverRoomId))){state=null;selected=null;if(!$('vLab').classList.contains('hidden')){hide('vLab');show('vClub')}}
-   save();if(typeof drawHall==='function')drawHall();
+   const before=tables.length;tables=tables.filter(t=>!t.observatoryServerPublic||remoteIds.has(String(t.serverRoomId)));if(tables.length!==before)changed=true;
+   if(state&&state.observatoryServerPublic&&!remoteIds.has(String(state.serverRoomId))){state=null;selected=null;if(!$('vLab').classList.contains('hidden')){hide('vLab');show('vClub')}changed=true}
+   if(changed){save();if(typeof drawHall==='function')drawHall()}
   }catch(error){console.warn('Observatory public rooms refresh failed:',error)}
  }
  function startLabServerRoomPolling(){if(labServerRoomsTimer||!window.galmaSupabase)return;labRefreshServerRooms();labServerRoomsTimer=setInterval(labRefreshServerRooms,5000)}
