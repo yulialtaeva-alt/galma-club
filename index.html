@@ -3620,6 +3620,13 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
 #pmRead .pm-action-menu button:active{background:rgba(212,175,55,.12)}
 #pmRead .pm-action-menu button.danger{color:#e4a09a}
 </style>
+<style id="galma-private-chat-avatars">
+.pm-profile-row .pm-chat-identity{display:flex;flex-direction:row!important;align-items:center;gap:10px;min-width:0;flex:1}
+.pm-profile-row .pm-chat-avatar{width:42px;height:42px;min-width:42px;flex:0 0 42px;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;border:1px solid rgba(212,175,55,.48);background:#211512;color:#e8c98d;font-size:18px}
+.pm-profile-row .pm-chat-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.pm-profile-row .pm-chat-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
+.pm-profile-row .pm-chat-copy b,.pm-profile-row .pm-chat-copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+</style>
 </head>
 <body>
 <!-- СТАРТОВАЯ ЗАСТАВКА -->
@@ -5541,7 +5548,7 @@ function pmEnvelopeMove(e){if(!pmEnvDrag||e.pointerId!==pmEnvDrag.id)return;cons
 function pmEnvelopeUp(e){if(pmEnvDrag&&e.pointerId===pmEnvDrag.id){if(pmEnvMoved){try{localStorage.setItem('galma_pm_envelope_pos',JSON.stringify({left:$('pmEnvelopeWrap').style.left,top:$('pmEnvelopeWrap').style.top}));}catch(err){}}pmEnvDrag=null;setTimeout(()=>pmEnvMoved=false,80);}}
 function initPMEnvelope(){const w=$('pmEnvelopeWrap');if(!w)return;try{const p=JSON.parse(localStorage.getItem('galma_pm_envelope_pos')||'null');if(p&&p.left&&p.top){w.style.left=p.left;w.style.top=p.top;w.style.right='auto';w.style.bottom='auto';}}catch(e){}w.addEventListener('pointerdown',pmEnvelopeDown);w.addEventListener('pointermove',pmEnvelopeMove);w.addEventListener('pointerup',pmEnvelopeUp);w.addEventListener('pointercancel',pmEnvelopeUp);const b=$('pmEnvelope');if(b)b.addEventListener('click',e=>{if(pmEnvMoved){e.preventDefault();e.stopPropagation();}});}
 initPMEnvelope();
-function renderPersonalChats(){if(me&&me.id&&!isGuest&&window.galmaLoadPrivateChatList){window.galmaLoadPrivateChatList();return;}prunePrivateMessages();const host=$('personalChatsList');if(!host)return;const chats=me&&me.pm&&typeof me.pm==='object'?Object.keys(me.pm):[];const rows=chats.map(id=>{const arr=Array.isArray(me.pm[id])?me.pm[id]:[];const last=arr[arr.length-1];const p=findP(id);return {id,nick:p?p.nick:(last&&last.s!==me.nick?last.s:'Игрок'),last,arr};}).filter(x=>x.arr.length).sort((a,b)=>(Number(b.last.ts)||0)-(Number(a.last.ts)||0));host.innerHTML=rows.length?rows.map(x=>'<button type="button" class="sec pm-profile-row" data-peer="'+String(x.id).replace(/[^a-zA-Z0-9_-]/g,'')+'"><span><b>'+escChat(x.nick)+'</b><small>'+escChat(String(x.last.t||'').slice(0,90))+'</small></span><span>›</span></button>').join(''):'<div class="box" style="font-size:12px;color:#cdbb9f">Личные переписки появятся здесь после первого сообщения игроку.</div>';host.querySelectorAll('[data-peer]').forEach(b=>b.addEventListener('click',()=>{const id=b.getAttribute('data-peer');const p=findP(id);openPM(id,p?p.nick:'Игрок');}));}
+function renderPersonalChats(){if(me&&me.id&&!isGuest&&window.galmaLoadPrivateChatList){window.galmaLoadPrivateChatList();return;}prunePrivateMessages();const host=$('personalChatsList');if(!host)return;const chats=me&&me.pm&&typeof me.pm==='object'?Object.keys(me.pm):[];const rows=chats.map(id=>{const arr=Array.isArray(me.pm[id])?me.pm[id]:[];const last=arr[arr.length-1];const p=findP(id);return {id,nick:p?p.nick:(last&&last.s!==me.nick?last.s:'Игрок'),last,arr};}).filter(x=>x.arr.length).sort((a,b)=>(Number(b.last.ts)||0)-(Number(a.last.ts)||0));host.innerHTML=rows.length?rows.map(x=>{const player=findP(x.id),avatar=player?avaH(player):'◉';return '<button type="button" class="sec pm-profile-row" data-peer="'+String(x.id).replace(/[^a-zA-Z0-9_-]/g,'')+'"><span class="pm-chat-identity"><span class="pm-chat-avatar">'+avatar+'</span><span class="pm-chat-copy"><b>'+escChat(x.nick)+'</b><small>'+escChat(String(x.last.t||'').slice(0,90))+'</small></span></span><span>›</span></button>';}).join(''):'<div class="box" style="font-size:12px;color:#cdbb9f">Личные переписки появятся здесь после первого сообщения игроку.</div>';host.querySelectorAll('[data-peer]').forEach(b=>b.addEventListener('click',()=>{const id=b.getAttribute('data-peer');const p=findP(id);openPM(id,p?p.nick:'Игрок');}));}
 window.notifyPrivateMessage=function(peerId,nick){if(!peerId)return;window._galmaPendingPM={id:String(peerId),nick:nick||findP(peerId)?.nick||'Игрок'};const env=$('pmEnvelopeWrap');if(env)env.classList.remove('hidden');};
 
 function openPeekHall(){
@@ -10698,7 +10705,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const rows=[...latest.entries()].map(([peer,row])=>({peer,row,nick:(findP(peer)&&findP(peer).nick)||'Игрок'}));
     host.innerHTML=rows.length?rows.map(x=>{
       const preview=x.row.kind==='game-record'?'🔭 Отправлена запись':String(x.row.message||'').slice(0,90);
-      return '<button type="button" class="sec pm-profile-row" data-peer="'+x.peer.replace(/[^a-zA-Z0-9_-]/g,'')+'"><span><b>'+escChat(x.nick)+'</b><small>'+escChat(preview)+'</small></span><span>›</span></button>';
+      const player=findP(x.peer),avatar=player?avaH(player):'◉';
+      return '<button type="button" class="sec pm-profile-row" data-peer="'+x.peer.replace(/[^a-zA-Z0-9_-]/g,'')+'"><span class="pm-chat-identity"><span class="pm-chat-avatar">'+avatar+'</span><span class="pm-chat-copy"><b>'+escChat(x.nick)+'</b><small>'+escChat(preview)+'</small></span></span><span>›</span></button>';
     }).join(''):'<div class="box" style="font-size:12px;color:#cdbb9f">Личные переписки появятся здесь после первого сообщения игроку.</div>';
     host.querySelectorAll('[data-peer]').forEach(button=>button.addEventListener('click',()=>{
       const peer=button.getAttribute('data-peer'),player=findP(peer);openPM(peer,player&&player.nick||'Игрок');
