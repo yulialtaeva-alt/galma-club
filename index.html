@@ -7934,11 +7934,8 @@ initEmojiPickers();
     const bot=t.readyBot?findP(t.readyBot):null;
     const p1=t.ownerPlayer||bot||findP(t.ownerId)||bots.find(p=>p.nick===t.owner)||(t.owner===me.nick?me:null);
     const p2=t.seat2?(t.seat2===me.nick?me:(t.seat2Id&&t.seat2Id===me.id?me:findP(t.seat2Id)||bots.find(p=>p.nick===t.seat2)||null)):null;
-    const occupied=(p1?1:0)+(p2?1:0);
-    if(hallFreeOnly&&occupied!==1)return false;
-    if(hallTypeFilter!=='all'&&t.mode!==hallTypeFilter)return false;
-    const rank=tableRank({p1:p1?p1.id:null,p2:p2?p2.id:null});
-    if(hallLeagueFilter!=='all'&&hallLeagueKey(rank.avg)!==hallLeagueFilter)return false;
+    // Observatory rooms are a separate table type; regular hall filters
+    // must not hide them by seat count, board mode, or league.
     return true;
   });
   return visible.map((t,idx)=>{
