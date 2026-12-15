@@ -6627,6 +6627,7 @@ async function captureTablePhoto(){
  saveActiveTableState();updateTableCameraButton();
 }
 let galmaTableRealtimeChannel=null,galmaTableRealtimeId='',galmaTableRealtimeReady=false,galmaTableRealtimeLastError='',galmaTableChatLoadId='',galmaTableRealtimeConnectId='',galmaTableRealtimeConnectPromise=null;
+let galmaTableChatTableId='';
 function closeGalmaTableRealtime(){
  if(galmaTableRealtimeChannel){try{const client=window.galmaSupabase;if(client)client.removeChannel(galmaTableRealtimeChannel);}catch(error){}}
  galmaTableRealtimeChannel=null;galmaTableRealtimeId='';galmaTableRealtimeReady=false;galmaTableChatLoadId='';
@@ -6669,30 +6670,46 @@ async function connectServerTableRealtime(table){
    console.warn('Galma table realtime auth failed:',error);
    return false;
   }
-  closeGalmaTableRealtime();tMsgs=[];drawTChat();
+  const sameChatTable=galmaTableChatTableId===tableId;
+  closeGalmaTableRealtime();
+  if(!sameChatTable){tMsgs=[];galmaTableChatTableId=tableId;drawTChat();}
   galmaTableRealtimeId=tableId;
   const channel=sb.channel('galma-table:'+tableId,{config:{private:true,broadcast:{self:false,ack:true}}});
   galmaTableRealtimeChannel=channel;
-  channel
-   .on('postgres_changes',{event:'INSERT',schema:'public',table:'galma_table_messages',filter:'table_id=eq.'+tableId},payload=>{
+  const connected=await new Promise(resolve=>{
+   let settled=false;
+   const finish=value=>{if(settled)return;settled=true;clearTimeout(connectTimer);resolve(Boolean(value));};
+   const connectTimer=setTimeout(()=>{
+    if(galmaTableRealtimeChannel===channel){
+     galmaTableRealtimeReady=false;
+     galmaTableRealtimeLastError='TIMED_OUT: подписка чата не подтвердилась за 12 секунд';
+    }
+    finish(false);
+   },12000);
+   channel
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'galma_table_messages',filter:'table_id=eq.'+tableId},payload=>{
      appendServerTableMessage(payload&&payload.new);
-   })
-   .on('broadcast',{event:'reaction'},event=>{
+    })
+    .on('broadcast',{event:'reaction'},event=>{
      const payload=event&&event.payload;
      if(payload&&String(payload.from||'')!==String(me&&me.id||''))showBoardReaction(payload);
-   })
-   .subscribe((status,error)=>{
-     if(galmaTableRealtimeChannel!==channel)return;
+    })
+    .subscribe((status,error)=>{
+     if(galmaTableRealtimeChannel!==channel){finish(false);return;}
      if(status==='SUBSCRIBED'){
-       galmaTableRealtimeReady=true;galmaTableRealtimeLastError='';
-       loadServerTableChat(tableId).catch(error=>console.warn('Galma table chat history failed:',error));
+      galmaTableRealtimeReady=true;galmaTableRealtimeLastError='';
+      loadServerTableChat(tableId).catch(error=>console.warn('Galma table chat history failed:',error));
+      finish(true);
      }else{
-       galmaTableRealtimeReady=false;
-       galmaTableRealtimeLastError=String(status||'UNKNOWN')+(error&&error.message?': '+error.message:'');
-       console.warn('Galma table realtime status:',status,error||'');
+      galmaTableRealtimeReady=false;
+      galmaTableRealtimeLastError=String(status||'UNKNOWN')+(error&&error.message?': '+error.message:'');
+      console.warn('Galma table realtime status:',status,error||'');
+      if(status==='CHANNEL_ERROR'||status==='CLOSED'||status==='TIMED_OUT')finish(false);
      }
-   });
-  return true;
+    });
+  });
+  if(!connected&&galmaTableRealtimeChannel===channel)closeGalmaTableRealtime();
+  return connected;
  })();
  galmaTableRealtimeConnectId=tableId;
  galmaTableRealtimeConnectPromise=connectTask;
@@ -6706,9 +6723,15 @@ async function connectServerTableRealtime(table){
 async function sendT(){
  const input=$('tInp'),v=input.value.trim().slice(0,500);if(!v)return;
  if(curT&&curT.serverBacked){
-  const sb=window.galmaSupabase;
+  const sb=window.galmaSupabase,table=curT;
   if(!sb){pop('Сообщение не отправлено','Подключение к серверу ещё не готово.',true);return;}
   if(!me||!me.id){pop('Сообщение не отправлено','Профиль ещё не подключён к серверу.',true);return;}
+  if(!galmaTableRealtimeReady||galmaTableRealtimeId!==String(table.serverId||table.id)){
+   const connected=await connectServerTableRealtime(table);
+   if(!connected||curT!==table||!galmaTableRealtimeReady){
+    pop('Сообщение не отправлено','Не удалось установить устойчивое соединение с чатом стола. Текст оставлен в поле.',true);return;
+   }
+  }
   try{
    const {data,error}=await sb.from('galma_table_messages').insert({
     table_id:String(curT.serverId||curT.id),author_id:String(me.id),
