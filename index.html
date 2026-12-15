@@ -12693,11 +12693,13 @@ async function refreshRemoteProfiles(){
  }
  async function refreshPersonalBests(){
   if(!uid){remotePersonalBests=[];return remotePersonalBests}
-  const {data,error}=await sb.from('galma_gambit_all_time_personal_bests')
-   .select('player_id,nickname,display_name,mode,season_seed,season_number,best_score,raw_moves,bonus_total,record_id,achieved_at')
-   .order('mode',{ascending:true}).order('best_score',{ascending:true}).order('achieved_at',{ascending:true});
-  if(error)throw error;
-  remotePersonalBests=data||[];
+  const [bestResult,profileResult]=await Promise.all([
+   sb.from('galma_gambit_personal_bests').select('player_id,season_seed,season_number,mode,best_score,raw_moves,bonus_total,record_id,achieved_at').order('achieved_at',{ascending:false}),
+   sb.from('profiles').select('id,nickname,display_name')
+  ]);
+  if(bestResult.error)throw bestResult.error;if(profileResult.error)throw profileResult.error;
+  const profiles=new Map((profileResult.data||[]).map(p=>[String(p.id),p]));
+  remotePersonalBests=(bestResult.data||[]).map(row=>{const p=profiles.get(String(row.player_id))||{};return {...row,nickname:p.nickname||'Игрок',display_name:p.display_name||p.nickname||'Игрок'}});
   local('galma_gambit_personal_bests_v1',remotePersonalBests);
   return remotePersonalBests;
  }
