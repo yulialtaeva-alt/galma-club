@@ -6651,9 +6651,10 @@ async function captureTablePhoto(){
 }
 let galmaTableRealtimeChannel=null,galmaTableRealtimeId='',galmaTableRealtimeReady=false,galmaTableRealtimeLastError='',galmaTableChatLoadId='',galmaTableRealtimeConnectId='',galmaTableRealtimeConnectPromise=null;
 let galmaTableChatTableId='';
-function closeGalmaTableRealtime(){
+function closeGalmaTableRealtime(preserveChat){
  if(galmaTableRealtimeChannel){try{const client=window.galmaSupabase;if(client)client.removeChannel(galmaTableRealtimeChannel);}catch(error){}}
  galmaTableRealtimeChannel=null;galmaTableRealtimeId='';galmaTableRealtimeReady=false;galmaTableChatLoadId='';
+ if(!preserveChat){galmaTableChatTableId='';tMsgs=[];}
 }
 function appendServerTableMessage(row){
  if(!row||!row.id||!curT||!curT.serverBacked||String(row.table_id)!==String(curT.serverId||curT.id))return;
@@ -6694,7 +6695,7 @@ async function connectServerTableRealtime(table){
    return false;
   }
   const sameChatTable=galmaTableChatTableId===tableId;
-  closeGalmaTableRealtime();
+  closeGalmaTableRealtime(true);
   if(!sameChatTable){tMsgs=[];galmaTableChatTableId=tableId;drawTChat();}
   galmaTableRealtimeId=tableId;
   const channel=sb.channel('galma-table:'+tableId,{config:{private:true,broadcast:{self:false,ack:true}}});
@@ -6731,7 +6732,7 @@ async function connectServerTableRealtime(table){
      }
     });
   });
-  if(!connected&&galmaTableRealtimeChannel===channel)closeGalmaTableRealtime();
+  if(!connected&&galmaTableRealtimeChannel===channel)closeGalmaTableRealtime(true);
   return connected;
  })();
  galmaTableRealtimeConnectId=tableId;
