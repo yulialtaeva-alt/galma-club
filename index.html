@@ -7867,13 +7867,15 @@ initEmojiPickers();
  function read(){try{let a=JSON.parse(localStorage.getItem(KEY)||'null');if(!Array.isArray(a)){const old=JSON.parse(localStorage.getItem(OLD)||'null');a=old&&old.active?[old]:[]}return a.filter(x=>x&&x.active)}catch(e){return []}}
  let labRoomChannel=null,labRoomSyncTimer=null,labInvitePollTimer=null,labInvitePollBusy=false,labServerRoomsTimer=null,labIdleWarningTimer=null,labLastActivityPingAt=0;
  function labApplyServerMembers(roomId,rows){
-  const t=tables.find(x=>String(x.serverRoomId)===String(roomId));if(!t)return;
+  const t=tables.find(x=>String(x.serverRoomId)===String(roomId));if(!t)return false;
+  const before=JSON.stringify([t.ownerId,t.owner,t.seat2Id,t.viewers]);
   const members=(Array.isArray(rows)?rows:[]).filter(m=>String(m.room_id)===String(roomId));
   const owner=members.find(m=>m.member_role==='owner');
   if(owner){t.ownerId=owner.user_id;t.owner=owner.nickname||t.owner;t.ownerPlayer={id:owner.user_id,nick:owner.nickname||'Игрок',avaT:owner.avatar_type||'e',avaV:owner.avatar_value||'?',rat:{total:{r:0}}};}
   const second=members.find(m=>m.member_role==='guest'&&m.seat_role==='player');
   t.seat2=second?second.nickname||'Игрок':null;t.seat2Id=second?second.user_id:null;
   t.viewers=members.filter(m=>m.member_role==='guest'&&m.seat_role==='spectator').map(m=>({id:m.user_id,nick:m.nickname||'Зритель'}));
+  return before!==JSON.stringify([t.ownerId,t.owner,t.seat2Id,t.viewers]);
  }
  async function labRefreshRoomMembers(roomId){
   const sb=window.galmaSupabase;if(!sb||!roomId)return;
@@ -7896,7 +7898,7 @@ initEmojiPickers();
     let t=tables.find(x=>String(x.serverRoomId)===String(row.id));
     if(!t){t={id,serverRoomId:String(row.id),active:true,mode:row.mode,board:Array.isArray(row.board_state)?row.board_state:homeBoard(row.mode),moves:Array.isArray(row.moves)?row.moves.length:0,locked:false,joinClosed:false,invisible:false,ownerPresent:true,ownerId:row.owner_id,owner:ownerPlayer&&ownerPlayer.nick||'Игрок',ownerPlayer,viewers:[],createdAt:Date.parse(row.created_at)||Date.now(),lastMoveAt:Date.parse(row.updated_at)||Date.now(),lastActivityAt:Date.parse(row.last_activity_at)||Date.parse(row.updated_at)||Date.now(),messages:[],hints:[],observatoryServerPublic:true};tables.push(t);changed=true}
     else{const nextBoard=Array.isArray(row.board_state)?row.board_state:t.board,nextMoves=Array.isArray(row.moves)?row.moves.length:t.moves;if(t.mode!==row.mode||JSON.stringify(t.board)!==JSON.stringify(nextBoard)||t.moves!==nextMoves||t.lastMoveAt!==(Date.parse(row.updated_at)||t.lastMoveAt))changed=true;t.mode=row.mode;t.board=nextBoard;t.moves=nextMoves;t.ownerPlayer=ownerPlayer||t.ownerPlayer;t.owner=t.ownerPlayer&&t.ownerPlayer.nick||t.owner;t.lastMoveAt=Date.parse(row.updated_at)||t.lastMoveAt;t.lastActivityAt=Date.parse(row.last_activity_at)||t.lastActivityAt||t.lastMoveAt}
-    labApplyServerMembers(row.id,memberRows);
+    if(labApplyServerMembers(row.id,memberRows))changed=true;
    });
    const before=tables.length;tables=tables.filter(t=>!t.observatoryServerPublic||remoteIds.has(String(t.serverRoomId)));if(tables.length!==before)changed=true;
    if(state&&state.observatoryServerPublic&&!remoteIds.has(String(state.serverRoomId))){state=null;selected=null;if(!$('vLab').classList.contains('hidden')){hide('vLab');show('vClub')}changed=true}
@@ -7992,9 +7994,9 @@ initEmojiPickers();
     return '<div class="t-card lab-hall-card skin-'+(idx%2)+' rot-'+(idx%4)+(hasContact?' has-contact-spectator':'')+'" onclick="openLabCard(\''+esc(t.id)+'\')">'+(hasContact?'<div class="table-contact-row"><img src="contact_icon.webp.webp" alt="Контакт за столом"></div>':'')+'<div class="table-topline"><div class="table-title"><img class="lab-hall-type-icon" src="IMG_2315.webp" alt="" aria-hidden="true">Обсерватория · '+modeName(t.mode)+'</div>'+marker+'</div><div class="table-players">'+labHallPlayer(p1,t.owner,t.id)+'<span class="table-duel-mark">✦</span>'+labHallPlayer(p2,t.seat2,t.id)+'</div>'+(viewers?'<button type="button" class="eye lab-viewer-eye" aria-label="Зрители Обсерватории" onclick="event.stopPropagation();openLabPeekHall()"><span aria-hidden="true" style="font-size:16px;line-height:1;display:inline-block">👁️</span> '+viewers+'</button>':'')+'<img class="lab-card-frame-overlay" src="observatory_card_frame.webp?v=7" alt="" aria-hidden="true"></div>';
   }).join('');
 }
- window.labLeaveForPeekSwitch=function(nextId){const host=$('vLab');if(!host||host.classList.contains('hidden')||!state||String(state.id)===String(nextId))return;window.labLeave()};
+ window.labLeaveForPeekSwitch=async function(nextId){const host=$('vLab');if(!host||host.classList.contains('hidden')||!state||String(state.id)===String(nextId))return;return window.labLeave()};
  window.labPeekOpenRegular=function(id){window.labLeaveForPeekSwitch('regular:'+id);hide('mPeek');openPrev(Number(id));};
- window.enterLabAsPlayer=function(id){let t=tables.find(x=>String(x.id)===String(id));if(!t||t.invisible)return;if((t.owner===me.nick&&t.ownerPresent!==false)||t.seat2===me.nick||(t.seat2Id&&t.seat2Id===me.id)){hide('mPeek');openLabTable(t.id);return}if(t.locked||t.joinClosed||t.seat2)return pop('Место недоступно','За этим лабораторным столом нет свободного места или подсадка закрыта.',true);window.labLeaveForPeekSwitch(t.id);t=tables.find(x=>String(x.id)===String(id));if(!t||t.invisible||t.seat2||t.locked||t.joinClosed)return pop('Место уже занято','Не удалось занять место: состояние стола изменилось.',true);t.seat2=me.nick;t.seat2Id=me.id;t.messages=Array.isArray(t.messages)?t.messages:[];t.messages.push({name:'Система',text:me.nick+' занял место за столом.'});save();hide('mPeek');hide('mLabPreview');openLabTable(t.id)};
+ window.enterLabAsPlayer=async function(id){let t=tables.find(x=>String(x.id)===String(id));if(!t||t.invisible)return;if((t.owner===me.nick&&t.ownerPresent!==false)||t.seat2===me.nick||(t.seat2Id&&t.seat2Id===me.id)){hide('mPeek');openLabTable(t.id);return}if(t.locked||t.joinClosed||t.seat2)return pop('Место недоступно','За этим лабораторным столом нет свободного места или подсадка закрыта.',true);await window.labLeaveForPeekSwitch(t.id);t=tables.find(x=>String(x.id)===String(id));if(!t||t.invisible||t.seat2||t.locked||t.joinClosed)return pop('Место уже занято','Не удалось занять место: состояние стола изменилось.',true);if(t.serverRoomId&&window.galmaSupabase){try{const {joinError}=await window.galmaSupabase.rpc('galma_observatory_join_public_room',{p_room_id:t.serverRoomId});if(joinError)throw joinError;const {error}=await window.galmaSupabase.rpc('galma_observatory_set_member_seat',{p_room_id:t.serverRoomId,p_seat_role:'player'});if(error)throw error}catch(error){console.warn('Observatory public seat entry failed:',error);return pop('Не удалось занять место','Сервер не подтвердил вход за стол. Обновите зал и попробуйте ещё раз.',true)}}t.seat2=me.nick;t.seat2Id=me.id;t.messages=Array.isArray(t.messages)?t.messages:[];t.messages.push({name:'Система',text:me.nick+' занял место за столом.'});save();hide('mPeek');hide('mLabPreview');openLabTable(t.id)};
  window.openPeekHallPlayerCard=function(id){if(typeof openCard==='function')openCard(id)};
  window.openLabPeekHall=function(){
    const friendAction=p=>Array.isArray(me.contacts)&&me.contacts.some(cid=>String(cid)===String(p.id))?'<img src="contact_icon.webp.webp" alt="Друг" style="width:24px;height:24px;object-fit:contain;vertical-align:middle;margin-left:5px">':'';
