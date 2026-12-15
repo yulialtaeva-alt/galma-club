@@ -10558,17 +10558,30 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     $('pmRead').innerHTML=html||'<div style="color:#d1bfa7">Сообщений за последние 30 дней нет</div>';
     $('pmRead').scrollTop=$('pmRead').scrollHeight;
   }
+  async function fetchAllGalmaPrivateRows(buildQuery){
+    const pageSize=500,all=[];
+    for(let offset=0;;offset+=pageSize){
+      const {data,error}=await buildQuery().range(offset,offset+pageSize-1);
+      if(error)throw error;
+      const page=data||[];all.push(...page);
+      if(page.length<pageSize)break;
+    }
+    return all;
+  }
   async function loadGalmaPrivateThread(peerId,nick,quiet){
     if(!me||!me.id||!peerId)return;
     const uid=String(me.id),peer=String(peerId),cutoff=new Date(Date.now()-30*86400000).toISOString();
-    const [sent,received]=await Promise.all([
-      sb.from('galma_private_messages').select('id,sender_id,recipient_id,message,kind,metadata,read_at,created_at')
-        .eq('sender_id',uid).eq('recipient_id',peer).gte('created_at',cutoff).order('created_at',{ascending:true}).limit(200),
-      sb.from('galma_private_messages').select('id,sender_id,recipient_id,message,kind,metadata,read_at,created_at')
-        .eq('sender_id',peer).eq('recipient_id',uid).gte('created_at',cutoff).order('created_at',{ascending:true}).limit(200)
+    const columns='id,sender_id,recipient_id,message,kind,metadata,read_at,created_at';
+    const [sentRows,receivedRows]=await Promise.all([
+      fetchAllGalmaPrivateRows(()=>sb.from('galma_private_messages').select(columns)
+        .eq('sender_id',uid).eq('recipient_id',peer).gte('created_at',cutoff)
+        .order('created_at',{ascending:true}).order('id',{ascending:true})),
+      fetchAllGalmaPrivateRows(()=>sb.from('galma_private_messages').select(columns)
+        .eq('sender_id',peer).eq('recipient_id',uid).gte('created_at',cutoff)
+        .order('created_at',{ascending:true}).order('id',{ascending:true}))
     ]);
-    if(sent.error)throw sent.error;if(received.error)throw received.error;
-    const rows=[...(sent.data||[]),...(received.data||[])].sort((a,b)=>(Date.parse(a.created_at)||0)-(Date.parse(b.created_at)||0));
+    const sent={data:sentRows},received={data:receivedRows};
+    const rows=[...sentRows,...receivedRows].sort((a,b)=>(Date.parse(a.created_at)||0)-(Date.parse(b.created_at)||0)||String(a.id).localeCompare(String(b.id)));
     pmPeerId=peer;
     const player=findP(peer);$('pmH').innerText='Чат: '+(player&&player.nick||nick||'Игрок');
     renderGalmaPrivateRows(peer,rows);
@@ -10605,13 +10618,15 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   window.galmaLoadPrivateChatList=async()=>{
     const host=$('personalChatsList');if(!host||!me||!me.id)return;
     const uid=String(me.id),cutoff=new Date(Date.now()-30*86400000).toISOString();
-    const {data,error}=await sb.from('galma_private_messages')
-      .select('id,sender_id,recipient_id,message,kind,metadata,created_at')
-      .or('sender_id.eq.'+uid+',recipient_id.eq.'+uid)
-      .gte('created_at',cutoff).order('created_at',{ascending:false}).limit(300);
-    if(error){console.warn('Galma private chat list failed:',error);return;}
+    let data;
+    try{
+      data=await fetchAllGalmaPrivateRows(()=>sb.from('galma_private_messages')
+        .select('id,sender_id,recipient_id,message,kind,metadata,created_at')
+        .or('sender_id.eq.'+uid+',recipient_id.eq.'+uid)
+        .gte('created_at',cutoff).order('created_at',{ascending:false}).order('id',{ascending:false}));
+    }catch(error){console.warn('Galma private chat list failed:',error);return;}
     const latest=new Map();
-    (data||[]).forEach(row=>{
+    data.forEach(row=>{
       const peer=String(row.sender_id)===uid?String(row.recipient_id):String(row.sender_id);
       if(!latest.has(peer))latest.set(peer,row);
     });
