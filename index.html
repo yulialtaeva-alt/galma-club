@@ -6984,17 +6984,30 @@ function insertTableMention(inputId,nick){const input=$(inputId);if(!input)retur
 function drawTChat(){
  const source=curT&&curT.serverBacked?galmaServerTableMessages:tMsgs;
  const v=role==='player'?source.filter(x=>!x.h):source;
- const html=v.map(x=>{
-  const p=findP(x.authorId)||findP(x.s),nick=p&&p.nick||x.s||'Игрок';
-  const mentions=Array.isArray(x.mentions)?x.mentions:[];
-  const recipients=mentions.map(id=>registryRows().find(q=>String(q.id)===String(id))||(String(me&&me.id)===String(id)?me:null)).filter(Boolean).map(q=>'@'+q.nick);
-  const who=escChat(nick)+(recipients.length?' <span style="color:#d9b77d;font-size:11px">→ '+escChat(recipients.join(', '))+'</span>':'');
-  const raw=escChat(String(x.t||''));
-  const message=raw.replace(/@([A-Za-zА-Яа-яЁё0-9_-]+)/g,'<span style="color:#ffe08a;font-weight:700;background:rgba(229,189,119,0.16);padding:0 3px;border-radius:3px">@$1</span>');
-  return '<div class="table-chat-message">'+who+(x.h?' <span style="color:#c4a77b;font-size:10px">[Зрителям]</span>':'')+': '+(x.img?'<div class="table-chat-photo"><img src="'+x.img+'" alt="Снимок игровой доски"></div>':message)+'</div>';
- }).join('');
  const log=$('tLog');
- if(log&&log.innerHTML!==html){const atBottom=log.scrollHeight-log.scrollTop-log.clientHeight<28;log.innerHTML=html;if(atBottom)log.scrollTop=log.scrollHeight;}
+ if(log){
+  const atBottom=log.scrollHeight-log.scrollTop-log.clientHeight<28;
+  const existing=new Map(Array.from(log.children).map(el=>[el.dataset.chatKey,el]));
+  const profiles=registryRows();
+  v.forEach((x,index)=>{
+   const p=findP(x.authorId)||profiles.find(q=>String(q.id)===String(x.authorId))||findP(x.s)||profiles.find(q=>String(q.nick)===String(x.s));
+   const nick=p&&p.nick||x.s||'Игрок';
+   const mentions=Array.isArray(x.mentions)?x.mentions:[];
+   const recipients=mentions.map(id=>profiles.find(q=>String(q.id)===String(id))||(String(me&&me.id)===String(id)?me:null)).filter(Boolean);
+   const recipientNames=recipients.map(q=>'@'+q.nick);
+   const message=chatMentionMarkup(String(x.t||''));
+   const avatar=p?avaH(p):'<span class="table-chat-avatar-fallback">'+escChat(String(nick).slice(0,1).toUpperCase())+'</span>';
+   const key=String(x.id||('local-'+index+'-'+String(x.at||index)));
+   const markup='<span class="table-chat-avatar">'+avatar+'</span><div class="table-chat-body"><div class="table-chat-meta"><b>'+escChat(nick)+'</b>'+(recipientNames.length?'<span class="table-chat-recipient">↳ '+escChat(recipientNames.join(', '))+'</span>':'')+(x.h?'<span class="table-chat-spectators">Зрителям</span>':'')+'</div><div class="table-chat-text">'+(x.img?'<div class="table-chat-photo"><img src="'+x.img+'" alt="Снимок игровой доски"></div>':message)+'</div></div>';
+   let el=existing.get(key);
+   if(!el){el=document.createElement('div');el.className='table-chat-message';el.dataset.chatKey=key;}
+   if(el.dataset.rendered!==markup){el.innerHTML=markup;el.dataset.rendered=markup;}
+   log.appendChild(el);
+   existing.delete(key);
+  });
+  existing.forEach(el=>el.remove());
+  if(atBottom)log.scrollTop=log.scrollHeight;
+ }
  updateTableCameraButton();
 }
 // Компактная панель эмодзи для всех трёх чатов. Любые эмодзи с клавиатуры телефона тоже поддерживаются.
@@ -13531,3 +13544,15 @@ button:focus-visible{outline:2px solid rgba(232,190,112,.82)!important;outline-o
 </style>
 </body>
 </html>
+
+/* Чат стола: спокойные аватары и стабильные строки без полной перерисовки истории. */
+#gameChatBox #tLog .table-chat-message{display:flex;align-items:flex-start;gap:9px;padding:7px 5px;margin:0;border-bottom:1px solid rgba(202,166,111,.13);line-height:1.4;}
+#gameChatBox #tLog .table-chat-avatar{display:flex;align-items:center;justify-content:center;flex:0 0 32px;width:32px;height:32px;overflow:hidden;border-radius:50%;border:1px solid rgba(211,174,111,.48);background:rgba(24,14,12,.9);}
+#gameChatBox #tLog .table-chat-avatar img{display:block;width:100%;height:100%;object-fit:cover;}
+#gameChatBox #tLog .table-chat-avatar-fallback{font:600 13px Georgia,serif;color:#e4c58d;}
+#gameChatBox #tLog .table-chat-body{min-width:0;flex:1;}
+#gameChatBox #tLog .table-chat-meta{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:2px;font-size:11px;color:#f0d7b0;}
+#gameChatBox #tLog .table-chat-recipient{color:#e5c58c;font-size:10px;padding:1px 5px;border-left:1px solid rgba(220,180,112,.5);background:rgba(185,139,72,.09);border-radius:3px;}
+#gameChatBox #tLog .table-chat-spectators{font-size:9px;color:#bca17a;}
+#gameChatBox #tLog .table-chat-text{overflow-wrap:anywhere;color:#eadfce;font-size:13px;line-height:1.5;}
+#gameChatBox #tLog .chat-emoji-large{font-size:1.55em;vertical-align:-.2em;line-height:1;}
