@@ -8371,7 +8371,7 @@ window.closeAdminGambitPanel=()=>{hide('mAdminGambit')};
 function refresh(){const st=getStage(),w=winner();$('gambitAdminCurrent').textContent='Этап №'+st.number+' · '+N[st.mode]+' · '+(st.deadline||'срок не задан');$('gambitAdminMode').value=st.mode;$('gambitAdminDeadline').value=st.deadline||'';$('gambitAdminWinner').innerHTML=w?'<b>'+w.nick+'</b> · '+N[w.mode]+' · <b>'+w.movesCount+' ходов</b><br>'+w.dateStr:'Победитель пока не определён.'}
 window.saveGambitStageSettings=()=>{if(!admin())return;return pop('Управление сезоном','Настройки этапа применяются при открытии сезона через серверный пульт.',false)};
 window.startNextGambitStage=()=>{if(!admin())return;return pop('Управление сезоном','Новый сезон открывается через серверную кнопку «Открыть сезон».',false)};
-window.showGambitWinnerMoves=()=>{if(!admin())return;const w=winner(),el=$('gambitAdminMoves');el.classList.remove('hidden');el.innerHTML=w?'<h4>Запись победителя · '+w.nick+'</h4><div class="galma-gambit-move-list">'+w.moves.map((m,i)=>(i+1)+'. '+m.from+' → '+m.to).join('<br>')+'</div><div class="galma-admin-muted">Запись доступна в локальном прототипе; автоматически в «Мои записи» не добавляется.</div>':'<h4>Ходы</h4><div class="galma-admin-muted">Победителя пока нет.</div>'};
+window.showGambitWinnerMoves=async()=>{if(!admin())return;const w=winner(),el=$('gambitAdminMoves');el.classList.remove('hidden');if(!w){el.innerHTML='<h4>Ходы победителя</h4><div class="galma-admin-muted">Победитель пока не определён.</div>';return}el.innerHTML='<h4>Запись победителя · '+String(w.nick||'Игрок')+'</h4><div class="galma-admin-muted">Загружаем подтверждённую запись с сервера…</div>';try{const api=window.galmaGambitServerState;if(!api||!api.ready)throw new Error('Сервер Гамбита ещё подключается');const data=await api.getPersonalBestRecord(w.playerId,w.stageSeed),record=data&&data.record;if(!record)throw new Error('Полная запись не найдена в личной мастерской');el.innerHTML='<h4>Запись победителя · '+String(w.nick||'Игрок')+'</h4><div class="galma-gambit-move-list">'+(record.moves||[]).map((m,i)=>(i+1)+'. '+String(m.from)+' → '+String(m.to)+(m.bonus?' · бонус −'+Number(m.bonus):'')).join('<br>')+'</div><div class="galma-admin-muted">Серверная запись · '+Number(record.movesCount||w.movesCount)+' зачётных ходов.</div>'}catch(error){el.innerHTML='<h4>Запись победителя</h4><div class="galma-admin-muted">'+String(error&&error.message||'Полная запись недоступна')+'</div>'}};
 window.awardGambitWinner=()=>{if(!admin())return;const w=winner();if(!w)return pop('Нет победителя','Сначала завершите этап.',true);const items=read('galma_club_gifts_draft_v2',[]),pk=String(w.nick).toLowerCase();if(items.some(x=>x.gambitStage===w.stageSeed))return pop('Знак уже вручён','За этот этап знак уже добавлен.',false);items.push({id:'gift-gambit-'+w.stageSeed,playerKey:pk,playerNick:w.nick,title:'Триумфатор Золотого гамбита',reason:'Победа в этапе · '+N[w.mode]+' · '+w.movesCount+' ходов',from:'Клуб Гальма',kind:'Знак',date:new Date().toLocaleDateString('ru-RU'),ts:Date.now(),issuedBy:me.nick||'Администрация',gambitStage:w.stageSeed});put('galma_club_gifts_draft_v2',items);pop('Знак добавлен','Он записан в локальный черновик подарков. Для публикации всем игрокам нужен экспорт реестра.',false)};
 window.createGambitGazetteDraft=()=>{if(!admin())return;const w=winner();if(!w)return pop('Нет победителя','Сначала завершите этап.',true);window.openGazetteEditor();const set=(id,v)=>{const el=$(id);if(el){el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}))}};set('gzHeadline','Триумфатор Золотого гамбита');set('gzSubtitle',w.nick+' завершил испытание за '+w.movesCount+' ходов');set('gzArticleText','В этапе Золотого гамбита формата '+N[w.mode]+' победителем стал '+w.nick+'. Результат — '+w.movesCount+' ходов. Поздравляем триумфатора!')};
 
@@ -9155,7 +9155,7 @@ body.galma-hq-open{overflow:hidden!important}
 .gambit-admin-finish .gambit-admin-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:9px}
 .gambit-admin-finish button{min-height:39px;font-size:11px}
 .gambit-admin-finish .gambit-admin-preview{margin-top:10px;padding:10px;border:1px dashed rgba(230,190,118,.5);border-radius:9px;background:rgba(0,0,0,.28);font-size:12px;line-height:1.55}
-.gambit-admin-finish .gambit-admin-record{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid rgba(211,174,105,.17);font-size:11px}
+.gambit-admin-finish .gambit-admin-record{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid rgba(211,174,105,.17);font-size:11px}.gambit-admin-records{margin-top:14px;padding-top:11px;border-top:1px solid rgba(211,174,105,.25)}.gambit-admin-records h5{margin:0 0 8px;color:#e8c995;font:500 14px Georgia,serif}.gambit-admin-records .gambit-admin-record>div{min-width:0}.gambit-admin-records .gambit-admin-record small{display:block;color:#bda98d;font-size:10px;margin-top:3px}
 .gambit-admin-finish .gambit-admin-record button{white-space:nowrap;padding:6px 9px}
 @media(max-width:420px){.gambit-admin-finish .gambit-admin-actions{grid-template-columns:1fr}}
 </style>
@@ -9171,13 +9171,21 @@ body.galma-hq-open{overflow:hidden!important}
  function ensurePanel(){
   const host=$('mAdminGambitContent');if(!host||$('gambitAdminFinishPanel'))return;
   const box=document.createElement('section');box.id='gambitAdminFinishPanel';box.className='gambit-admin-finish';
-  box.innerHTML='<h4>✦ Гамбитная мастерская · управление сезоном</h4><div id="gambitAdminSeasonStatus" style="font-size:11px;color:#d9c5a5">Загрузка сезона…</div><label for="gambitSeasonDeadline">Срок сезона (если нужен)</label><input id="gambitSeasonDeadline" type="datetime-local"><label for="gambitSeasonMessage">Обращение к участникам на церемонии</label><textarea id="gambitSeasonMessage" maxlength="700">Спасибо всем участникам за этот сезон. За каждую партию, за азарт и за борьбу до последнего хода. До скорых встреч!</textarea><label style="display:flex;align-items:center;gap:7px"><input id="gambitSeasonAward" type="checkbox" style="width:auto"> Добавить победителю знак «Триумфатор Золотого гамбита»</label><div class="gambit-admin-actions"><button type="button" class="sec" id="gambitAdminOpenSeason">✦ Открыть сезон</button><button type="button" class="sec" id="gambitAdminAutomatic">Автоматический календарь</button><button type="button" class="sec" id="gambitAdminPreviewSeason">Предпросмотр финала</button><button type="button" id="gambitAdminCloseSeason">Закрыть сезон</button><button type="button" class="sec" id="gambitAdminGazetteFinal">Подготовить финальную новость</button></div><div id="gambitAdminSeasonPreview" class="gambit-admin-preview" style="display:none"></div><div style="margin-top:15px;padding-top:10px;border-top:1px solid rgba(211,174,105,.25);font-size:11px;line-height:1.55;color:#bda98d">✧ Рекордные записи автоматически сохраняются в закрытой мастерской. По кнопке «Выложить запись» партия публикуется в отдельной вкладке «Золотой гамбит» архива Обсерватории. Личность рекордсмена до конца сезона скрыта.</div>';
+  box.innerHTML='<h4>✦ Гамбитная мастерская · управление сезоном</h4><div id="gambitAdminSeasonStatus" style="font-size:11px;color:#d9c5a5">Загрузка сезона…</div><label for="gambitSeasonDeadline">Срок сезона (если нужен)</label><input id="gambitSeasonDeadline" type="datetime-local"><label for="gambitSeasonMessage">Обращение к участникам на церемонии</label><textarea id="gambitSeasonMessage" maxlength="700">Спасибо всем участникам за этот сезон. За каждую партию, за азарт и за борьбу до последнего хода. До скорых встреч!</textarea><label style="display:flex;align-items:center;gap:7px"><input id="gambitSeasonAward" type="checkbox" style="width:auto"> Добавить победителю знак «Триумфатор Золотого гамбита»</label><div class="gambit-admin-actions"><button type="button" class="sec" id="gambitAdminOpenSeason">✦ Открыть сезон</button><button type="button" class="sec" id="gambitAdminAutomatic">Автоматический календарь</button><button type="button" class="sec" id="gambitAdminPreviewSeason">Предпросмотр финала</button><button type="button" id="gambitAdminCloseSeason">Закрыть сезон</button><button type="button" class="sec" id="gambitAdminGazetteFinal">Подготовить финальную новость</button></div><div id="gambitAdminSeasonPreview" class="gambit-admin-preview" style="display:none"></div><div style="margin-top:15px;padding-top:10px;border-top:1px solid rgba(211,174,105,.25);font-size:11px;line-height:1.55;color:#bda98d">✧ Рекордные записи автоматически сохраняются в закрытой мастерской. По кнопке «Выложить запись» партия публикуется в отдельной вкладке «Золотой гамбит» архива Обсерватории. Личность рекордсмена до конца сезона скрыта.</div><div class="gambit-admin-records"><h5>Рекордные партии · публикация в Обсерватории</h5><div id="gambitAdminRecords">Список загрузится после подключения к серверу.</div></div>';
   host.appendChild(box);
   $('gambitAdminOpenSeason').addEventListener('click',openSeason);
   $('gambitAdminAutomatic').addEventListener('click',setAutomaticSeason);
   $('gambitAdminPreviewSeason').addEventListener('click',previewSeason);
   $('gambitAdminCloseSeason').addEventListener('click',closeSeason);
   $('gambitAdminGazetteFinal').addEventListener('click',prepareFinalGazette);
+  $('gambitAdminRecords').addEventListener('click',async ev=>{
+   const btn=ev.target.closest('[data-gambit-publish-player]');if(!btn)return;
+   const api=window.galmaGambitServerState;if(!api||!api.ready)return pop('Подключаем сервер','Запись пока не опубликована.',true);
+   btn.disabled=true;const playerId=btn.getAttribute('data-gambit-publish-player'),seed=btn.getAttribute('data-gambit-publish-seed');
+   try{const data=await api.getPersonalBestRecord(playerId,seed);if(!data||!data.record)throw new Error('Полная запись не найдена в личной мастерской');const result=await api.publishRecord(data.record);if(!result||!result.ok)throw new Error('Сервер не подтвердил публикацию');pop(result.already_published?'Уже опубликовано':'Запись опубликована',result.already_published?'Эта партия уже находится в архиве Обсерватории.':'Партия добавлена в закрытую вкладку «Золотой гамбит» Обсерватории.',false);refresh();}
+   catch(error){console.warn('Gambit admin publish failed:',error&&error.message||error);pop('Не удалось опубликовать',error&&error.message||'Сервер не принял запись.',true)}
+   finally{btn.disabled=false}
+  });
  }
  function stage(){return window.galmaGambitGetStage?window.galmaGambitGetStage():read(STAGE,{number:1,mode:'m3x4',seed:Date.now()})}
  function winner(){return window.galmaGambitGetWinner?window.galmaGambitGetWinner():read('galma_gambit_winner_v1',null)}
@@ -9187,7 +9195,9 @@ body.galma-hq-open{overflow:hidden!important}
   $('gambitAdminSeasonStatus').textContent='Сезон №'+(st.number||1)+' · '+(st.mode==='m3x3'?'3×3':st.mode==='m3x4'?'3×4':'Треугольник')+' · '+(status==='open'?'ОТКРЫТ':status==='closed'?'ЗАКРЫТ':'по календарному циклу')+(st.deadline?' · '+st.deadline:'')+(w?' · рекорд: '+w.movesCount+' ходов':'');
   if(st.deadline&&$('gambitAdminDeadline'))$('gambitAdminDeadline').value=st.deadline;
   const dl=$('gambitSeasonDeadline');if(dl&&ctl&&ctl.deadlineMs&&!dl.value){const d=new Date(ctl.deadlineMs);dl.value=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)}
-  /* The workshop is a control panel, not a move-by-move archive. */
+  const recordsHost=$('gambitAdminRecords'),api=window.galmaGambitServerState;
+  if(recordsHost){const rows=api&&api.ready&&typeof api.getPersonalBests==='function'?api.getPersonalBests():[],published=api&&api.getPublicRecords?api.getPublicRecords():[];const recent=rows.slice().sort((a,b)=>Date.parse(b.achieved_at||0)-Date.parse(a.achieved_at||0)).slice(0,30);recordsHost.innerHTML=recent.length?recent.map(r=>{const done=published.some(x=>String(x.sourceRecordId||'')===String(r.record_id));return '<div class="gambit-admin-record"><div><b>'+esc(r.nickname||r.display_name||'Игрок')+' · '+esc(r.best_score)+' ходов</b><small>Сезон №'+esc(r.season_number||'—')+' · '+esc(r.mode==='m3x3'?'3×3':r.mode==='m3x4'?'3×4':'Треугольник')+' · '+esc(r.achieved_at?new Date(r.achieved_at).toLocaleDateString('ru-RU'):'')+'</small></div><button type="button" class="sec" '+(done?'disabled':'')+' data-gambit-publish-player="'+esc(r.player_id)+'" data-gambit-publish-seed="'+esc(r.season_seed)+'">'+(done?'В архиве':'Выложить запись')+'</button></div>'}).join(''):'<div class="gambit-workshop-empty">Пока нет подтверждённых рекордных партий.</div>'}
+  /* Список берётся из серверного реестра; полная запись читается отдельно только для администратора. */
  }
  async function openSeason(){
   if(!isAdmin())return;
@@ -12927,6 +12937,12 @@ async function refreshRemoteProfiles(){
   await refreshPublicRecords();
   return data;
  }
+ async function getPersonalBestRecord(playerId,seasonSeed){
+  if(!uid||!ready)throw new Error('Gambit server state is not ready');
+  const {data,error}=await sb.rpc('galma_gambit_get_personal_best_record',{p_player_id:playerId,p_season_seed:seasonSeed});
+  if(error)throw error;
+  return data;
+ }
  async function openSeason(mode,deadlineMs,deadlineLabel){
   if(!uid||!ready)throw new Error('Gambit server state is not ready');
   const {data,error}=await sb.rpc('galma_gambit_open_season',{
@@ -13015,6 +13031,8 @@ async function refreshRemoteProfiles(){
    publishRecord:publishRecord,
    getLeaderboard:()=>remoteLeaderboard.slice(),
    getPersonalBests:()=>remotePersonalBests.slice(),
+   getPublicRecords:()=>remotePublicRecords.slice(),
+   getPersonalBestRecord:getPersonalBestRecord,
    flush:()=>playerSyncQueue,
    transition:transitionPresence
   };
