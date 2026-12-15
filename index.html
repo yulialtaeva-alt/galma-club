@@ -8280,7 +8280,7 @@ function finish(){
    isNew?'Личный результат улучшен. Место в общем рейтинге: №'+Number(result.rank||0)+'.':
    'Сегодня рекорд устоял. Лучший результат — '+bestScore+' зачётных ходов.';
   const finalLine=completed.warm||error?'': '<div class="gambit-final-reveal">А имя победителя откроется только в финале сезона. До последней секунды всё может измениться…</div>';
-  const finishTitle=completed.warm?'Разминка окончена':error?'Послание ещё в пути':isNew?'Кролик заметил твой рывок!':'Кролик пока впереди…';
+  const finishTitle=completed.warm?'Разминка окончена':error?'Послание ещё в пути':isGlobal?'Кролик пойман!':isNew?'Личный рекорд обновлён':'Кролик пока впереди…';
   $('gambitFinish').innerHTML='<div class="galma-admin-section gambit-result-card">'+salute+'<div class="gambit-finish-ornament'+(!isNew?' gambit-pulse-stars':'')+'" aria-hidden="true">✦　♛　✦</div><h4>'+finishTitle+'</h4><b class="gambit-finish-score">'+score+' зачётных ходов</b><div class="galma-admin-muted">Фактически сделано: '+completed.moves+' · бонусы: −'+(completed.bonusTotal||0)+'<br>'+note+'</div>'+finalLine+'</div>';
   if(isGlobal&&window.showGambitRecordBreakSticker&&!optimisticRecordCelebration)window.showGambitRecordBreakSticker(me.nick||'Игрок',me.id||'me',score);
   if(optimisticRecordCelebration&&!isGlobal){const celebration=document.getElementById('galmaGambitCelebration');if(celebration)celebration.classList.remove('show');}
