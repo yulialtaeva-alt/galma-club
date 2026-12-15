@@ -3696,7 +3696,7 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
     <!-- ВКЛАДКИ ТУРНИРЫ И ЧЕМПИОНАТЫ -->
     <div id="tabTour" class="box hidden"><h3>⚔️ Турниры клуба</h3><p style="font-size:13px;color:#d1bfa7">Расписание ближайших турниров (3×3, 3×4, Треугольник).</p></div>
     <div id="tabChamp" class="box hidden"><h3>👑 Чемпионаты</h3><p style="font-size:13px;color:#d1bfa7">Сезонные чемпионаты и борьба за корону Гальмы.</p></div>
-    <div id="tabLounge" class="lounge-tab hidden"><div class="modal-head"><div><h3 style="margin:0;color:#f0d7b0">Клубная гостиная</h3><div style="font:9px Georgia,serif;letter-spacing:.16em;color:#b99662;margin-top:3px">GALMA CLUB PRIVÉ</div></div><button class="close-x" onclick="goTab('hall')">✕</button></div><div class="lounge-subtitle">МЕСТО ДЛЯ РАЗГОВОРОВ, ВЫЗОВОВ И КЛУБНЫХ НОВОСТЕЙ</div><div style="margin:-3px 0 7px;text-align:center;color:#8f7c68;font-size:9px">Ответы, реакции и закрепления — локально · поиск — по загруженной истории · «печатает…» появится после подключения сервера</div><div class="lobby-tools"><input id="lobbySearch" type="search" placeholder="Поиск по переписке…" oninput="drawLobbyMessages()" aria-label="Поиск по переписке"><button type="button" id="lobbySearchClear" onclick="clearLobbySearch()">Сбросить</button></div><div id="lobbyPinnedBar" class="lobby-pinned-bar hidden"></div><div id="lLog" class="modal-scroll" style="padding:8px;border-radius:8px;margin-bottom:8px;font-size:12px"></div><div id="lobbyReplyPreview" class="lobby-reply-preview hidden"></div><div id="lobbyTypingIndicator" class="lobby-typing-indicator" aria-live="polite"></div><div class="emoji-composer"><div class="emoji-input-row"><input id="lInp" placeholder="Написать в гостиную..." style="margin:0" oninput="updateLobbyMentionPicker();updateLobbyTyping(true)" onblur="updateLobbyTyping(false)" onkeydown="handleLobbyMentionKey(event)"><button type="button" class="emoji-toggle" onclick="toggleEmoji('lEmoji')" aria-label="Смайлики">😊</button><button onclick="sendL()">Отправить</button></div><div id="lMentionPicker" class="lobby-mention-picker hidden"></div><div id="lEmoji" class="emoji-picker hidden"></div></div></div>
+    <div id="tabLounge" class="lounge-tab hidden"><div class="modal-head"><div><h3 style="margin:0;color:#f0d7b0">Клубная гостиная</h3><div style="font:9px Georgia,serif;letter-spacing:.16em;color:#b99662;margin-top:3px">GALMA CLUB PRIVÉ</div></div><button class="close-x" onclick="goTab('hall')">✕</button></div><div class="lounge-subtitle">МЕСТО ДЛЯ РАЗГОВОРОВ, ВЫЗОВОВ И КЛУБНЫХ НОВОСТЕЙ</div><div style="margin:-3px 0 7px;text-align:center;color:#8f7c68;font-size:9px">Сообщения хранятся на сервере · реакции и закрепления пока локальные</div><div class="lobby-tools"><input id="lobbySearch" type="search" placeholder="Поиск по переписке…" oninput="drawLobbyMessages()" aria-label="Поиск по переписке"><button type="button" id="lobbySearchClear" onclick="clearLobbySearch()">Сбросить</button></div><div id="lobbyPinnedBar" class="lobby-pinned-bar hidden"></div><div id="lLog" class="modal-scroll" style="padding:8px;border-radius:8px;margin-bottom:8px;font-size:12px"></div><div id="lobbyReplyPreview" class="lobby-reply-preview hidden"></div><div id="lobbyTypingIndicator" class="lobby-typing-indicator" aria-live="polite"></div><div class="emoji-composer"><div class="emoji-input-row"><input id="lInp" placeholder="Написать в гостиную..." style="margin:0" oninput="updateLobbyMentionPicker();updateLobbyTyping(true)" onblur="updateLobbyTyping(false)" onkeydown="handleLobbyMentionKey(event)"><button type="button" class="emoji-toggle" onclick="toggleEmoji('lEmoji')" aria-label="Смайлики">😊</button><button onclick="sendL()">Отправить</button></div><div id="lMentionPicker" class="lobby-mention-picker hidden"></div><div id="lEmoji" class="emoji-picker hidden"></div></div></div>
     <section id="mGoldGambit" class="galma-gambit-screen hidden" aria-label="Золотой гамбит"><div class="modal-win galma-gambit-modal galma-gambit-page"><div class="modal-head"><h3 style="margin:0">✦ Золотой гамбит</h3></div><div class="modal-scroll"><div class="galma-gambit-top"><span id="gambitModeLabel"></span><span id="gambitDeadlineLabel"></span><span>Ходы: <b id="gambitMovesLabel">0</b></span></div><div id="gambitRecordStrip" class="gambit-record-strip"></div><div id="gambitReferenceLabel" class="galma-admin-muted"></div><div id="goldBoardWrap" class="board-wrap th-glam"><div id="gambitBoard" class="grid"></div></div><div id="gambitStatus" class="galma-admin-muted">Выберите изумрудную шашку, затем конечную клетку.</div><div class="gambit-controls"><button type="button" class="sec" title="Посмотреть зал" aria-label="Посмотреть зал" onclick="event.stopPropagation();openGambitHallPeek()">👁️ Зал</button><button type="button" class="sec" onclick="event.stopPropagation();resetGoldGambitAttempt()">↻ Заново</button><button type="button" class="sec" onclick="event.stopPropagation();showGambitRules()">ⓘ Правила</button><button type="button" class="sec" id="gambitExitBtn">Выход</button></div><div id="gambitFinish" class="hidden"></div></div></div></section>
   </div>
   <!-- ИГРОВОЙ СТОЛ (ПАРТИЯ) -->
@@ -10109,6 +10109,122 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if (!document.hidden && me && me.id && !isGuest) loadRegisteredPlayers();
   });
 
+  // Серверный транспорт общей гостиной Galma. Локальный интерфейс сообщений сохраняется.
+  let galmaLobbyChannel = null;
+  let galmaLobbyReady = false;
+  let galmaLobbyUid = '';
+  const galmaLobbyHandlers = new Set();
+  function mapGalmaLobbyRow(row) {
+    if (!row || !row.id) return null;
+    const authorId = String(row.author_id || '');
+    const profile = typeof findP === 'function' ? findP(authorId) : null;
+    const metadata = row.metadata && typeof row.metadata === 'object' ? row.metadata : {};
+    return {
+      messageId: String(row.id),
+      channel: 'lobby',
+      authorId,
+      authorName: profile && profile.nick || (String(me && me.id || '') === authorId ? me.nick : 'Игрок'),
+      text: String(row.message || ''),
+      createdAt: Date.parse(row.created_at || '') || Date.now(),
+      kind: String(row.kind || 'message'),
+      mentions: Array.isArray(row.mentions) ? row.mentions.map(String) : [],
+      replyToId: row.reply_to_id ? String(row.reply_to_id) : null,
+      ...(typeof metadata.img === 'string' ? {img:metadata.img} : {})
+    };
+  }
+  function emitGalmaLobbyEvent(event) {
+    galmaLobbyHandlers.forEach(handler => { try { handler(event); } catch (error) { console.warn('Galma lounge handler failed:', error); } });
+  }
+  function stopGalmaLobbyChat() {
+    if (galmaLobbyChannel) { try { sb.removeChannel(galmaLobbyChannel); } catch (error) {} }
+    galmaLobbyChannel = null; galmaLobbyReady = false; galmaLobbyUid = '';
+    galmaLobbyHandlers.clear();
+    if (window.galmaSetClubChatTransport) window.galmaSetClubChatTransport(null);
+  }
+  async function startGalmaLobbyChat() {
+    if (!me || !me.id || isGuest) return false;
+    const uid = String(me.id);
+    if (galmaLobbyUid === uid && galmaLobbyChannel) return true;
+    if (galmaLobbyChannel) stopGalmaLobbyChat();
+    try {
+      const {data:sessionData,error:sessionError} = await sb.auth.getSession();
+      if (sessionError) throw sessionError;
+      const token = sessionData && sessionData.session && sessionData.session.access_token;
+      if (!token) throw new Error('Нет активной серверной сессии.');
+      await sb.realtime.setAuth(token);
+      const channel = sb.channel('galma-lobby-chat');
+      galmaLobbyChannel = channel; galmaLobbyUid = uid;
+      channel
+        .on('postgres_changes', {event:'INSERT',schema:'public',table:'galma_lobby_messages'}, payload => {
+          const message = mapGalmaLobbyRow(payload && payload.new);
+          if (message) emitGalmaLobbyEvent(message);
+        })
+        .on('broadcast', {event:'typing'}, event => {
+          const payload = event && event.payload;
+          if (payload && payload.playerId && String(payload.playerId) !== uid)
+            emitGalmaLobbyEvent({type:payload.type,payload});
+        })
+        .subscribe(async status => {
+          if (galmaLobbyChannel !== channel) return;
+          if (status !== 'SUBSCRIBED') { galmaLobbyReady = false; return; }
+          galmaLobbyReady = true;
+          try {
+            const {data,error} = await sb.from('galma_lobby_messages')
+              .select('id,author_id,message,kind,mentions,reply_to_id,metadata,created_at')
+              .order('created_at',{ascending:false}).limit(200);
+            if (error) throw error;
+            (data || []).reverse().forEach(row => {
+              const message = mapGalmaLobbyRow(row);
+              if (message) emitGalmaLobbyEvent(message);
+            });
+          } catch (error) {
+            console.warn('Galma lounge history could not be loaded:', error);
+          }
+        });
+      const adapter = {
+        subscribe(handler) {
+          if (typeof handler !== 'function') return () => {};
+          galmaLobbyHandlers.add(handler);
+          return () => galmaLobbyHandlers.delete(handler);
+        },
+        async publish(message) {
+          if (!me || String(me.id || '') !== uid) throw new Error('Серверный профиль изменился. Обновите гостиную.');
+          const rawImage = typeof message.img === 'string' ? message.img : '';
+          const metadata = rawImage ? {img:rawImage} : {};
+          const mentions = (Array.isArray(message.mentions) ? message.mentions : [])
+            .map(String).filter(id => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id));
+          const replyId = String(message.replyToId || '');
+          const row = {
+            author_id:uid,
+            message:String(message.text || '').slice(0,500),
+            kind:['message','board-photo','announcement','record'].includes(String(message.kind)) ? String(message.kind) : 'message',
+            mentions,
+            reply_to_id:/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(replyId) ? replyId : null,
+            metadata
+          };
+          const {data,error} = await sb.from('galma_lobby_messages').insert(row)
+            .select('id,author_id,message,kind,mentions,reply_to_id,metadata,created_at').single();
+          if (error) throw error;
+          const normalized = mapGalmaLobbyRow(data);
+          if (normalized) emitGalmaLobbyEvent(normalized);
+          return normalized;
+        },
+        setTyping(payload) {
+          if (!galmaLobbyReady || !galmaLobbyChannel) return Promise.resolve({localOnly:true});
+          return galmaLobbyChannel.send({type:'broadcast',event:'typing',payload:{
+            type:payload && payload.active ? 'typing.started' : 'typing.stopped',
+            channel:'lobby',playerId:uid
+          }});
+        }
+      };
+      if (window.galmaSetClubChatTransport) window.galmaSetClubChatTransport(adapter);
+      return true;
+    } catch (error) {
+      console.warn('Galma lounge server connection failed:', error);
+      return false;
+    }
+  }
+
   async function enterServerPlayer(player) {
     me = player;
     cur = me;
@@ -10124,6 +10240,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     show('vClub');
     if (typeof drawHall === 'function') drawHall();
     await loadRegisteredPlayers();
+    await startGalmaLobbyChat();
     // Profile restoration may finish after the hall bridge's first table restore.
     // Signal that the authenticated profile is now authoritative so the bridge
     // performs one final server-table restore and cannot leave this client in the hall.
@@ -10274,6 +10391,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
 
   const localLogout = window.logoutAccount;
   window.logoutAccount = async function () {
+    stopGalmaLobbyChat();
     try {
       const { error } = await sb.auth.signOut();
       if (error) console.warn('Supabase sign-out failed:', error);
