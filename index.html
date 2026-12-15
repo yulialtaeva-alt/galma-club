@@ -7946,15 +7946,18 @@ initEmojiPickers();
   const now=Date.now();if(now-labLastActivityPingAt<5000)return;labLastActivityPingAt=now;
   sb.rpc('galma_observatory_touch_activity',{p_room_id:roomId}).then(({error})=>{if(error)throw error}).catch(error=>{labLastActivityPingAt=0;console.warn('Observatory activity sync failed:',error)});
  }
+ function labCurrentUserIsSeated(){
+  return Boolean(state&&me&&me.id&&(role==='owner'||role==='player'||String(state.ownerId||'')===String(me.id)||String(state.seat2Id||'')===String(me.id)));
+ }
  function labKeepVisiblePlayerActive(){
-  if(document.visibilityState==='hidden'||!state||!state.serverRoomId||(role!=='owner'&&role!=='player'))return;
+  if(document.visibilityState==='hidden'||!state||!state.serverRoomId||!labCurrentUserIsSeated())return;
   const id=state.id,roomId=state.serverRoomId,now=Date.now();
   state.lastActivityAt=now;
   labScheduleIdleTimers(id,now);
   labTouchServerActivity(roomId);
  }
  function labRegisterVisibleActivity(){
-  if(document.visibilityState==='hidden'||!state||!state.serverRoomId||(role!=='owner'&&role!=='player'))return;
+  if(document.visibilityState==='hidden'||!state||!state.serverRoomId||!labCurrentUserIsSeated())return;
   labKeepVisiblePlayerActive();
  }
  ['pointerdown','touchstart','keydown','click','scroll'].forEach(type=>window.addEventListener(type,labRegisterVisibleActivity,{passive:true}));
