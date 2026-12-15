@@ -3342,7 +3342,7 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
 .lobby-message-actions{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
 .lobby-message-actions button,.lobby-reaction{padding:3px 7px;border-radius:12px;border:1px solid rgba(201,164,103,.22);background:rgba(36,15,22,.75);color:#cdbb9e;font-size:10px;line-height:1.35}
 .lobby-message-actions button:active,.lobby-reaction.active{border-color:rgba(229,189,119,.75);color:#f3c677;background:rgba(100,48,54,.55)}
-.lobby-reactions{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.lobby-reactions{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:5px}.lobby-reaction-who{font-size:9px;color:#bda98d;margin-right:7px}
 .lobby-reply-quote{padding:5px 8px;margin:4px 0;border-left:2px solid #b98c50;background:rgba(0,0,0,.2);color:#bda98d;font-size:10px}
 .lobby-reply-preview{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;margin:0 0 6px;border:1px solid rgba(201,164,103,.3);border-radius:7px;background:rgba(48,17,28,.65);color:#e4cfad;font-size:10px}
 .lobby-reply-preview button{background:transparent;border:0;color:#d9b879;padding:3px 6px}
@@ -4291,6 +4291,7 @@ function loadLobbyMessages(){
  return [];
 }
 let lMsgs=loadLobbyMessages();
+let lobbyServerReactions={};
 function syncLobbyChatDay(){return false;}
 function saveLobbyMessages(){try{localStorage.setItem(GALMA_LOBBY_CHAT_KEY,JSON.stringify(lMsgs));}catch(e){}}
 if(!localStorage.getItem(GALMA_LOBBY_CHAT_KEY))saveLobbyMessages();
@@ -4338,10 +4339,10 @@ function publishLobbyMessage(message){
 const GalmaClubChatTransport={
   adapter:null,
   unsubscribe:null,
-  configure(adapter){if(this.unsubscribe){try{this.unsubscribe();}catch(e){}}this.unsubscribe=null;this.adapter=null;if(!adapter)return true;if(typeof adapter.publish!=='function'||typeof adapter.subscribe!=='function')return false;this.adapter=adapter;this.unsubscribe=adapter.subscribe(event=>{if(event&&(event.type||event.event)&&String(event.type||event.event).startsWith("typing."))window.galmaReceiveClubChatEvent(event);else window.galmaReceiveClubMessage(event);});return true;},
+  configure(adapter){if(this.unsubscribe){try{this.unsubscribe();}catch(e){}}this.unsubscribe=null;this.adapter=null;if(!adapter)return true;if(typeof adapter.publish!=='function'||typeof adapter.subscribe!=='function')return false;this.adapter=adapter;this.unsubscribe=adapter.subscribe(event=>{if(event&&(event.type||event.event)&&(String(event.type||event.event).startsWith("typing.")||String(event.type||event.event).startsWith("reaction.")))window.galmaReceiveClubChatEvent(event);else window.galmaReceiveClubMessage(event);});return true;},
   publish(message){return this.adapter?this.adapter.publish(message):publishLobbyMessage(message);},
   subscribe(handler){return this.adapter?this.adapter.subscribe(handler):(()=>{});},
-  setReaction(payload){return this.adapter&&typeof this.adapter.setReaction==='function'?this.adapter.setReaction(payload):Promise.resolve({localOnly:true});},
+  setReaction(payload){return this.adapter&&typeof this.adapter.setReaction==='function'?this.adapter.setReaction(payload):Promise.reject(new Error('Серверные реакции недоступны.'));},
   setPinned(payload){return this.adapter&&typeof this.adapter.setPinned==='function'?this.adapter.setPinned(payload):Promise.resolve({localOnly:true});},
   searchMessages(payload){return this.adapter&&typeof this.adapter.searchMessages==='function'?this.adapter.searchMessages(payload):Promise.resolve({localOnly:true,messages:[]});},
   setTyping(payload){return this.adapter&&typeof this.adapter.setTyping==='function'?this.adapter.setTyping(payload):Promise.resolve({localOnly:true});}
@@ -4375,6 +4376,23 @@ function renderLobbyTypingIndicator(){
 window.galmaReceiveClubChatEvent=function(event){
  if(!event)return;
  const type=String(event.type||event.event||''),data=event.payload&&typeof event.payload==='object'?event.payload:event;
+ if(type==='reaction.snapshot'){
+  lobbyServerReactions={};
+  (Array.isArray(data.rows)?data.rows:[]).forEach(row=>{
+   const id=String(row.message_id||'');if(!id)return;
+   (lobbyServerReactions[id]||(lobbyServerReactions[id]=[])).push({userId:String(row.user_id||''),code:String(row.reaction_code||'')});
+  });
+  drawLobbyMessages();return;
+ }
+ if(type==='reaction.created'||type==='reaction.deleted'){
+  const row=data.row||data,id=String(row.message_id||'');if(!id)return;
+  const list=lobbyServerReactions[id]||(lobbyServerReactions[id]=[]);
+  const key=String(row.user_id||'')+'|'+String(row.reaction_code||'');
+  const index=list.findIndex(item=>item.userId+'|'+item.code===key);
+  if(type==='reaction.created'&&index<0)list.push({userId:String(row.user_id||''),code:String(row.reaction_code||'')});
+  if(type==='reaction.deleted'&&index>=0)list.splice(index,1);
+  drawLobbyMessages();return;
+ }
  if(type!=='typing.started'&&type!=='typing.stopped')return;
  if(String(data.channel||'lobby')!=='lobby')return;
  const id=String(data.playerId||'');if(!id||id===String(me&&me.id||'me'))return;
@@ -4940,21 +4958,26 @@ function lobbyInteractionState(){
  try{return JSON.parse(localStorage.getItem('galma_lobby_interactions_v1')||'{}')||{};}catch(e){return {};}
 }
 function saveLobbyInteractionState(state){try{localStorage.setItem('galma_lobby_interactions_v1',JSON.stringify(state));}catch(e){}}
-function lobbyReactionSummary(message,state){
- const snapshot=state&&typeof state==='object'?state:lobbyInteractionState(),reactors=snapshot.reactors&&snapshot.reactors[message.messageId]||{},server=message.reactions&&typeof message.reactions==='object'?message.reactions:{},out={};
- Object.keys(reactors).forEach(key=>{const code=key.split('|')[0];out[code]=(out[code]||0)+1;});
- Object.entries(server).forEach(([code,data])=>{if(out[code]===undefined){const count=Number(data&&data.count)||0;if(count>0)out[code]=count;}});
+function lobbyReactionSummary(message){
+ const rows=lobbyServerReactions[message.messageId]||[],out={};
+ rows.forEach(row=>{out[row.code]=(out[row.code]||0)+1;});
  return out;
 }
-
-function toggleLobbyReaction(messageId,code){
+async function toggleLobbyReaction(messageId,code){
  const message=lMsgs.find(m=>m.messageId===String(messageId));if(!message)return;
- const state=lobbyInteractionState();state.reactors=state.reactors||{};state.reactors[message.messageId]=state.reactors[message.messageId]||{};
- const mine=String(me&&me.id||'me'),key=code+'|'+mine,active=!state.reactors[message.messageId][key];
- if(active)state.reactors[message.messageId][key]=1;else delete state.reactors[message.messageId][key];
- saveLobbyInteractionState(state);
- Promise.resolve(GalmaClubChatTransport.setReaction({messageId:message.messageId,reactionCode:code,active})).catch(()=>{});
+ if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(message.messageId)){
+  pop('Реакция недоступна','К этому сообщению нельзя привязать серверную реакцию.',true);return;
+ }
+ const mine=String(me&&me.id||''),rows=lobbyServerReactions[message.messageId]||[];
+ if(!mine)return;
+ const active=!rows.some(row=>row.userId===mine&&row.code===code);
+ const list=lobbyServerReactions[message.messageId]||(lobbyServerReactions[message.messageId]=[]);
+ const old=list.slice(),key=row=>row.userId+'|'+row.code;
+ if(active){if(!list.some(row=>key(row)===mine+'|'+code))list.push({userId:mine,code});}
+ else lobbyServerReactions[message.messageId]=list.filter(row=>key(row)!==mine+'|'+code);
  drawLobbyMessages();
+ try{await GalmaClubChatTransport.setReaction({messageId:message.messageId,reactionCode:code,active});}
+ catch(error){lobbyServerReactions[message.messageId]=old;drawLobbyMessages();console.warn('Galma lounge reaction failed:',error);pop('Реакция не сохранена','Не удалось сохранить её на сервере. Попробуйте ещё раз.',true);}
 }
 function toggleLobbyPin(messageId){
  const message=lMsgs.find(m=>m.messageId===String(messageId));if(!message)return;
@@ -4983,10 +5006,15 @@ function drawLobbyMessages(){
   const voice=isAri?' chat-row-ari':isMorty?' chat-row-morty':'',stamp=Number(x.ts)?'<small class="chat-row-time">'+new Date(Number(x.ts)).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+'</small>':'';
   const nickPalette=['#e6b56f','#b8c98d','#c69bd4','#83c5c8','#e59a9a','#9db7e5','#d7b18c','#b6a4d8','#9fc6a8','#d4c17e'];let nickHash=0;for(const ch of String(x.id||x.s||''))nickHash=(nickHash*31+ch.charCodeAt(0))>>>0;const nickColor=isAri?'#dca39b':isMorty?'#d8b979':nickPalette[nickHash%nickPalette.length];
   const reply=x.replyToId?messageById.get(x.replyToId):null,replyHTML=reply?'<div class="lobby-reply-quote">↳ '+escChat(reply.authorName)+': '+escChat(reply.text.slice(0,130))+'</div>':'';
-  const counts=lobbyReactionSummary(x,state),reactions=Object.entries(counts).map(([emoji,count])=>'<button type="button" class="lobby-reaction" data-chat-action="react" data-message-id="'+escChat(x.messageId)+'" data-code="'+emoji+'"><span class="lobby-reaction-emoji">'+emoji+'</span> '+count+'</button>').join('');
+  const reactionRows=lobbyServerReactions[x.messageId]||[],counts=lobbyReactionSummary(x),reactions=Object.entries(counts).map(([emoji,count])=>{
+   const names=reactionRows.filter(row=>row.code===emoji).map(row=>{const player=findP(row.userId);return player&&player.nick||'Участник';});
+   const mine=reactionRows.some(row=>row.code===emoji&&row.userId===String(me&&me.id||''));
+   return '<button type="button" class="lobby-reaction'+(mine?' active':'')+'" data-chat-action="react" data-message-id="'+escChat(x.messageId)+'" data-code="'+escChat(emoji)+'" title="'+escChat(names.join(', '))+'"><span class="lobby-reaction-emoji">'+emoji+'</span> '+count+'</button><span class="lobby-reaction-who">'+escChat(names.join(', '))+'</span>';
+  }).join('');
+  const serverMessage=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(x.messageId);
   const pinned=state.pinnedMessageId===x.messageId||Boolean(x.pinnedAt);
   const imageHTML=x.img?'<div class="lobby-board-photo"><img src="'+x.img+'" alt="Миниатюра снимка игровой доски" loading="lazy"></div>':'';
-  return '<div class="chat-row'+(featured?' chat-row-featured':'')+voice+'" data-message-id="'+escChat(x.messageId)+'"><div class="ava-xs '+ring+' chat-row-ava" '+(p?'onclick="openCard(\''+escChat(p.id)+'\')"':'')+'>'+avaH(p||{avaT:'t',avaV:authorId==='ari'?'А':authorId==='morty'?'М':'?'})+'</div><div class="chat-row-text"><b style="color:'+nickColor+'">'+escChat(x.s)+'</b> '+stamp+'<div class="lobby-message-body">'+replyHTML+lobbyHighlight(x.t,query,mentionCandidates)+imageHTML+'</div><div class="lobby-message-actions"><button type="button" data-chat-action="reply" data-message-id="'+escChat(x.messageId)+'">↩ Ответить</button><button type="button" data-chat-action="react" data-message-id="'+escChat(x.messageId)+'" data-code="👍"><span class="lobby-action-emoji">👍</span></button><button type="button" data-chat-action="react" data-message-id="'+escChat(x.messageId)+'" data-code="❤️"><span class="lobby-action-emoji">❤️</span></button><button type="button" data-chat-action="pin" data-message-id="'+escChat(x.messageId)+'">'+(pinned?'Открепить':'Закрепить')+'</button></div><div class="lobby-reactions">'+reactions+'</div></div></div>';
+  return '<div class="chat-row'+(featured?' chat-row-featured':'')+voice+'" data-message-id="'+escChat(x.messageId)+'"><div class="ava-xs '+ring+' chat-row-ava" '+(p?'onclick="openCard(\''+escChat(p.id)+'\')"':'')+'>'+avaH(p||{avaT:'t',avaV:authorId==='ari'?'А':authorId==='morty'?'М':'?'})+'</div><div class="chat-row-text"><b style="color:'+nickColor+'">'+escChat(x.s)+'</b> '+stamp+'<div class="lobby-message-body">'+replyHTML+lobbyHighlight(x.t,query,mentionCandidates)+imageHTML+'</div><div class="lobby-message-actions"><button type="button" data-chat-action="reply" data-message-id="'+escChat(x.messageId)+'">↩ Ответить</button>'+(serverMessage?'<button type="button" data-chat-action="react" data-message-id="'+escChat(x.messageId)+'" data-code="👍"><span class="lobby-action-emoji">👍</span></button><button type="button" data-chat-action="react" data-message-id="'+escChat(x.messageId)+'" data-code="❤️"><span class="lobby-action-emoji">❤️</span></button>':'')+'<button type="button" data-chat-action="pin" data-message-id="'+escChat(x.messageId)+'">'+(pinned?'Открепить':'Закрепить')+'</button></div><div class="lobby-reactions">'+reactions+'</div></div></div>';
  }).join('')||'<div style="padding:16px;text-align:center;color:#bda98d;font-size:11px">'+(query?'Ничего не найдено.':'Пока сообщений нет.')+'</div>';
  const pinnedId=state.pinnedMessageId,pinned=pinnedId&&messageById.get(pinnedId),bar=$('lobbyPinnedBar');
  if(bar){if(pinned){bar.innerHTML='<b>ЗАКРЕПЛЕНО</b> · '+escChat(pinned.authorName)+': '+escChat(pinned.text.slice(0,150));bar.classList.remove('hidden');}else{bar.classList.add('hidden');bar.innerHTML='';}}
@@ -6658,18 +6686,19 @@ async function captureTablePhoto(){
 }
 let galmaTableRealtimeChannel=null,galmaTableRealtimeId='',galmaTableRealtimeReady=false,galmaTableRealtimeLastError='',galmaTableChatLoadId='',galmaTableRealtimeConnectId='',galmaTableRealtimeConnectPromise=null;
 let galmaTableChatTableId='';
+let galmaServerTableMessages=[];
 function closeGalmaTableRealtime(preserveChat){
  if(galmaTableRealtimeChannel){try{const client=window.galmaSupabase;if(client)client.removeChannel(galmaTableRealtimeChannel);}catch(error){}}
  galmaTableRealtimeChannel=null;galmaTableRealtimeId='';galmaTableRealtimeReady=false;galmaTableChatLoadId='';
- if(!preserveChat){galmaTableChatTableId='';tMsgs=[];}
+ if(!preserveChat){galmaTableChatTableId='';galmaServerTableMessages=[];tMsgs=[];}
 }
 function appendServerTableMessage(row){
  if(!row||!row.id||!curT||!curT.serverBacked||String(row.table_id)!==String(curT.serverId||curT.id))return;
- const id=String(row.id);if(tMsgs.some(item=>String(item.id||'')===id))return;
+ const id=String(row.id);if(galmaServerTableMessages.some(item=>String(item.id||'')===id))return;
  const player=findP(row.author_id);
- tMsgs.push({id,authorId:String(row.author_id||''),s:player&&player.nick||'Игрок',
+ galmaServerTableMessages.push({id,authorId:String(row.author_id||''),s:player&&player.nick||'Игрок',
   t:String(row.message||''),h:Boolean(row.spectators_only),at:Date.parse(row.created_at||'')||Date.now()});
- tMsgs=tMsgs.slice(-200);drawTChat();
+ galmaServerTableMessages=galmaServerTableMessages.slice(-200);drawTChat();
 }
 async function loadServerTableChat(tableId){
  const sb=window.galmaSupabase;if(!sb)return;
@@ -6703,7 +6732,7 @@ async function connectServerTableRealtime(table){
   }
   const sameChatTable=galmaTableChatTableId===tableId;
   closeGalmaTableRealtime(true);
-  if(!sameChatTable){tMsgs=[];galmaTableChatTableId=tableId;drawTChat();}
+  if(!sameChatTable){galmaServerTableMessages=[];tMsgs=[];galmaTableChatTableId=tableId;drawTChat();}
   galmaTableRealtimeId=tableId;
   const channel=sb.channel('galma-table:'+tableId,{config:{private:true,broadcast:{self:false,ack:true}}});
   galmaTableRealtimeChannel=channel;
@@ -6785,12 +6814,19 @@ async function sendT(){
 function largeChatEmoji(value){return escChat(value).replace(/(\p{Extended_Pictographic})/gu,'<span class="chat-emoji-large">$1</span>')}
 function chatMentionMarkup(value){return largeChatEmoji(value).replace(/@([A-Za-zА-Яа-яЁё0-9_-]+)/g,'<span style="color:#ffe08a;font-weight:700;background:rgba(229,189,119,0.16);padding:0 4px;border-radius:4px">@$1</span>')}
 function insertTableMention(inputId,nick){const input=$(inputId);if(!input)return;input.value+=(input.value&&!/\s$/.test(input.value)?' ':'')+'@'+String(nick||'')+', ';input.focus()}
-function drawTChat(){const v=role==='player'?tMsgs.filter(x=>!x.h):tMsgs;$('tLog').innerHTML=v.map(x=>{const p=findP(x.authorId)||findP(x.s),nick=p&&p.nick||x.s||'Игрок';const sender=p?'<b onclick="insertTableMention(&quot;tInp&quot;,&quot;'+escChat(nick)+'&quot;)" style="color:#f3c677;cursor:pointer">'+escChat(nick)+'</b>':'<b>'+escChat(nick)+'</b>';return '<div class="table-chat-message">'+sender+(x.h?' [Зрителям]':'')+': '+(x.img?'<div class="table-chat-photo"><img src="'+x.img+'" alt="Снимок игровой доски"></div>':chatMentionMarkup(x.t))+'</div>'}).join('');$('tLog').scrollTop=$('tLog').scrollHeight;updateTableCameraButton();}
+function drawTChat(){const source=curT&&curT.serverBacked?galmaServerTableMessages:tMsgs;const v=role==='player'?source.filter(x=>!x.h):source;$('tLog').innerHTML=v.map(x=>{const p=findP(x.authorId)||findP(x.s),nick=p&&p.nick||x.s||'Игрок';const sender=p?'<b onclick="insertTableMention(&quot;tInp&quot;,&quot;'+escChat(nick)+'&quot;)" style="color:#f3c677;cursor:pointer">'+escChat(nick)+'</b>':'<b>'+escChat(nick)+'</b>';return '<div class="table-chat-message">'+sender+(x.h?' [Зрителям]':'')+': '+(x.img?'<div class="table-chat-photo"><img src="'+x.img+'" alt="Снимок игровой доски"></div>':chatMentionMarkup(x.t))+'</div>'}).join('');$('tLog').scrollTop=$('tLog').scrollHeight;updateTableCameraButton();}
 // Компактная панель эмодзи для всех трёх чатов. Любые эмодзи с клавиатуры телефона тоже поддерживаются.
 const chatEmojiSet=['😀','😂','😉','😊','😍','🥰','😎','🤔','😢','😡','👍','👏','❤️','🔥','🎉','🤝','✌🏽','🤟','🖕'];
 function initEmojiPickers(){[['tEmoji','tInp'],['lEmoji','lInp'],['pmEmoji','pmIn'],['labEmoji','labChatInput']].forEach(([panel,input])=>{const el=$(panel);if(el)el.innerHTML=chatEmojiSet.map(e=>`<button type="button" onclick="insertChatEmoji('${input}','${e}')" aria-label="${e}">${e}</button>`).join('')})}
 function toggleEmoji(id){const panel=$(id);if(!panel)return;const wasHidden=panel.classList.contains('hidden');document.querySelectorAll('.emoji-picker').forEach(x=>x.classList.add('hidden'));if(wasHidden)panel.classList.remove('hidden')}
-function insertChatEmoji(inputId,emoji){const input=$(inputId);if(!input)return;input.value=emoji;const send=inputId==='tInp'?sendT:inputId==='lInp'?sendL:inputId==='labChatInput'?()=>window.labSendChat&&window.labSendChat():sendPM;send();const panel=inputId==='tInp'?'tEmoji':inputId==='lInp'?'lEmoji':inputId==='labChatInput'?'labEmoji':'pmEmoji';if($(panel))$(panel).classList.add('hidden')}
+function insertChatEmoji(inputId,emoji){
+ const input=$(inputId);if(!input)return;
+ const start=Number.isInteger(input.selectionStart)?input.selectionStart:input.value.length,end=Number.isInteger(input.selectionEnd)?input.selectionEnd:input.value.length;
+ input.value=input.value.slice(0,start)+emoji+input.value.slice(end);input.focus();
+ const caret=start+emoji.length;try{input.setSelectionRange(caret,caret);}catch(e){}
+ const panel=inputId==='tInp'?'tEmoji':inputId==='lInp'?'lEmoji':inputId==='labChatInput'?'labEmoji':'pmEmoji';
+ if($(panel))$(panel).classList.add('hidden');
+}
 initEmojiPickers();
 // Быстрая отправка сообщений клавишей Enter во всех чатах.
 [['lInp',sendL],['tInp',sendT],['pmIn',sendPM],['labChatInput',()=>window.labSendChat&&window.labSendChat()]].forEach(([id,send])=>{
@@ -10213,6 +10249,13 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
           const message = mapGalmaLobbyRow(payload && payload.new);
           if (message) emitGalmaLobbyEvent(message);
         })
+        .on('postgres_changes', {event:'INSERT',schema:'public',table:'galma_lobby_reactions'}, payload => {
+          if (payload && payload.new) emitGalmaLobbyEvent({type:'reaction.created',payload:{row:{message_id:payload.new.message_id,user_id:payload.new.user_id,reaction_code:payload.new.reaction_code}}});
+        })
+        .on('broadcast', {event:'reaction_removed'}, event => {
+          const row=event&&event.payload;
+          if(row)emitGalmaLobbyEvent({type:'reaction.deleted',payload:{row}});
+        })
         .on('broadcast', {event:'typing'}, event => {
           const payload = event && event.payload;
           if (payload && payload.playerId && String(payload.playerId) !== uid)
@@ -10231,6 +10274,10 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
               const message = mapGalmaLobbyRow(row);
               if (message) emitGalmaLobbyEvent(message);
             });
+            const ids=(data||[]).map(row=>String(row.id||'')).filter(Boolean);
+            const {data:reactionRows,error:reactionError}=await sb.from('galma_lobby_reactions').select('message_id,user_id,reaction_code').in('message_id',ids);
+            if(reactionError)throw reactionError;
+            emitGalmaLobbyEvent({type:'reaction.snapshot',payload:{rows:reactionRows||[]}});
           } catch (error) {
             console.warn('Galma lounge history could not be loaded:', error);
           }
@@ -10240,6 +10287,28 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
           if (typeof handler !== 'function') return () => {};
           galmaLobbyHandlers.add(handler);
           return () => galmaLobbyHandlers.delete(handler);
+        },
+        async getReactions(messageIds) {
+          const ids=(Array.isArray(messageIds)?messageIds:[]).filter(id=>/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(id)));
+          if(!ids.length)return [];
+          const {data,error}=await sb.from('galma_lobby_reactions').select('message_id,user_id,reaction_code').in('message_id',ids);
+          if(error)throw error;
+          return data||[];
+        },
+        async setReaction(payload) {
+          if(!galmaLobbyReady||!galmaLobbyChannel)throw new Error('Общий чат ещё подключается.');
+          const row={message_id:String(payload.messageId),user_id:uid,reaction_code:String(payload.reactionCode)};
+          if(payload.active){
+            const {data,error}=await sb.from('galma_lobby_reactions').insert(row).select('message_id,user_id,reaction_code').single();
+            if(error&&error.code!=='23505')throw error;
+            if(data)emitGalmaLobbyEvent({type:'reaction.created',payload:{row:data}});
+          }else{
+            const {error}=await sb.from('galma_lobby_reactions').delete().eq('message_id',row.message_id).eq('user_id',uid).eq('reaction_code',row.reaction_code);
+            if(error)throw error;
+            emitGalmaLobbyEvent({type:'reaction.deleted',payload:{row}});
+            await galmaLobbyChannel.send({type:'broadcast',event:'reaction_removed',payload:row});
+          }
+          return {ok:true};
         },
         async publish(message) {
           if (!me || String(me.id || '') !== uid) throw new Error('Серверный профиль изменился. Обновите гостиную.');
