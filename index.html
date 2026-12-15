@@ -4380,7 +4380,7 @@ window.galmaReceiveClubChatEvent=function(event){
   lobbyServerReactions={};
   (Array.isArray(data.rows)?data.rows:[]).forEach(row=>{
    const id=String(row.message_id||'');if(!id)return;
-   (lobbyServerReactions[id]||(lobbyServerReactions[id]=[])).push({userId:String(row.user_id||''),code:String(row.reaction_code||'')});
+   (lobbyServerReactions[id]||(lobbyServerReactions[id]=[])).push({userId:String(row.user_id||''),code:String(row.reaction_code||''),nickname:String(row.nickname||row.profiles&&row.profiles.nickname||'')});
   });
   drawLobbyMessages();return;
  }
@@ -4389,7 +4389,7 @@ window.galmaReceiveClubChatEvent=function(event){
   const list=lobbyServerReactions[id]||(lobbyServerReactions[id]=[]);
   const key=String(row.user_id||'')+'|'+String(row.reaction_code||'');
   const index=list.findIndex(item=>item.userId+'|'+item.code===key);
-  if(type==='reaction.created'&&index<0)list.push({userId:String(row.user_id||''),code:String(row.reaction_code||'')});
+  if(type==='reaction.created'&&index<0)list.push({userId:String(row.user_id||''),code:String(row.reaction_code||''),nickname:String(row.nickname||'')});
   if(type==='reaction.deleted'&&index>=0)list.splice(index,1);
   drawLobbyMessages();return;
  }
@@ -4958,6 +4958,13 @@ function lobbyInteractionState(){
  try{return JSON.parse(localStorage.getItem('galma_lobby_interactions_v1')||'{}')||{};}catch(e){return {};}
 }
 function saveLobbyInteractionState(state){try{localStorage.setItem('galma_lobby_interactions_v1',JSON.stringify(state));}catch(e){}}
+function lobbyReactionName(row){
+ if(row&&row.nickname)return String(row.nickname);
+ const id=String(row&&row.userId||''),player=findP(id);
+ if(player&&player.nick)return String(player.nick);
+ const saved=registryRows().find(item=>String(item.id||item.uid||item.playerId||item.user_id||'')===id);
+ return String(saved&&(saved.nick||saved.nickname||saved.username)||'Участник');
+}
 function lobbyReactionSummary(message){
  const rows=lobbyServerReactions[message.messageId]||[],out={};
  rows.forEach(row=>{out[row.code]=(out[row.code]||0)+1;});
@@ -5007,7 +5014,7 @@ function drawLobbyMessages(){
   const nickPalette=['#e6b56f','#b8c98d','#c69bd4','#83c5c8','#e59a9a','#9db7e5','#d7b18c','#b6a4d8','#9fc6a8','#d4c17e'];let nickHash=0;for(const ch of String(x.id||x.s||''))nickHash=(nickHash*31+ch.charCodeAt(0))>>>0;const nickColor=isAri?'#dca39b':isMorty?'#d8b979':nickPalette[nickHash%nickPalette.length];
   const reply=x.replyToId?messageById.get(x.replyToId):null,replyHTML=reply?'<div class="lobby-reply-quote">↳ '+escChat(reply.authorName)+': '+escChat(reply.text.slice(0,130))+'</div>':'';
   const reactionRows=lobbyServerReactions[x.messageId]||[],counts=lobbyReactionSummary(x),reactions=Object.entries(counts).map(([emoji,count])=>{
-   const names=reactionRows.filter(row=>row.code===emoji).map(row=>{const player=findP(row.userId);return player&&player.nick||'Участник';});
+   const names=reactionRows.filter(row=>row.code===emoji).map(lobbyReactionName);
    const mine=reactionRows.some(row=>row.code===emoji&&row.userId===String(me&&me.id||''));
    return '<button type="button" class="lobby-reaction'+(mine?' active':'')+'" data-chat-action="react" data-message-id="'+escChat(x.messageId)+'" data-code="'+escChat(emoji)+'" title="'+escChat(names.join(', '))+'"><span class="lobby-reaction-emoji">'+emoji+'</span> '+count+'</button><span class="lobby-reaction-who">'+escChat(names.join(', '))+'</span>';
   }).join('');
@@ -10250,7 +10257,13 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
           if (message) emitGalmaLobbyEvent(message);
         })
         .on('postgres_changes', {event:'INSERT',schema:'public',table:'galma_lobby_reactions'}, payload => {
-          if (payload && payload.new) emitGalmaLobbyEvent({type:'reaction.created',payload:{row:{message_id:payload.new.message_id,user_id:payload.new.user_id,reaction_code:payload.new.reaction_code}}});
+          if (payload && payload.new) {
+            const row={message_id:payload.new.message_id,user_id:payload.new.user_id,reaction_code:payload.new.reaction_code};
+            sb.from('profiles').select('nickname').eq('id',row.user_id).maybeSingle().then(({data})=>{
+              if(data&&data.nickname)row.nickname=data.nickname;
+              emitGalmaLobbyEvent({type:'reaction.created',payload:{row}});
+            }).catch(()=>emitGalmaLobbyEvent({type:'reaction.created',payload:{row}}));
+          }
         })
         .on('broadcast', {event:'reaction_removed'}, event => {
           const row=event&&event.payload;
@@ -10275,7 +10288,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
               if (message) emitGalmaLobbyEvent(message);
             });
             const ids=(data||[]).map(row=>String(row.id||'')).filter(Boolean);
-            const {data:reactionRows,error:reactionError}=await sb.from('galma_lobby_reactions').select('message_id,user_id,reaction_code').in('message_id',ids);
+            const {data:reactionRows,error:reactionError}=await sb.from('galma_lobby_reactions').select('message_id,user_id,reaction_code,profiles(nickname)').in('message_id',ids);
             if(reactionError)throw reactionError;
             emitGalmaLobbyEvent({type:'reaction.snapshot',payload:{rows:reactionRows||[]}});
           } catch (error) {
