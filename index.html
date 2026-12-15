@@ -10288,9 +10288,13 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
               if (message) emitGalmaLobbyEvent(message);
             });
             const ids=(data||[]).map(row=>String(row.id||'')).filter(Boolean);
-            const {data:reactionRows,error:reactionError}=await sb.from('galma_lobby_reactions').select('message_id,user_id,reaction_code,profiles(nickname)').in('message_id',ids);
-            if(reactionError)throw reactionError;
-            emitGalmaLobbyEvent({type:'reaction.snapshot',payload:{rows:reactionRows||[]}});
+            let reactionRows=[];
+            if(ids.length){
+              const {data:loadedReactions,error:reactionError}=await sb.from('galma_lobby_reactions').select('message_id,user_id,reaction_code,profiles(nickname)').in('message_id',ids);
+              if(reactionError)throw reactionError;
+              reactionRows=loadedReactions||[];
+            }
+            emitGalmaLobbyEvent({type:'reaction.snapshot',payload:{rows:reactionRows}});
           } catch (error) {
             console.warn('Galma lounge history could not be loaded:', error);
           }
