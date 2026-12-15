@@ -5999,9 +5999,16 @@ let soundEnabled=localStorage.getItem('g_sound')!=='0';
 const AudioContextClass=window.AudioContext||window.webkitAudioContext;
 let audioCtx=null,moveAudioBuffer=null,moveAudioLoadPromise=null,moveAttackOffset=0,audioWarmupDone=false;
 function playGalmaUiSound(kind){
- if(!soundEnabled||!audioCtx||audioCtx.state!=='running')return;
- const patterns={message:[[720,0,.075]],sticker:[[560,0,.09],[880,.105,.12]],mention:[[1040,0,.12],[780,.14,.16]],join:[[470,0,.10],[620,.13,.13]]};
- (patterns[kind]||patterns.message).forEach(([hz,delay,duration])=>{try{const osc=audioCtx.createOscillator(),gain=audioCtx.createGain(),start=audioCtx.currentTime+delay;osc.type='sine';osc.frequency.setValueAtTime(hz,start);gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(.11,start+.012);gain.gain.exponentialRampToValueAtTime(.0001,start+duration);osc.connect(gain);gain.connect(audioCtx.destination);osc.start(start);osc.stop(start+duration+.02);osc.onended=()=>{try{osc.disconnect();gain.disconnect()}catch(e){}}}catch(e){}});
+ if(!soundEnabled)return;
+ if(!audioCtx||audioCtx.state==='closed')initMoveAudio();
+ if(!audioCtx)return;
+ const ac=audioCtx;
+ const play=()=>{
+  if(!soundEnabled||ac!==audioCtx||ac.state!=='running')return;
+  const patterns={message:[[720,0,.075]],sticker:[[560,0,.09],[880,.105,.12]],mention:[[1040,0,.12],[780,.14,.16]],join:[[470,0,.10],[620,.13,.13]]};
+  (patterns[kind]||patterns.message).forEach(([hz,delay,duration])=>{try{const osc=ac.createOscillator(),gain=ac.createGain(),start=ac.currentTime+delay;osc.type='sine';osc.frequency.setValueAtTime(hz,start);gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(.11,start+.012);gain.gain.exponentialRampToValueAtTime(.0001,start+duration);osc.connect(gain);gain.connect(ac.destination);osc.start(start);osc.stop(start+duration+.02);osc.onended=()=>{try{osc.disconnect();gain.disconnect()}catch(e){}}}catch(e){}});
+ };
+ if(ac.state==='suspended')ac.resume().then(play).catch(()=>{});else play();
 }
 function initMoveAudio(){
   if(!AudioContextClass)return Promise.resolve(null);
@@ -6974,7 +6981,25 @@ function extractTableMentionIds(value){
  return ids;
 }
 function insertTableMention(inputId,nick){const input=$(inputId);if(!input)return;input.value+=(input.value&&!/\s$/.test(input.value)?' ':'')+'@'+String(nick||'')+', ';input.focus();if(inputId==='tInp')updateTableMentionPicker()}
-function drawTChat(){const source=curT&&curT.serverBacked?galmaServerTableMessages:tMsgs;const v=role==='player'?source.filter(x=>!x.h):source;const html=v.map(x=>{const p=findP(x.authorId)||findP(x.s),nick=p&&p.nick||x.s||'Игрок';const sender=p?'<b onclick="insertTableMention(&quot;tInp&quot;,&quot;'+escChat(nick)+'&quot;)" style="color:#f3c677;cursor:pointer">'+escChat(nick)+'</b>':'<b>'+escChat(nick)+'</b>';const raw=escChat(String(x.t||''));const message=raw.replace(/@([A-Za-zА-Яа-яЁё0-9_-]+)/g,'<span style="color:#ffe08a;font-weight:700;background:rgba(229,189,119,0.16);padding:0 4px;border-radius:4px">@$1</span>');return '<div class="table-chat-message">'+sender+(x.h?' [Зрителям]':'')+': '+(x.img?'<div class="table-chat-photo"><img src="'+x.img+'" alt="Снимок игровой доски"></div>':message)+'</div>'}).join('');const log=$('tLog');if(log&&log.innerHTML!==html){const atBottom=log.scrollHeight-log.scrollTop-log.clientHeight<28;log.innerHTML=html;if(atBottom)log.scrollTop=log.scrollHeight;}updateTableCameraButton();}
+function drawTChat(){
+ const source=curT&&curT.serverBacked?galmaServerTableMessages:tMsgs;
+ const v=role==='player'?source.filter(x=>!x.h):source;
+ const html=v.map(x=>{
+  const authorId=String(x.authorId||''),p=findP(authorId)||registryRows().find(q=>String(q.id)===authorId)||findP(x.s);
+  const nick=p&&p.nick||x.s||'Игрок',safeNick=escChat(nick);
+  const avatar=p&&typeof avaH==='function'?avaH(p):'';
+  const avatarMarkup='<span class="table-chat-avatar">'+(avatar&&avatar!=='?'?avatar:escChat(String(nick).slice(0,1).toUpperCase()))+'</span>';
+  const sender='<button type="button" class="table-chat-author" onclick="insertTableMention(&quot;tInp&quot;,&quot;'+escChat(nick)+'&quot;)">'+safeNick+'</button>';
+  const mentions=Array.isArray(x.mentions)?x.mentions:[];
+  const recipients=mentions.map(id=>registryRows().find(q=>String(q.id)===String(id))||(String(me&&me.id)===String(id)?me:null)).filter(Boolean).map(q=>'@'+q.nick);
+  const targetMarkup=recipients.length?'<span class="table-chat-target">Кому: '+escChat(recipients.join(', '))+'</span>':'';
+  const message=largeChatEmoji(String(x.t||'')).replace(/@([A-Za-zА-Яа-яЁё0-9_-]+)/g,'<span class="table-chat-mention">@$1</span>');
+  return '<article class="table-chat-message"><div class="table-chat-head">'+avatarMarkup+'<span class="table-chat-meta">'+sender+(x.h?'<small>Зрителям</small>':'')+targetMarkup+'</span></div><div class="table-chat-body">'+(x.img?'<div class="table-chat-photo"><img src="'+x.img+'" alt="Снимок игровой доски"></div>':message)+'</div></article>';
+ }).join('');
+ const log=$('tLog');
+ if(log&&log.innerHTML!==html){const atBottom=log.scrollHeight-log.scrollTop-log.clientHeight<28;log.innerHTML=html;if(atBottom)log.scrollTop=log.scrollHeight;}
+ updateTableCameraButton();
+}
 // Компактная панель эмодзи для всех трёх чатов. Любые эмодзи с клавиатуры телефона тоже поддерживаются.
 const chatEmojiSet=['😀','😂','😉','😊','😍','🥰','😎','🤔','😢','😡','👍','👏','❤️','🔥','🎉','🤝','✌🏽','🤟','🖕'];
 function initEmojiPickers(){[['tEmoji','tInp'],['lEmoji','lInp'],['pmEmoji','pmIn'],['labEmoji','labChatInput']].forEach(([panel,input])=>{const el=$(panel);if(el)el.innerHTML=chatEmojiSet.map(e=>`<button type="button" onclick="insertChatEmoji('${input}','${e}')" aria-label="${e}">${e}</button>`).join('')})}
@@ -13509,3 +13534,17 @@ button:focus-visible{outline:2px solid rgba(232,190,112,.82)!important;outline-o
 </style>
 </body>
 </html>
+<style id="galma-table-chat-readable-20261215">
+#gameChatBox #tLog .table-chat-message{display:block;margin:0 0 9px;padding:8px 10px;border:1px solid rgba(211,166,91,.22);border-radius:10px;background:linear-gradient(145deg,rgba(54,22,30,.72),rgba(15,9,10,.82));line-height:1.42;overflow-wrap:anywhere;animation:none!important;transition:none!important}
+#gameChatBox #tLog .table-chat-head{display:flex;align-items:center;gap:8px;min-width:0;margin-bottom:4px}
+#gameChatBox #tLog .table-chat-avatar{width:30px;height:30px;flex:0 0 30px;display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid rgba(220,181,111,.72);border-radius:50%;background:#251018;color:#f3c677;font:12px Georgia,serif}
+#gameChatBox #tLog .table-chat-avatar img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%}
+#gameChatBox #tLog .table-chat-meta{display:flex;flex-wrap:wrap;align-items:center;gap:3px 7px;min-width:0}
+#gameChatBox #tLog .table-chat-author{padding:0;border:0;background:transparent;color:#f3c677;font:600 13px Georgia,serif;text-align:left;cursor:pointer}
+#gameChatBox #tLog .table-chat-meta small{color:#c4a77b;font:10px system-ui,sans-serif}
+#gameChatBox #tLog .table-chat-target{padding:2px 6px;border:1px solid rgba(230,190,115,.25);border-radius:5px;background:rgba(210,164,91,.09);color:#f0d39d;font:10px system-ui,sans-serif}
+#gameChatBox #tLog .table-chat-body{padding-left:38px;color:#f4eadb;font:14px/1.45 system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}
+#gameChatBox #tLog .table-chat-mention{padding:1px 4px;border-radius:4px;background:rgba(229,189,119,.16);color:#ffe08a;font-weight:700}
+#gameChatBox #tLog .chat-emoji-large{display:inline-block;font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif;font-size:1.38em;line-height:1;vertical-align:-.12em;animation:none!important;transition:none!important;transform:none!important;opacity:1!important}
+@media(max-width:600px){#gameChatBox #tLog .table-chat-body{font-size:14px}#gameChatBox #tLog .table-chat-avatar{width:28px;height:28px;flex-basis:28px}}
+</style>
