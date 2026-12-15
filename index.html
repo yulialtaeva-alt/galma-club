@@ -7885,7 +7885,7 @@ initEmojiPickers();
  async function labRefreshServerRooms(){
   const sb=window.galmaSupabase;if(!sb||!me||!me.id||isGuest)return;
   try{
-   const {data,error}=await sb.from('galma_observatory_rooms').select('id,owner_id,mode,title,board_state,moves,locked,join_closed,invisible,status,created_at,updated_at,last_activity_at').eq('status','active').eq('locked',false).eq('invisible',false).order('created_at',{ascending:false}).limit(40);
+   const {data,error}=await sb.from('galma_observatory_rooms').select('id,owner_id,mode,title,board_state,moves,locked,join_closed,invisible,status,created_at,updated_at,last_activity_at').eq('status','active').eq('invisible',false).order('created_at',{ascending:false}).limit(40);
    if(error)throw error;
    const rows=Array.isArray(data)?data:[],remoteIds=new Set(rows.map(r=>String(r.id)));let changed=false;
    let memberRows=[];try{const membersResult=await sb.rpc('galma_observatory_list_public_members');if(!membersResult.error)memberRows=membersResult.data||[]}catch(memberError){console.warn('Observatory public member refresh failed:',memberError)}
