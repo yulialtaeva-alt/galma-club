@@ -6821,9 +6821,9 @@ function initEmojiPickers(){[['tEmoji','tInp'],['lEmoji','lInp'],['pmEmoji','pmI
 function toggleEmoji(id){const panel=$(id);if(!panel)return;const wasHidden=panel.classList.contains('hidden');document.querySelectorAll('.emoji-picker').forEach(x=>x.classList.add('hidden'));if(wasHidden)panel.classList.remove('hidden')}
 function insertChatEmoji(inputId,emoji){
  const input=$(inputId);if(!input)return;
- const start=Number.isInteger(input.selectionStart)?input.selectionStart:input.value.length,end=Number.isInteger(input.selectionEnd)?input.selectionEnd:input.value.length;
- input.value=input.value.slice(0,start)+emoji+input.value.slice(end);input.focus();
- const caret=start+emoji.length;try{input.setSelectionRange(caret,caret);}catch(e){}
+ input.value=emoji;
+ const send=inputId==='tInp'?sendT:inputId==='lInp'?sendL:inputId==='labChatInput'?()=>window.labSendChat&&window.labSendChat():sendPM;
+ Promise.resolve().then(()=>send());
  const panel=inputId==='tInp'?'tEmoji':inputId==='lInp'?'lEmoji':inputId==='labChatInput'?'labEmoji':'pmEmoji';
  if($(panel))$(panel).classList.add('hidden');
 }
