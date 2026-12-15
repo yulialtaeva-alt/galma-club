@@ -10250,6 +10250,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
 
   // Личные сообщения: серверное хранение, RLS по двум участникам, Realtime для получателя.
   let galmaPrivateChannel=null,galmaPrivateUid='',galmaPrivateReady=false;
+  let galmaPrivateConnectPromise=null;
   const galmaPrivateHandlers=new Set(),galmaPrivateRecordCache=new Map();
   function mapGalmaPrivateRow(row){
     if(!row||!row.id)return null;
@@ -10265,7 +10266,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   }
   function stopGalmaPrivateMessages(){
     if(galmaPrivateChannel){try{sb.removeChannel(galmaPrivateChannel);}catch(error){}}
-    galmaPrivateChannel=null;galmaPrivateUid='';galmaPrivateReady=false;galmaPrivateHandlers.clear();
+    galmaPrivateChannel=null;galmaPrivateUid='';galmaPrivateReady=false;galmaPrivateConnectPromise=null;galmaPrivateHandlers.clear();
   }
   function emitGalmaPrivateMessage(row){
     const message=mapGalmaPrivateRow(row);if(!message)return;
@@ -10281,29 +10282,46 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if(!me||!me.id||isGuest)return false;
     const uid=String(me.id);
     if(galmaPrivateUid===uid&&galmaPrivateChannel&&galmaPrivateReady)return true;
+    if(galmaPrivateUid===uid&&galmaPrivateChannel&&galmaPrivateConnectPromise)return galmaPrivateConnectPromise;
     if(galmaPrivateChannel)stopGalmaPrivateMessages();
-    try{
-      const {data:sessionData,error:sessionError}=await sb.auth.getSession();
-      if(sessionError)throw sessionError;
-      const token=sessionData&&sessionData.session&&sessionData.session.access_token;
-      if(!token)throw new Error('Нет активной серверной сессии.');
-      await sb.realtime.setAuth(token);
-      const channel=sb.channel('galma-private-messages:'+uid);
-      galmaPrivateChannel=channel;galmaPrivateUid=uid;
-      channel.on('postgres_changes',{event:'INSERT',schema:'public',table:'galma_private_messages'},payload=>{
-        const row=payload&&payload.new;
-        if(!row||String(row.sender_id||'')!==uid&&String(row.recipient_id||'')!==uid)return;
-        emitGalmaPrivateMessage(row);
-      }).subscribe(status=>{
-        if(galmaPrivateChannel!==channel)return;
-        galmaPrivateReady=status==='SUBSCRIBED';
-        if(status!=='SUBSCRIBED')console.warn('Galma private messages realtime status:',status);
-      });
-      return true;
-    }catch(error){
-      console.warn('Galma private messages connection failed:',error);
-      return false;
-    }
+    const connectTask=(async()=>{
+      try{
+        const {data:sessionData,error:sessionError}=await sb.auth.getSession();
+        if(sessionError)throw sessionError;
+        const token=sessionData&&sessionData.session&&sessionData.session.access_token;
+        if(!token)throw new Error('Нет активной серверной сессии.');
+        await sb.realtime.setAuth(token);
+        const channel=sb.channel('galma-private-messages:'+uid);
+        galmaPrivateChannel=channel;galmaPrivateUid=uid;
+        const connected=await new Promise(resolve=>{
+          let settled=false;
+          const finish=value=>{if(settled)return;settled=true;clearTimeout(timer);resolve(Boolean(value));};
+          const timer=setTimeout(()=>finish(false),10000);
+          channel.on('postgres_changes',{event:'INSERT',schema:'public',table:'galma_private_messages'},payload=>{
+            const row=payload&&payload.new;
+            if(!row||String(row.sender_id||'')!==uid&&String(row.recipient_id||'')!==uid)return;
+            emitGalmaPrivateMessage(row);
+          }).subscribe(status=>{
+            if(galmaPrivateChannel!==channel){finish(false);return;}
+            galmaPrivateReady=status==='SUBSCRIBED';
+            if(status==='SUBSCRIBED')finish(true);
+            else{
+              console.warn('Galma private messages realtime status:',status);
+              if(status==='CHANNEL_ERROR'||status==='CLOSED'||status==='TIMED_OUT')finish(false);
+            }
+          });
+        });
+        if(!connected&&galmaPrivateChannel)stopGalmaPrivateMessages();
+        return connected;
+      }catch(error){
+        console.warn('Galma private messages connection failed:',error);
+        if(galmaPrivateChannel)stopGalmaPrivateMessages();
+        return false;
+      }
+    })();
+    galmaPrivateConnectPromise=connectTask;
+    try{return await connectTask;}
+    finally{if(galmaPrivateConnectPromise===connectTask)galmaPrivateConnectPromise=null;}
   }
   function renderGalmaPrivateRows(peerId,rows){
     const uid=String(me&&me.id||'');
@@ -10345,6 +10363,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       show('mPM');
     }
   }
+  window.galmaPrivateGetRecord=id=>galmaPrivateRecordCache.get(String(id))||null;
   window.galmaPrivateChatOpen=async(peerId,nick,options)=>{
     try{await loadGalmaPrivateThread(peerId,nick,Boolean(options&&options.quiet));}
     catch(error){console.warn('Galma private thread load failed:',error);if(!options||!options.quiet)pop('Не удалось загрузить переписку','Проверьте соединение и попробуйте ещё раз.',true);}
