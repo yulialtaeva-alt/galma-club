@@ -10669,8 +10669,9 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       if(!body){pop('Пустое сообщение','Введите текст или отмените редактирование.',true);return;}
       if(body===String(row.message||''))return;
       try{
-        const {error}=await sb.from('galma_private_messages').update({message:body}).eq('id',messageId).eq('sender_id',String(me.id));
+        const {data,error}=await sb.from('galma_private_messages').update({message:body}).eq('id',messageId).eq('sender_id',String(me.id)).select('id').maybeSingle();
         if(error)throw error;
+        if(!data)throw new Error('Сервер не изменил сообщение: запись не найдена или операция запрещена политикой доступа.');
         await loadGalmaPrivateThread(pmPeerId,findP(pmPeerId)&&findP(pmPeerId).nick,true);
       }catch(error){console.warn('Galma private message edit failed:',error);pop('Не удалось изменить сообщение','Проверьте соединение и попробуйте ещё раз.',true);}
       return;
@@ -10678,8 +10679,9 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if(action==='delete'){
       if(!confirm('Удалить это сообщение? Восстановить его будет нельзя.'))return;
       try{
-        const {error}=await sb.from('galma_private_messages').delete().eq('id',messageId).eq('sender_id',String(me.id));
+        const {data,error}=await sb.from('galma_private_messages').delete().eq('id',messageId).eq('sender_id',String(me.id)).select('id').maybeSingle();
         if(error)throw error;
+        if(!data)throw new Error('Сервер не удалил сообщение: запись не найдена или операция запрещена политикой доступа.');
         await loadGalmaPrivateThread(pmPeerId,findP(pmPeerId)&&findP(pmPeerId).nick,true);
       }catch(error){console.warn('Galma private message delete failed:',error);pop('Не удалось удалить сообщение','Проверьте соединение и попробуйте ещё раз.',true);}
     }
@@ -10761,7 +10763,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const rows=[...latest.entries()].map(([peer,row])=>({peer,row,nick:(findP(peer)&&findP(peer).nick)||'Игрок'}));
     host.innerHTML=rows.length?rows.map(x=>{
       const preview=x.row.kind==='game-record'?'🔭 Отправлена запись':String(x.row.message||'').slice(0,90);
-      const player=findP(x.peer),avatar=player?avaH(player):'◉';
+      const player=findP(x.peer),avatar=player?avaH(player):'<span aria-hidden="true" style="font-weight:800;font-family:Georgia,serif">'+escChat(String(x.nick||'И').slice(0,1).toUpperCase())+'</span>';
       return '<button type="button" class="sec pm-profile-row" data-peer="'+x.peer.replace(/[^a-zA-Z0-9_-]/g,'')+'"><span class="pm-chat-identity"><span class="pm-chat-avatar">'+avatar+'</span><span class="pm-chat-copy"><b>'+escChat(x.nick)+'</b><small>'+escChat(preview)+'</small></span></span><span>›</span></button>';
     }).join(''):'<div class="box" style="font-size:12px;color:#cdbb9f">Личные переписки появятся здесь после первого сообщения игроку.</div>';
     host.querySelectorAll('[data-peer]').forEach(button=>button.addEventListener('click',()=>{
