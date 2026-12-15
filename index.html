@@ -6853,6 +6853,11 @@ async function connectServerTableRealtime(table){
   galmaTableRealtimeId=tableId;
   const channel=sb.channel('galma-table:'+tableId,{config:{private:true,broadcast:{self:false,ack:true}}});
   galmaTableRealtimeChannel=channel;
+  let knownSpectators=new Set((Array.isArray(table.sp)?table.sp:[]).map(p=>String(p&&p.id||p||'')).filter(Boolean));
+  try{
+   const {data:presenceRow,error:presenceError}=await sb.from('galma_tables').select('spectators').eq('id',tableId).maybeSingle();
+   if(!presenceError&&presenceRow&&Array.isArray(presenceRow.spectators))knownSpectators=new Set(presenceRow.spectators.map(String));
+  }catch(e){}
   const connected=await new Promise(resolve=>{
    let settled=false;
    const finish=value=>{if(settled)return;settled=true;clearTimeout(connectTimer);resolve(Boolean(value));};
@@ -6864,6 +6869,12 @@ async function connectServerTableRealtime(table){
     finish(false);
    },12000);
    channel
+    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'galma_tables',filter:'id=eq.'+tableId},payload=>{
+     const next=payload&&payload.new&&Array.isArray(payload.new.spectators)?payload.new.spectators.map(String):[];
+     const current=new Set(next);
+     if(next.some(id=>id!==String(me&&me.id||'')&&!knownSpectators.has(id)))playGalmaUiSound('join');
+     knownSpectators=current;
+    })
     .on('postgres_changes',{event:'INSERT',schema:'public',table:'galma_table_messages',filter:'table_id=eq.'+tableId},payload=>{
      appendServerTableMessage(payload&&payload.new);
     })
