@@ -5446,12 +5446,34 @@ function p3(){subs('sub3',3);const l=Reflect.get(cur.ch,sub)||new Array();$('cha
 function p4(){subs('sub4',4);const t=Reflect.get(cur.tr,sub)||{a:0,b:0,c:0};$('tourBox').innerHTML=!isOwnProfileCard()&&cur.hide?'<div style="text-align:center;color:#d1bfa7">Игрок скрыл статистику.</div>':`<div class="box">🥇<br>Первые места<br><b>${escChat(t.a)}</b></div><div class="box">🥈<br>Вторые места<br><b>${escChat(t.b)}</b></div><div class="box">🥉<br>Третьи места<br><b>${escChat(t.c)}</b></div>`}
 function p5(){$('contactsBox').innerHTML=`<div style="font-size:12px;color:#d1bfa7;margin-bottom:8px">${me.contacts.length} из 10 контактов. Чтобы добавить нового игрока, сначала удалите кого-нибудь из списка.</div>`+me.contacts.map(cid=>{const p=findP(cid);if(!p)return '';const presence=getPlayerPresence(cid),status=presence==='playing'?'⚔️ В партии':presence==='online'?'🟢 В сети':'⚪ Не в сети';return `<div class="box contact-row"><div style="display:flex;align-items:center;gap:8px;min-width:0"><div class="ava-xs ${publicRatingStyle(p,'total').c}" onclick="openCard('${p.id}')" style="cursor:pointer">${avaH(p)}</div><div style="min-width:0"><b style="overflow-wrap:anywhere">${escChat(p.nick)} <span class="contact-mark">★</span></b><div style="font-size:10px;color:#c9ad7a;margin-top:2px">${status}</div></div></div><div class="contact-actions"><button class="sec" onclick="openCard('${p.id}')">🪪</button><button class="sec" type="button" aria-label="Открыть личную переписку" onclick="event.preventDefault();event.stopPropagation();openProfilePM('${p.id}','${escChat(p.nick)}')">✉️</button><button class="sec remove-contact" onclick="removeContact('${p.id}')">Удалить</button></div></div>`}).join('')||'<div style="text-align:center;color:#d1bfa7">Пока нет контактов</div>'}
 
-function renderMyRecords(){
- const host=$('myRecordsList');if(!host)return;let list=[];try{list=JSON.parse(localStorage.getItem('galma_my_game_records')||'[]')}catch(e){}if(!Array.isArray(list))list=[];
- list.sort((a,b)=>(Number(b.ts)||0)-(Number(a.ts)||0));const count=$('myRecordsCount');if(count)count.textContent='Записей: '+list.length+' / 50';const q=String($('myRecordsSearch')&&$('myRecordsSearch').value||'').trim().toLowerCase(),mode=$('myRecordsMode')&&$('myRecordsMode').value||'all';let shown=list.filter(g=>(!q||((g.title||g.resultText||'')+' '+(g.p1Nick||'')+' '+(g.p2Nick||'')).toLowerCase().includes(q))&&(mode==='all'||g.mode===mode));
- host.innerHTML=shown.length?shown.map(g=>'<div style="display:flex;align-items:center;gap:5px;justify-content:space-between;padding:7px 0;border-top:1px solid rgba(212,175,55,.12)"><div style="min-width:0;flex:1"><b style="font-size:11px;color:#e8d8c2">'+escChat(g.title||g.resultText||'Моя запись')+'</b><div style="font-size:10px;color:#bda98d">'+escChat(g.p1Nick||'')+(g.p2Nick?' — '+escChat(g.p2Nick):'')+' · '+escChat(g.dateStr||new Date(g.ts).toLocaleString('ru-RU'))+' · '+escChat(g.mode||'')+'</div></div><button class="sec" style="font-size:10px;padding:6px" onclick="openMySavedGame(\''+String(g.id).replace(/[^a-zA-Z0-9_-]/g,'')+'\')">🔭</button><button class="sec" style="font-size:10px;padding:6px" onclick="sendSavedGameToFriend(\''+String(g.id).replace(/[^a-zA-Z0-9_-]/g,'')+'\')">✉️</button><button class="sec" style="font-size:10px;padding:6px" onclick="deleteMySavedGame(\''+String(g.id).replace(/[^a-zA-Z0-9_-]/g,'')+'\')">🗑</button></div>').join(''):'<div style="font-size:11px;color:#bda98d;padding:7px 0">'+(list.length?'По вашему запросу ничего не найдено.':'Пока нет сохранённых партий. Сохраняйте интересные позиции из Обсерватории.')+'</div>';
+async function renderMyRecords(){
+ const host=$('myRecordsList');if(!host)return;
+ let list=[];try{list=JSON.parse(localStorage.getItem('galma_my_game_records')||'[]')}catch(e){}if(!Array.isArray(list))list=[];
+ try{if(window.labLoadPersonalRecords){const server=await window.labLoadPersonalRecords();const ids=new Set(server.map(g=>String(g.id)));list=list.filter(g=>!ids.has(String(g.id))).concat(server)}}catch(error){console.warn('My Observatory records load failed:',error)}
+ list.sort((a,b)=>(Number(b.ts)||0)-(Number(a.ts)||0));
+ const count=$('myRecordsCount');if(count)count.textContent='Записей: '+list.length+' / 50';
+ const q=String($('myRecordsSearch')&&$('myRecordsSearch').value||'').trim().toLowerCase(),mode=$('myRecordsMode')&&$('myRecordsMode').value||'all';
+ let shown=list.filter(g=>(!q||((g.title||g.resultText||'')+' '+(g.p1Nick||'')+' '+(g.p2Nick||'')).toLowerCase().includes(q))&&(mode==='all'||g.mode===mode));
+ host.innerHTML=shown.length?shown.map(g=>'<div style="display:flex;align-items:center;gap:5px;justify-content:space-between;padding:7px 0;border-top:1px solid rgba(212,175,55,.12)"><div style="min-width:0;flex:1"><b style="font-size:11px;color:#e8d8c2">'+escChat(g.title||g.resultText||'Моя запись')+'</b><div style="font-size:10px;color:#bda98d">'+escChat(g.p1Nick||'')+(g.p2Nick?' — '+escChat(g.p2Nick):'')+' · '+escChat(g.dateStr||new Date(g.ts).toLocaleString('ru-RU'))+' · '+escChat(g.mode||'')+' · '+(Number(g.moveCount)|| (Array.isArray(g.moves)?g.moves.length:0))+' ходов</div></div><button class="sec" style="font-size:10px;padding:6px" onclick="openMySavedGame(\''+String(g.id).replace(/[^a-zA-Z0-9_-]/g,'')+'\')">🔭</button><button class="sec" style="font-size:10px;padding:6px" onclick="sendSavedGameToFriend(\''+String(g.id).replace(/[^a-zA-Z0-9_-]/g,'')+'\')">✉️</button><button class="sec" style="font-size:10px;padding:6px" onclick="deleteMySavedGame(\''+String(g.id).replace(/[^a-zA-Z0-9_-]/g,'')+'\')">🗑</button></div>').join(''):'<div style="font-size:11px;color:#bda98d;padding:7px 0">'+(list.length?'По вашему запросу ничего не найдено.':'Пока нет сохранённых партий. Сохраняйте интересные позиции из Обсерватории.')+'</div>';
 }
-function deleteMySavedGame(id){if(!isOwnProfileCard()||isGuest)return;let list=[];try{list=JSON.parse(localStorage.getItem('galma_my_game_records')||'[]')}catch(e){}const record=list.find(g=>String(g.id)===String(id));if(!record)return;if(!confirm('Удалить запись «'+String(record.title||record.resultText||'Моя запись').replace(/[\\r\\n]/g,' ')+'»?'))return;list=list.filter(g=>String(g.id)!==String(id));try{localStorage.setItem('galma_my_game_records',JSON.stringify(list))}catch(e){}renderMyRecords();pop('Удалено','Запись удалена из «Моих записей».')}
+async function deleteMySavedGame(id){
+ if(!isOwnProfileCard()||isGuest)return;
+ let list=[];try{list=JSON.parse(localStorage.getItem('galma_my_game_records')||'[]')}catch(e){}
+ const record=list.find(g=>String(g.id)===String(id));
+ let title=record&& (record.title||record.resultText)||'Моя запись';
+ if(!record&&String(id).startsWith('obsrec_')){try{const server=await window.labLoadPersonalRecords();const g=server.find(x=>String(x.id)===String(id));if(g)title=g.title||title}catch(e){}}
+ if(!record&&!String(id).startsWith('obsrec_'))return;
+ if(!confirm('Удалить запись «'+String(title).replace(/[\\r\\n]/g,' ')+'»?'))return;
+ if(String(id).startsWith('obsrec_')){
+  const sb=window.galmaSupabase;if(!sb||!me||!me.id)return;
+  const {error}=await sb.from('galma_observatory_records').delete().eq('id',String(id).slice(7));
+  if(error)return pop('Не удалось удалить','Сервер не удалил личную запись.',true);
+ }else{
+  list=list.filter(g=>String(g.id)!==String(id));
+  try{localStorage.setItem('galma_my_game_records',JSON.stringify(list))}catch(e){}
+ }
+ await renderMyRecords();pop('Удалено','Запись удалена из «Моих записей».');
+}
 function getPlayerPresence(id){
  const active=tbls.find(t=>(t.p1===id||t.p2===id)&&Boolean(ensureTableState(t).gameLive));
  if(active)return 'playing';
@@ -5462,16 +5484,20 @@ function getPlayerPresence(id){
  const seen=registrySeenAt(registry);
  return seen&&Date.now()-seen<5*60*1000?'online':'offline';
 }
-function openMySavedGame(id){
+async function openMySavedGame(id){
  if(!isOwnProfileCard()||isGuest)return;
  let list=[];try{list=JSON.parse(localStorage.getItem('galma_my_game_records')||'[]')}catch(e){}
- const g=list.find(x=>x.id===id);if(!g)return pop('Запись не найдена','Возможно, она была удалена.',true);
+ let g=list.find(x=>String(x.id)===String(id));
+ if(!g&&String(id).startsWith('obsrec_')){try{const server=await window.labLoadPersonalRecords();g=server.find(x=>String(x.id)===String(id))}catch(error){console.warn(error)}}
+ if(!g)return pop('Запись не найдена','Возможно, она была удалена.',true);
  hide('mCard');if(window.labOpenRecordEntry)window.labOpenRecordEntry(g);
 }
-function sendSavedGameToFriend(id){
+async function sendSavedGameToFriend(id){
  if(!isOwnProfileCard()||isGuest)return;
  let list=[];try{list=JSON.parse(localStorage.getItem('galma_my_game_records')||'[]')}catch(e){}
- const g=list.find(x=>x.id===id);if(!g)return pop('Запись не найдена','Возможно, она была удалена.',true);
+ let g=list.find(x=>String(x.id)===String(id));
+ if(!g&&String(id).startsWith('obsrec_')){try{const server=await window.labLoadPersonalRecords();g=server.find(x=>String(x.id)===String(id))}catch(error){console.warn(error)}}
+ if(!g)return pop('Запись не найдена','Возможно, она была удалена.',true);
  const contacts=(me.contacts||[]).map(cid=>findP(cid)).filter(Boolean);
  if(!contacts.length)return pop('Нет контактов','Сначала добавьте друга в контакты.',true);
  const choices=contacts.map(p=>'<button class="sec" style="width:100%;margin:4px 0;text-align:left" onclick="sendSavedGameLink(\''+String(id).replace(/[^a-zA-Z0-9_-]/g,'')+'\',\''+String(p.id).replace(/[^a-zA-Z0-9_-]/g,'')+'\')">✉️ '+escChat(p.nick)+'</button>').join('');
@@ -5479,7 +5505,9 @@ function sendSavedGameToFriend(id){
 }
 async function sendSavedGameLink(recordId,friendId){
  let records=[];try{records=JSON.parse(localStorage.getItem('galma_my_game_records')||'[]')}catch(e){}
- const g=records.find(x=>x.id===recordId),friend=findP(friendId);if(!g||!friend)return;
+ let g=records.find(x=>String(x.id)===String(recordId));
+ if(!g&&String(recordId).startsWith('obsrec_')){try{const server=await window.labLoadPersonalRecords();g=server.find(x=>String(x.id)===String(recordId))}catch(error){console.warn(error)}}
+ const friend=findP(friendId);if(!g||!friend)return;
  if(me&&me.id&&!isGuest&&window.galmaPrivateChatSend){
   try{
    await window.galmaPrivateChatSend(friendId,'Отправлена запись: '+String(g.resultText||g.title||'Моя запись').slice(0,180),g);
@@ -8124,6 +8152,7 @@ const labActivityHost=$('vLab');if(labActivityHost){labActivityHost.addEventList
     };
    });
   }
+  window.labLoadPersonalRecords=loadServerPersonalRecords;
   window.labRenderArchive=async function(){
    const host=$('labArchiveList');if(!host)return;
    const request=++archiveRequest;
