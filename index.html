@@ -4360,7 +4360,7 @@ function publishLobbyMessage(message){
 const GalmaClubChatTransport={
   adapter:null,
   unsubscribe:null,
-  configure(adapter){if(this.unsubscribe){try{this.unsubscribe();}catch(e){}}this.unsubscribe=null;this.adapter=null;if(!adapter)return true;if(typeof adapter.publish!=='function'||typeof adapter.subscribe!=='function')return false;this.adapter=adapter;this.unsubscribe=adapter.subscribe(event=>{if(event&&(event.type||event.event)&&(String(event.type||event.event).startsWith("typing.")||String(event.type||event.event).startsWith("reaction.")))window.galmaReceiveClubChatEvent(event);else window.galmaReceiveClubMessage(event);});return true;},
+  configure(adapter){if(this.unsubscribe){try{this.unsubscribe();}catch(e){}}this.unsubscribe=null;this.adapter=null;if(!adapter)return true;if(typeof adapter.publish!=='function'||typeof adapter.subscribe!=='function')return false;this.adapter=adapter;this.unsubscribe=adapter.subscribe(event=>{if(event&&(event.type||event.event)&&(String(event.type||event.event).startsWith("typing.")||String(event.type||event.event).startsWith("reaction.")||String(event.type||event.event).startsWith("pin.")))window.galmaReceiveClubChatEvent(event);else window.galmaReceiveClubMessage(event);});return true;},
   publish(message){return this.adapter?this.adapter.publish(message):publishLobbyMessage(message);},
   subscribe(handler){return this.adapter?this.adapter.subscribe(handler):(()=>{});},
   setReaction(payload){return this.adapter&&typeof this.adapter.setReaction==='function'?this.adapter.setReaction(payload):Promise.reject(new Error('Серверные реакции недоступны.'));},
