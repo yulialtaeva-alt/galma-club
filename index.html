@@ -7944,21 +7944,24 @@ initEmojiPickers();
  function labTouchServerActivity(roomId){
   const sb=window.galmaSupabase;if(!sb||!roomId||!me||!me.id)return;
   const now=Date.now();if(now-labLastActivityPingAt<5000)return;labLastActivityPingAt=now;
-  sb.rpc('galma_observatory_touch_activity',{p_room_id:roomId}).then(({error})=>{if(error)throw error}).catch(error=>console.warn('Observatory activity sync failed:',error));
- }
- function resetIdle(){
-  if(!state)return;const id=state.id,now=Date.now();state.lastActivityAt=now;state.lastMoveAt=now;saveCurrent();
-  labScheduleIdleTimers(id,now);if(state.serverRoomId)labTouchServerActivity(state.serverRoomId);
+  sb.rpc('galma_observatory_touch_activity',{p_room_id:roomId}).then(({error})=>{if(error)throw error}).catch(error=>{labLastActivityPingAt=0;console.warn('Observatory activity sync failed:',error)});
  }
  function labKeepVisiblePlayerActive(){
-  if(document.hidden||!state||!state.serverRoomId||(role!=='owner'&&role!=='player'))return;
+  if(document.visibilityState==='hidden'||!state||!state.serverRoomId||(role!=='owner'&&role!=='player'))return;
   const id=state.id,roomId=state.serverRoomId,now=Date.now();
   state.lastActivityAt=now;
   labScheduleIdleTimers(id,now);
   labTouchServerActivity(roomId);
  }
- setInterval(labKeepVisiblePlayerActive,30000);
+ function labRegisterVisibleActivity(){
+  if(document.visibilityState==='hidden'||!state||!state.serverRoomId||(role!=='owner'&&role!=='player'))return;
+  labKeepVisiblePlayerActive();
+ }
+ ['pointerdown','touchstart','keydown','click','scroll'].forEach(type=>window.addEventListener(type,labRegisterVisibleActivity,{passive:true}));
+ setInterval(labKeepVisiblePlayerActive,15000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)labKeepVisiblePlayerActive()});
+ window.addEventListener('pageshow',()=>{if(!document.hidden)labKeepVisiblePlayerActive()});
+ window.addEventListener('online',()=>{if(!document.hidden)labKeepVisiblePlayerActive()});
  function boardTheme(){return 'th-classic'}
  function renderBoard(){
   const host=$('labBoard'),wrap=$('labBoardWrap');if(!host||!wrap||!state)return;
