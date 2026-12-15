@@ -9297,6 +9297,7 @@ body.galma-hq-open{overflow:hidden!important}
   if(!isAdmin())return;const w=winner(),st=stage();if(typeof openGazetteEditor==='function')openGazetteEditor();
   const values={gzHeadline:'Триумфатор Золотого гамбита · сезон №'+Number(st.number||1),gzSubtitle:w?(w.nick+' · '+Number(w.movesCount||0)+' зачётных ходов'):'Итоги сезона Золотого гамбита',gzRubric:'ЗОЛОТОЙ ГАМБИТ · ИТОГИ СЕЗОНА',gzArticleText:w?('Сезон №'+st.number+' Золотого гамбита завершён.\\n\\nПобедитель: '+w.nick+'.\\nЛучший результат: '+w.movesCount+' зачётных ходов.\\n\\nПоздравляем триумфатора и благодарим всех участников! До скорых встреч.'):'Сезон №'+st.number+' Золотого гамбита завершён. В этот раз рекордсмен не определился. Спасибо всем участникам. До скорых встреч!'};Object.keys(values).forEach(id=>{const el=$(id);if(el){el.value=values[id];el.dispatchEvent(new Event('input',{bubbles:true}))}});
  }
+ window.addEventListener('galma-gambit-server-state-ready',()=>{const panel=$('mAdminGambit');if(panel&&!panel.classList.contains('hidden'))refresh()});
  const oldOpen=window.openGambitAdmin;window.openGambitAdmin=function(){if(oldOpen)oldOpen.apply(this,arguments);refresh()};
  const oldRefresh=window.saveGambitStageSettings;window.saveGambitStageSettings=function(){if(oldRefresh)oldRefresh.apply(this,arguments);refresh()};
  document.addEventListener('DOMContentLoaded',ensurePanel);ensurePanel();
