@@ -6453,7 +6453,7 @@ function saveCompletedGameArchive(w,winnerId,winner){
   const now=Date.now(),p1Id=curT.p1==='me'?me.id:curT.p1,p2Id=curT.p2==='me'?me.id:curT.p2;
   const p1=curT.p1==='me'?me:findP(curT.p1),p2=curT.p2==='me'?me:findP(curT.p2);
   const resultText=w===0?'Ничья':('Победа '+(winner&&winner.nick||(w===1?p1&&p1.nick:p2&&p2.nick)||('стороны '+w)));
-  const record={id:'game_'+now.toString(36)+'_'+Math.random().toString(36).slice(2,7),ts:now,dateStr:new Date(now).toLocaleString('ru-RU'),category:gameArchiveCategory(),mode:curT.m,p1Id,p1Nick:p1&&p1.nick||String(curT.p1||''),p2Id,p2Nick:p2&&p2.nick||String(curT.p2||''),winnerId,resultText,moves:Array.isArray(moveHistory)?moveHistory.slice():[]};
+  const record={id:'game_'+now.toString(36)+'_'+Math.random().toString(36).slice(2,7),ts:now,dateStr:new Date(now).toLocaleString('ru-RU'),category:gameArchiveCategory(),mode:curT.m,matchId:curT.state&&curT.state.matchId||null,p1Id,p1Nick:p1&&p1.nick||String(curT.p1||''),p2Id,p2Nick:p2&&p2.nick||String(curT.p2||''),winnerId,resultText,moves:Array.isArray(moveHistory)?moveHistory.slice():[]};
   const archive=readGameArchive();
   archive.push(record);
   writeGameArchive(archive);
@@ -7850,7 +7850,7 @@ initEmojiPickers();
  }
  window.labRespondInvite=function(accepted){if(!labPendingInvite)return;labFinishInvite(Boolean(accepted),accepted?'': 'Игрок отклонил приглашение')};
 
- let replay=null,replayTimer=null,archiveFilter='all',bookmarkStep=0;
+ let replay=null,replayTimer=null,archiveFilter='all',bookmarkStep=0,archiveRequest=0;
  const $=id=>document.getElementById(id);
  const uid=()=> 'lab_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,7);
  function read(){try{let a=JSON.parse(localStorage.getItem(KEY)||'null');if(!Array.isArray(a)){const old=JSON.parse(localStorage.getItem(OLD)||'null');a=old&&old.active?[old]:[]}return a.filter(x=>x&&x.active)}catch(e){return []}}
@@ -8048,26 +8048,87 @@ const labActivityHost=$('vLab');if(labActivityHost){labActivityHost.addEventList
  function labLoadGame(g){if(!g||!state)return;labStopReplay();const base=Array.isArray(g.moves)?g.moves.map(m=>({side:Number(m.side)||1,from:String(m.from),to:String(m.to)})):[];replay={id:g.id,mode:g.mode||state.mode,baseBoard:g.baseBoard?labCloneBoard(g.baseBoard):homeBoard(g.mode||state.mode),baseMoves:base,branchMoves:[],branchOrigin:0,activeBranch:false,fromArchive:true,step:0};if(!base.length&&g.board)replay.baseBoard=labCloneBoard(g.board);state.mode=replay.mode;state.board=labCloneBoard(replay.baseBoard);state.moves=0;state.plyCounts={1:0,2:0};state.lastPlySide=0;selected=null;state.hints=[];render();$('labStatus').textContent='Разбор: '+(g.p1Nick||'Игрок 1')+' — '+(g.p2Nick||'Игрок 2');hide('mLabArchive')}
  window.labOpenRecordEntry = function(g) { let t=tables.find(x=>x.ownerId===me.id&&x.privateRecordTable); if(!t){const mode=g.mode||'m3x3';t={id:'lab_record_'+Date.now().toString(36),active:true,mode,board:homeBoard(mode),moves:0,locked:true,joinClosed:true,invisible:true,ownerPresent:true,ownerId:me.id,viewers:[],createdAt:Date.now(),lastMoveAt:Date.now(),owner:me.nick,seat2:null,seat2Id:null,hints:[],messages:[],privateRecordTable:true};tables.push(t);} save(); openLabTable(t.id); labLoadGame(g); };
  window.labArchiveFilter=function(f){archiveFilter=f;document.querySelectorAll('#mLabArchive [data-filter]').forEach(b=>b.classList.toggle('active',b.dataset.filter===f));labRenderArchive()};
- window.labCloseArchive=function(){hide('mLabArchive')};
- window.labOpenArchive=function(){labRenderArchive();show('mLabArchive')};
- window.labRenderArchive=function(){
-  const host=$('labArchiveList');if(!host)return;let games=[];try{games=JSON.parse(localStorage.getItem('galma_games_archive_7d')||'[]')}catch(e){}let saved=[];try{saved=JSON.parse(localStorage.getItem('galma_my_game_records')||'[]')}catch(e){}
-  let gambit=[];try{gambit=JSON.parse(localStorage.getItem('galma_gambit_public_records_v1')||'[]')}catch(e){}if(!Array.isArray(gambit))gambit=[];const now=new Date(),today=now.toDateString(),yesterday=new Date(now.getFullYear(),now.getMonth(),now.getDate()-1).toDateString(),q=String($('labArchiveSearch').value||'').trim().toLowerCase(),day=$('labArchiveDay').value;const daySelect=$('labArchiveDay');Array.from(daySelect.options).forEach(o=>{if(o.value.startsWith('date')){const n=Number(o.value.slice(4)),d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-n);o.textContent=d.toLocaleDateString('ru-RU',{day:'numeric',month:'short'})}});
-  games=cleanGameArchive(games);let list=archiveFilter==='saved'?saved:archiveFilter==='gambit'?gambit:games;
-  if(archiveFilter==='mine')list=list.filter(g=>g.p1Id===me.id||g.p2Id===me.id||g.p1Nick===me.nick||g.p2Nick===me.nick);
-  else if(['hall','tour','champ'].includes(archiveFilter))list=list.filter(g=>g.category===archiveFilter);
-  else if(archiveFilter==='all')list=list.concat(saved);
-  if(q)list=list.filter(g=>(g.title||g.resultText||'').toLowerCase().includes(q)||(g.p1Nick+' '+g.p2Nick).toLowerCase().includes(q));
-  if(day!=='all'){if(day==='today'||day==='yesterday')list=list.filter(g=>new Date(g.ts).toDateString()===(day==='today'?today:yesterday));else{const offset=Number(day.slice(4));const target=new Date(now.getFullYear(),now.getMonth(),now.getDate()-offset).toDateString();list=list.filter(g=>new Date(g.ts).toDateString()===target)}}
-  list.sort((a,b)=>Number(b.ts)-Number(a.ts));
-  host.innerHTML=list.length?list.map(g=>{const id=String(g.id).replace(/[^a-zA-Z0-9_-]/g,'');return '<div style="display:flex;align-items:stretch;gap:6px;margin-bottom:6px"><button type="button" class="lab-archive-item" data-archive-id="'+id+'" style="flex:1;min-width:0;margin:0"><span><b>'+esc(g.p1Nick||'Игрок 1')+' — '+esc(g.p2Nick||'Игрок 2')+'</b><small>'+esc(g.dateStr||new Date(g.ts).toLocaleString('ru-RU'))+' · '+esc(g.category||'Мои записи')+' · '+esc(g.title||g.resultText||'Запись партии')+'</small></span><span>›</span></button>'+(g.category==='hall'?'<button type="button" class="sec" data-save-archive-id="'+id+'" style="white-space:nowrap;font-size:10px;padding:6px">⭐ В мои записи</button>':'')+'</div>'}).join(''):'<div style="padding:16px;text-align:center;color:#c9ad7a">Подходящих партий не найдено</div>';
-  host.querySelectorAll('[data-archive-id]').forEach(b=>b.addEventListener('click',()=>labLoadArchivedGame(b.dataset.archiveId)));
-  host.querySelectorAll('[data-save-archive-id]').forEach(b=>b.addEventListener('click',()=>labSaveHallRecord(b.dataset.saveArchiveId)));
-  window._labArchiveLookup=[...games,...saved,...gambit];
- };
- window.labLoadArchivedGame=function(id){const g=(window._labArchiveLookup||[]).find(x=>x.id===id);if(g)labLoadGame(g)};
- window.labSaveHallRecord=function(id){const g=(window._labArchiveLookup||[]).find(x=>String(x.id)===String(id));if(!g||g.category!=='hall')return;let list=[];try{list=JSON.parse(localStorage.getItem('galma_my_game_records')||'[]')}catch(e){}if(list.length>=50)return pop('Архив заполнен','В «Моих записях» можно хранить до 50 партий. Удалите старую запись в профиле, чтобы сохранить новую.',true);if(list.some(x=>x.sourceArchiveId===g.id))return pop('Уже сохранено','Эта партия уже есть в «Моих записях».');const copy={...g,id:'personal_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,6),category:'saved',sourceArchiveId:g.id,title:g.resultText||'Партия из зала'};list.push(copy);try{localStorage.setItem('galma_my_game_records',JSON.stringify(list))}catch(e){return pop('Не удалось сохранить','Недостаточно места в памяти браузера.',true)}pop('Сохранено','Партия добавлена в «Мои записи».');labRenderArchive()};
- window.labSaveRecord=function(){if(!state)return;let list=[];try{list=JSON.parse(localStorage.getItem('galma_my_game_records')||'[]')}catch(e){}if(list.length>=50)return pop('Архив заполнен','В «Моих записях» можно хранить до 50 партий. Удалите старую запись в профиле, чтобы сохранить новую.',true);const title=prompt('Название записи:',replay&&replay.activeBranch?'Мой вариант разбора':'Разбор позиции');if(title===null)return;const note=String(title).trim().slice(0,80);if(!note)return pop('Название не указано','Введите короткое название записи.',true);const moves=replay?(replay.activeBranch?replay.baseMoves.slice(0,replay.branchOrigin).concat(replay.branchMoves):replay.baseMoves).slice(0,replay.step):[];const record={id:'personal_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,6),ts:Date.now(),dateStr:new Date().toLocaleString('ru-RU'),category:'saved',mode:state.mode,title:note,baseBoard:replay?labCloneBoard(replay.baseBoard):labCloneBoard(state.board),p1Id:me.id,p1Nick:me.nick,p2Id:null,p2Nick:'Моя запись',winnerId:null,resultText:note,moves,board:labCloneBoard(state.board)};list.push(record);try{localStorage.setItem('galma_my_game_records',JSON.stringify(list))}catch(e){return pop('Не удалось сохранить','Недостаточно места в памяти браузера.',true)}pop('Сохранено','Запись добавлена в личный раздел «Мои записи».')};
+  window.labCloseArchive=function(){hide('mLabArchive')};
+  window.labOpenArchive=function(){labRenderArchive();show('mLabArchive')};
+  function mapServerReplay(row,nickById){
+   const p1Id=String(row.player1_id||''),p2Id=String(row.player2_id||'');
+   const p1Nick=nickById.get(p1Id)||(findP(p1Id)&&findP(p1Id).nick)||'Игрок 1';
+   const p2Nick=nickById.get(p2Id)||(findP(p2Id)&&findP(p2Id).nick)||'Игрок 2';
+   const ts=Date.parse(row.ended_at)||Date.now();
+   const outcome=String(row.player1_outcome||'draw');
+   const winnerId=outcome==='win'?p1Id:outcome==='loss'?p2Id:null;
+   const resultText=outcome==='draw'?'Ничья':'Победа '+(outcome==='win'?p1Nick:p2Nick);
+   const moves=(Array.isArray(row.moves)?row.moves:[]).map(move=>({
+    side:Number(move.side)||1,
+    from:Number(move.from_row)+','+Number(move.from_col),
+    to:Number(move.to_row)+','+Number(move.to_col),
+    path:Array.isArray(move.path)?move.path:[]
+   }));
+   return {
+    id:'server_'+String(row.match_id),matchId:String(row.match_id),serverReplayId:String(row.match_id),
+    ts,dateStr:new Date(ts).toLocaleString('ru-RU'),category:row.category||'hall',
+    mode:row.mode||'m3x3',title:'Серверная запись партии',resultText,
+    p1Id,p1Nick,p2Id,p2Nick,winnerId,baseBoard:Array.isArray(row.initial_board)?row.initial_board:homeBoard(row.mode||'m3x3'),
+    moves,board:Array.isArray(row.initial_board)?row.initial_board:homeBoard(row.mode||'m3x3'),
+    moveCount:Number(row.move_count)||0,durationMs:Number(row.duration_ms)||0,
+    result:row.result||null,retentionClass:row.retention_class||'hall_7d'
+   };
+  }
+  async function loadServerReplayArchive(){
+   const sb=window.galmaSupabase;
+   if(!sb||!me||!me.id||isGuest)return [];
+   const nowIso=new Date().toISOString();
+   const {data,error}=await sb.from('galma_match_replays')
+    .select('match_id,player1_id,player2_id,mode,player1_outcome,move_count,duration_ms,ended_at,result,initial_board,moves,category,retention_class')
+    .or('expires_at.is.null,expires_at.gte.'+nowIso)
+    .order('ended_at',{ascending:false}).limit(250);
+   if(error)throw error;
+   const rows=Array.isArray(data)?data:[];
+   const ids=[...new Set(rows.flatMap(row=>[String(row.player1_id||''),String(row.player2_id||'')]).filter(Boolean))];
+   const nickById=new Map();
+   (Array.isArray(bots)?bots:[]).forEach(player=>{if(player&&player.id)nickById.set(String(player.id),String(player.nick||player.nickname||''))});
+   if(me.id)nickById.set(String(me.id),String(me.nick||''));
+   const missing=ids.filter(id=>!nickById.get(id));
+   if(missing.length){
+    const profiles=await sb.from('profiles').select('id,nickname').in('id',missing);
+    if(!profiles.error)(profiles.data||[]).forEach(profile=>nickById.set(String(profile.id),String(profile.nickname||'Игрок')));
+   }
+   return rows.map(row=>mapServerReplay(row,nickById));
+  }
+  window.labRenderArchive=async function(){
+   const host=$('labArchiveList');if(!host)return;
+   const request=++archiveRequest;
+   let games=[];try{games=JSON.parse(localStorage.getItem('galma_games_archive_7d')||'[]')}catch(e){}
+   let saved=[];try{saved=JSON.parse(localStorage.getItem('galma_my_game_records')||'[]')}catch(e){}
+   let gambit=[];try{gambit=JSON.parse(localStorage.getItem('galma_gambit_public_records_v1')||'[]')}catch(e){}
+   if(!Array.isArray(gambit))gambit=[];
+   let serverGames=[];
+   try{serverGames=await loadServerReplayArchive()}catch(error){console.warn('Galma server replay archive load failed:',error&&error.message||error)}
+   if(request!==archiveRequest)return;
+   games=cleanGameArchive(games);
+   const serverMatchIds=new Set(serverGames.map(game=>String(game.matchId||'')));
+   const samePlayers=(a,b)=>[String(a.p1Id||''),String(a.p2Id||'')].sort().join('|')===[String(b.p1Id||''),String(b.p2Id||'')].sort().join('|');
+   games=games.filter(game=>{
+    if(game.matchId&&serverMatchIds.has(String(game.matchId)))return false;
+    return !serverGames.some(server=>samePlayers(game,server)&&game.mode===server.mode&&Math.abs(Number(game.ts)-Number(server.ts))<60000);
+   }).concat(serverGames);
+   const now=new Date(),today=now.toDateString(),yesterday=new Date(now.getFullYear(),now.getMonth(),now.getDate()-1).toDateString(),q=String($('labArchiveSearch').value||'').trim().toLowerCase(),day=$('labArchiveDay').value;
+   const daySelect=$('labArchiveDay');Array.from(daySelect.options).forEach(o=>{if(o.value.startsWith('date')){const n=Number(o.value.slice(4)),d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-n);o.textContent=d.toLocaleDateString('ru-RU',{day:'numeric',month:'short'})}});
+   let list=archiveFilter==='saved'?saved:archiveFilter==='gambit'?gambit:games;
+   if(archiveFilter==='mine')list=list.filter(g=>g.p1Id===me.id||g.p2Id===me.id||g.p1Nick===me.nick||g.p2Nick===me.nick);
+   else if(['hall','tour','champ','raut'].includes(archiveFilter))list=list.filter(g=>g.category===archiveFilter);
+   else if(archiveFilter==='all')list=list.concat(saved);
+   if(q)list=list.filter(g=>((g.title||g.resultText||'')+' '+(g.p1Nick||'')+' '+(g.p2Nick||'')).toLowerCase().includes(q));
+   if(day!=='all'){if(day==='today'||day==='yesterday')list=list.filter(g=>new Date(g.ts).toDateString()===(day==='today'?today:yesterday));else{const offset=Number(day.slice(4));const target=new Date(now.getFullYear(),now.getMonth(),now.getDate()-offset).toDateString();list=list.filter(g=>new Date(g.ts).toDateString()===target)}}
+   list.sort((a,b)=>Number(b.ts)-Number(a.ts));
+   host.innerHTML=list.length?list.map(g=>{const id=String(g.id).replace(/[^a-zA-Z0-9_-]/g,'');return '<div style="display:flex;align-items:stretch;gap:6px;margin-bottom:6px"><button type="button" class="lab-archive-item" data-archive-id="'+id+'" style="flex:1;min-width:0;margin:0"><span><b>'+esc(g.p1Nick||'Игрок 1')+' — '+esc(g.p2Nick||'Игрок 2')+'</b><small>'+esc(g.dateStr||new Date(g.ts).toLocaleString('ru-RU'))+' · '+esc(g.category||'Мои записи')+' · '+esc(g.title||g.resultText||'Запись партии')+'</small></span><span>›</span></button>'+(g.category==='hall'?'<button type="button" class="sec" data-save-archive-id="'+id+'" style="white-space:nowrap;font-size:10px;padding:6px">⭐ В мои записи</button>':'')+'</div>'}).join(''):'<div style="padding:16px;text-align:center;color:#c9ad7a">Подходящих партий не найдено</div>';
+   host.querySelectorAll('[data-archive-id]').forEach(b=>b.addEventListener('click',()=>labLoadArchivedGame(b.dataset.archiveId)));
+   host.querySelectorAll('[data-save-archive-id]').forEach(b=>b.addEventListener('click',()=>labSaveHallRecord(b.dataset.saveArchiveId)));
+   window._labArchiveLookup=[...games,...saved,...gambit];
+  };
+  window.labLoadArchivedGame=function(id){const g=(window._labArchiveLookup||[]).find(x=>String(x.id)===String(id));if(g)labLoadGame(g)};
+  window.labSaveHallRecord=function(id){const g=(window._labArchiveLookup||[]).find(x=>String(x.id)===String(id));if(!g||g.category!=='hall')return;let list=[];try{list=JSON.parse(localStorage.getItem('galma_my_game_records')||'[]')}catch(e){}if(list.length>=50)return pop('Архив заполнен','В «Мои записи» можно хранить до 50 партий. Удалите старую запись в профиле, чтобы сохранить новую.',true);if(list.some(x=>x.sourceArchiveId===g.id))return pop('Уже сохранено','Эта партия уже есть в «Мои записи».');const copy={...g,id:'personal_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,6),category:'saved',sourceArchiveId:g.id,title:g.resultText||'Партия из зала'};list.push(copy);try{localStorage.setItem('galma_my_game_records',JSON.stringify(list))}catch(e){return pop('Не удалось сохранить','Недостаточно места в памяти браузера.',true)}pop('Сохранено','Партия добавлена в «Мои записи».');labRenderArchive()};
+  window.labSaveRecord=function(){if(!state)return;let list=[];try{list=JSON.parse(localStorage.getItem('galma_my_game_records')||'[]')}catch(e){}if(list.length>=50)return pop('Архив заполнен','В «Моих записях» можно хранить до 50 партий. Удалите старую запись в профиле, чтобы сохранить новую.',true);const title=prompt('Название записи:',replay&&replay.activeBranch?'Мой вариант разбора':'Разбор позиции');if(title===null)return;const note=String(title).trim().slice(0,80);if(!note)return pop('Название не указано','Введите короткое название записи.',true);const moves=replay?(replay.activeBranch?replay.baseMoves.slice(0,replay.branchOrigin).concat(replay.branchMoves):replay.baseMoves).slice(0,replay.step):[];const record={id:'personal_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,6),ts:Date.now(),dateStr:new Date().toLocaleString('ru-RU'),category:'saved',mode:state.mode,title:note,baseBoard:replay?labCloneBoard(replay.baseBoard):labCloneBoard(state.board),p1Id:me.id,p1Nick:me.nick,p2Id:null,p2Nick:'Моя запись',winnerId:null,resultText:note,moves,board:labCloneBoard(state.board)};list.push(record);try{localStorage.setItem('galma_my_game_records',JSON.stringify(list))}catch(e){return pop('Не удалось сохранить','Недостаточно места в памяти браузера.',true)}pop('Сохранено','Запись добавлена в личный раздел «Мои записи».')};
   window.labJoin=function(){if(!state||role==='owner'||role==='player')return;if(state.locked||state.joinClosed)return pop('Подсадка закрыта','Участники стола временно запретили присоединение новых игроков.',true);if(state.seat2)return pop('Место занято','За столом уже есть участник.',true);state.seat2=me.nick;role='player';state.messages.push({name:'Система',text:me.nick+' занял место за столом.'});resetIdle();render();drawHall()};
  window.labSpectate=function(){if(!state||role==='owner')return;if(role==='player')return pop('Вы уже участник','Участник не может переключиться в зрители.',true);role='spectator';selected=null;render()};
  window.labSendChat=function(){if(!state)return;const input=$('labChatInput'),v=input.value.trim().slice(0,500);if(!v)return;state.messages.push({name:me.nick,text:v});state.messages=state.messages.slice(-100);input.value='';resetIdle();renderChat()};
