@@ -7935,7 +7935,7 @@ initEmojiPickers();
      if(data===true){tables=tables.filter(x=>String(x.serverRoomId)!==String(currentTable.serverRoomId));state=null;selected=null;hide('vLab');show('vClub');save();drawHall();return}
      const fresh=await window.galmaSupabase.from('galma_observatory_rooms').select('status,last_activity_at').eq('id',currentTable.serverRoomId).maybeSingle();
      if(fresh.error)throw fresh.error;
-     if(fresh.data&&fresh.data.status==='active'){const at=Date.parse(fresh.data.last_activity_at)||Date.now();currentTable.lastActivityAt=at;labScheduleIdleTimers(id,at)}
+     if(fresh.data&&fresh.data.status==='active'){const at=Date.parse(fresh.data.last_activity_at)||Date.now();currentTable.lastActivityAt=at;labScheduleIdleTimers(id,at)}else if(fresh.data&&fresh.data.status==='closed'){tables=tables.filter(x=>String(x.serverRoomId)!==String(currentTable.serverRoomId));state=null;selected=null;hide('vLab');show('vClub');save();drawHall()}
     }catch(error){console.warn('Observatory idle close check failed:',error);idleTimer=setTimeout(()=>labScheduleIdleTimers(id,Number(currentTable.lastActivityAt)||Date.now()),10000)}
     return;
    }
