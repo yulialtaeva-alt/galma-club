@@ -7950,6 +7950,15 @@ initEmojiPickers();
   if(!state)return;const id=state.id,now=Date.now();state.lastActivityAt=now;state.lastMoveAt=now;saveCurrent();
   labScheduleIdleTimers(id,now);if(state.serverRoomId)labTouchServerActivity(state.serverRoomId);
  }
+ function labKeepVisiblePlayerActive(){
+  if(document.hidden||!state||!state.serverRoomId||(role!=='owner'&&role!=='player'))return;
+  const id=state.id,roomId=state.serverRoomId,now=Date.now();
+  state.lastActivityAt=now;
+  labScheduleIdleTimers(id,now);
+  labTouchServerActivity(roomId);
+ }
+ setInterval(labKeepVisiblePlayerActive,30000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)labKeepVisiblePlayerActive()});
  function boardTheme(){return 'th-classic'}
  function renderBoard(){
   const host=$('labBoard'),wrap=$('labBoardWrap');if(!host||!wrap||!state)return;
