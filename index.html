@@ -4994,7 +4994,7 @@ function drawLobbyMessages(){
 const lobbyLog=$('lLog');
 if(lobbyLog&&!lobbyLog.dataset.actionsBound){lobbyLog.dataset.actionsBound='1';lobbyLog.addEventListener('click',event=>{const button=event.target.closest('[data-chat-action]');if(!button)return;const id=button.dataset.messageId,action=button.dataset.chatAction;if(action==='reply')setLobbyReply(id);else if(action==='pin')toggleLobbyPin(id);else if(action==='react')toggleLobbyReaction(id,button.dataset.code||'👍');});}
 function sendL(){
- const input=$('lInp'),v=String(input&&input.value||'').trim().slice(0,500);if(!input||!v||input.dataset.galmaSending==='1')return;
+ const input=$('lInp'),v=String(input&&input.value||'').trim().slice(0,500);if(!input||!v)return;
  const message={messageId:'lobby-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),channel:'lobby',authorId:String(me.id||'me'),authorName:me.nick,text:v,createdAt:Date.now(),kind:'message',mentions:extractLobbyMentionIds(v),replyToId:lobbyReplyToId};
  const pendingId='pending-'+message.messageId,pending=normalizeLobbyMessage({...message,messageId:pendingId});pending.pending=true;
  lMsgs.push(pending);saveLobbyMessages();drawLobbyMessages();const log=$('lLog');if(log)log.scrollTop=log.scrollHeight;
@@ -5003,8 +5003,7 @@ function sendL(){
  try{
   const result=GalmaClubChatTransport.publish(message);
   if(result&&typeof result.then==='function'){
-   input.dataset.galmaSending='1';
-   Promise.resolve(result).then(settle).catch(error=>{lMsgs=lMsgs.filter(item=>item.messageId!==pendingId);saveLobbyMessages();drawLobbyMessages();if(!input.value)input.value=v;console.warn('Galma lounge message was not delivered:',error);pop('Сообщение не отправлено','Не удалось связаться с сервером клуба. Текст сохранён в поле ввода.',true);}).finally(()=>{delete input.dataset.galmaSending;});
+   Promise.resolve(result).then(settle).catch(error=>{lMsgs=lMsgs.filter(item=>item.messageId!==pendingId);saveLobbyMessages();drawLobbyMessages();if(!input.value)input.value=v;console.warn('Galma lounge message was not delivered:',error);pop('Сообщение не отправлено','Не удалось связаться с сервером клуба. Текст сохранён в поле ввода.',true);});
   }else settle(result);
  }catch(error){lMsgs=lMsgs.filter(item=>item.messageId!==pendingId);saveLobbyMessages();drawLobbyMessages();if(!input.value)input.value=v;console.warn('Galma lounge message was not delivered:',error);pop('Сообщение не отправлено','Не удалось связаться с сервером клуба. Текст сохранён в поле ввода.',true);}
 }
