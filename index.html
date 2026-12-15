@@ -8268,7 +8268,6 @@ function finish(){
   initialBonus:{...completed.initialBonus},
   finalBoard:completed.b.map(row=>row.slice()),stageSeed:st.seed
  }:null;
- let optimisticRecordCelebration=false;
  function showResult(result,error){
   const isNew=Boolean(result&&result.new_record),isGlobal=isNew&&Number(result.rank)===1;
   const salute=isGlobal?'<div class="gambit-salute" aria-hidden="true">✦　✧　✦　✧　✦</div><div class="gambit-congrats">Новый рекорд Золотого гамбита!</div>':
@@ -8287,22 +8286,14 @@ function finish(){
   finishEl.classList.add('gambit-finish-overlay');
   finishEl.classList.toggle('gambit-unbeaten',unbeaten);
   finishEl.innerHTML='<div class="galma-admin-section gambit-result-card">'+salute+'<div class="gambit-finish-ornament'+(!isNew?' gambit-pulse-stars':'')+'" aria-hidden="true">✦　♛　✦</div><h4>'+finishTitle+'</h4><b class="gambit-finish-score">'+score+' зачётных ходов</b><div class="galma-admin-muted">Фактически сделано: '+completed.moves+' · бонусы: −'+(completed.bonusTotal||0)+'<br>'+note+'</div>'+finalLine+'<button type="button" class="gambit-finish-close" onclick="document.getElementById(\'gambitFinish\').classList.add(\'hidden\')">Закрыть</button></div>';
-  if(isGlobal&&window.showGambitRecordBreakSticker&&!optimisticRecordCelebration)window.showGambitRecordBreakSticker(me.nick||'Игрок',me.id||'me',score);
-  if(optimisticRecordCelebration&&!isGlobal){const celebration=document.getElementById('galmaGambitCelebration');if(celebration)celebration.classList.remove('show');}
+  if(isGlobal&&window.showGambitRecordBreakSticker)window.showGambitRecordBreakSticker(me.nick||'Игрок',me.id||'me',score);
   if(typeof window.updateGambitLeader==='function')window.updateGambitLeader();
   window.dispatchEvent(new CustomEvent('galma-gambit-record-submitted'));
   renderGambitWorkshop();
  }
  if(completed.warm){showResult(null,null);return}
  if(window.galmaGambitServerState&&window.galmaGambitServerState.ready&&typeof window.galmaGambitServerState.submitRecord==='function'){
-  /* Optimistic response: show the celebration immediately when the locally known seasonal
-     best is beaten, while Supabase confirms the official season-wide rank in the background. */
-  const previousWinner=winner();
-  const locallyBeaten=!previousWinner||score<Number(previousWinner.movesCount||Infinity);
-  if(locallyBeaten&&window.showGambitRecordBreakSticker){
-   optimisticRecordCelebration=true;
-   window.showGambitRecordBreakSticker(me.nick||'Игрок',me.id||'me',score);
-  }
+  /* Салют показываем только после подтверждения сервером сезонного рекорда. */
   try{localStorage.setItem('galma_gambit_submitting_record_v1',record.id)}catch(e){}
   window.galmaGambitServerState.submitRecord(record).then(result=>showResult(result,null)).catch(error=>{
    try{localStorage.setItem('galma_gambit_pending_record_v1',JSON.stringify(record))}catch(e){}
@@ -8933,7 +8924,7 @@ body.galma-hq-open{overflow:hidden!important}
  function showCelebration(nick,id,reveal=false,profileSnapshot=null,finalMessage=null,seasonNo=null,recordScore=null){
     const root=$('galmaGambitCelebration');if(!root)return;
     if(root.parentElement!==document.body)document.body.appendChild(root);
-    root.style.position='fixed';root.style.inset='0';root.style.zIndex='2147483003';
+    root.style.position='fixed';root.style.inset='0';root.style.zIndex='2147483004';
     root.classList.toggle('record-mode',!reveal);
     /* Запускаем звук до создания конфетти и анимаций — без визуальной очереди. */
     if(typeof window.playGalmaGambitSound==='function')window.playGalmaGambitSound(reveal?'award':'record');
@@ -13716,6 +13707,7 @@ button:focus-visible{outline:2px solid rgba(232,190,112,.82)!important;outline-o
   el.innerHTML='<div class="gambit-chase-copy"><span class="gambit-chase-kicker">ЗА КЕМ СЕГОДНЯ БЕЖИТ КРОЛИК?</span><b class="gambit-chase-score">'+score+' зачётных ходов</b></div>';
  }
  window.updateGambitLeader=render;
+ window.drawGambitRecordStrip=render;
  const start=window.startGoldGambit;
  if(typeof start==='function')window.startGoldGambit=function(){const result=start.apply(this,arguments);render();return result};
  const modal=document.getElementById('mGoldGambit');
@@ -14597,5 +14589,14 @@ button:focus-visible{outline:2px solid rgba(232,190,112,.82)!important;outline-o
 })();
 </script>
 
+
+<style id="galma-gambit-landscape-overlays-final">
+/* Landscape tablet: result and record celebration stay above the Gambit screen even after being moved to body. */
+@media (orientation:landscape) and (min-width:701px) and (max-height:900px){
+ #gambitFinish.gambit-finish-overlay:not(.hidden){position:fixed!important;inset:0!important;z-index:2147483002!important;display:flex!important;align-items:center!important;justify-content:center!important;width:100vw!important;width:100dvw!important;height:100vh!important;height:100dvh!important;max-width:none!important;max-height:none!important;margin:0!important;padding:12px!important;box-sizing:border-box!important;overflow:auto!important;background:rgba(5,3,4,.78)!important;backdrop-filter:blur(3px)!important;-webkit-overflow-scrolling:touch!important}
+ #gambitFinish.gambit-finish-overlay .gambit-result-card{width:min(500px,calc(100vw - 36px))!important;max-width:500px!important;max-height:calc(100dvh - 24px)!important;overflow-y:auto!important;margin:auto!important}
+ #galmaGambitCelebration.show{position:fixed!important;inset:0!important;z-index:2147483004!important;display:flex!important;align-items:center!important;justify-content:center!important;pointer-events:none!important}
+}
+</style>
 </body>
 </html>
