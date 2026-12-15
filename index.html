@@ -3825,7 +3825,7 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
     <div id="gameChatBox" class="box" style="padding:8px">
       <div class="log" id="tLog"></div>
       <label id="spWrap" class="hidden" style="display:block;margin-bottom:5px;font-size:11px;color:#f3c677"><input type="checkbox" id="spChk" style="width:auto;margin-right:5px">Только зрителям</label>
-      <div class="emoji-composer"><div class="emoji-input-row"><input id="tInp" placeholder="Написать за стол..." style="margin:0"><button type="button" id="btnTableCamera" class="emoji-toggle hidden" onclick="captureTablePhoto()" aria-label="Снимок доски" title="Один снимок за партию">📷</button><button type="button" class="emoji-toggle" onclick="toggleEmoji('tEmoji')" aria-label="Смайлики">😊</button><button type="button" id="btnMissclickSticker" class="missclick-toggle hidden" onclick="useMissclickSticker()" aria-label="Ой, промах!" title="Один промах за ход"><img src="missclick_oi.webp" alt=""></button><button type="button" id="btnStickerPalette" class="missclick-toggle sticker-palette-toggle hidden" onclick="toggleStickerPalette()" aria-label="Выбрать стикер" title="Выбрать стикер">✧</button><button onclick="sendT()">Отпр</button></div><div id="tEmoji" class="emoji-picker hidden"></div><div id="stickerPalette" class="sticker-palette hidden"></div></div>
+      <div class="emoji-composer"><div class="emoji-input-row"><input id="tInp" placeholder="Написать за стол..." style="margin:0" oninput="updateTableMentionPicker()"><button type="button" id="btnTableCamera" class="emoji-toggle hidden" onclick="captureTablePhoto()" aria-label="Снимок доски" title="Один снимок за партию">📷</button><button type="button" class="emoji-toggle" onclick="toggleEmoji('tEmoji')" aria-label="Смайлики">😊</button><button type="button" id="btnMissclickSticker" class="missclick-toggle hidden" onclick="useMissclickSticker()" aria-label="Ой, промах!" title="Один промах за ход"><img src="missclick_oi.webp" alt=""></button><button type="button" id="btnStickerPalette" class="missclick-toggle sticker-palette-toggle hidden" onclick="toggleStickerPalette()" aria-label="Выбрать стикер" title="Выбрать стикер">✧</button><button onclick="sendT()">Отпр</button></div><div id="tMentionPicker" class="lobby-mention-picker hidden" role="listbox" aria-label="Участники этого стола"></div><div id="tEmoji" class="emoji-picker hidden"></div><div id="stickerPalette" class="sticker-palette hidden"></div></div>
       <div id="specListBox" class="spec-list hidden"></div>
     </div>
   </div>
@@ -4433,7 +4433,7 @@ window.galmaReceiveClubMessage=function(message){
  if(!normalized.mentions.length)normalized.mentions=extractLobbyMentionIds(normalized.text);
  lMsgs.push(normalized);saveLobbyMessages();drawHall();
  const myId=String(me&&me.id||'me'),myNick=String(me&&me.nick||'').toLocaleLowerCase('ru-RU');
- if(normalized.mentions.includes(myId)||normalized.text.toLocaleLowerCase('ru-RU').includes('@'+myNick)){updateLobbyUnreadBadge();showLobbyMentionNotification(normalized);}
+ if((normalized.mentions.includes(myId)||normalized.text.toLocaleLowerCase('ru-RU').includes('@'+myNick))&&String(normalized.authorId||'')!==myId){updateLobbyUnreadBadge();playGalmaUiSound('mention');showLobbyMentionNotification(normalized);}
 };
 const lobbyTypingPeers=new Map();
 let lobbyTypingStopTimer=null;
@@ -5998,6 +5998,11 @@ function findMovePath(r0,c0,tr,tc){
 let soundEnabled=localStorage.getItem('g_sound')!=='0';
 const AudioContextClass=window.AudioContext||window.webkitAudioContext;
 let audioCtx=null,moveAudioBuffer=null,moveAudioLoadPromise=null,moveAttackOffset=0,audioWarmupDone=false;
+function playGalmaUiSound(kind){
+ if(!soundEnabled||!audioCtx||audioCtx.state!=='running')return;
+ const patterns={message:[[720,0,.075]],sticker:[[560,0,.09],[880,.105,.12]],mention:[[1040,0,.12],[780,.14,.16]],join:[[470,0,.10],[620,.13,.13]]};
+ (patterns[kind]||patterns.message).forEach(([hz,delay,duration])=>{try{const osc=audioCtx.createOscillator(),gain=audioCtx.createGain(),start=audioCtx.currentTime+delay;osc.type='sine';osc.frequency.setValueAtTime(hz,start);gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(.11,start+.012);gain.gain.exponentialRampToValueAtTime(.0001,start+duration);osc.connect(gain);gain.connect(audioCtx.destination);osc.start(start);osc.stop(start+duration+.02);osc.onended=()=>{try{osc.disconnect();gain.disconnect()}catch(e){}}}catch(e){}});
+}
 function initMoveAudio(){
   if(!AudioContextClass)return Promise.resolve(null);
   if(!audioCtx||audioCtx.state==='closed'){
@@ -6795,23 +6800,32 @@ function closeGalmaTableRealtime(preserveChat){
  galmaTableRealtimeChannel=null;galmaTableRealtimeId='';galmaTableRealtimeReady=false;galmaTableChatLoadId='';
  if(!preserveChat){galmaTableChatTableId='';galmaServerTableMessages=[];tMsgs=[];}
 }
-function appendServerTableMessage(row){
+function appendServerTableMessage(row,notify=true){
  if(!row||!row.id||!curT||!curT.serverBacked||String(row.table_id)!==String(curT.serverId||curT.id))return;
  const id=String(row.id);if(galmaServerTableMessages.some(item=>String(item.id||'')===id))return;
- const player=findP(row.author_id);
- galmaServerTableMessages.push({id,authorId:String(row.author_id||''),s:player&&player.nick||'Игрок',
-  t:String(row.message||''),h:Boolean(row.spectators_only),at:Date.parse(row.created_at||'')||Date.now()});
+ const player=findP(row.author_id),mentions=Array.isArray(row.mentions)?row.mentions.map(String):[],authorId=String(row.author_id||'');
+ galmaServerTableMessages.push({id,authorId,s:player&&player.nick||'Игрок',t:String(row.message||''),h:Boolean(row.spectators_only),mentions,at:Date.parse(row.created_at||'')||Date.now()});
  galmaServerTableMessages=galmaServerTableMessages.slice(-200);drawTChat();
+ if(notify&&authorId!==String(me&&me.id||'')){
+  const mentioned=mentions.includes(String(me&&me.id||''));playGalmaUiSound(mentioned?'mention':'message');
+  if(mentioned)showTableMentionNotification(player&&player.nick||'Игрок',row.message||'');
+ }
+}
+function showTableMentionNotification(sender,message){
+ let toast=$('tableMentionToast');
+ if(!toast){toast=document.createElement('button');toast.id='tableMentionToast';toast.type='button';toast.style.cssText='position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:5000;display:block;padding:11px 13px;text-align:left;border:1px solid rgba(218,180,112,.82);border-radius:10px;background:linear-gradient(145deg,#451521,#14080d);color:#f3dfbd;box-shadow:0 8px 26px #000b;font:12px Georgia,serif;';document.body.appendChild(toast);}
+ toast.innerHTML='<b style="display:block;color:#f0c77d;margin-bottom:3px">Вас упомянули за столом</b><span>'+escChat(sender)+': '+escChat(String(message||'').slice(0,160))+'</span>';
+ toast.onclick=()=>toast.remove();toast.hidden=false;if(toast._hideTimer)clearTimeout(toast._hideTimer);toast._hideTimer=setTimeout(()=>{if(toast.isConnected)toast.remove()},6500);
 }
 async function loadServerTableChat(tableId){
  const sb=window.galmaSupabase;if(!sb)return;
  if(galmaTableChatLoadId===tableId)return;
  galmaTableChatLoadId=tableId;
  const {data,error}=await sb.from('galma_table_messages')
-  .select('id,table_id,author_id,message,spectators_only,created_at')
+  .select('id,table_id,author_id,message,mentions,spectators_only,created_at')
   .eq('table_id',tableId).order('created_at',{ascending:false}).limit(200);
  if(error){galmaTableChatLoadId='';console.warn('Galma table chat history failed:',error);return;}
- (data||[]).reverse().forEach(appendServerTableMessage);
+ (data||[]).reverse().forEach(row=>appendServerTableMessage(row,false));
 }
 async function connectServerTableRealtime(table){
  const tableId=String(table&&(table.serverId||table.id)||'');
@@ -6855,7 +6869,7 @@ async function connectServerTableRealtime(table){
     })
     .on('broadcast',{event:'reaction'},event=>{
      const payload=event&&event.payload;
-     if(payload&&String(payload.from||'')!==String(me&&me.id||''))showBoardReaction(payload);
+     if(payload&&String(payload.from||'')!==String(me&&me.id||'')){playGalmaUiSound('sticker');showBoardReaction(payload);}
     })
     .subscribe((status,error)=>{
      if(galmaTableRealtimeChannel!==channel){finish(false);return;}
@@ -6896,10 +6910,11 @@ async function sendT(){
    }
   }
   try{
+   const mentions=extractTableMentionIds(v);
    const {data,error}=await sb.from('galma_table_messages').insert({
     table_id:String(curT.serverId||curT.id),author_id:String(me.id),
-    message:v,spectators_only:role==='spectator'&&$('spChk').checked
-   }).select('id,table_id,author_id,message,spectators_only,created_at').single();
+    message:v,mentions,spectators_only:role==='spectator'&&$('spChk').checked
+   }).select('id,table_id,author_id,message,mentions,spectators_only,created_at').single();
    if(error)throw error;
    input.value='';appendServerTableMessage(data);return;
   }catch(error){
@@ -6907,7 +6922,7 @@ async function sendT(){
    pop('Сообщение не отправлено',String(error&&error.message||'Сервер не принял сообщение. Текст оставлен в поле.'),true);return;
   }
  }
- tMsgs.push({s:me.nick,t:v,h:role==='spectator'&&$('spChk').checked});
+ tMsgs.push({s:me.nick,t:v,h:role==='spectator'&&$('spChk').checked,mentions:extractTableMentionIds(v)});
  tMsgs=tMsgs.slice(-200);input.value='';drawTChat();
  if(role==='spectator'){const st=ensureTableState(curT);st.tMsgs=tMsgs.slice(-200);saveRegularTableSession();}
  else saveActiveTableState();
@@ -6916,7 +6931,37 @@ async function sendT(){
 
 function largeChatEmoji(value){return escChat(value).replace(/(\p{Extended_Pictographic})/gu,'<span class="chat-emoji-large">$1</span>')}
 function chatMentionMarkup(value){return largeChatEmoji(value).replace(/@([A-Za-zА-Яа-яЁё0-9_-]+)/g,'<span style="color:#ffe08a;font-weight:700;background:rgba(229,189,119,0.16);padding:0 4px;border-radius:4px">@$1</span>')}
-function insertTableMention(inputId,nick){const input=$(inputId);if(!input)return;input.value+=(input.value&&!/\s$/.test(input.value)?' ':'')+'@'+String(nick||'')+', ';input.focus()}
+function tableMentionCandidates(){
+ const t=curT;if(!t)return [];
+ const pool=[me,...registryRows(),...(Array.isArray(bots)?bots:[])],allowed=new Set();
+ const add=value=>{if(value==null)return;if(typeof value==='object'){if(value.id)allowed.add(String(value.id));if(value.nick)allowed.add('nick:'+String(value.nick).toLocaleLowerCase('ru-RU'));return;}const v=String(value);if(v==='me'&&me&&me.id)allowed.add(String(me.id));else if(v)allowed.add(v);};
+ [t.player1_id,t.player2_id,t.p1,t.p2,t.seat2Id,t.ownerId,t.owner].forEach(add);
+ ['spectators','sp','viewers'].forEach(k=>(Array.isArray(t[k])?t[k]:[]).forEach(add));
+ if(me&&me.id)allowed.add(String(me.id));
+ const out=[],seen=new Set();
+ pool.forEach(p=>{if(!p||!p.id||!p.nick)return;const id=String(p.id),nk='nick:'+String(p.nick).toLocaleLowerCase('ru-RU');if((allowed.has(id)||allowed.has(nk))&&!seen.has(id)){seen.add(id);out.push({id,nick:String(p.nick)});}});
+ return out;
+}
+function updateTableMentionPicker(){
+ const input=$('tInp'),panel=$('tMentionPicker');if(!input||!panel)return;
+ const match=input.value.slice(0,input.selectionStart).match(/(?:^|\s)@([\wА-Яа-яЁё-]*)$/u);panel.innerHTML='';
+ if(!match){panel.classList.add('hidden');return;}
+ const query=String(match[1]||'').toLocaleLowerCase('ru-RU'),rows=tableMentionCandidates().filter(p=>p.nick.toLocaleLowerCase('ru-RU').startsWith(query)).slice(0,7);
+ if(!rows.length){panel.classList.add('hidden');return;}
+ rows.forEach(p=>{const b=document.createElement('button');b.type='button';b.className='lobby-mention-option';b.textContent='@'+p.nick;b.addEventListener('click',()=>chooseTableMention(p.nick));panel.appendChild(b);});
+ panel.classList.remove('hidden');
+}
+function chooseTableMention(nick){
+ const input=$('tInp'),panel=$('tMentionPicker');if(!input)return;
+ const before=input.value.slice(0,input.selectionStart),after=input.value.slice(input.selectionStart);
+ input.value=before.replace(/@[\wА-Яа-яЁё-]*$/u,'@'+nick+' ')+after;input.focus();if(panel)panel.classList.add('hidden');
+}
+function extractTableMentionIds(value){
+ const tokens=String(value||'').match(/@([\wА-Яа-яЁё-]{1,24})/gu)||[],rows=tableMentionCandidates(),ids=[];
+ tokens.forEach(token=>{const nick=token.slice(1).toLocaleLowerCase('ru-RU'),p=rows.find(x=>x.nick.toLocaleLowerCase('ru-RU')===nick);if(p&&!ids.includes(p.id))ids.push(p.id);});
+ return ids;
+}
+function insertTableMention(inputId,nick){const input=$(inputId);if(!input)return;input.value+=(input.value&&!/\s$/.test(input.value)?' ':'')+'@'+String(nick||'')+', ';input.focus();if(inputId==='tInp')updateTableMentionPicker()}
 function drawTChat(){const source=curT&&curT.serverBacked?galmaServerTableMessages:tMsgs;const v=role==='player'?source.filter(x=>!x.h):source;const html=v.map(x=>{const p=findP(x.authorId)||findP(x.s),nick=p&&p.nick||x.s||'Игрок';const sender=p?'<b onclick="insertTableMention(&quot;tInp&quot;,&quot;'+escChat(nick)+'&quot;)" style="color:#f3c677;cursor:pointer">'+escChat(nick)+'</b>':'<b>'+escChat(nick)+'</b>';const raw=escChat(String(x.t||''));const message=raw.replace(/@([A-Za-zА-Яа-яЁё0-9_-]+)/g,'<span style="color:#ffe08a;font-weight:700;background:rgba(229,189,119,0.16);padding:0 4px;border-radius:4px">@$1</span>');return '<div class="table-chat-message">'+sender+(x.h?' [Зрителям]':'')+': '+(x.img?'<div class="table-chat-photo"><img src="'+x.img+'" alt="Снимок игровой доски"></div>':message)+'</div>'}).join('');const log=$('tLog');if(log&&log.innerHTML!==html){const atBottom=log.scrollHeight-log.scrollTop-log.clientHeight<28;log.innerHTML=html;if(atBottom)log.scrollTop=log.scrollHeight;}updateTableCameraButton();}
 // Компактная панель эмодзи для всех трёх чатов. Любые эмодзи с клавиатуры телефона тоже поддерживаются.
 const chatEmojiSet=['😀','😂','😉','😊','😍','🥰','😎','🤔','😢','😡','👍','👏','❤️','🔥','🎉','🤝','✌🏽','🤟','🖕'];
@@ -13413,6 +13458,18 @@ async function refreshRemoteProfiles(){
 <style id="galma-seated-player-rating">
 .game-player-rating{min-height:11px;margin-top:2px;font-size:10px;line-height:1.05;font-weight:800;letter-spacing:.02em;color:#ffe0a0;text-shadow:0 1px 3px #000;white-space:nowrap}
 .game-player-rating:empty{display:none}
+</style>
+<style id="galma-prive-focus-fields">
+input:focus,textarea:focus,select:focus,input:focus-visible,textarea:focus-visible,select:focus-visible{
+ outline:none!important;border-color:rgba(232,190,112,.92)!important;
+ box-shadow:0 0 0 2px rgba(183,126,65,.18),0 0 0 4px rgba(212,175,55,.10),inset 0 1px 5px rgba(0,0,0,.36)!important;
+ -webkit-tap-highlight-color:transparent!important;
+}
+select,input,textarea{accent-color:#c59a55}
+select:focus{background-color:#211411!important;color:#f4e5cc!important}
+button:focus-visible{outline:2px solid rgba(232,190,112,.82)!important;outline-offset:2px!important}
+#tMentionPicker{margin:4px 0 6px}
+#tMentionPicker .lobby-mention-option{border-radius:7px;text-align:left}
 </style>
 </body>
 </html>
