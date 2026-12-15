@@ -8508,12 +8508,12 @@ function finish(){
    isGlobal?'Ты поймал Кролика и установил новый рекорд сезона. +15 к клубному рейтингу.':
    isNew?'Личный результат улучшен. Место в общем рейтинге: №'+Number(result.rank||0)+'.':
    'Сегодня рекорд устоял. Лучший результат — '+bestScore+' зачётных ходов.';
-  const finalLine='';
-  const finishTitle=completed.warm?'Разминка окончена':error?'Партия завершена':isGlobal?'Кролик пойман!':isNew?'Личный рекорд обновлён':'Кролик пока впереди…';
+  const finalLine=completed.warm||error?'': '<div class="gambit-final-reveal">А имя победителя откроется только в финале сезона. До последней секунды всё может измениться…</div>';
+  const finishTitle=completed.warm?'Разминка окончена':error?'Послание ещё в пути':isNew?'Кролик заметил твой рывок!':'Кролик пока впереди…';
   const finishEl=$('gambitFinish');
   const unbeaten=!isNew&&!completed.warm&&!error;
-  if(finishEl.parentElement!==document.body)document.body.appendChild(finishEl);
-  finishEl.classList.add('gambit-finish-overlay');
+  const tabletOverlay=!!(window.matchMedia&&window.matchMedia('(orientation:landscape) and (min-width:701px) and (max-width:1366px) and (max-height:900px)').matches);
+  finishEl.classList.toggle('gambit-finish-overlay',tabletOverlay);
   finishEl.classList.toggle('gambit-unbeaten',unbeaten);
   finishEl.innerHTML='<div class="galma-admin-section gambit-result-card">'+salute+'<div class="gambit-finish-ornament'+(!isNew?' gambit-pulse-stars':'')+'" aria-hidden="true">✦　♛　✦</div><h4>'+finishTitle+'</h4><b class="gambit-finish-score">'+score+' зачётных ходов</b><div class="galma-admin-muted">Фактически сделано: '+completed.moves+' · бонусы: −'+(completed.bonusTotal||0)+'<br>'+note+'</div>'+finalLine+'<button type="button" class="gambit-finish-close" onclick="document.getElementById(\'gambitFinish\').classList.add(\'hidden\')">Закрыть</button></div>';
   if(isGlobal&&window.showGambitRecordBreakSticker)window.showGambitRecordBreakSticker(me.nick||'Игрок',me.id||'me',score);
@@ -13732,7 +13732,7 @@ async function refreshRemoteProfiles(){
   note=document.createElement('div');
   note.id='gambitStartDiagnostic';
   note.setAttribute('aria-live','polite');
-  note.style.cssText='display:block!important;visibility:visible!important;margin-top:8px;min-height:16px;font-size:11px;line-height:1.4;color:#cdbb9f;text-align:center';
+  note.style.cssText='display:none!important;visibility:hidden!important';
   const button=intro.querySelector('button[onclick*="startGoldGambit"]');
   if(button)button.insertAdjacentElement('afterend',note);
  }
