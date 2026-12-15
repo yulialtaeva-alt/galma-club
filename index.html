@@ -8115,6 +8115,7 @@ const labActivityHost=$('vLab');if(labActivityHost){labActivityHost.addEventList
 <div id="mGambitRules" class="modal-bg hidden lab-guide" style="z-index:3010"><div class="lab-guide-card" style="width:min(100%,440px)"><div class="lab-guide-kicker">ЗОЛОТОЙ ГАМБИТ · ОБУЧЕНИЕ</div><div class="lab-guide-progress" id="gambitRulesProgress">ШАГ 1 ИЗ 5</div><h3 id="gambitRulesTitle">Цель испытания</h3><p id="gambitRulesText" class="lab-guide-steptext">Перегоните все изумрудные шашки в противоположный дом.</p><div class="lab-guide-controls"><button type="button" class="sec" id="gambitRulesPrev" onclick="gambitRulesMove(-1)" hidden>← Назад</button><button type="button" id="gambitRulesNext" onclick="gambitRulesMove(1)">Далее →</button><button type="button" class="sec" onclick="closeGambitRules()">Закрыть</button></div></div></div>
 <div id="mGambitCardInfo" class="modal-bg hidden" style="z-index:3020"><div class="modal-win" style="height:auto;max-height:85vh;max-width:400px"><div class="modal-head"><h3 style="margin:0">✦ Золотой гамбит</h3><button class="close-x" onclick="hide('mGambitCardInfo')">✕</button></div><div id="gambitCardInfoBody" class="modal-scroll"></div></div></div>
 <div id="mGambitWarmup" class="modal-bg hidden" style="z-index:1490"><div class="modal-win" style="height:auto"><div class="modal-head"><h3 style="margin:0">✦ Разминка: Золотой гамбит</h3><button class="close-x" onclick="hide('mGambitWarmup')">✕</button></div><div class="modal-scroll"><p class="galma-admin-muted">Пока соперник не присоединился, можно потренироваться на рекорд в формате этого стола. Разминка не влияет на этап.</p><button style="width:100%" onclick="hide('mGambitWarmup');startGoldGambit(curT?curT.m:'m3x4',true)">Начать разминку</button></div></div></div>
+<div id="mGambitOpeningNotice" class="modal-bg hidden" style="z-index:4050"><div class="gambit-opening-card"><div class="gambit-opening-kicker">GALMA CLUB PRIVÉ · СЕЗОН <span id="gambitOpeningSeason">—</span></div><div class="gambit-opening-rule">✦</div><h3>Белый Кролик снова в пути</h3><p>Часы пробили начало нового испытания. Золотой гамбит открыт — и сезонный рекорд снова можно перехватить.</p><div class="gambit-opening-prize">Новый рекорд сезона — <b>+15</b> к клубному рейтингу.</div><div id="gambitOpeningDeadline" class="gambit-opening-deadline"></div><div class="gambit-opening-actions"><button type="button" onclick="joinGambitOpeningSeason()">Войти в испытание</button><button type="button" class="sec" onclick="closeGambitOpeningNotice()">Позже</button></div></div></div>
 <script>
 (function(){
 'use strict';
@@ -8319,6 +8320,10 @@ const gambitRuleSteps=[
 ];
 let gambitRulesIndex=0;
 window.showGambitRules=function(){gambitRulesIndex=0;gambitRulesPaint();const modal=$('mGambitRules');if(!modal)return;if(modal.parentElement!==document.body)document.body.appendChild(modal);modal.classList.remove('hidden');modal.style.display='flex';modal.style.zIndex='4000'};
+window.closeGambitOpeningNotice=function(){const modal=$('mGambitOpeningNotice');if(modal){modal.classList.add('hidden');modal.style.display=''}};
+window.joinGambitOpeningSeason=function(){window.closeGambitOpeningNotice();const st=getStage();if(typeof window.startGoldGambit==='function'&&st)window.startGoldGambit(st.mode,false)};
+window.galmaGambitHandleSeasonOpen=function(){const api=window.galmaGambitServerState,st=api&&api.ready&&api.getStage?api.getStage():null,ctl=read('galma_gambit_season_control_v1',null);if(!st||!ctl||ctl.status!=='open')return;const seed=String(st.seed||'');if(!seed)return;try{if(localStorage.getItem('galma_gambit_open_notice_seen_v1')===seed)return;localStorage.setItem('galma_gambit_open_notice_seen_v1',seed)}catch(e){}const modal=$('mGambitOpeningNotice');if(!modal)return;const season=$('gambitOpeningSeason'),deadline=$('gambitOpeningDeadline');if(season)season.textContent=String(st.number||'');if(deadline)deadline.textContent='Сезон открыт до '+String(ctl.deadlineLabel||st.deadline||'объявленного финала')+'.';if(modal.parentElement!==document.body)document.body.appendChild(modal);modal.classList.remove('hidden');modal.style.display='flex'};
+window.addEventListener('galma-gambit-server-state-ready',()=>window.galmaGambitHandleSeasonOpen());
 window.closeGambitRules=function(){const modal=$('mGambitRules');if(!modal)return;modal.classList.add('hidden');modal.style.display='';};
 function gambitRulesPaint(){const step=gambitRuleSteps[gambitRulesIndex];if(!step)return;const progress=$('gambitRulesProgress'),title=$('gambitRulesTitle'),body=$('gambitRulesText'),prev=$('gambitRulesPrev'),next=$('gambitRulesNext');if(!progress||!title||!body||!prev||!next)return;progress.textContent='ШАГ '+(gambitRulesIndex+1)+' ИЗ '+gambitRuleSteps.length;title.textContent=step.title;body.textContent=step.text;prev.hidden=gambitRulesIndex===0;next.textContent=gambitRulesIndex===gambitRuleSteps.length-1?'Завершить':'Далее →'}
 window.gambitRulesMove=function(delta){if(delta<0&&gambitRulesIndex>0){gambitRulesIndex--;gambitRulesPaint();return}if(delta>0&&gambitRulesIndex<gambitRuleSteps.length-1){gambitRulesIndex++;gambitRulesPaint();return}window.closeGambitRules()};
@@ -14222,6 +14227,21 @@ button:focus-visible{outline:2px solid rgba(232,190,112,.82)!important;outline-o
 #mGambitWorkshop .gambit-workshop-page-intro{width:min(100%,760px);margin:0 auto 8px;color:#c7b89e;font:12px/1.45 Georgia,serif;text-align:center}
 #mGambitWorkshop .gambit-workshop-list{width:min(100%,760px);max-width:760px;margin:0 auto}
 @media(max-width:420px){#mGoldGambit .gambit-controls button{flex:1 1 calc(20% - 3px)!important;font-size:10px!important;padding:5px 2px!important}#mGambitWorkshop .gambit-workshop-title{font-size:18px}}
+</style>
+<style id="galma-gambit-opening-announcement-style">
+#mGambitOpeningNotice{z-index:4050!important;align-items:center!important;justify-content:center!important;padding:18px!important;background:rgba(5,3,4,.82)!important;backdrop-filter:blur(7px)!important}
+#mGambitOpeningNotice .gambit-opening-card{width:min(420px,92vw);box-sizing:border-box;padding:25px 22px 20px;border:1px solid rgba(210,171,112,.62);border-radius:10px;background:radial-gradient(ellipse at 50% 0%,rgba(126,57,67,.28),transparent 64%),linear-gradient(150deg,#21141a,#0d0a0c 72%);box-shadow:0 24px 80px #000d,inset 0 0 0 3px rgba(210,171,112,.08);text-align:center;color:#ecdcc2}
+#mGambitOpeningNotice .gambit-opening-kicker{font:700 9px Georgia,serif;letter-spacing:.18em;color:#c7a46c}
+#mGambitOpeningNotice .gambit-opening-rule{display:flex;align-items:center;gap:12px;margin:14px 0;color:#d5ad76;font-size:13px}
+#mGambitOpeningNotice .gambit-opening-rule:before,#mGambitOpeningNotice .gambit-opening-rule:after{content:"";height:1px;flex:1;background:linear-gradient(90deg,transparent,rgba(205,166,104,.55),transparent)}
+#mGambitOpeningNotice h3{margin:0 0 11px;color:#f2d9ac;font:500 27px/1.1 Georgia,serif}
+#mGambitOpeningNotice p{margin:0;color:#d0bfa6;font:14px/1.6 Georgia,serif}
+#mGambitOpeningNotice .gambit-opening-prize{margin:16px 0 9px;color:#f0d5a2;font:14px Georgia,serif}
+#mGambitOpeningNotice .gambit-opening-prize b{font-size:19px;color:#ffe2a5}
+#mGambitOpeningNotice .gambit-opening-deadline{color:#a99072;font-size:11px;letter-spacing:.04em}
+#mGambitOpeningNotice .gambit-opening-actions{display:flex;gap:9px;margin-top:20px}
+#mGambitOpeningNotice .gambit-opening-actions button{flex:1;min-height:40px;padding:8px 10px;font:14px Georgia,serif}
+@media(max-width:380px){#mGambitOpeningNotice .gambit-opening-card{padding:21px 16px 17px}#mGambitOpeningNotice h3{font-size:24px}}
 </style>
 </body>
 </html>
