@@ -5335,9 +5335,17 @@ function sendSavedGameToFriend(id){
  const choices=contacts.map(p=>'<button class="sec" style="width:100%;margin:4px 0;text-align:left" onclick="sendSavedGameLink(\''+String(id).replace(/[^a-zA-Z0-9_-]/g,'')+'\',\''+String(p.id).replace(/[^a-zA-Z0-9_-]/g,'')+'\')">✉️ '+escChat(p.nick)+'</button>').join('');
  const box=document.createElement('div');box.id='mSendSavedGame';box.className='modal-bg';box.style.cssText='z-index:1160';box.innerHTML='<div class="modal-win" style="height:auto;max-height:75vh;overflow:auto"><div class="modal-head"><h3 style="margin:0">Отправить запись</h3><button class="close-x" onclick="hide(\'mSendSavedGame\');document.getElementById(\'mSendSavedGame\').remove()">✕</button></div>'+choices+'</div>';document.body.appendChild(box);
 }
-function sendSavedGameLink(recordId,friendId){
+async function sendSavedGameLink(recordId,friendId){
  let records=[];try{records=JSON.parse(localStorage.getItem('galma_my_game_records')||'[]')}catch(e){}
  const g=records.find(x=>x.id===recordId),friend=findP(friendId);if(!g||!friend)return;
+ if(me&&me.id&&!isGuest&&window.galmaPrivateChatSend){
+  try{
+   await window.galmaPrivateChatSend(friendId,'Отправлена запись: '+String(g.resultText||g.title||'Моя запись').slice(0,180),g);
+   const modal=$('mSendSavedGame');if(modal)modal.remove();
+   pop('Отправлено','Карточка записи отправлена в личный чат с '+friend.nick+'.');
+  }catch(error){pop('Не удалось отправить запись',String(error&&error.message||error),true);}
+  return;
+ }
  prunePrivateMessages();const list=Reflect.get(me.pm,friendId)||[],now=Date.now();list.push({messageId:'pm-'+now+'-'+Math.random().toString(36).slice(2,8),authorId:String(me.id||'me'),recipientId:String(friendId),s:me.nick,t:'GALMA_RECORD:'+JSON.stringify({id:g.id,title:g.resultText||'Моя запись',ts:g.ts,mode:g.mode,moves:g.moves,baseBoard:g.baseBoard,board:g.board,p1Nick:g.p1Nick,p2Nick:g.p2Nick}),ts:now,createdAt:now,expiresAt:now+30*86400000});Reflect.set(me.pm,friendId,list.filter(m=>m&&Number(m.ts)>=now-30*86400000));saveM();
  const modal=$('mSendSavedGame');if(modal)modal.remove();pop('Отправлено','Карточка записи добавлена в личный чат с '+friend.nick+'.');
 }
@@ -5352,6 +5360,7 @@ function prunePrivateMessages(){
   if(changed)saveM();return changed;
 }
 function openPM(pid,nick){
+  if(me&&me.id&&!isGuest&&window.galmaPrivateChatOpen){pmPeerId=String(pid||'');window.galmaPrivateChatOpen(pmPeerId,nick);return;}
   if(!pid)return pop('Не удалось открыть переписку','Не определён контакт для личного чата.',true);
   prunePrivateMessages();
   pmPeerId=String(pid);if(!me.pm||typeof me.pm!=='object'||Array.isArray(me.pm))me.pm={};const peer=findP(pmPeerId);nick=peer?.nick||nick||'Игрок';$('pmH').innerText='Чат: '+nick;
@@ -5363,6 +5372,8 @@ function openPM(pid,nick){
   show('mPM');
 }
 function openSharedGameRecord(id){
+ const serverRecord=window.galmaPrivateGetRecord&&window.galmaPrivateGetRecord(id);
+ if(serverRecord){const g={...serverRecord};g.id='shared_'+g.id;g.baseBoard=g.baseBoard||homeBoard(g.mode||'m3x3');let list=[];try{list=JSON.parse(localStorage.getItem('galma_my_game_records')||'[]')}catch(e){}if(!list.some(x=>String(x.id)===String(g.id)))list.push(g);try{localStorage.setItem('galma_my_game_records',JSON.stringify(list))}catch(e){}hide('mPM');openMySavedGame(g.id);return;}
  cur=me;
  const msg=(Reflect.get(me.pm,pmPeerId)||[]).find(m=>String(m.t||'').startsWith('GALMA_RECORD:')&&(()=>{try{return JSON.parse(m.t.slice(13)).id===id}catch(e){return false}})());
  if(!msg)return pop('Запись недоступна','Ссылка на запись не найдена в этом чате.',true);
@@ -5371,8 +5382,20 @@ function openSharedGameRecord(id){
  let list=[];try{list=JSON.parse(localStorage.getItem('galma_my_game_records')||'[]')}catch(e){}list.push(g);try{localStorage.setItem('galma_my_game_records',JSON.stringify(list))}catch(e){}
  const recId=g.id;hide('mPM');openMySavedGame(recId);
 }
-function sendPM(){
+async function sendPM(){
   const v=$('pmIn').value.trim();if(!v)return;
+  if(me&&me.id&&!isGuest&&window.galmaPrivateChatSend){
+    const peer=String(pmPeerId||''),nick=String($('pmH').innerText||'').replace(/^Чат:\\s*/,'');
+    try{
+      await window.galmaPrivateChatSend(peer,v);
+      $('pmIn').value='';
+      await window.galmaPrivateChatOpen(peer,nick,{quiet:true});
+    }catch(error){
+      console.warn('Galma private message send failed:',error);
+      pop('Сообщение не отправлено',String(error&&error.message||'Сервер не принял личное сообщение. Текст оставлен в поле.'),true);
+    }
+    return;
+  }
   const list=Reflect.get(me.pm,pmPeerId)||new Array();
   const cutoff=Date.now()-30*86400000,now=Date.now();const recent=list.filter(m=>m&&Number(m.ts)>=cutoff);recent.push({messageId:'pm-'+now+'-'+Math.random().toString(36).slice(2,8),authorId:String(me.id||'me'),recipientId:String(pmPeerId),s:me.nick,t:v.slice(0,500),ts:now,createdAt:now,expiresAt:now+30*86400000});Reflect.set(me.pm,pmPeerId,recent);$('pmIn').value='';saveM();
   openPM(pmPeerId,$('pmH').innerText.replace('Чат: ',''));
@@ -5387,7 +5410,7 @@ function pmEnvelopeMove(e){if(!pmEnvDrag||e.pointerId!==pmEnvDrag.id)return;cons
 function pmEnvelopeUp(e){if(pmEnvDrag&&e.pointerId===pmEnvDrag.id){if(pmEnvMoved){try{localStorage.setItem('galma_pm_envelope_pos',JSON.stringify({left:$('pmEnvelopeWrap').style.left,top:$('pmEnvelopeWrap').style.top}));}catch(err){}}pmEnvDrag=null;setTimeout(()=>pmEnvMoved=false,80);}}
 function initPMEnvelope(){const w=$('pmEnvelopeWrap');if(!w)return;try{const p=JSON.parse(localStorage.getItem('galma_pm_envelope_pos')||'null');if(p&&p.left&&p.top){w.style.left=p.left;w.style.top=p.top;w.style.right='auto';w.style.bottom='auto';}}catch(e){}w.addEventListener('pointerdown',pmEnvelopeDown);w.addEventListener('pointermove',pmEnvelopeMove);w.addEventListener('pointerup',pmEnvelopeUp);w.addEventListener('pointercancel',pmEnvelopeUp);const b=$('pmEnvelope');if(b)b.addEventListener('click',e=>{if(pmEnvMoved){e.preventDefault();e.stopPropagation();}});}
 initPMEnvelope();
-function renderPersonalChats(){prunePrivateMessages();const host=$('personalChatsList');if(!host)return;const chats=me&&me.pm&&typeof me.pm==='object'?Object.keys(me.pm):[];const rows=chats.map(id=>{const arr=Array.isArray(me.pm[id])?me.pm[id]:[];const last=arr[arr.length-1];const p=findP(id);return {id,nick:p?p.nick:(last&&last.s!==me.nick?last.s:'Игрок'),last,arr};}).filter(x=>x.arr.length).sort((a,b)=>(Number(b.last.ts)||0)-(Number(a.last.ts)||0));host.innerHTML=rows.length?rows.map(x=>'<button type="button" class="sec pm-profile-row" data-peer="'+String(x.id).replace(/[^a-zA-Z0-9_-]/g,'')+'"><span><b>'+escChat(x.nick)+'</b><small>'+escChat(String(x.last.t||'').slice(0,90))+'</small></span><span>›</span></button>').join(''):'<div class="box" style="font-size:12px;color:#cdbb9f">Личные переписки появятся здесь после первого сообщения игроку.</div>';host.querySelectorAll('[data-peer]').forEach(b=>b.addEventListener('click',()=>{const id=b.getAttribute('data-peer');const p=findP(id);openPM(id,p?p.nick:'Игрок');}));}
+function renderPersonalChats(){if(me&&me.id&&!isGuest&&window.galmaLoadPrivateChatList){window.galmaLoadPrivateChatList();return;}prunePrivateMessages();const host=$('personalChatsList');if(!host)return;const chats=me&&me.pm&&typeof me.pm==='object'?Object.keys(me.pm):[];const rows=chats.map(id=>{const arr=Array.isArray(me.pm[id])?me.pm[id]:[];const last=arr[arr.length-1];const p=findP(id);return {id,nick:p?p.nick:(last&&last.s!==me.nick?last.s:'Игрок'),last,arr};}).filter(x=>x.arr.length).sort((a,b)=>(Number(b.last.ts)||0)-(Number(a.last.ts)||0));host.innerHTML=rows.length?rows.map(x=>'<button type="button" class="sec pm-profile-row" data-peer="'+String(x.id).replace(/[^a-zA-Z0-9_-]/g,'')+'"><span><b>'+escChat(x.nick)+'</b><small>'+escChat(String(x.last.t||'').slice(0,90))+'</small></span><span>›</span></button>').join(''):'<div class="box" style="font-size:12px;color:#cdbb9f">Личные переписки появятся здесь после первого сообщения игроку.</div>';host.querySelectorAll('[data-peer]').forEach(b=>b.addEventListener('click',()=>{const id=b.getAttribute('data-peer');const p=findP(id);openPM(id,p?p.nick:'Игрок');}));}
 window.notifyPrivateMessage=function(peerId,nick){if(!peerId)return;window._galmaPendingPM={id:String(peerId),nick:nick||findP(peerId)?.nick||'Игрок'};const env=$('pmEnvelopeWrap');if(env)env.classList.remove('hidden');};
 
 function openPeekHall(){
@@ -10369,10 +10392,12 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     catch(error){console.warn('Galma private thread load failed:',error);if(!options||!options.quiet)pop('Не удалось загрузить переписку','Проверьте соединение и попробуйте ещё раз.',true);}
   };
   window.galmaPrivateChatSend=async(peerId,textValue,record)=>{
-    if(!galmaPrivateUid||String(me&&me.id||'')!==galmaPrivateUid)throw new Error('Личный чат ещё не подключён к серверу.');
+    if(!galmaPrivateUid||String(me&&me.id||'')!==galmaPrivateUid||!galmaPrivateReady){
+      const connected=await startGalmaPrivateMessages();
+      if(!connected||!galmaPrivateReady)throw new Error('Не удалось подключиться к серверу личных сообщений.');
+    }
     const peer=String(peerId||''),body=String(textValue||'').trim().slice(0,500);
     if(!peer||peer===galmaPrivateUid)throw new Error('Неверный получатель сообщения.');
-    if(!galmaPrivateReady)throw new Error('Серверная доставка личных сообщений пока не подключена.');
     const row={sender_id:galmaPrivateUid,recipient_id:peer,message:body||'Отправлена запись',
       kind:record?'game-record':'message',metadata:record?{record}:{}};
     const {data,error}=await sb.from('galma_private_messages').insert(row)
