@@ -9213,6 +9213,7 @@ body.galma-hq-open{overflow:hidden!important}
   const mode=$('gambitAdminMode')&&$('gambitAdminMode').value||stage().mode||'m3x4';
   const deadlineInput=$('gambitSeasonDeadline');
   const deadlineMs=deadlineInput&&deadlineInput.value?new Date(deadlineInput.value).getTime():Date.now()+14*86400000;
+  if(!Number.isFinite(deadlineMs)||deadlineMs<=Date.now())return pop('Проверь дату финала','Для открытия сезона нужна дата и время в будущем.',true);
   const deadlineLabel=dateLabel(deadlineMs);
   try{
    const result=await window.galmaGambitServerState.openSeason(mode,deadlineMs,deadlineLabel);
