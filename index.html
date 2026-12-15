@@ -4029,7 +4029,7 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
   <div style="display:flex;gap:8px"><button id="matchAcceptBtn" style="flex:1" onclick="answerMatchInvite(true)">Бот принимает</button><button id="matchDeclineBtn" class="sec" style="flex:1" onclick="answerMatchInvite(false)">Бот отказывает</button></div>
 </div></div>
 <div id="mRes" class="modal-bg hidden" style="z-index:1080"><div class="modal-win" style="height:auto;text-align:center"><div class="modal-head"><h3 id="resT" style="margin:0">Итог партии</h3><button class="close-x" onclick="closeRes()">✕</button></div><div id="resB" style="font-size:13px;line-height:1.6;margin:10px 0"></div></div></div>
-<div id="mPM" class="modal-bg hidden pm-floating" style="z-index:1360"><div class="modal-win pm-window"><div class="modal-head"><h3 id="pmH" style="margin:0">Переписка</h3><button class="close-x" onclick="minimizePM()" aria-label="Свернуть чат">—</button></div><div id="pmRead" class="modal-scroll" style="background:rgba(0,0,0,.55);padding:8px;border-radius:8px;margin-bottom:8px;font-size:12px"></div><div id="pmSend" class="emoji-composer"><div class="emoji-input-row"><input id="pmIn" placeholder="Написать сообщение..." style="margin:0"><button type="button" class="emoji-toggle" onclick="toggleEmoji('pmEmoji')" aria-label="Смайлики">😊</button><button onclick="sendPM()">Отпр</button></div><div id="pmEmoji" class="emoji-picker hidden"></div></div></div></div>
+<div id="mPM" class="modal-bg hidden pm-floating" style="z-index:1360"><div class="modal-win pm-window"><div class="modal-head"><h3 id="pmH" style="margin:0">Переписка</h3><button class="close-x" onclick="minimizePM()" aria-label="Свернуть чат">—</button></div><div id="pmRead" class="modal-scroll" style="background:rgba(0,0,0,.55);padding:8px;border-radius:8px;margin-bottom:8px;font-size:12px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif; font-variant-emoji:emoji"></div><div id="pmSend" class="emoji-composer"><div class="emoji-input-row"><input id="pmIn" placeholder="Написать сообщение..." style="margin:0"><button type="button" class="emoji-toggle" onclick="toggleEmoji('pmEmoji')" aria-label="Смайлики">😊</button><button onclick="sendPM()">Отпр</button></div><div id="pmEmoji" class="emoji-picker hidden"></div></div></div></div>
 <div id="pmEnvelopeWrap" class="pm-envelope-wrap hidden"><button id="pmEnvelope" class="pm-envelope" type="button" onclick="restorePendingPM()" aria-label="Открыть личное сообщение">✉</button><button class="pm-envelope-close" type="button" onclick="closePMEnvelope()" aria-label="Закрыть уведомление">×</button></div>
 <div id="mRules" class="modal-bg hidden"><div class="modal-win" style="height:70vh"><div class="modal-head"><h3 style="margin:0">📜 Правила клуба</h3><button class="close-x" onclick="hide('mRules')">✕</button></div><div class="modal-scroll" style="font-size:13px;color:#d1bfa7">Текст правил клуба Гальма будет добавлен сюда.</div></div></div>
 <div id="mHelp" class="modal-bg hidden"><div class="modal-win" style="height:auto"><div class="modal-head"><h3 style="margin:0">🛟 Поддержка клуба</h3><button class="close-x" onclick="hide('mHelp')">✕</button></div><textarea id="helpT" rows="3" placeholder="Ваш вопрос или идея..."></textarea><button style="width:100%" onclick="if($('helpT').value.trim()){$('helpT').value='';hide('mHelp');pop('Отправлено','Письмо разработчику отправлено!',false)}">Отправить</button></div></div>
@@ -8398,7 +8398,7 @@ getStage();
   if (!document.body || !window.fetch || !window.MutationObserver) return;
   const OPENEMOJI_BASE = 'https://cdn.jsdelivr.net/gh/profullstack/openemoji@bb1c51f3345726072f95bb287b5a2520f969f2ea/';
   const CATALOG_URL = OPENEMOJI_BASE + 'openemoji.json';
-  const selector = '#tLog, #pmRead, #labChatLog, #tickTxt, #presetGrid';
+  const selector = '#tLog, #labChatLog, #tickTxt, #presetGrid';
   let emojiTrie = null;
 
   function buildTrie(entries) {
@@ -10553,10 +10553,14 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         const safeId=String(rec.id||'').replace(/[^a-zA-Z0-9_-]/g,'');
         return '<div style="margin-bottom:8px;padding:9px;border:1px solid rgba(212,175,55,.3);border-radius:8px;background:rgba(12,9,7,.42)"><b style="color:#f3c677">🔭 '+escChat(author)+' отправил запись</b><div style="font-size:11px;color:#e6d5bd;margin:4px 0">'+escChat(rec.title||row.message||'Партия')+'</div><button class="sec" style="width:100%" onclick="openSharedGameRecord(\''+safeId+'\')">Открыть в Обсерватории ↗</button></div>';
       }
-      return '<div style="margin-bottom:6px"><b style="color:#f3c677">'+escChat(author)+':</b> '+largeChatEmoji(String(row.message||''))+' <span style="font-size:10px;color:#8c7a6b">'+new Date(at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+'</span></div>';
+      return '<div style="margin-bottom:6px"><b style="color:#f3c677">'+escChat(author)+':</b> '+escChat(String(row.message||''))+' <span style="font-size:10px;color:#8c7a6b">'+new Date(at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+'</span></div>';
     }).join('');
-    $('pmRead').innerHTML=html||'<div style="color:#d1bfa7">Сообщений за последние 30 дней нет</div>';
-    $('pmRead').scrollTop=$('pmRead').scrollHeight;
+    const log=$('pmRead'),nextHtml=html||'<div style="color:#d1bfa7">Сообщений за последние 30 дней нет</div>';
+    if(log.innerHTML!==nextHtml){
+      const wasAtBottom=log.scrollHeight-log.scrollTop-log.clientHeight<36;
+      log.innerHTML=nextHtml;
+      if(wasAtBottom)log.scrollTop=log.scrollHeight;
+    }
   }
   async function fetchAllGalmaPrivateRows(buildQuery){
     const pageSize=500,all=[];
