@@ -12967,7 +12967,7 @@ async function refreshRemoteProfiles(){
    let html=baseMarkup.apply(this,arguments)||'';
    remotePlayers.forEach(row=>{
     const active=row.active,id=String(row.user_id||'');
-    if(!active||!id||id===String(uid)||html.includes('data-gambit-player-id="'+id+'"'))return;
+    if(!active||row.gambit_presence_status==='closed'||!id||id===String(uid)||html.includes('data-gambit-player-id="'+id+'"'))return;
     const p=remoteProfileCache[id]||{id,nick:active.nick||'Игрок',avaT:'e',avaV:'♟',rat:{total:{r:50}}};if(p.hide)return;
     const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const ring=typeof publicRatingStyle==='function'?publicRatingStyle(p,'total').c:'',avatar=typeof avaH==='function'?avaH(p):'♟',rating=typeof displayRating==='function'?displayRating(p):'';
@@ -13103,6 +13103,7 @@ async function refreshRemoteProfiles(){
    Promise.allSettled([refreshRemoteProfiles(),refreshLeaderboard(),refreshPersonalBests(),refreshPublicRecords()]).then(async auxiliary=>{
     auxiliary.forEach((r,i)=>{if(r.status==='rejected')console.warn('Galma Gambit auxiliary sync failed:',i,r.reason&&r.reason.message||r.reason)});
     try{const freshPresence=await sb.from('galma_gambit_presence').select('*');if(!freshPresence.error)remotePlayers=freshPresence.data||remotePlayers}catch(e){console.warn('Gambit presence refresh failed:',e&&e.message||e)}
+    try{await refreshRemoteProfiles()}catch(e){console.warn('Gambit hall profile hydration failed:',e&&e.message||e)}
     applyRemote();
    }).catch(e=>console.warn('Gambit background refresh failed:',e&&e.message||e));
   const pendingRecord=parse(original.get.call(localStorage,'galma_gambit_pending_record_v1'));
