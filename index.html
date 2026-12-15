@@ -2443,6 +2443,8 @@ body, #mainWrap {
 #mExpressSchedule .gx-calendar-day{position:relative;min-height:43px;border:1px solid rgba(190,145,83,.13);border-radius:6px;background:rgba(255,255,255,.025);color:#d9c9b4;font-size:12px;padding:7px 2px 5px;text-align:center}
 #mExpressSchedule .gx-calendar-day.is-empty{visibility:hidden}
 #mExpressSchedule .gx-calendar-day.is-today{border-color:rgba(210,171,111,.62);color:#f3d5a5}
+#mExpressSchedule .gx-calendar-day.is-gambit-event{border-color:rgba(220,180,112,.78);background:linear-gradient(145deg,rgba(100,43,56,.42),rgba(30,18,18,.85));color:#f6d9a2;box-shadow:inset 0 0 0 1px rgba(238,201,141,.12)}
+#mExpressSchedule .gx-gambit-mark{display:block;margin-top:1px;font-size:9px;line-height:9px;color:#f1ce8c;text-shadow:0 0 7px rgba(219,171,94,.7)}
 #mExpressSchedule .gx-calendar-day.is-selected{background:linear-gradient(145deg,rgba(112,42,61,.8),rgba(58,25,39,.88));border-color:#d3ad78;box-shadow:inset 0 0 0 1px rgba(246,211,158,.13),0 0 10px rgba(125,54,69,.2);color:#fff0d5}
 #mExpressSchedule .gx-calendar-day.is-legion-match{border:1px solid #e1b45f;background:radial-gradient(circle at 50% 0%,rgba(166,92,39,.42),rgba(92,30,43,.32) 62%,rgba(25,16,18,.7));color:#ffe4a8;box-shadow:inset 0 0 0 1px rgba(255,220,151,.18),0 0 12px rgba(215,157,75,.38);font-weight:800}
 #mExpressSchedule .gx-calendar-day.is-legion-match.is-selected{border-color:#ffe0a0;box-shadow:inset 0 0 0 1px rgba(255,232,181,.3),0 0 15px rgba(226,169,83,.55)}
@@ -7621,7 +7623,8 @@ initEmojiPickers();
   function occurs(e,key){return startOf(e)<=key&&endOf(e)>=key}
   function sorted(){return events.slice().sort((a,b)=>(startOf(a)+(a.time||'')).localeCompare(startOf(b)+(b.time||'')))}
   function readDraft(){try{const d=JSON.parse(localStorage.getItem(DRAFT)||'null');return Array.isArray(d)?d:null}catch(e){return null}}
-  function saveDraft(){try{localStorage.setItem(DRAFT,JSON.stringify(events));return true}catch(e){alert('Не удалось сохранить черновик расписания в браузере.');return false}}
+  function saveDraft(){try{localStorage.setItem(DRAFT,JSON.stringify(events.filter(e=>!String(e.id||'').startsWith('gambit_server_'))));return true}catch(e){alert('Не удалось сохранить черновик расписания в браузере.');return false}}
+  function syncGambitEvents(){const api=window.galmaGambitServerState,remote=api&&api.ready&&typeof api.getCalendarEvents==='function'?api.getCalendarEvents():[];events=events.filter(e=>!String(e.id||'').startsWith('gambit_server_')).concat(Array.isArray(remote)?remote:[])}
   let calendarReady=false;
   window.galmaExpressAddEvent=function(event){
     if(!event||!event.id)return false;
@@ -7637,10 +7640,11 @@ initEmojiPickers();
   function exportSchedule(){if(!admin())return;const blob=new Blob([JSON.stringify({version:1,events},null,2)+'\n'],{type:'application/json;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='club_schedule.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);if(typeof pop==='function')pop('Расписание подготовлено','Замени club_schedule.json в GitHub, чтобы опубликованные изменения увидели все.',false);}
   function monthHasEvent(e,monthStart,monthEnd){return startOf(e)<=dateKey(monthEnd)&&endOf(e)>=dateKey(monthStart)}
   function render(){
+    syncGambitEvents();
     monthLabel.textContent=view.toLocaleDateString('ru-RU',{month:'long',year:'numeric'});
     const first=new Date(view.getFullYear(),view.getMonth(),1),last=new Date(view.getFullYear(),view.getMonth()+1,0),offset=(first.getDay()+6)%7,days=last.getDate(),monthEvents=events.filter(e=>monthHasEvent(e,first,last));let html='';
     for(let i=0;i<offset;i++)html+='<div class="gx-calendar-day is-empty"></div>';
-    for(let d=1;d<=days;d++){const key=dateKey(new Date(view.getFullYear(),view.getMonth(),d)),dayEvents=monthEvents.filter(e=>occurs(e,key)),count=dayEvents.length,hasLegion=dayEvents.some(e=>String(e.id||'').startsWith('gx_legion_')||String(e.type||'').toLowerCase().includes('защитный матч')),classes=['gx-calendar-day'];if(key===dateKey(today))classes.push('is-today');if(key===selected)classes.push('is-selected');if(hasLegion)classes.push('is-legion-match');html+='<button type="button" class="'+classes.join(' ')+'" data-gx-date="'+key+'">'+d+(count?'<span class="gx-day-mark">'+Array(Math.min(count,3)).fill('<i></i>').join('')+'</span>':'')+(hasLegion?'<span class="gx-legion-mark">⚔</span>':'')+'</button>'}
+    for(let d=1;d<=days;d++){const key=dateKey(new Date(view.getFullYear(),view.getMonth(),d)),dayEvents=monthEvents.filter(e=>occurs(e,key)),count=dayEvents.length,hasLegion=dayEvents.some(e=>String(e.id||'').startsWith('gx_legion_')||String(e.type||'').toLowerCase().includes('защитный матч')),hasGambit=dayEvents.some(e=>String(e.id||'').startsWith('gambit_server_')),classes=['gx-calendar-day'];if(key===dateKey(today))classes.push('is-today');if(key===selected)classes.push('is-selected');if(hasLegion)classes.push('is-legion-match');if(hasGambit)classes.push('is-gambit-event');html+='<button type="button" class="'+classes.join(' ')+'" data-gx-date="'+key+'">'+d+(count?'<span class="gx-day-mark">'+Array(Math.min(count,3)).fill('<i></i>').join('')+'</span>':'')+(hasLegion?'<span class="gx-legion-mark">⚔</span>':'')+(hasGambit?'<span class="gx-gambit-mark">✦</span>':'')+'</button>'}
     grid.innerHTML=html;selectedLabel.textContent=pretty(selected,{day:'numeric',month:'long',year:'numeric'});addBtn.hidden=!admin();const exportBtn=$('gxExportSchedule');if(exportBtn)exportBtn.hidden=!admin();renderEvents();
   }
   function renderEvents(){
@@ -7663,6 +7667,7 @@ initEmojiPickers();
   list.addEventListener('click',ev=>{const open=ev.target.closest('[data-gx-open]');if(open){const d=$('gxDetail-'+open.dataset.gxOpen);if(d)d.hidden=!d.hidden;open.textContent=d&&!d.hidden?'Скрыть':'Подробнее';return}const edit=ev.target.closest('[data-gx-edit]');if(edit){const e=events.find(x=>x.id===edit.dataset.gxEdit);if(e)openEditor(e);return}const del=ev.target.closest('[data-gx-delete]');if(del&&admin()){const e=events.find(x=>x.id===del.dataset.gxDelete);if(e&&confirm('Удалить событие «'+e.title+'»?')){events=events.filter(x=>x.id!==e.id);saveDraft();render()}}});
   $('gxPrevMonth').addEventListener('click',()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);render()});$('gxNextMonth').addEventListener('click',()=>{view=new Date(view.getFullYear(),view.getMonth()+1,1);render()});$('gxToday').addEventListener('click',()=>{view=new Date(today.getFullYear(),today.getMonth(),1);selected=dateKey(today);editor.hidden=true;render()});
   addBtn.addEventListener('click',()=>{if(admin())openEditor()});const exportBtn=$('gxExportSchedule');if(exportBtn)exportBtn.addEventListener('click',exportSchedule);editor.addEventListener('click',ev=>{if(ev.target.closest('[data-gx-cancel]')){editor.hidden=true;editor.innerHTML=''}});
+  window.addEventListener('galma-gambit-server-state-ready',()=>{if(!root.classList.contains('hidden'))render()});
   const observer=new MutationObserver(()=>{if(!root.classList.contains('hidden'))render()});observer.observe(root,{attributes:true,attributeFilter:['class']});
   async function init(){let published=[];try{const r=await fetch(DATA+'?v=1',{cache:'no-store'});if(r.ok){const d=await r.json();published=Array.isArray(d.events)?d.events:[]}}catch(e){}try{const draft=JSON.parse(localStorage.getItem(DRAFT)||'null');events=Array.isArray(draft)?draft:published}catch(e){events=published}calendarReady=true;render();}
   init();
@@ -13001,6 +13006,7 @@ async function refreshRemoteProfiles(){
    get ready(){return ready},
    get userId(){return uid},
    getStage:()=>remoteSeason&&remoteSeason.stage,
+   getCalendarEvents:()=>{const st=remoteSeason&&remoteSeason.stage,ctl=remoteSeason&&remoteSeason.season_control;if(!st||!ctl)return [];const day=ms=>{const d=new Date(Number(ms));return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};let openAt=0,closeAt=0,season=Number(st.number||ctl.season||1),seed=String(st.seed||'');if(ctl.phase==='intermission'&&Number(ctl.deadlineMs)){openAt=Number(ctl.deadlineMs)+14*86400000;closeAt=openAt+14*86400000;season+=1}else{openAt=Number(ctl.openedAt||st.startedAt||0);closeAt=Number(ctl.deadlineMs||st.closedAt||0)}if(!openAt&&!closeAt)return [];const events=[];if(openAt)events.push({id:'gambit_server_open_'+seed,date:day(openAt),startDate:day(openAt),endDate:day(openAt),time:'00:00',type:'Золотой гамбит',title:'Открытие сезона №'+season,description:'Начало нового сезона Золотого гамбита. Белый Кролик ждёт участников.',rules:'Все результаты фиксируются сервером. За новый сезонный рекорд начисляется +15 к клубному рейтингу.'});if(closeAt)events.push({id:'gambit_server_close_'+seed,date:day(closeAt),startDate:day(closeAt),endDate:day(closeAt),time:'23:59',type:'Золотой гамбит',title:'Финал сезона №'+season,description:'Завершение сезона и фиксация победителя по лучшему результату.',rules:'Финалистом считается только победитель сезона.'});return events},
    refresh:async()=>{await loadState();if(!ready&&uid&&loadingUid===uid)await waitForServerState();return ready},
    submitRecord:submitRecord,
    openSeason:openSeason,
