@@ -5360,8 +5360,8 @@ function prunePrivateMessages(){
   if(changed)saveM();return changed;
 }
 function openPM(pid,nick){
-  if(me&&me.id&&!isGuest&&window.galmaPrivateChatOpen){pmPeerId=String(pid||'');window.galmaPrivateChatOpen(pmPeerId,nick);return;}
   if(!pid)return pop('Не удалось открыть переписку','Не определён контакт для личного чата.',true);
+  if(me&&me.id&&!isGuest&&window.galmaPrivateChatOpen){pmPeerId=String(pid);window.galmaPrivateChatOpen(pmPeerId,nick);return;}
   prunePrivateMessages();
   pmPeerId=String(pid);if(!me.pm||typeof me.pm!=='object'||Array.isArray(me.pm))me.pm={};const peer=findP(pmPeerId);nick=peer?.nick||nick||'Игрок';$('pmH').innerText='Чат: '+nick;
   const cutoff=Date.now()-30*24*60*60*1000;const list=(Reflect.get(me.pm,pmPeerId)||new Array()).filter(m=>m&&Number.isFinite(Number(m.ts))&&Number(m.ts)>=cutoff);
@@ -5385,7 +5385,7 @@ function openSharedGameRecord(id){
 async function sendPM(){
   const v=$('pmIn').value.trim();if(!v)return;
   if(me&&me.id&&!isGuest&&window.galmaPrivateChatSend){
-    const peer=String(pmPeerId||''),nick=String($('pmH').innerText||'').replace(/^Чат:\\s*/,'');
+    const peer=String(pmPeerId||''),nick=String($('pmH').innerText||'').replace(/^Чат:\s*/,'');
     try{
       await window.galmaPrivateChatSend(peer,v);
       $('pmIn').value='';
