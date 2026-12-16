@@ -7884,7 +7884,7 @@ initEmojiPickers();
  const $=id=>document.getElementById(id);
  const uid=()=> 'lab_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,7);
  function read(){try{let a=JSON.parse(localStorage.getItem(KEY)||'null');if(!Array.isArray(a)){const old=JSON.parse(localStorage.getItem(OLD)||'null');a=old&&old.active?[old]:[]}return a.filter(x=>x&&x.active)}catch(e){return []}}
- let labRoomChannel=null,labRoomListChannel=null,labRoomSyncTimer=null,labInvitePollTimer=null,labInvitePollBusy=false,labServerRoomsTimer=null,labIdleWarningTimer=null,labLastActivityPingAt=0,labRoomRefreshVersion=0;
+ let labRoomChannel=null,labRoomListChannel=null,labRoomSyncTimer=null,labInvitePollTimer=null,labInvitePollBusy=false,labServerRoomsTimer=null,labIdleWarningTimer=null,labLastActivityPingAt=0,labRoomRefreshVersion=0,labRoomRefreshBusy=false,labRoomRefreshPending=false;
  function labApplyServerMembers(roomId,rows){
   const t=tables.find(x=>String(x.serverRoomId)===String(roomId));if(!t)return false;
   const before=JSON.stringify([t.ownerId,t.owner,t.seat2Id,t.seat2Player,t.viewers]);
@@ -7903,6 +7903,8 @@ initEmojiPickers();
   catch(error){console.warn('Observatory member snapshot failed:',error)}
  }
  async function labRefreshServerRooms(){
+  if(labRoomRefreshBusy){labRoomRefreshPending=true;return}labRoomRefreshBusy=true;
+  try{
   const sb=window.galmaSupabase;if(!sb){labDiag('Загрузка остановлена','Supabase client ещё не создан');return}if(!me||!me.id||isGuest){labDiag('Загрузка остановлена','Профиль: '+Boolean(me&&me.id)+'; гостевой режим: '+Boolean(isGuest));return}
   try{
    const {data:sessionData,error:sessionError}=await sb.auth.getSession();
@@ -7948,6 +7950,7 @@ initEmojiPickers();
    labDiag('Локальный список Обсерватории','Комнат в памяти: '+tables.filter(t=>t.observatoryServerPublic).length+'; изменений в этом цикле: '+changed);
    if(changed){save();if(typeof drawHall==='function')drawHall()}
   }catch(error){labDiag('Ошибка загрузчика',error.message||String(error));console.warn('Observatory public rooms refresh failed:',error)}
+  finally{labRoomRefreshBusy=false;if(labRoomRefreshPending){labRoomRefreshPending=false;labRefreshServerRooms()}}
  }
  function startLabServerRoomPolling(){const sb=window.galmaSupabase;if(!sb)return;if(!labRoomListChannel){labRoomListChannel=sb.channel('galma-observatory-room-list').on('postgres_changes',{event:'*',schema:'public',table:'galma_observatory_rooms'},()=>labRefreshServerRooms()).on('postgres_changes',{event:'*',schema:'public',table:'galma_observatory_room_members'},()=>labRefreshServerRooms()).subscribe();}if(!labServerRoomsTimer){labRefreshServerRooms();labServerRoomsTimer=setInterval(labRefreshServerRooms,1500)}}
  async function labEnsureServerRoom(t){const sb=window.galmaSupabase;if(!sb||!me||!me.id||isGuest)throw new Error('Для совместной Обсерватории нужен вход в клуб.');if(t.serverRoomId)return t.serverRoomId;const {data,error}=await sb.rpc('galma_observatory_create_room',{p_mode:t.mode,p_title:'Стол Обсерватории',p_board_state:t.board,p_source_record_id:null});if(error)throw error;t.serverRoomId=String(data);save();return t.serverRoomId}
