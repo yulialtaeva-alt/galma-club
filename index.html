@@ -7913,7 +7913,16 @@ initEmojiPickers();
    labDiag('Сессия подтверждена','Авторизованный пользователь совпадает с профилем; запрашиваю активные видимые комнаты');
    const {data,error}=await sb.from('galma_observatory_rooms').select('id,owner_id,mode,title,board_state,moves,locked,join_closed,invisible,status,created_at,updated_at,last_activity_at').eq('status','active').eq('invisible',false).order('created_at',{ascending:false}).limit(40);
    if(error){labDiag('Ошибка запроса комнат',JSON.stringify({message:error.message,code:error.code,status:error.status,details:error.details,hint:error.hint}));throw error}
-   const rows=Array.isArray(data)?data:[],remoteIds=new Set(rows.map(r=>String(r.id)));let changed=false;labDiag('Комнаты получены','Найдено: '+rows.length);
+   const rows=Array.isArray(data)?data:[];let changed=false;
+   // An invisible room is hidden from the public hall, but its seated members
+   // must remain inside it. Fetch only the currently open room by ID; RLS limits
+   // this lookup to its owner/members. Do not interpret invisibility as closure.
+   if(state&&state.serverRoomId&&state.invisible){
+    const hiddenRoom=await sb.from('galma_observatory_rooms').select('id,owner_id,mode,title,board_state,moves,locked,join_closed,invisible,status,created_at,updated_at,last_activity_at').eq('id',state.serverRoomId).eq('status','active').maybeSingle();
+    if(hiddenRoom.error)throw hiddenRoom.error;
+    if(hiddenRoom.data&&!rows.some(r=>String(r.id)===String(hiddenRoom.data.id)))rows.push(hiddenRoom.data);
+   }
+   const remoteIds=new Set(rows.map(r=>String(r.id)));labDiag('Комнаты получены','Найдено: '+rows.length);
    let memberRows=[];try{const membersResult=await sb.rpc('galma_observatory_list_public_members');if(!membersResult.error){memberRows=membersResult.data||[];labDiag('Участники получены','Строк: '+memberRows.length)}else{labDiag('Ошибка списка участников',membersResult.error.message||String(membersResult.error));console.warn('Observatory public member refresh failed:',membersResult.error)}}catch(memberError){labDiag('Сбой списка участников',memberError.message||String(memberError));console.warn('Observatory public member refresh failed:',memberError)}
    const ownerIds=[...new Set(rows.map(r=>String(r.owner_id)))];
    let profiles=[];if(ownerIds.length){const pr=await sb.from('profiles').select('id,nickname,avatar_type,avatar_value').in('id',ownerIds);if(!pr.error){profiles=pr.data||[];labDiag('Профили владельцев','Найдено: '+profiles.length+' из '+ownerIds.length)}else labDiag('Ошибка профилей',pr.error.message||String(pr.error))}
