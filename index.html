@@ -8114,14 +8114,24 @@ initEmojiPickers();
     const t=tables.find(x=>String(x.id)===String(id));
     if(!t||t.invisible){hide('mLabPreview');return}if(newRole==='spectator'&&t.locked)return pop('Вход закрыт','Создатель закрыл Обсерваторию для игроков и зрителей.',true);
     if(newRole==='player'){
-      if(t.seat2===me.nick||(t.seat2Id&&t.seat2Id===me.id)){role='player'}
-      else{
-        if(t.locked||t.joinClosed||t.seat2||(t.owner===me.nick&&t.ownerPresent!==false)){pop('Не удалось занять место','Проверьте, что место свободно и подсадка открыта.',true);return}
+      const alreadySeated=t.seat2===me.nick||(t.seat2Id&&t.seat2Id===me.id);
+      const alreadyOwner=t.owner===me.nick&&t.ownerPresent!==false;
+      if(!alreadySeated&&!alreadyOwner&&(t.locked||t.joinClosed||t.seat2)){pop('Не удалось занять место','Проверьте, что место свободно и подсадка открыта.',true);return}
+      // A local seat is not enough: register the player in the server room
+      // before granting the player role in this browser.
+      if(t.serverRoomId&&!alreadyOwner){
+        try{
+          const sb=window.galmaSupabase;if(!sb)throw new Error('Нет соединения с сервером.');
+          const {error:joinError}=await sb.rpc('galma_observatory_join_public_room',{p_room_id:t.serverRoomId});if(joinError)throw joinError;
+          const {error:seatError}=await sb.rpc('galma_observatory_set_member_seat',{p_room_id:t.serverRoomId,p_seat_role:'player'});if(seatError)throw seatError;
+        }catch(error){console.warn('Observatory preview seat registration failed:',error);return pop('Не удалось занять место','Сервер не подтвердил посадку игрока. Обновите зал и попробуйте ещё раз.',true)}
+      }
+      if(!alreadySeated&&!alreadyOwner){
         t.seat2=me.nick;t.seat2Id=me.id;role='player';
         t.messages=Array.isArray(t.messages)?t.messages:[];
         t.messages.push({name:'Система',text:me.nick+' занял место за столом.'});
         save();
-      }
+      }else role='player';
     }else{
       if(t.seat2===me.nick||(t.seat2Id&&t.seat2Id===me.id))return;
       if(t.observatoryServerPublic){try{const {error}=await window.galmaSupabase.rpc('galma_observatory_join_public_room',{p_room_id:t.serverRoomId});if(error)throw error}catch(error){console.error('Observatory public join failed:',error);return pop('Не удалось открыть стол','Стол мог быть закрыт или скрыт владельцем.',true)}}
