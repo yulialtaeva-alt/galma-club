@@ -10673,6 +10673,53 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     return true;
   }
 
+  // Persist friend/contact changes on the authenticated profile, not only in this browser's localStorage.
+  async function saveServerContacts(nextContacts) {
+    if (!me || !me.id || isGuest) throw new Error('Войдите в зарегистрированный аккаунт.');
+    const { data, error } = await sb.from('profiles')
+      .update({ contacts: nextContacts })
+      .eq('id', me.id)
+      .select('id')
+      .single();
+    if (error) throw error;
+    if (!data || String(data.id) !== String(me.id)) throw new Error('Сервер не подтвердил сохранение контактов.');
+  }
+  window.addContact = async function (id) {
+    if (id == null || String(id) === '') return;
+    const key = String(id);
+    const current = Array.isArray(me.contacts) ? me.contacts.map(String) : [];
+    if (current.includes(key)) return pop('Контакты', 'Игрок уже в контактах.', false);
+    if (current.length >= 10) return pop('Лимит контактов', 'У вас уже 10 игроков в контактах. Удалите одного из списка контактов, чтобы добавить нового.', true);
+    const next = [...current, key];
+    try {
+      await saveServerContacts(next);
+      me.contacts = next;
+      saveM();
+      p1(); drawHall();
+      if (typeof window.openLabPeekHall === 'function' && $('mPeek') && !$('mPeek').classList.contains('hidden')) window.openLabPeekHall();
+      pop('Готово', 'Игрок добавлен в контакты и сохранён в профиле.', false);
+    } catch (error) {
+      console.error('Galma contact add failed:', error);
+      pop('Не удалось добавить друга', 'Сервер не сохранил контакт. Изменения не применены. ' + String(error && error.message || ''), true);
+    }
+  };
+  window.removeContact = async function (id) {
+    const key = String(id == null ? '' : id);
+    if (!key || !me || !Array.isArray(me.contacts)) return;
+    const next = me.contacts.map(String).filter(value => value !== key);
+    if (next.length === me.contacts.length) return;
+    try {
+      await saveServerContacts(next);
+      me.contacts = next;
+      saveM();
+      p5(); drawHall();
+      pop('Контакты', 'Игрок удалён из контактов.', false);
+    } catch (error) {
+      console.error('Galma contact removal failed:', error);
+      pop('Не удалось удалить контакт', 'Сервер не сохранил изменение. Список оставлен без изменений. ' + String(error && error.message || ''), true);
+    }
+  };
+
   let rosterRefreshBusy = false;
   async function loadRegisteredPlayers() {
     const requestedUid = String(me && me.id || '');
