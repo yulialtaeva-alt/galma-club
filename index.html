@@ -11308,12 +11308,15 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   }
 
   const localDoAuth = window.doAuth;
+  let galmaAuthRequestInFlight = false;
   window.doAuth = async function () {
     const nickname = $('inNick').value.trim();
     const displayName = $('inName') ? $('inName').value.trim() : '';
     const password = $('inPass').value;
     if (!nickname) return pop('Ошибка','У каждого гостя должно быть имя. Как к вам обращаться?',true);
     if (!password) return pop('Ошибка','Введите пароль',true);
+    if (galmaAuthRequestInFlight) return;
+    galmaAuthRequestInFlight = true;
     const email = technicalEmail(nickname);
     try {
       if (authMode === 'reg') {
@@ -11361,6 +11364,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       else if (/fetch failed|failed to fetch|network|timeout|load failed/.test(detail)) message='Не удалось связаться с сервером. Проверьте соединение и попробуйте ещё раз.';
       else if (/row-level security|permission denied|not allowed/.test(detail) || code==='42501') message='Сервер отклонил сохранение данных профиля. Проверьте настройки доступа.';
       pop('Не удалось выполнить операцию',message,true);
+    } finally {
+      galmaAuthRequestInFlight = false;
     }
   };
 
