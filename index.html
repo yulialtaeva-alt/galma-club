@@ -7898,6 +7898,7 @@ initEmojiPickers();
   return before!==JSON.stringify([t.ownerId,t.owner,t.seat2Id,t.seat2Player,t.viewers]);
  }
  let labSpectatorRemovalPendingRoomId=null;
+ let labSpectatorRemovalNoticeVariant=0;
  function labHandleSpectatorRemoval(roomId,rows){
   if(!state||role!=='spectator'||!me||!me.id||String(state.serverRoomId)!==String(roomId)||String(labSpectatorRemovalPendingRoomId)!==String(roomId))return false;
   const stillMember=(Array.isArray(rows)?rows:[]).some(m=>String(m.room_id)===String(roomId)&&String(m.user_id)===String(me.id));
@@ -7910,7 +7911,14 @@ initEmojiPickers();
   if(idleTimer)clearTimeout(idleTimer);
   if(labIdleWarningTimer)clearTimeout(labIdleWarningTimer);
   hide('vLab');show('vClub');save();drawHall();
-  pop('Созвездие скрылось','Телескоп Обсерватории больше не фиксирует ваше присутствие. Наблюдение завершено — вы возвращены в зал.',false);
+  const remainingPlayer=String(leaving.owner||leaving.ownerPlayer?.nick||'Игрок');
+  const removalMessages=[
+   `Похоже, ${remainingPlayer} решил пошалить без свидетелей. Тебя отправили обратно в зал, а он остался наедине со своими тайнами!`,
+   `${remainingPlayer} отправился мыть линзы телескопа… А тебя, похоже, попросили не мешать. Возвращайся в зал!`
+  ];
+  const removalMessage=removalMessages[labSpectatorRemovalNoticeVariant];
+  labSpectatorRemovalNoticeVariant=1-labSpectatorRemovalNoticeVariant;
+  pop('Созвездие скрылось',removalMessage,false);
   const noticeTitle=$('alT');if(noticeTitle)noticeTitle.style.color='#e8c98e';
   return true;
  }
