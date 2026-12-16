@@ -5480,9 +5480,10 @@ function getPlayerPresence(id){
  if(id==='me')return 'online';
  const known=findP(id);
  if(known&&isGalmaBotPlayer(known))return 'online';
- const registry=registryRows().find(x=>x.id===id||x.uid===id||x.playerId===id||String(x.nick||'').toLowerCase()===String(known&&known.nick||'').toLowerCase());
- const seen=registrySeenAt(registry);
- return seen&&Date.now()-seen<5*60*1000?'online':'offline';
+ // Registered-player presence is shared through profiles.last_seen_at,
+ // never inferred from this browser's private localStorage registry.
+ const seen=Number(known&&known.lastSeenAt)||0;
+ return seen>0&&Date.now()-seen<90000?'online':'offline';
 }
 async function openMySavedGame(id){
  if(!isOwnProfileCard()||isGuest)return;
@@ -10624,6 +10625,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       hide: Boolean(profile.hide_stats),
       contacts: Array.isArray(profile.contacts) ? profile.contacts : [],
       penaltyUntil: Number(profile.penalty_until ?? profile.penaltyUntil) || 0,
+      lastSeenAt: profile.last_seen_at ? Date.parse(profile.last_seen_at) || 0 : 0,
       lastSeen: Date.now()
     };
     p.rat = emptyStats();
@@ -10715,6 +10717,36 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       rosterRefreshBusy = false;
     }
   }
+
+  // Shared server presence: update our own profile timestamp; friends read it
+  // through the existing public profiles roster query.
+  let galmaPresenceHeartbeatTimer = null;
+  let galmaPresenceHeartbeatBusy = false;
+  async function touchGalmaPresence() {
+    const uid = String(me && me.id || '');
+    if (!uid || isGuest || document.hidden || galmaPresenceHeartbeatBusy) return;
+    galmaPresenceHeartbeatBusy = true;
+    const stamp = new Date().toISOString();
+    try {
+      const { error } = await sb.from('profiles').update({ last_seen_at: stamp }).eq('id', uid);
+      if (error) throw error;
+      if (me && String(me.id) === uid) me.lastSeenAt = Date.parse(stamp) || Date.now();
+    } catch (error) {
+      console.warn('Galma presence heartbeat failed:', error);
+    } finally {
+      galmaPresenceHeartbeatBusy = false;
+    }
+  }
+  function startGalmaPresenceHeartbeat() {
+    if (galmaPresenceHeartbeatTimer) return;
+    touchGalmaPresence();
+    galmaPresenceHeartbeatTimer = setInterval(touchGalmaPresence, 30000);
+  }
+  window.addEventListener('focus', touchGalmaPresence);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) touchGalmaPresence();
+  });
+
   // Keep the public player list fresh after login, account switching, and returning
   // to the tab. Table Realtime alone does not refresh the profiles roster.
   setInterval(() => {
@@ -11165,6 +11197,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     me = player;
     cur = me;
     isGuest = false;
+    startGalmaPresenceHeartbeat();
     if (typeof markProfileActive === 'function') markProfileActive(me);
     if (typeof saveM === 'function') saveM();
     hide('vAuth');
