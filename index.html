@@ -7906,7 +7906,6 @@ initEmojiPickers();
   if(labRoomRefreshBusy){labRoomRefreshPending=true;return}labRoomRefreshBusy=true;
   try{
   const sb=window.galmaSupabase;if(!sb){labDiag('Загрузка остановлена','Supabase client ещё не создан');return}if(!me||!me.id||isGuest){labDiag('Загрузка остановлена','Профиль: '+Boolean(me&&me.id)+'; гостевой режим: '+Boolean(isGuest));return}
-  try{
    const {data:sessionData,error:sessionError}=await sb.auth.getSession();
    if(sessionError){labDiag('Ошибка сессии',JSON.stringify({message:sessionError.message,code:sessionError.code,status:sessionError.status}));return}
    const sessionUserId=sessionData&&sessionData.session&&sessionData.session.user&&String(sessionData.session.user.id);
