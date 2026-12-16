@@ -7922,9 +7922,20 @@ initEmojiPickers();
   const noticeTitle=$('alT');if(noticeTitle)noticeTitle.style.color='#e8c98e';
   return true;
  }
+ async function labConfirmSpectatorRemoval(roomId,rows,sb){
+  if(!state||role!=='spectator'||!me||!me.id||String(state.serverRoomId)!==String(roomId))return false;
+  const stillMember=(Array.isArray(rows)?rows:[]).some(m=>String(m.room_id)===String(roomId)&&String(m.user_id)===String(me.id));
+  if(stillMember)return false;
+  const {data,error}=await sb.rpc('galma_observatory_is_room_invisible',{p_room_id:roomId});
+  if(error)throw error;
+  if(data!==true)return false;
+  labSpectatorRemovalPendingRoomId=String(roomId);
+  state.invisible=true;
+  return labHandleSpectatorRemoval(roomId,rows);
+ }
  async function labRefreshRoomMembers(roomId){
   const sb=window.galmaSupabase;if(!sb||!roomId)return;
-  try{const {data,error}=await sb.rpc('galma_observatory_list_public_members');if(error)throw error;const rows=data||[];if(labHandleSpectatorRemoval(roomId,rows))return;labApplyServerMembers(roomId,rows);if(typeof drawHall==='function')drawHall();if(state&&String(state.serverRoomId)===String(roomId))render()}
+  try{const {data,error}=await sb.rpc('galma_observatory_list_public_members');if(error)throw error;const rows=data||[];if(await labConfirmSpectatorRemoval(roomId,rows,sb))return;labApplyServerMembers(roomId,rows);if(typeof drawHall==='function')drawHall();if(state&&String(state.serverRoomId)===String(roomId))render()}
   catch(error){console.warn('Observatory member snapshot failed:',error)}
  }
  async function labRefreshServerRooms(){
@@ -7953,7 +7964,7 @@ initEmojiPickers();
    }
    const remoteIds=new Set(rows.map(r=>String(r.id)));labDiag('Комнаты получены','Найдено: '+rows.length);
 
-   let memberRows=[],memberSnapshotOk=false;try{const membersResult=await sb.rpc('galma_observatory_list_public_members');if(!membersResult.error){memberRows=membersResult.data||[];memberSnapshotOk=true;labDiag('Участники получены','Строк: '+memberRows.length)}else{labDiag('Ошибка списка участников',membersResult.error.message||String(membersResult.error));console.warn('Observatory public member refresh failed:',membersResult.error)}}catch(memberError){labDiag('Сбой списка участников',memberError.message||String(memberError));console.warn('Observatory public member refresh failed:',memberError)}if(memberSnapshotOk&&state&&state.serverRoomId&&role==='spectator'){const currentRoomRow=rows.find(r=>String(r.id)===String(state.serverRoomId));const stillMember=memberRows.some(m=>String(m.room_id)===String(state.serverRoomId)&&String(m.user_id)===String(me.id));if(currentRoomRow&&currentRoomRow.invisible&&!stillMember)labSpectatorRemovalPendingRoomId=String(state.serverRoomId);labHandleSpectatorRemoval(state.serverRoomId,memberRows);}
+   let memberRows=[],memberSnapshotOk=false;try{const membersResult=await sb.rpc('galma_observatory_list_public_members');if(!membersResult.error){memberRows=membersResult.data||[];memberSnapshotOk=true;labDiag('Участники получены','Строк: '+memberRows.length)}else{labDiag('Ошибка списка участников',membersResult.error.message||String(membersResult.error));console.warn('Observatory public member refresh failed:',membersResult.error)}}catch(memberError){labDiag('Сбой списка участников',memberError.message||String(memberError));console.warn('Observatory public member refresh failed:',memberError)}if(memberSnapshotOk&&state&&state.serverRoomId&&role==='spectator')await labConfirmSpectatorRemoval(state.serverRoomId,memberRows,sb);
    const ownerIds=[...new Set(rows.map(r=>String(r.owner_id)))];
    let profiles=[];if(ownerIds.length){const pr=await sb.from('profiles').select('id,nickname,avatar_type,avatar_value').in('id',ownerIds);if(!pr.error){profiles=pr.data||[];labDiag('Профили владельцев','Найдено: '+profiles.length+' из '+ownerIds.length)}else labDiag('Ошибка профилей',pr.error.message||String(pr.error))}
    // Discard stale network responses before they can overwrite the live table state.
