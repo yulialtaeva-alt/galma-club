@@ -7160,7 +7160,6 @@ initEmojiPickers();
    clearGazetteAutoTimer();
    banner.classList.toggle('gazette-hidden', !show);
    restore.style.display = show ? 'none' : 'inline-flex';
-   try{localStorage.setItem('galma_gazette_collapsed_v1',show?'0':'1')}catch(e){}
 
    if(show) startGazetteTimerWhenReady();
  };
@@ -7172,16 +7171,13 @@ initEmojiPickers();
    const splash = document.getElementById('splashScreen');
    if(!banner || !restore || !club || !splash) return;
 
-   // Respect the player's previous choice so a dismissed newspaper
-   // does not reappear after a tab restore or page reload.
-   let wasCollapsed=false;
-   try{wasCollapsed=localStorage.getItem('galma_gazette_collapsed_v1')==='1'}catch(e){}
-   banner.classList.toggle('gazette-hidden',wasCollapsed);
-   restore.style.display=wasCollapsed?'inline-flex':'none';
+   // Each fresh hall load starts with the newspaper open.
+   banner.classList.remove('gazette-hidden');
+   restore.style.display='none';
 
-   // The auto-collapse timer starts only when the newspaper is actually open
-   // and both the hall and splash transition are complete.
-   if(!wasCollapsed)startGazetteTimerWhenReady();
+   // The timer starts only after both the hall is visible and the splash
+   // screen has explicitly finished (display:none).
+   startGazetteTimerWhenReady();
 
    if(window.MutationObserver){
      observer = new MutationObserver(startGazetteTimerWhenReady);
