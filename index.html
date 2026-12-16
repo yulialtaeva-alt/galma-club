@@ -7930,6 +7930,8 @@ initEmojiPickers();
    let memberRows=[];try{const membersResult=await sb.rpc('galma_observatory_list_public_members');if(!membersResult.error){memberRows=membersResult.data||[];labDiag('Участники получены','Строк: '+memberRows.length)}else{labDiag('Ошибка списка участников',membersResult.error.message||String(membersResult.error));console.warn('Observatory public member refresh failed:',membersResult.error)}}catch(memberError){labDiag('Сбой списка участников',memberError.message||String(memberError));console.warn('Observatory public member refresh failed:',memberError)}
    const ownerIds=[...new Set(rows.map(r=>String(r.owner_id)))];
    let profiles=[];if(ownerIds.length){const pr=await sb.from('profiles').select('id,nickname,avatar_type,avatar_value').in('id',ownerIds);if(!pr.error){profiles=pr.data||[];labDiag('Профили владельцев','Найдено: '+profiles.length+' из '+ownerIds.length)}else labDiag('Ошибка профилей',pr.error.message||String(pr.error))}
+   // Discard stale network responses before they can overwrite the live table state.
+   if(refreshVersion!==labRoomRefreshVersion)return;
    rows.forEach(row=>{
     const id='obs_srv_'+row.id,profile=profiles.find(p=>String(p.id)===String(row.owner_id));
     const ownerPlayer=profile?{id:profile.id,nick:profile.nickname||'Игрок',avaT:profile.avatar_type||'e',avaV:profile.avatar_value||'?',rat:{total:{r:0}}}:null;
