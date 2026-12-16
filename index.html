@@ -11737,7 +11737,14 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       sessionKickout=true;
       if(sessionWatchTimer){clearInterval(sessionWatchTimer);sessionWatchTimer=null;}
       try{await sb.auth.signOut({scope:'local'});}catch(signOutError){console.warn('Galma local sign-out failed:',signOutError);}
-      location.reload();
+      // A newer login has claimed this account on another device.
+      // Return this browser to the login screen without reloading the whole app.
+      activeUid=null;
+      me=null;cur=null;isGuest=false;
+      if(typeof hide==='function'){hide('vClub');hide('vGame');hide('vLab');hide('mCard');}
+      if(typeof show==='function')show('vAuth');
+      if(typeof setAuthMode==='function')setAuthMode('log');
+      if(typeof pop==='function')pop('Сессия завершена','Вход в этот аккаунт выполнен на другом устройстве. Здесь можно войти снова.',false);
     }catch(error){console.warn('Galma active-session check failed:',error);}
   }
   let liveRatingRefreshBusy=false,activeStateRefreshBusy=false,visibleRatingsRefreshBusy=false,lastVisibleRatingsRefresh=0,rosterHydrationVersion=0,visibleRatingRefreshVersion=0,matchRatingRefreshVersion=0;
