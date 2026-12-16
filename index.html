@@ -10726,11 +10726,10 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const uid = String(me && me.id || '');
     if (!uid || isGuest || document.hidden || galmaPresenceHeartbeatBusy) return;
     galmaPresenceHeartbeatBusy = true;
-    const stamp = new Date().toISOString();
     try {
-      const { error } = await sb.from('profiles').update({ last_seen_at: stamp }).eq('id', uid);
+      const { data, error } = await sb.rpc('galma_touch_presence');
       if (error) throw error;
-      if (me && String(me.id) === uid) me.lastSeenAt = Date.parse(stamp) || Date.now();
+      if (data && me && String(me.id) === uid) me.lastSeenAt = Date.parse(data) || Date.now();
     } catch (error) {
       console.warn('Galma presence heartbeat failed:', error);
     } finally {
