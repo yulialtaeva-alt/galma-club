@@ -7885,10 +7885,15 @@ initEmojiPickers();
  }
  async function labRefreshServerRooms(){
   const sb=window.galmaSupabase;if(!sb){labDiag('Загрузка остановлена','Supabase client ещё не создан');return}if(!me||!me.id||isGuest){labDiag('Загрузка остановлена','Профиль: '+Boolean(me&&me.id)+'; гостевой режим: '+Boolean(isGuest));return}
-  labDiag('Запрос комнат','Профиль загружен; запрашиваю активные видимые комнаты');
   try{
+   const {data:sessionData,error:sessionError}=await sb.auth.getSession();
+   if(sessionError){labDiag('Ошибка сессии',JSON.stringify({message:sessionError.message,code:sessionError.code,status:sessionError.status}));return}
+   const sessionUserId=sessionData&&sessionData.session&&sessionData.session.user&&String(sessionData.session.user.id);
+   if(!sessionUserId){labDiag('Нет сессии Supabase','Профиль в интерфейсе есть, но auth.getSession() не вернул пользователя.');return}
+   if(sessionUserId!==String(me.id)){labDiag('Не совпадает сессия','Supabase user id не совпадает с загруженным профилем.');return}
+   labDiag('Сессия подтверждена','Авторизованный пользователь совпадает с профилем; запрашиваю активные видимые комнаты');
    const {data,error}=await sb.from('galma_observatory_rooms').select('id,owner_id,mode,title,board_state,moves,locked,join_closed,invisible,status,created_at,updated_at,last_activity_at').eq('status','active').eq('invisible',false).order('created_at',{ascending:false}).limit(40);
-   if(error){labDiag('Ошибка запроса комнат',error.message||String(error));throw error}
+   if(error){labDiag('Ошибка запроса комнат',JSON.stringify({message:error.message,code:error.code,status:error.status,details:error.details,hint:error.hint}));throw error}
    const rows=Array.isArray(data)?data:[],remoteIds=new Set(rows.map(r=>String(r.id)));let changed=false;labDiag('Комнаты получены','Найдено: '+rows.length);
    let memberRows=[];try{const membersResult=await sb.rpc('galma_observatory_list_public_members');if(!membersResult.error){memberRows=membersResult.data||[];labDiag('Участники получены','Строк: '+memberRows.length)}else{labDiag('Ошибка списка участников',membersResult.error.message||String(membersResult.error));console.warn('Observatory public member refresh failed:',membersResult.error)}}catch(memberError){labDiag('Сбой списка участников',memberError.message||String(memberError));console.warn('Observatory public member refresh failed:',memberError)}
    const ownerIds=[...new Set(rows.map(r=>String(r.owner_id)))];
