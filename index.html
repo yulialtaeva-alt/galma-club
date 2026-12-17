@@ -3714,6 +3714,13 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
 }
 </style>
 
+<style id="galma-gazette-modern-image-controls-v2">
+#galmaGazetteBanner .gazette-modern-layout,#gazetteEditorPreview .gazette-modern-layout{grid-template-columns:minmax(0,var(--gz-photo-column,36%)) minmax(0,1fr)!important}
+#galmaGazetteBanner .gazette-modern-photo,#gazetteEditorPreview .gazette-modern-photo{width:100%!important;transform:translate(var(--gz-photo-x,0),var(--gz-photo-y,0))!important}
+#galmaGazetteBanner .gazette-modern-photo img,#gazetteEditorPreview .gazette-modern-photo img{transform:scale(var(--gz-photo-scale,1.2))!important}
+.gazette-reading-photo{display:block;width:min(100%,620px);max-height:420px;object-fit:cover;margin:16px auto 20px;border:1px solid rgba(198,160,99,.48);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+@media(max-width:560px){#galmaGazetteBanner .gazette-modern-layout,#gazetteEditorPreview .gazette-modern-layout{grid-template-columns:minmax(0,var(--gz-photo-column,42%)) minmax(0,1fr)!important}}
+</style>
 </head>
 <body>
 <!-- СТАРТОВАЯ ЗАСТАВКА -->
@@ -7405,22 +7412,24 @@ initEmojiPickers();
     return pages.map((page,index)=>`<section class="gazette-reading-page"><div class="gazette-page-kicker">GALMA GAZETTE · СТРАНИЦА ${index+1}</div>${page.split(/\n{2,}/).map(paragraph=>`<p>${renderGazetteText(paragraph)}</p>`).join('')}</section>`).join('');
   }
   function articleMarkup(d){
+    const photo=d.photoRemoved?'':`<img class="gazette-reading-photo" src="${esc(d.photo)}" alt="Иллюстрация выпуска" loading="eager" onerror="this.style.display='none'">`;
     return `<article class="gazette-reading-article">
       <div class="gazette-reading-rubric">${esc(d.rubric)}</div>
       <div class="gazette-reading-date">${esc(d.date)}</div>
       <h2>${esc(d.headline)}</h2><h3>${esc(d.subtitle)}</h3>
+      ${photo}
       ${renderGazettePages(d.articleText)}
     </article>`;
   }
   function markup(d,readMode){
-    const photo=d.photoRemoved?'':`<div class="gazette-modern-photo" style="width:${d.photoWidth}%;transform:translateX(${d.photoX}%)"><img src="${esc(d.photo)}" alt="Иллюстрация выпуска" loading="eager" style="transform:scale(${d.photoScale})" onerror="this.src='gazette_photo.webp'"></div>`;
+    const photo=d.photoRemoved?'':`<div class="gazette-modern-photo"><img src="${esc(d.photo)}" alt="Иллюстрация выпуска" loading="eager" style="transform:scale(${d.photoScale})" onerror="this.src='gazette_photo.webp'"></div>`;
     const copy=`<div class="gazette-modern-copy" style="--gz-copy-color:${d.color};--gz-copy-x:${d.textX}%;--gz-copy-y:${d.textY}%;--gz-copy-width:${d.textWidth}%;--gz-font-scale:${d.fontScale};--gz-copy-align:${d.textAlign}">
       <div class="gazette-modern-kicker">${esc(d.rubric)}</div>
       <h2>${esc(d.headline)}</h2><p class="gazette-modern-subtitle">${esc(d.subtitle)}</p>
       <time>${esc(d.date)}</time>
     </div>`;
-    const readButton=readMode?'':'<button type="button" class="gazette-modern-read" onclick="show(\\'mGazette\\')">Открыть выпуск <span aria-hidden="true">→</span></button>';
-    return `<div class="gazette-modern-layout">${photo}${copy}</div>${readButton}`;
+    const readButton=readMode?'':'<button type="button" class="gazette-modern-read" onclick="show(&quot;mGazette&quot;)">Открыть выпуск <span aria-hidden="true">→</span></button>';
+    return `<div class="gazette-modern-layout" style="--gz-photo-column:${d.photoWidth}%;--gz-photo-x:${d.photoX}%;--gz-photo-y:${d.photoY}%;--gz-photo-scale:${d.photoScale}">${photo}${copy}</div>${readButton}`;
   }
   function render(){
     const banner=document.getElementById('gazetteBannerContent'),reading=document.getElementById('gazetteReadingContent');
@@ -7428,10 +7437,7 @@ initEmojiPickers();
       const d=clean(load());
       if(banner)banner.innerHTML=markup(d,false);
       const canEdit=typeof isGuest!=='undefined'&&!isGuest&&typeof me!=='undefined'&&typeof isReservedAdminNick==='function'&&isReservedAdminNick(me.nick);
-      if(reading)reading.innerHTML=`<article class="gazette-reading-article">
-        <div class="gazette-reading-rubric">${esc(d.rubric)}</div><div class="gazette-reading-date">${esc(d.date)}</div>
-        <h2>${esc(d.headline)}</h2><h3>${esc(d.subtitle)}</h3>${renderGazettePages(d.articleText)}
-      </article>`;
+      if(reading)reading.innerHTML=articleMarkup(d);
       const editAction=document.getElementById('gazetteEditFromReading');if(editAction)editAction.hidden=true;
     }catch(error){
       const title='Galma Gazette · Хроника клуба',body='Новости клуба и важные события Galma Club Privé.';
@@ -7523,7 +7529,7 @@ initEmojiPickers();
     const all=readArchive().slice().sort((a,b)=>(Number(b.savedAt)||0)-(Number(a.savedAt)||0)),item=all[Number(index)];if(!item)return;
     const d=clean(item.issue||item),reading=document.getElementById('gazetteReadingContent'),modal=document.getElementById('mGazette');if(!reading||!modal){if(typeof pop==='function')pop('Архив газеты','Не удалось открыть окно чтения выпуска.',true);return;}
     if(!archivedReading)latestReadingMarkup=reading.innerHTML;archivedReading=true;
-    reading.innerHTML=`<article class="gazette-reading-article"><div class="gazette-reading-rubric">${esc(d.rubric)}</div><div class="gazette-reading-date">${esc(d.date)}</div><h2>${esc(d.headline)}</h2><h3>${esc(d.subtitle)}</h3>${renderGazettePages(d.articleText)}<button type="button" style="width:100%;margin-top:14px" onclick="closeGazetteReading();openGazetteArchive()">← Вернуться в архив</button></article>`;
+    reading.innerHTML=articleMarkup(d).replace('</article>','<button type="button" style="width:100%;margin-top:14px" onclick="closeGazetteReading();openGazetteArchive()">← Вернуться в архив</button></article>');
     hide('mGazetteArchive');modal.style.zIndex='1250';modal.classList.remove('hidden');const scroll=reading.closest('.modal-scroll');if(scroll)scroll.scrollTop=0;
     const editAction=document.getElementById('gazetteEditFromReading');if(editAction)editAction.hidden=true;
   };
