@@ -3709,23 +3709,11 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
 }
 .gambit-season-flash strong{font:600 15px/1.3 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif!important;letter-spacing:.015em!important;text-transform:none!important;color:#f0d2a0!important}
 .gambit-season-flash small{font:12px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif!important;color:#cbb99f!important}
-</style>
-
-
-
-<style id="galma-gazette-paper-and-gambit-balance-v3">
-#galmaGazetteBanner{box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-height:0!important;max-height:260px!important;height:clamp(168px,54vw,228px)!important;margin:8px auto 10px!important;padding:0 12px!important;overflow:hidden!important;transition:opacity .55s ease,transform .55s ease,max-height .55s ease!important}
-#galmaGazetteBanner.gazette-hidden{height:0!important;max-height:0!important;min-height:0!important;margin:0!important;padding-top:0!important;padding-bottom:0!important}
-#galmaGazetteBanner .gazette-paper{box-sizing:border-box!important;width:min(100%,560px)!important;max-width:560px!important;flex:0 1 560px!important;height:100%!important;min-height:0!important;max-height:100%!important;aspect-ratio:1.75/1!important;margin:0 auto!important;position:relative!important;overflow:visible!important;filter:drop-shadow(0 5px 10px rgba(0,0,0,.42))!important}
-#galmaGazetteBanner .gazette-paper-inner{position:absolute!important;inset:0!important}
-#galmaGazetteBanner .gazette-collapse{right:4px!important;top:4px!important;width:30px!important;height:30px!important;min-width:30px!important}
-#galmaGazetteBanner .gazette-content-plane{left:5%!important;top:25%!important;width:82%!important;height:51%!important}
-.gambit-season-flash{box-sizing:border-box!important;width:min(calc(100% - 32px),760px)!important;margin:10px auto 14px!important;padding:13px 18px!important;text-align:center!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;border-radius:13px!important;background:linear-gradient(110deg,rgba(58,22,32,.96),rgba(20,14,15,.97))!important;border:1px solid rgba(218,177,111,.58)!important;box-shadow:0 7px 20px rgba(0,0,0,.28),inset 0 0 0 1px rgba(218,177,111,.08)!important}
-.gambit-season-flash strong{display:block!important;text-align:center!important;font-size:clamp(16px,4vw,20px)!important;letter-spacing:.025em!important}
-.gambit-season-flash small{display:block!important;text-align:center!important;font-size:clamp(12px,3vw,14px)!important}
-#mGazetteEdit .gazette-editor-layout{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)!important;gap:14px!important}
-#mGazetteEdit .gazette-editor-calibration{display:block!important}
-@media(max-width:760px){#galmaGazetteBanner{height:clamp(164px,53vw,210px)!important;padding:0 10px!important}#galmaGazetteBanner .gazette-paper{width:100%!important;flex-basis:100%!important}#mGazetteEdit .gazette-editor-layout{grid-template-columns:minmax(0,1fr)!important}#mGazetteEdit .gazette-editor-stage{order:1!important}#mGazetteEdit .gazette-editor-controls-panel{order:2!important}}
+#mGazetteEdit #gzCalibrationPanel{display:none!important}
+#mGazetteEdit .gazette-editor-controls-panel>h2:first-child,
+#mGazetteEdit .gazette-editor-controls-panel>label[for="gzPhotoFile"],
+#mGazetteEdit #gzPhotoFile,
+#mGazetteEdit #gzRestorePhoto{display:none!important}
 </style>
 </head>
 <body>
@@ -3844,10 +3832,12 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
           <button type="button" onclick="openLegionChallenges()">
             <img src="nav_challenges.webp" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span class="hub-fb" style="display:none">⚔️</span><span>Вызовы</span>
           </button>
+          <button type="button" onclick="openLabCreate()">
+            <img src="IMG_2315.webp" alt=""><span>Обсерватория</span>
+          </button>
           <button type="button" onclick="show('mGazette')">
             <img src="nav_news.webp" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span class="hub-fb" style="display:none">📰</span><span>Новости</span>
           </button>
-
         </nav>
         <section class="hub-express-box" aria-label="Galma Express">
           <div class="hub-express-title">GALMA EXPRESS</div>
@@ -3949,16 +3939,7 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
           <input id="gzPhotoFile" type="file" accept="image/*">
           <button id="gzRestorePhoto" type="button" class="gazette-editor-wide-button">Вернуть исходную картинку</button>
 
-          <h2 class="gazette-editor-section-title gazette-editor-text-title">Текст выпуска</h2>
-
-          <label for="gzFontFamily">Шрифт первой полосы</label>
-          <select id="gzFontFamily">
-            <option value="Georgia,serif">Классическая газетная антиква</option>
-            <option value="'Cormorant Garamond',Georgia,serif">Cormorant Garamond</option>
-            <option value="'Times New Roman',serif">Times New Roman</option>
-            <option value="Arial,sans-serif">Современный гротеск</option>
-          </select>
-
+          <h2 class="gazette-editor-section-title gazette-editor-text-title">Правая колонка · текст</h2>
           <label for="gzHeadline">Заголовок</label>
           <input id="gzHeadline" maxlength="90" type="text" value="Турнир выходного дня">
           <label for="gzSubtitle">Подзаголовок</label>
@@ -4026,23 +4007,10 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
             <p class="gazette-editor-hint">Ссылки вставляются в место курсора. В опубликованном выпуске они открывают соответствующий раздел или карточку игрока.</p>
           </div>
           <datalist id="gazetteNickSuggestions"></datalist>
-
-          
-          
-          <label for="gzColor">Цвет текста на первой полосе</label>
+          <label for="gzColor">Цвет всего текста на газете</label>
           <input id="gzColor" type="color" value="#432515">
-
-          <section class="gazette-banner-window-settings" aria-label="Настройки окна анонса газеты">
-            <h2 class="gazette-editor-section-title">Окно газеты в игровом зале</h2>
-            <label for="gzBannerHeight">Высота окна · <output id="gzBannerHeightValue">210 px</output></label>
-            <input id="gzBannerHeight" type="range" min="150" max="270" step="5" value="210">
-            <label for="gzBannerWidth">Ширина первой полосы · <output id="gzBannerWidthValue">100%</output></label>
-            <input id="gzBannerWidth" type="range" min="78" max="100" step="1" value="100">
-            <label for="gzBannerGap">Отступ сверху · <output id="gzBannerGapValue">8 px</output></label>
-            <input id="gzBannerGap" type="range" min="0" max="24" step="1" value="8">
-            <button type="button" id="gzBannerReset" class="gazette-editor-wide-button">Сбросить размер окна</button>
-            <p class="gazette-editor-hint">Настройки влияют только на компактный анонс в игровом зале. Полный выпуск открывается отдельно по нажатию на газету.</p>
-          </section>
+          
+          
           <p id="gzPublishStatus" class="gazette-editor-status" aria-live="polite">Редактор загружается…</p>
         </section>
 
@@ -4056,8 +4024,6 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
             <div class="gazette-article-preview-heading">ПРЕДПРОСМОТР ПУБЛИКАЦИИ · КАК УВИДИТ ЧИТАТЕЛЬ</div>
             <div id="gazetteArticlePreview" class="gazette-article-preview"></div>
           </section>
-
-          
           <details class="gazette-editor-calibration" id="gzCalibrationPanel">
             <summary class="gazette-cal-summary">⚙ Настройки газеты <span>Развернуть / свернуть</span></summary>
             <div class="gazette-cal-body">
@@ -4094,7 +4060,6 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
               
             </div>
           </details>
-          
           
           <div class="gazette-editor-publish-actions"><button type="button" id="gzPublish">Опубликовать выпуск</button><button type="button" class="sec" id="gzCancel">Отменить</button></div>
         </section>
@@ -15165,63 +15130,5 @@ body > #gambitFinish .gambit-finish-close{display:block!important;min-width:132p
 #vLab .lab-toolbar button .galma-ui-icon{width:22px!important;height:22px!important}
 @media(max-width:520px){.galma-ui-icon[src*="galma_eye"]{width:20px!important;height:20px!important;min-width:20px!important;max-width:20px!important}#vLab #labBookmarkSet,#vLab #labBookmarkGo{padding:5px 6px!important;min-height:32px!important}#vLab #labBookmarkSet .galma-ui-icon,#vLab #labBookmarkGo .galma-ui-icon{width:20px!important;height:20px!important;min-width:20px!important;max-width:20px!important}}
 </style>
-
-<style id="galma-gazette-window-controls-v1">
-#galmaGazetteBanner{height:var(--gazette-window-height,210px)!important;margin-top:var(--gazette-window-gap,8px)!important}
-#galmaGazetteBanner .gazette-paper{width:min(var(--gazette-window-width,100%),560px)!important;flex-basis:min(var(--gazette-window-width,100%),560px)!important}
-#mGazetteEdit .gazette-banner-window-settings{margin:14px 0;padding:13px;border:1px solid rgba(218,177,111,.28);border-radius:11px;background:rgba(15,9,10,.55)}
-#mGazetteEdit .gazette-banner-window-settings input[type=range]{width:100%;margin:4px 0 12px;accent-color:#c99a55}
-#mGazetteEdit .gazette-banner-window-settings output{color:#e5c18a;font-weight:600}
-@media(max-width:760px){#galmaGazetteBanner .gazette-paper{width:min(var(--gazette-window-width,100%),560px)!important;flex-basis:min(var(--gazette-window-width,100%),560px)!important}}
-</style>
-<script id="galma-gazette-window-controls-runtime">
-(function(){
- const KEY='galma_gazette_window_settings_v1';
- const defaults={height:210,width:100,gap:8};
- const $=id=>document.getElementById(id);
- function read(){try{return Object.assign({},defaults,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){return {...defaults}}}
- function apply(v){
-  const banner=$('galmaGazetteBanner');if(!banner)return;
-  banner.style.setProperty('--gazette-window-height',Math.max(150,Math.min(270,+v.height||210))+'px');
-  banner.style.setProperty('--gazette-window-width',Math.max(78,Math.min(100,+v.width||100))+'%');
-  banner.style.setProperty('--gazette-window-gap',Math.max(0,Math.min(24,+v.gap||0))+'px');
- }
- function init(){
-  let v=read();apply(v);
-  const fields=[['gzBannerHeight','height','gzBannerHeightValue',' px'],['gzBannerWidth','width','gzBannerWidthValue','%'],['gzBannerGap','gap','gzBannerGapValue',' px']];
-  fields.forEach(([id,key,out,suffix])=>{
-   const el=$(id),label=$(out);if(!el)return;
-   el.value=v[key];if(label)label.textContent=v[key]+suffix;
-   el.addEventListener('input',()=>{
-    v[key]=+el.value; if(label)label.textContent=el.value+suffix;
-    apply(v);try{localStorage.setItem(KEY,JSON.stringify(v))}catch(e){}
-   });
-  });
-  const reset=$('gzBannerReset');if(reset)reset.addEventListener('click',()=>{
-   v={...defaults};fields.forEach(([id,key,out,suffix])=>{if($(id))$(id).value=v[key];if($(out))$(out).textContent=v[key]+suffix});
-   apply(v);try{localStorage.setItem(KEY,JSON.stringify(v))}catch(e){}
-  });
- }
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
-})();
-</script>
-
-<style id="galma-gazette-font-selector-style">
-#mGazetteEdit #gzFontFamily{display:block;width:100%;box-sizing:border-box;margin:0 0 14px;padding:10px 11px;border:1px solid rgba(218,177,111,.3);border-radius:9px;background:#130e10;color:#f0e2d0;font:14px system-ui,sans-serif}
-</style>
-<script id="galma-gazette-font-selector-runtime">
-(function(){
- const KEY='galma_gazette_cover_font_v1',$=id=>document.getElementById(id);
- function apply(root,font){if(!root)return;root.querySelectorAll('.gazette-copy').forEach(el=>{el.style.setProperty('font-family',font,'important');el.querySelectorAll('.gazette-rubric,.gazette-headline,.gazette-sub,.gazette-date').forEach(x=>x.style.setProperty('font-family',font,'important'))})}
- function init(){
-  const select=$('gzFontFamily');let font='Georgia,serif';try{font=localStorage.getItem(KEY)||font}catch(e){}
-  if(select){select.value=font;select.addEventListener('change',()=>{font=select.value;try{localStorage.setItem(KEY,font)}catch(e){}apply($('gazetteEditorPreview'),font);apply($('gazetteBannerContent'),font)})}
-  apply($('gazetteEditorPreview'),font);apply($('gazetteBannerContent'),font);
-  const target=$('gazetteBannerContent');if(target&&window.MutationObserver)new MutationObserver(()=>apply(target,font)).observe(target,{childList:true,subtree:true});
-  const preview=$('gazetteEditorPreview');if(preview&&window.MutationObserver)new MutationObserver(()=>apply(preview,font)).observe(preview,{childList:true,subtree:true});
- }
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
-})();
-</script>
 </body>
 </html>
