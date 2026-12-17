@@ -3962,7 +3962,7 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
           <input id="gzPhotoFile" type="file" accept="image/*">
           <button id="gzRestorePhoto" type="button" class="gazette-editor-wide-button">Вернуть исходную картинку</button>
 
-          <h2 class="gazette-editor-section-title gazette-editor-text-title">Правая колонка · текст</h2>
+          <h2 class="gazette-editor-section-title gazette-editor-text-title">Правая колонка · текст</h2>\n          <p class="gazette-editor-hint" style="margin:-3px 0 9px">На главный баннер попадают поля «Заголовок», «Подзаголовок», «Рубрика» и «Дата» ниже. Большое поле «Материалы газеты» — только для полной статьи.</p>
           <label for="gzHeadline">Заголовок</label>
           <input id="gzHeadline" maxlength="90" type="text" value="Турнир выходного дня">
           <label for="gzSubtitle">Подзаголовок</label>
@@ -7470,27 +7470,48 @@ initEmojiPickers();
   }
   function applyGazetteCalibration(root,d){
     if(!root)return;
+    /* Legacy layout (kept for old saved issues). */
     const inner=root.querySelector('.gazette-content-inner');
     const plane=root.querySelector('.gazette-content-plane');
-    const photo=root.querySelector('.gazette-photo-frame');
-    const copy=root.querySelector('.gazette-copy');
+    const legacyPhoto=root.querySelector('.gazette-photo-frame');
+    const legacyCopy=root.querySelector('.gazette-copy');
     if(inner){
       inner.style.setProperty('display',d.photoRemoved?'block':'grid','important');
       inner.style.setProperty('grid-template-columns',d.photoRemoved?'minmax(0,1fr)':d.photoWidth+'% minmax(0,1fr)','important');
       inner.style.setProperty('align-items','stretch','important');
     }
-    if(photo){
-      photo.style.setProperty('display','flex','important');
-      photo.style.setProperty('height',d.photoHeight+'%','important');
-      photo.style.setProperty('width','100%','important');
-      photo.style.setProperty('transform','perspective(260px) translate3d('+d.photoX+'%,'+d.photoY+'%,0) rotateY('+d.photoRotateY+'deg) rotateX('+d.photoRotateX+'deg) skewY('+d.photoSkewY+'deg)','important');
-      const img=photo.querySelector('img');
+    if(legacyPhoto){
+      legacyPhoto.style.setProperty('display','flex','important');
+      legacyPhoto.style.setProperty('height',d.photoHeight+'%','important');
+      legacyPhoto.style.setProperty('width','100%','important');
+      legacyPhoto.style.setProperty('transform','perspective(260px) translate3d('+d.photoX+'%,'+d.photoY+'%,0) rotateY('+d.photoRotateY+'deg) rotateX('+d.photoRotateX+'deg) skewY('+d.photoSkewY+'deg)','important');
+      const img=legacyPhoto.querySelector('img');
       if(img)img.style.setProperty('transform','scale('+d.photoScale+')','important');
     }
-    if(copy){
-      copy.style.setProperty('width',root.id==='galmaGazetteBanner'?'100%':d.textWidth+'%','important');
-      copy.style.setProperty('text-align',d.textAlign,'important');
-      copy.style.setProperty('transform','perspective(260px) translate3d('+d.textX+'%,'+d.textY+'%,0) rotateY('+d.textRotateY+'deg) rotateX('+d.textRotateX+'deg) skewY('+d.textSkewY+'deg) scale('+d.fontScale+')','important');
+    if(legacyCopy){
+      legacyCopy.style.setProperty('width',root.id==='galmaGazetteBanner'?'100%':d.textWidth+'%','important');
+      legacyCopy.style.setProperty('text-align',d.textAlign,'important');
+      legacyCopy.style.setProperty('transform','perspective(260px) translate3d('+d.textX+'%,'+d.textY+'%,0) rotateY('+d.textRotateY+'deg) rotateX('+d.textRotateX+'deg) skewY('+d.textSkewY+'deg) scale('+d.fontScale+')','important');
+    }
+    /* Current compact layout: wire the same controls to the actual live banner and preview. */
+    const modern=root.querySelector('.gazette-modern-layout');
+    const modernPhoto=root.querySelector('.gazette-modern-photo');
+    const modernCopy=root.querySelector('.gazette-modern-copy');
+    if(modern){
+      modern.style.setProperty('grid-template-columns',d.photoRemoved?'minmax(0,1fr)':d.photoWidth+'% minmax(0,1fr)','important');
+      modern.style.setProperty('align-items','center','important');
+    }
+    if(modernPhoto){
+      modernPhoto.style.setProperty('height',d.photoHeight+'px','important');
+      modernPhoto.style.setProperty('width','100%','important');
+      modernPhoto.style.setProperty('transform','perspective(260px) translate3d('+d.photoX+'%,'+d.photoY+'%,0) rotateY('+d.photoRotateY+'deg) rotateX('+d.photoRotateX+'deg) skewY('+d.photoSkewY+'deg)','important');
+      const img=modernPhoto.querySelector('img');
+      if(img)img.style.setProperty('transform','scale('+d.photoScale+')','important');
+    }
+    if(modernCopy){
+      modernCopy.style.setProperty('width',d.textWidth+'%','important');
+      modernCopy.style.setProperty('text-align',d.textAlign,'important');
+      modernCopy.style.setProperty('transform','translate('+d.textX+'%,'+d.textY+'%) perspective(260px) rotateY('+d.textRotateY+'deg) rotateX('+d.textRotateX+'deg) skewY('+d.textSkewY+'deg) scale('+d.fontScale+')','important');
     }
     if(plane)plane.style.setProperty('--photo-width',d.photoWidth+'%');
   }
@@ -9309,7 +9330,7 @@ body.galma-hq-open{overflow:hidden!important}
     clearTimeout(window.galmaGambitCelebrationTimer);window.galmaGambitCelebrationTimer=setTimeout(()=>root.classList.remove('show'),8500);
   }
  window.showGambitTitleCelebration=showCelebration;
- function sync(){const p=phase(),select=$('crGameType'),opt=select&&select.querySelector('option[value="gambit"]');if(opt){opt.hidden=!p.open;opt.disabled=!p.open}if(select&&!p.open&&select.value==='gambit'){select.value='match';if(typeof syncCreateGameType==='function')syncCreateGameType()}const intro=$('crGambitIntro');if(intro&&!p.open)intro.classList.add('hidden');const control=(function(){try{return JSON.parse(localStorage.getItem('galma_gambit_season_control_v1')||'null')}catch(e){return null}})();let flash=$('gambitSeasonFlash');if(!p.open){if(flash)flash.remove();return}if(!flash){flash=document.createElement('div');flash.id='gambitSeasonFlash';flash.className='gambit-season-flash'}const divider=document.querySelector('.hall-top-divider'),gaz=$('galmaGazetteBanner');if(divider&&divider.nextElementSibling!==flash)divider.insertAdjacentElement('afterend',flash);else if(!divider&&gaz&&gaz.nextElementSibling!==flash)gaz.insertAdjacentElement('afterend',flash);if(flash){const d=new Date(p.openEnd).toLocaleDateString('ru-RU');const today=new Date().toLocaleDateString('ru-RU');flash.innerHTML='<strong>✦ Золотой гамбит открыт</strong><small>Клубное испытание · до '+d+' · хроника '+today+'</small>'}}
+ function sync(){const p=phase(),select=$('crGameType'),opt=select&&select.querySelector('option[value="gambit"]');if(opt){opt.hidden=!p.open;opt.disabled=!p.open}if(select&&!p.open&&select.value==='gambit'){select.value='match';if(typeof syncCreateGameType==='function')syncCreateGameType()}const intro=$('crGambitIntro');if(intro&&!p.open)intro.classList.add('hidden');const control=(function(){try{return JSON.parse(localStorage.getItem('galma_gambit_season_control_v1')||'null')}catch(e){return null}})();let flash=$('gambitSeasonFlash');if(!p.open){if(flash)flash.remove();return}if(!flash){flash=document.createElement('div');flash.id='gambitSeasonFlash';flash.className='gambit-season-flash'}const divider=document.querySelector('.hall-top-divider'),gaz=$('galmaGazetteBanner');if(divider&&divider.nextElementSibling!==flash)divider.insertAdjacentElement('afterend',flash);else if(!divider&&gaz&&gaz.nextElementSibling!==flash)gaz.insertAdjacentElement('afterend',flash);if(flash){const d=new Date(p.openEnd).toLocaleDateString('ru-RU');const today=new Date().toLocaleDateString('ru-RU');flash.innerHTML='<strong>✦ Золотой гамбит открыт</strong><small>Клубное испытание · до '+d+'</small>'}}
  window.galmaGambitSyncSeason=sync;
  const oldOpen=window.openCreate;window.openCreate=function(){sync();if(!phase().open&&$('crGameType'))$('crGameType').value='match';return oldOpen&&oldOpen.apply(this,arguments)};
  const oldSync=window.syncCreateGameType;window.syncCreateGameType=function(){if(!phase().open&&$('crGameType')?.value==='gambit')$('crGameType').value='match';return oldSync&&oldSync.apply(this,arguments)};
@@ -15580,9 +15601,9 @@ body.in-hall::before{
 /* Gazette transparent and significantly narrower; Gambit remains burgundy with a hairline gold frame. */
 #galmaGazetteBanner{
  position:relative!important;isolation:isolate!important;
- width:min(430px,38vw,calc(100vw - 120px))!important;
- max-width:min(430px,calc(100vw - 120px))!important;
- margin:7px auto 10px!important;padding:7px 10px!important;
+ width:min(380px,34vw,calc(100vw - 120px))!important;
+ max-width:min(380px,calc(100vw - 120px))!important;
+ margin:15px auto 10px!important;padding:7px 10px!important;
  box-sizing:border-box!important;overflow:hidden!important;
  border:1px solid rgba(220,174,103,.42)!important;border-radius:13px!important;
  background:rgba(8,7,8,.10)!important;
@@ -15629,11 +15650,11 @@ body.in-hall::before{
 }
 #gambitSeasonFlash small{display:block!important;margin-top:4px!important;color:#e9c78e!important;font-size:10px!important}
 @media(max-width:560px){
- #galmaGazetteBanner{width:68vw!important;max-width:68vw!important;padding:6px 8px!important}
+ #galmaGazetteBanner{width:62vw!important;max-width:62vw!important;padding:6px 8px!important}
  #gambitSeasonFlash{width:60vw!important;max-width:60vw!important;padding:8px 10px!important}
 }
 @media(max-width:380px){
- #galmaGazetteBanner{width:72vw!important;max-width:72vw!important}
+ #galmaGazetteBanner{width:66vw!important;max-width:66vw!important}
  #gambitSeasonFlash{width:64vw!important;max-width:64vw!important}
 }
 </style>
