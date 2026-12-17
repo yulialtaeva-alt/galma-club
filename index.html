@@ -1874,19 +1874,20 @@ body, #mainWrap {
   box-shadow:none;text-shadow:0 1px 3px #000;
 }
 .hub-nav-grid button img,.hub-nav-grid button .hub-fb{
-  width:32px;height:32px;object-fit:contain;flex:0 0 32px;
-  font-size:26px;line-height:32px;text-align:center;
+  width:40px;height:40px;object-fit:contain;flex:0 0 40px;
+  font-size:28px;line-height:40px;text-align:center;
   filter:drop-shadow(0 1px 2px rgba(0,0,0,.85));
 }
 .hub-nav-grid button>span:last-child{line-height:1.1;text-align:center;white-space:nowrap;}
 @media(min-width:650px){
-  .hub-nav-grid button{min-height:66px;font-size:11px;}
-  .hub-nav-grid button img,.hub-nav-grid button .hub-fb{width:36px;height:36px;flex-basis:36px;line-height:36px;}
+  .hub-nav-grid button{min-height:72px;font-size:11px;}
+  .hub-nav-grid button img,.hub-nav-grid button .hub-fb{width:44px;height:44px;flex-basis:44px;line-height:44px;}
 }
 @media(max-width:360px){
   .hub-nav-grid button{font-size:9px;}
-  .hub-nav-grid button img,.hub-nav-grid button .hub-fb{width:29px;height:29px;flex-basis:29px;line-height:29px;}
+  .hub-nav-grid button img,.hub-nav-grid button .hub-fb{width:36px;height:36px;flex-basis:36px;line-height:36px;}
 }
+#tabChamp{display:none!important}
 </style>
 <style id="galma-gazette-color-refinement">
 /* Глубокий бордовый лак и тонкая благородная золотая окантовка кнопок газеты. */
@@ -3653,9 +3654,6 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
   <button class="nav-btn" id="navLounge" onclick="goTab('lounge')"><img class="galma-ui-icon" src="chat_icon.webp.webp" alt=""><span><b>Клубная гостиная</b><small>Общий чат и беседы</small></span></button>
   <div class="drawer-section-label">СОБЫТИЯ И ИСТОРИЯ</div>
   <button class="nav-btn" id="navTour" onclick="goTab('tour')"><img class="galma-ui-icon" src="nav_tour.webp" alt=""><span><b>Турниры</b><small>Клубные состязания</small></span></button>
-  <button class="nav-btn" id="navChamp" onclick="goTab('champ')"><img class="galma-ui-icon" src="galma_crown_red.webp" alt=""><span><b>Чемпионаты</b><small>Главные события года</small></span></button>
-  <button class="nav-btn" id="navTop" onclick="toggleMenu(false);drawTop();show('mTop')"><img class="galma-ui-icon" src="nav_top.webp" alt=""><span><b>Зал славы</b><small>Рейтинг и достижения</small></span></button>
-  <button class="nav-btn" onclick="toggleMenu(false);openClubLegends()"><img class="galma-ui-icon" src="galma_crown_purple.webp" alt=""><span><b>Легенды клуба</b><small>Истории участников</small></span></button>
   <button class="nav-btn" onclick="toggleMenu(false);openClubRecords()"><img class="galma-ui-icon" src="galma_star.webp" alt=""><span><b>Рекорды клуба</b><small>Лучшие результаты</small></span></button>
   <div class="drawer-section-label">ПОМОЩЬ</div>
   <button class="nav-btn" onclick="toggleMenu(false);show('mRules')"><img class="galma-ui-icon" src="galma_club_book.webp" alt=""><span><b>Правила клуба</b><small>Форматы и регламент</small></span></button>
@@ -3751,8 +3749,8 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
           <button type="button" onclick="openLegionChallenges()">
             <img src="nav_challenges.webp" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span class="hub-fb" style="display:none">⚔️</span><span>Вызовы</span>
           </button>
-          <button type="button" onclick="openGazetteArchive()">
-            <img src="nav_news.webp" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span class="hub-fb" style="display:none">📰</span><span>Новости</span>
+          <button type="button" onclick="openLabCreate()">
+            <img src="galma_telescope_book.webp" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span class="hub-fb" style="display:none">🔭</span><span>Обсерватория</span>
           </button>
         </nav>
         <section class="hub-express-box" aria-label="Galma Express">
@@ -10403,7 +10401,7 @@ function tick(){
 }
 function inject(){
  const root=document.getElementById('tabTour');if(!root)return;
- root.innerHTML='<header class="raut-page-head"><div class="raut-page-kicker">GALMA CLUB PRIVÉ</div><h3>Клубные турниры</h3><p>Соревнования, рауты и большие клубные встречи</p></header><div class="raut-switch"><button id="rautTabSat" class="active" onclick="galmaRautTab(&quot;sat&quot;)">🏛 Клубные рауты · суббота</button><button id="rautTabBig" onclick="galmaRautTab(&quot;big&quot;)">🏆 Большие турниры</button></div><div id="rautSaturdayPane"></div><div id="rautBigPane" class="hidden"><section class="club-coming-soon club-big-coming"><div class="club-coming-kicker">GALMA CLUB PRIVÉ · БОЛЬШАЯ ИГРА</div><div class="club-coming-emblem">✦</div><h3>Большие турниры</h3><div class="club-coming-rule"></div><p class="club-coming-lead">Для партий, которым тесно в обычном расписании.</p><p>Многодневные состязания по игровым форматам и лигам, а затем общий финальный «Микс». Направление готовится к отдельному запуску.</p><div class="club-coming-foot">ДАТЫ И ПРАВИЛА БУДУТ ОБЪЯВЛЕНЫ ОТДЕЛЬНО</div></section></div><div id="rautLocalNotice" class="raut-muted"></div>';
+ root.innerHTML='<header class="raut-page-head"><div class="raut-page-kicker">GALMA CLUB PRIVÉ</div><h3>Клубные турниры</h3><p>Соревнования, рауты и большие клубные встречи</p></header><div class="raut-switch"><button id="rautTabSat" class="active" onclick="galmaRautTab(&quot;sat&quot;)">🏛 Клубные рауты · суббота</button><button id="rautTabBig" class="hidden" style="display:none" aria-hidden="true" tabindex="-1" onclick="galmaRautTab(&quot;big&quot;)">🏆 Большие турниры</button></div><div id="rautSaturdayPane"></div><div id="rautBigPane" class="hidden"><section class="club-coming-soon club-big-coming"><div class="club-coming-kicker">GALMA CLUB PRIVÉ · БОЛЬШАЯ ИГРА</div><div class="club-coming-emblem">✦</div><h3>Большие турниры</h3><div class="club-coming-rule"></div><p class="club-coming-lead">Для партий, которым тесно в обычном расписании.</p><p>Многодневные состязания по игровым форматам и лигам, а затем общий финальный «Микс». Направление готовится к отдельному запуску.</p><div class="club-coming-foot">ДАТЫ И ПРАВИЛА БУДУТ ОБЪЯВЛЕНЫ ОТДЕЛЬНО</div></section></div><div id="rautLocalNotice" class="raut-muted"></div>';
  const pane=document.getElementById('rautSaturdayPane');
  if(pane){pane.insertAdjacentHTML('afterbegin','<section class="raut-panel"><b>🏛 Субботние клубные рауты</b><div class="raut-muted">Три формата · олимпийская сетка · общий зачёт и награды.</div><button type="button" class="raut-rules-toggle" onclick="galmaRautToggleRules()"><img class="galma-ui-icon" src="galma_club_book.webp" alt=""> Регламент раутов · открыть</button><div id="rautRulesBody" class="raut-rules-body" hidden><h4>1. Расписание</h4><p>18:00 — Квадрат 3×3 · 19:00 — Прямоугольник 3×4 · 20:00 — Треугольник (время московское).</p><h4>2. Запись и кворум</h4><p>Регистрация открывается за 2 часа до старта. Минимум — 6 участников. До открытия кнопка записи видна, но неактивна; после записи можно отменить участие до начала раута.</p><h4>3. Сетка и явка</h4><p>Олимпийская сетка строится по рейтингу. На явку даётся 3 минуты. Игроки отмечаются кнопкой «Я на месте»; после отметки открывается игровой стол.</p><h4>4. Неявка</h4><p>Если явился только один игрок — ему присуждается техническая победа. Если не явились оба, проход определяется по рейтингу среди выбывших участников текущего круга.</p><h4>5. Ничья и решающая партия</h4><p>Последовательность разрешения ничьей: Блиц → Молния → Армагеддон. Армагеддон — решающая стадия, если предыдущие этапы не определили победителя.</p><h4>6. Итоги и награды</h4><p>Фиксируются места с 1-го по 3-е, медали накапливаются в профиле. Анонсы и итоги публикуются в Galma Gazette, дата раута отмечается в Galma Express.</p><div class="raut-muted">В HTML-версии запись и сетка пока локальны на устройстве. Общая регистрация и синхронизация участников заработают после подключения сервера.</div></div></section>');}
  render();
