@@ -15298,5 +15298,32 @@ body > #gambitFinish .gambit-finish-close{display:block!important;min-width:132p
 @media(max-width:560px){#galmaGazetteBanner .gazette-modern-read{right:10px!important;width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important}#galmaGazetteBanner .gazette-modern-layout{padding-right:48px!important}}
 </style>
 
+
+<style id="galma-gazette-paper-flex-basis-root-fix-v5">
+/* Root cause: legacy Gazette rules left the paper at flex-basis:49%, so the arrow was correctly aligned to a half-width paper rather than the visible banner. */
+#galmaGazetteBanner{display:block!important}
+#galmaGazetteBanner>.gazette-paper{
+  display:block!important;width:100%!important;max-width:none!important;
+  min-width:0!important;flex:1 1 100%!important;align-self:stretch!important;
+  margin:0!important;box-sizing:border-box!important;
+}
+#galmaGazetteBanner #gazetteBannerContent{
+  display:block!important;width:100%!important;max-width:none!important;
+  min-width:0!important;box-sizing:border-box!important;
+}
+#galmaGazetteBanner .gazette-modern-read{
+  position:absolute!important;right:10px!important;left:auto!important;
+  top:50%!important;bottom:auto!important;transform:translateY(-50%)!important;
+}
+#galmaGazetteBanner .gazette-modern-layout{
+  width:100%!important;max-width:none!important;min-width:0!important;
+  box-sizing:border-box!important;padding-right:48px!important;
+}
+@media(min-width:561px){
+  #galmaGazetteBanner .gazette-modern-read{right:14px!important}
+  #galmaGazetteBanner .gazette-modern-layout{padding-right:58px!important}
+}
+</style>
+
 </body>
 </html>
