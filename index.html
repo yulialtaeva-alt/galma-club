@@ -7413,7 +7413,7 @@ initEmojiPickers();
     </article>`;
   }
   function markup(d,readMode){
-    const photo=d.photoRemoved?'':`<div class="gazette-modern-photo"><img src="${esc(d.photo)}" alt="Иллюстрация выпуска" loading="eager" onerror="this.src='gazette_photo.webp'"></div>`;
+    const photo=d.photoRemoved?'':`<div class="gazette-modern-photo" style="width:${d.photoWidth}%;transform:translateX(${d.photoX}%)"><img src="${esc(d.photo)}" alt="Иллюстрация выпуска" loading="eager" style="transform:scale(${d.photoScale})" onerror="this.src='gazette_photo.webp'"></div>`;
     const copy=`<div class="gazette-modern-copy" style="--gz-copy-color:${d.color};--gz-copy-x:${d.textX}%;--gz-copy-y:${d.textY}%;--gz-copy-width:${d.textWidth}%;--gz-font-scale:${d.fontScale};--gz-copy-align:${d.textAlign}">
       <div class="gazette-modern-kicker">${esc(d.rubric)}</div>
       <h2>${esc(d.headline)}</h2><p class="gazette-modern-subtitle">${esc(d.subtitle)}</p>
