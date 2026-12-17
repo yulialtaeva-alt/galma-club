@@ -3532,7 +3532,7 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
   </div>
   <button class="nav-btn active" id="navHall" onclick="goTab('hall')">🏛 Игровой зал</button>
   <button class="nav-btn" id="navLab" onclick="toggleMenu(false);openLabCreate()"><img src="IMG_2315.webp" alt="" style="width:24px;height:24px;object-fit:contain;vertical-align:middle;margin-right:7px">Обсерватория</button>
-  <button class="nav-btn" id="navTop" onclick="toggleMenu(false);drawTop();show('mTop')">🏆 Зал славы</button>
+  <button class="nav-btn" id="navTop" onclick="toggleMenu(false);drawTop();show('mTop')">🏆 Топ-20</button>
   <button class="nav-btn" id="navTour" onclick="goTab('tour')">⚔️ Турниры</button>
   <button class="nav-btn" id="navLounge" onclick="goTab('lounge')">💬 Клубная гостиная</button>
   <button class="nav-btn" id="navChamp" onclick="goTab('champ')">👑 Чемпионаты</button>
@@ -7694,7 +7694,7 @@ getStage();
     <div class="modal-head"><h3 style="margin:0">✦ Новая история легенды</h3><button class="close-x" onclick="closeLegendEditor()">✕</button></div>
     <div class="modal-scroll">
       <div class="legend-form">
-        <label>Игрок<select id="legendPlayerSelect"></select></label>
+        <label>Участник<select id="legendPlayerSelect"></select></label><label>Вид вклада<select id="legendContributionType"><option>Особый вклад</option><option>Автор дебюта</option><option>Комментатор</option><option>Организатор</option><option>Чемпион</option><option>Автор идеи</option><option>Создатель клуба</option><option>Другое</option></select></label>
         <label>Заголовок истории<input id="legendTitle" maxlength="120" placeholder="Например: Игрок, изменивший историю клуба"></label>
         <label>Достижение или особый вклад<input id="legendSubtitle" maxlength="180" placeholder="Победы, рекорд, организация турниров…"></label>
         <label>Период / дата<input id="legendPeriod" maxlength="60" placeholder="Например: сезон 2026"></label>
@@ -7707,217 +7707,57 @@ getStage();
 </div>
 <script id="galma-club-legends-runtime">
 (function(){
-  const KEY='galma_club_legends';
-  let editingId=null;
-  const $=id=>document.getElementById(id);
-  const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const records=()=>{try{const v=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(v)?v:[];}catch(e){return [];}};
+  let editingId=null,activeSection='legends',legendRows=[],chronicleRows=[];
+  const $=id=>document.getElementById(id),sb=()=>window.galmaSupabase||null;
+  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const playerList=()=>[...(typeof me!=='undefined'&&me&&me.nick?[me]:[]),...(typeof bots!=='undefined'&&Array.isArray(bots)?bots:[])].filter((p,i,a)=>p&&p.id&&a.findIndex(x=>x.id===p.id)===i);
-  const player=id=>typeof findP==='function'?findP(id):null;
-  const avatar=p=>{try{return typeof avaH==='function'?avaH(p):'?';}catch(e){return '?';}};
-  const canEdit=()=>typeof isGuest!=='undefined'&&!isGuest&&typeof me!=='undefined'&&typeof isReservedAdminNick==='function'&&isReservedAdminNick(me.nick);
+  const player=id=>typeof findP==='function'?findP(id):null,avatar=p=>{try{return typeof avaH==='function'?avaH(p):'?';}catch(e){return '?';}};
+  const canEdit=()=>typeof isGuest!=='undefined'&&!isGuest&&typeof me!=='undefined'&&me&&me.id&&(me.role==='admin'||String(me.nick||'')==='Ари');
   function portrait(p){return '<div class="legend-portrait">'+(p?avatar(p):'✦')+'</div>';}
+  function tabs(){return '<div style="display:flex;gap:8px;padding:10px 0 14px;border-bottom:1px solid rgba(201,164,103,.25);margin-bottom:12px"><button type="button" class="'+(activeSection==='legends'?'':'sec')+'" onclick="clubHistoryTab(\'legends\')">Легенды</button><button type="button" class="'+(activeSection==='chronicle'?'':'sec')+'" onclick="clubHistoryTab(\'chronicle\')">Хроника и рекорды</button></div>';}
+  function shell(){const h=document.querySelector('#mClubLegends .legends-title');if(h)h.textContent='ИСТОРИЯ КЛУБА';const m=document.querySelector('#mClubLegends .legends-motto');if(m)m.textContent='Люди, события и достижения, которые остаются с нами';}
+  function error(host,msg){if(host)host.innerHTML='<div class="legends-empty"><strong>Не удалось загрузить историю клуба</strong>'+esc(msg||'Проверьте соединение и попробуйте ещё раз.')+'</div>';}
+  async function loadRows(){
+    const client=sb();if(!client)throw new Error('Нет соединения с сервером Galma.');
+    const [l,c]=await Promise.all([client.from('galma_club_legends').select('*').order('created_at',{ascending:false}),client.from('galma_club_chronicle').select('*').order('occurred_at',{ascending:false})]);
+    if(l.error)throw l.error;if(c.error)throw c.error;legendRows=l.data||[];chronicleRows=c.data||[];
+  }
   function render(){
-    const host=$('clubLegendsContent');if(!host)return;
-    const items=records().sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0));
-    const toolbar='<div class="legends-toolbar"><p>Память клуба — в людях, партиях и поступках.</p>'+(canEdit()?'<button type="button" onclick="openLegendEditor()">＋ Добавить легенду</button>':'')+'</div>';
-    if(!items.length){host.innerHTML=toolbar+'<div class="legends-empty"><div style="font-size:27px;color:#c7a46c">✦</div><strong>Первая глава ещё впереди</strong>Здесь будут истории игроков, чьи достижения и вклад стали частью истории Galma Club.</div>';return;}
-    host.innerHTML=toolbar+'<div class="legends-grid">'+items.map(item=>{
-      const p=player(item.playerId);
-      const excerpt=String(item.story||'').replace(/===\s*СТРАНИЦА\s*===/giu,' ').replace(/\s+/g,' ').trim().slice(0,190);
-      return '<article class="legend-card">'+portrait(p)+'<div><button type="button" class="legend-player" onclick="openLegendPlayer(\''+esc(item.playerId)+'\')">'+esc(p?p.nick:(item.playerNick||'Игрок клуба'))+'</button><h4>'+esc(item.title||'История легенды')+'</h4><div class="legend-meta">'+esc(item.period||'')+'</div><div class="legend-excerpt">'+esc(item.subtitle||'')+(excerpt?' · '+esc(excerpt):'')+'</div><button type="button" class="legend-open" onclick="openClubLegend(\''+esc(item.id)+'\')">ЧИТАТЬ ИСТОРИЮ →</button></div></article>';
-    }).join('')+'</div>';
+    const host=$('clubLegendsContent');if(!host)return;shell();
+    const toolbar='<div class="legends-toolbar"><p>Память клуба — в людях, партиях и поступках.</p>'+(canEdit()?(activeSection==='legends'?'<button type="button" onclick="openLegendEditor()">＋ Добавить легенду</button>':'<button type="button" onclick="addClubChronicleEntry()">＋ Добавить запись</button>'):'')+'</div>';
+    if(activeSection==='legends'){
+      if(!legendRows.length){host.innerHTML=tabs()+toolbar+'<div class="legends-empty"><div style="font-size:27px;color:#c7a46c">✦</div><strong>Первая глава ещё впереди</strong>Здесь будут истории тех, кто оставил след в Galma — не только победителей, но и авторов идей, дебютов, комментаторов и организаторов.</div>';return;}
+      host.innerHTML=tabs()+toolbar+'<div class="legends-grid">'+legendRows.map(item=>{const p=player(item.player_id);return '<article class="legend-card">'+portrait(p)+'<div><div class="legend-meta">'+esc(item.contribution_type||'Вклад в клуб')+'</div><button type="button" class="legend-player" onclick="openLegendPlayer(\''+esc(item.player_id||'')+'\')">'+esc(p?p.nick:(item.player_nickname||'Участник клуба'))+'</button><h4>'+esc(item.title||'История легенды')+'</h4><div class="legend-meta">'+esc(item.period||'')+'</div><div class="legend-excerpt">'+esc(item.subtitle||'')+'</div><button type="button" class="legend-open" onclick="openClubLegend(\''+esc(item.id)+'\')">ЧИТАТЬ ИСТОРИЮ →</button></div></article>';}).join('')+'</div>';return;
+    }
+    if(!chronicleRows.length){host.innerHTML=tabs()+toolbar+'<div class="legends-empty"><strong>Хроника только начинается</strong>Здесь будут важные события Galma, памятные матчи и рекорды клуба.</div>';return;}
+    host.innerHTML=tabs()+toolbar+'<div class="legends-grid">'+chronicleRows.map(item=>{const p=player(item.player_id),date=item.occurred_at?new Date(item.occurred_at).toLocaleDateString('ru-RU'):'';const label=item.event_type==='record'?'РЕКОРД':item.event_type==='milestone'?'ВЕХА КЛУБА':'СОБЫТИЕ';return '<article class="legend-card"><div class="legend-portrait">✦</div><div><div class="legend-meta">'+label+' · '+esc(date)+'</div><h4>'+esc(item.title)+'</h4>'+(item.player_nickname?'<div class="legend-meta">'+esc(p?p.nick:item.player_nickname)+'</div>':'')+'<div class="legend-excerpt">'+esc(item.body||'')+'</div></div></article>';}).join('')+'</div>';
   }
-  window.openClubLegends=function(){render();show('mClubLegends');};
-  window.openClubLegend=function(id){
-    const item=records().find(x=>String(x.id)===String(id));if(!item)return;
-    const p=player(item.playerId);
-    const host=$('clubLegendsContent');
-    host.innerHTML='<button type="button" class="sec" onclick="openClubLegends()">← К списку легенд</button><article class="legends-detail"><div class="legend-detail-player">'+portrait(p)+'<div><button type="button" class="legend-player" onclick="openLegendPlayer(\''+esc(item.playerId)+'\')">'+esc(p?p.nick:(item.playerNick||'Игрок клуба'))+'</button><div class="legend-meta">'+esc(item.period||'')+'</div><div>'+esc(item.subtitle||'')+'</div></div></div><div class="legends-kicker">GALMA CLUB · ЛЕГЕНДЫ КЛУБА</div><h2>'+esc(item.title||'История легенды')+'</h2><h3>'+esc(item.distinction||'')+'</h3><p>'+esc(item.story||'').replace(/\n/g,'<br>')+'</p>'+(p?'<button type="button" class="legend-action" onclick="openLegendPlayer(\''+esc(item.playerId)+'\')">Открыть карточку игрока ↗</button>':'<p>Карточка игрока пока недоступна в этом браузере.</p>')+(canEdit()?'<div style="display:flex;gap:8px;margin-top:14px"><button type="button" onclick="openLegendEditor(\''+esc(item.id)+'\')">Редактировать</button><button type="button" class="sec" onclick="deleteClubLegend(\''+esc(item.id)+'\')">Удалить</button></div>':'')+'</article>';
-  };
-  window.openLegendPlayer=function(id){if(!id||!player(id))return;if(typeof openCard==='function')openCard(id);};
-  window.openLegendEditor=function(id){
+  window.clubHistoryTab=async section=>{activeSection=section==='chronicle'?'chronicle':'legends';const host=$('clubLegendsContent');if(host)host.innerHTML='<div class="legends-empty">Загружаем историю клуба…</div>';try{await loadRows();render();}catch(e){error(host,e.message);}};
+  window.openClubLegends=async()=>{activeSection='legends';show('mClubLegends');const host=$('clubLegendsContent');if(host)host.innerHTML='<div class="legends-empty">Загружаем историю клуба…</div>';try{await loadRows();render();}catch(e){error(host,e.message);}};
+  window.openClubLegend=id=>{const item=legendRows.find(x=>String(x.id)===String(id));if(!item)return;const p=player(item.player_id),host=$('clubLegendsContent');host.innerHTML=tabs()+'<button type="button" class="sec" onclick="clubHistoryTab(\'legends\')">← К списку легенд</button><article class="legends-detail"><div class="legend-detail-player">'+portrait(p)+'<div><b>'+esc(p?p.nick:(item.player_nickname||'Участник клуба'))+'</b><div class="legend-meta">'+esc(item.contribution_type||'Вклад в клуб')+' · '+esc(item.period||'')+'</div><div>'+esc(item.subtitle||'')+'</div></div></div><div class="legends-kicker">GALMA CLUB · ЛЕГЕНДЫ КЛУБА</div><h2>'+esc(item.title||'История легенды')+'</h2><p>'+esc(item.story||'').replace(/\n/g,'<br>')+'</p>'+(p?'<button type="button" class="legend-action" onclick="openLegendPlayer(\''+esc(item.player_id)+'\')">Открыть карточку игрока ↗</button>':'')+(canEdit()?'<div style="display:flex;gap:8px;margin-top:14px"><button type="button" onclick="openLegendEditor(\''+esc(item.id)+'\')">Редактировать</button><button type="button" class="sec" onclick="deleteClubLegend(\''+esc(item.id)+'\')">Удалить</button></div>':'')+'</article>';};
+  window.openLegendPlayer=id=>{if(id&&player(id)&&typeof openCard==='function')openCard(id);};
+  window.openLegendEditor=id=>{
     if(!canEdit()){if(typeof pop==='function')pop('Доступ закрыт','Добавлять истории могут только редакторы клуба.',true);return;}
-    editingId=id||null;
-    const select=$('legendPlayerSelect');
-    const players=playerList();
-    select.innerHTML='<option value="">Выберите игрока</option>'+players.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.nick)+'</option>').join('');
-    const item=id?records().find(x=>String(x.id)===String(id)):null;
-    select.value=item?item.playerId:'';
-    $('legendTitle').value=item?item.title:'';
-    $('legendSubtitle').value=item?item.subtitle:'';
-    $('legendPeriod').value=item?item.period:'';
-    $('legendStory').value=item?item.story:'';
-    $('legendEditorStatus').textContent='';
-    show('mLegendEditor');
+    editingId=id||null;const select=$('legendPlayerSelect'),players=playerList();select.innerHTML='<option value="">Выберите участника</option>'+players.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.nick)+'</option>').join('');
+    const item=id?legendRows.find(x=>String(x.id)===String(id)):null;select.value=item?item.player_id||'':'';$('legendContributionType').value=item?item.contribution_type||'Особый вклад':'Особый вклад';$('legendTitle').value=item?item.title:'';$('legendSubtitle').value=item?item.subtitle:'';$('legendPeriod').value=item?item.period:'';$('legendStory').value=item?item.story:'';$('legendEditorStatus').textContent='';show('mLegendEditor');
   };
-  window.closeLegendEditor=function(){hide('mLegendEditor');editingId=null;};
-  window.saveClubLegend=function(){
-    const playerId=$('legendPlayerSelect').value;
-    const p=player(playerId);
-    const title=$('legendTitle').value.trim();
-    const story=$('legendStory').value.trim();
-    if(!p||!title||!story){$('legendEditorStatus').textContent='Выберите игрока, укажите заголовок и напишите историю.';return;}
-    const list=records();
-    const item={id:editingId||('legend-'+Date.now().toString(36)),playerId:playerId,playerNick:p.nick,title:title,subtitle:$('legendSubtitle').value.trim(),period:$('legendPeriod').value.trim(),distinction:'ЛЕГЕНДЫ КЛУБА · GALMA CLUB',story:story,createdAt:Date.now()};
-    const index=list.findIndex(x=>String(x.id)===String(item.id));
-    if(index>=0)list[index]=item;else list.unshift(item);
-    try{localStorage.setItem(KEY,JSON.stringify(list));}
-    catch(e){$('legendEditorStatus').textContent='Не удалось сохранить историю: возможно, переполнено хранилище браузера.';return;}
-    closeLegendEditor();render();
-    if(typeof pop==='function')pop('Легенда сохранена','История появилась в разделе «Легенды клуба».',false);
+  window.closeLegendEditor=()=>{hide('mLegendEditor');editingId=null;};
+  window.saveClubLegend=async()=>{
+    if(!canEdit())return;const client=sb(),playerId=$('legendPlayerSelect').value,p=player(playerId),title=$('legendTitle').value.trim(),story=$('legendStory').value.trim();
+    if(!p||!title||!story){$('legendEditorStatus').textContent='Выберите участника, укажите заголовок и напишите историю.';return;}
+    const payload={player_id:playerId,player_nickname:p.nick,contribution_type:$('legendContributionType').value,title,subtitle:$('legendSubtitle').value.trim(),period:$('legendPeriod').value.trim(),story,updated_at:new Date().toISOString()};
+    $('legendEditorStatus').textContent='Сохраняем на сервер…';
+    try{const result=editingId?await client.from('galma_club_legends').update(payload).eq('id',editingId):await client.from('galma_club_legends').insert(payload);if(result.error)throw result.error;closeLegendEditor();await loadRows();render();if(typeof pop==='function')pop('Легенда сохранена','История опубликована для участников клуба.',false);}catch(e){$('legendEditorStatus').textContent='Не удалось сохранить на сервере: '+(e.message||'ошибка соединения');}
   };
-  window.deleteClubLegend=function(id){
-    if(!canEdit()||!confirm('Удалить эту историю из раздела «Легенды клуба»?'))return;
-    localStorage.setItem(KEY,JSON.stringify(records().filter(x=>String(x.id)!==String(id))));
-    render();
+  window.deleteClubLegend=async id=>{if(!canEdit()||!confirm('Удалить эту историю из раздела «Легенды клуба»?'))return;const {error:e}=await sb().from('galma_club_legends').delete().eq('id',id);if(e){if(typeof pop==='function')pop('Не удалось удалить',e.message,true);return;}await loadRows();render();};
+  window.addClubChronicleEntry=async()=>{
+    if(!canEdit())return;const title=prompt('Заголовок события или рекорда клуба:');if(!title||!title.trim())return;const body=prompt('Краткая история или описание:')||'',kind=prompt('Тип записи: event — событие, record — рекорд, milestone — важная веха','event')||'event',event_type=['event','record','milestone'].includes(kind.trim())?kind.trim():'event';
+    const {error:e}=await sb().from('galma_club_chronicle').insert({event_type,title:title.trim(),body:body.trim(),created_by:me.id});if(e){if(typeof pop==='function')pop('Не удалось сохранить запись',e.message,true);return;}await loadRows();render();
   };
-  function fillGazettePlayers(){
-    const select=$('gzLegendPlayer');if(!select)return;
-    const current=select.value;
-    const players=playerList();
-    select.innerHTML='<option value="">Выберите игрока</option>'+players.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.nick)+'</option>').join('');
-    if(players.some(p=>String(p.id)===String(current)))select.value=current;
-  }
-  const originalOpen=window.openGazetteEditor;
-  if(typeof originalOpen==='function')window.openGazetteEditor=function(){originalOpen();fillGazettePlayers();const flag=$('gzSaveAsLegend');if(flag)flag.checked=false;};
-  const templateButton=$('gzInsertLegendTemplate');
-  if(templateButton)templateButton.addEventListener('click',function(){
-    fillGazettePlayers();
-    const select=$('gzLegendPlayer');const player=select&&playerList().find(p=>String(p.id)===String(select.value));
-    if(!player){const status=$('gzPublishStatus');if(status)status.textContent='Сначала выберите игрока — героя истории.';return;}
-    const values={gzHeadline:'История легенды: '+player.nick,gzSubtitle:'ИМЯ, КОТОРОЕ ВОШЛО В ИСТОРИЮ GALMA CLUB',gzRubric:'ЛЕГЕНДЫ КЛУБА · GALMA CLUB PRIVÉ',gzArticleText:'ИСТОРИЯ ЛЕГЕНДЫ\n\nИгрок: @'+player.nick+'\n\nПуть в клубе:\n\nГлавные достижения:\n\nВклад в историю клуба:\n\nИстория игрока:\n\n=== СТРАНИЦА ===\n\nПродолжение истории...'};
-    Object.keys(values).forEach(id=>{const el=$(id);if(el){el.value=values[id];el.dispatchEvent(new Event('input',{bubbles:true}));}});
-    const flag=$('gzSaveAsLegend');if(flag)flag.checked=true;
-    const status=$('gzPublishStatus');if(status)status.textContent='Шаблон вставлен. Заполните историю и опубликуйте выпуск.';
-  });
-  const publishButton=$('gzPublish');
-  if(publishButton)publishButton.addEventListener('click',function(){
-    const flag=$('gzSaveAsLegend');if(!flag||!flag.checked)return;
-    const playerId=$('gzLegendPlayer')&&$('gzLegendPlayer').value;
-    const p=player(playerId);
-    if(!p)return;
-    const title=$('gzHeadline').value.trim();
-    const story=$('gzArticleText').value.trim();
-    if(!title||!story)return;
-    const list=records();
-    const exists=list.some(item=>item.playerId===playerId&&item.title===title&&item.story===story);
-    if(!exists){
-      list.unshift({id:'legend-'+Date.now().toString(36),playerId:playerId,playerNick:p.nick,title:title,subtitle:$('gzSubtitle').value.trim(),period:$('gzDate').value.trim(),distinction:$('gzRubric').value.trim(),story:story,createdAt:Date.now(),source:'gazette'});
-      try{localStorage.setItem(KEY,JSON.stringify(list));}catch(e){}
-    }
-  });
-})();
-
-
-/* OpenEmoji by Profullstack, Inc. — CC BY 4.0. Original glossy 3D artwork, served as WebP. */
-(function () {
-  if (!document.body || !window.fetch || !window.MutationObserver) return;
-  const OPENEMOJI_BASE = 'https://cdn.jsdelivr.net/gh/profullstack/openemoji@bb1c51f3345726072f95bb287b5a2520f969f2ea/';
-  const CATALOG_URL = OPENEMOJI_BASE + 'openemoji.json';
-  const selector = '#lLog, #tLog, #pmRead, #labChatLog, #tickTxt, .emoji-picker, #presetGrid';
-  let emojiTrie = null;
-
-  function buildTrie(entries) {
-    const root = Object.create(null);
-    entries.forEach(function (entry) {
-      if (!entry || !entry.char || !entry.webp) return;
-      let node = root;
-      Array.from(entry.char).forEach(function (character) {
-        if (!node[character]) node[character] = Object.create(null);
-        node = node[character];
-      });
-      node.emoji = entry;
-    });
-    return root;
-  }
-
-  function targetFor(node) {
-    const el = node && (node.nodeType === 1 ? node : node.parentElement);
-    if (!el) return null;
-    return el.matches(selector) ? el : el.closest(selector);
-  }
-
-  function parseTextNode(textNode) {
-    if (!emojiTrie || !textNode || !textNode.parentNode) return;
-    const parent = textNode.parentElement;
-    if (!parent || parent.closest('script,style,textarea,input,[contenteditable="true"]')) return;
-    const chars = Array.from(textNode.nodeValue || '');
-    if (!chars.length) return;
-    const fragment = document.createDocumentFragment();
-    let plain = '';
-    let changed = false;
-    for (let i = 0; i < chars.length;) {
-      let node = emojiTrie, match = null, matchEnd = i;
-      for (let j = i; j < chars.length; j++) {
-        node = node[chars[j]];
-        if (!node) break;
-        if (node.emoji) { match = node.emoji; matchEnd = j + 1; }
-      }
-      if (match) {
-        if (plain) { fragment.appendChild(document.createTextNode(plain)); plain = ''; }
-        const img = document.createElement('img');
-        img.className = 'emoji';
-        img.alt = match.char;
-        img.title = match.name || '';
-        img.loading = 'lazy';
-        img.decoding = 'async';
-        img.addEventListener('error', function () {
-          const fallback = document.createTextNode(match.char);
-          if (img.parentNode) img.parentNode.replaceChild(fallback, img);
-        }, { once: true });
-        img.src = OPENEMOJI_BASE + match.webp.replace('{size}', '64');
-        fragment.appendChild(img);
-        i = matchEnd;
-        changed = true;
-      } else {
-        plain += chars[i];
-        i++;
-      }
-    }
-    if (!changed) return;
-    if (plain) fragment.appendChild(document.createTextNode(plain));
-    textNode.parentNode.replaceChild(fragment, textNode);
-  }
-
-  function parseTarget(target) {
-    if (!emojiTrie || !target || !target.isConnected) return;
-    const walker = document.createTreeWalker(target, NodeFilter.SHOW_TEXT);
-    const textNodes = [];
-    while (walker.nextNode()) textNodes.push(walker.currentNode);
-    textNodes.forEach(parseTextNode);
-  }
-
-  function parseAll() {
-    document.querySelectorAll(selector).forEach(parseTarget);
-  }
-
-  const observer = new MutationObserver(function (mutations) {
-    const targets = new Set();
-    mutations.forEach(function (mutation) {
-      const target = targetFor(mutation.target);
-      if (target) targets.add(target);
-      mutation.addedNodes.forEach(function (node) {
-        const addedTarget = targetFor(node);
-        if (addedTarget) targets.add(addedTarget);
-        if (node.nodeType === 1) {
-          node.querySelectorAll(selector).forEach(function (nestedTarget) { targets.add(nestedTarget); });
-        }
-      });
-    });
-    targets.forEach(parseTarget);
-  });
-  observer.observe(document.body, { childList: true, subtree: true, characterData: true });
-
-  window.fetch(CATALOG_URL).then(function (response) {
-    if (!response.ok) throw new Error('OpenEmoji catalogue unavailable');
-    return response.json();
-  }).then(function (catalogue) {
-    emojiTrie = buildTrie(catalogue.emoji || []);
-    parseAll();
-  }).catch(function (error) {
-    console.warn('OpenEmoji could not be loaded; native emoji remain visible.', error);
-  });
+  function fillGazettePlayers(){const select=$('gzLegendPlayer');if(!select)return;const current=select.value,players=playerList();select.innerHTML='<option value="">Выберите участника</option>'+players.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.nick)+'</option>').join('');if(players.some(p=>String(p.id)===String(current)))select.value=current;}
+  const originalOpen=window.openGazetteEditor;if(typeof originalOpen==='function')window.openGazetteEditor=function(){originalOpen();fillGazettePlayers();const flag=$('gzSaveAsLegend');if(flag)flag.checked=false;};
+  const templateButton=$('gzInsertLegendTemplate');if(templateButton)templateButton.addEventListener('click',function(){fillGazettePlayers();const select=$('gzLegendPlayer'),p=select&&playerList().find(x=>String(x.id)===String(select.value));if(!p){const status=$('gzPublishStatus');if(status)status.textContent='Сначала выберите участника — героя истории.';return;}const values={gzHeadline:'История легенды: '+p.nick,gzSubtitle:'ИМЯ, КОТОРОЕ ВОШЛО В ИСТОРИЮ GALMA CLUB',gzRubric:'ЛЕГЕНДЫ КЛУБА · GALMA CLUB PRIVÉ',gzArticleText:'ИСТОРИЯ ЛЕГЕНДЫ\n\nУчастник: @'+p.nick+'\n\nПуть в клубе:\n\nГлавные достижения:\n\nВклад в историю клуба:\n\nИстория:\n\n=== СТРАНИЦА ===\n\nПродолжение истории...'};Object.keys(values).forEach(id=>{const el=$(id);if(el){el.value=values[id];el.dispatchEvent(new Event('input',{bubbles:true}));}});const flag=$('gzSaveAsLegend');if(flag)flag.checked=true;const status=$('gzPublishStatus');if(status)status.textContent='Шаблон вставлен. Заполните историю и опубликуйте выпуск.';});
+  const publishButton=$('gzPublish');if(publishButton)publishButton.addEventListener('click',async function(){const flag=$('gzSaveAsLegend');if(!flag||!flag.checked)return;const playerId=$('gzLegendPlayer')&&$('gzLegendPlayer').value,p=player(playerId);if(!p)return;const title=$('gzHeadline').value.trim(),story=$('gzArticleText').value.trim();if(!title||!story||legendRows.some(x=>x.player_id===playerId&&x.title===title&&x.story===story))return;const {error:e}=await sb().from('galma_club_legends').insert({player_id:playerId,player_nickname:p.nick,contribution_type:'Особый вклад',title,subtitle:$('gzSubtitle').value.trim(),period:$('gzDate').value.trim(),story,source:'gazette'});if(e&&typeof pop==='function')pop('Не удалось сохранить легенду',e.message,true);});
 })();
 </script>
 
