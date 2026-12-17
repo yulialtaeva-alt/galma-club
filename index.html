@@ -3952,6 +3952,15 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
           <button id="gzRestorePhoto" type="button" class="gazette-editor-wide-button">Вернуть исходную картинку</button>
 
           <h2 class="gazette-editor-section-title gazette-editor-text-title">Текст выпуска</h2>
+
+          <label for="gzFontFamily">Шрифт первой полосы</label>
+          <select id="gzFontFamily">
+            <option value="Georgia,serif">Классическая газетная антиква</option>
+            <option value="'Cormorant Garamond',Georgia,serif">Cormorant Garamond</option>
+            <option value="'Times New Roman',serif">Times New Roman</option>
+            <option value="Arial,sans-serif">Современный гротеск</option>
+          </select>
+
           <label for="gzHeadline">Заголовок</label>
           <input id="gzHeadline" maxlength="90" type="text" value="Турнир выходного дня">
           <label for="gzSubtitle">Подзаголовок</label>
@@ -15194,6 +15203,24 @@ body > #gambitFinish .gambit-finish-close{display:block!important;min-width:132p
    v={...defaults};fields.forEach(([id,key,out,suffix])=>{if($(id))$(id).value=v[key];if($(out))$(out).textContent=v[key]+suffix});
    apply(v);try{localStorage.setItem(KEY,JSON.stringify(v))}catch(e){}
   });
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>
+
+<style id="galma-gazette-font-selector-style">
+#mGazetteEdit #gzFontFamily{display:block;width:100%;box-sizing:border-box;margin:0 0 14px;padding:10px 11px;border:1px solid rgba(218,177,111,.3);border-radius:9px;background:#130e10;color:#f0e2d0;font:14px system-ui,sans-serif}
+</style>
+<script id="galma-gazette-font-selector-runtime">
+(function(){
+ const KEY='galma_gazette_cover_font_v1',$=id=>document.getElementById(id);
+ function apply(root,font){if(!root)return;root.querySelectorAll('.gazette-copy').forEach(el=>{el.style.setProperty('font-family',font,'important');el.querySelectorAll('.gazette-rubric,.gazette-headline,.gazette-sub,.gazette-date').forEach(x=>x.style.setProperty('font-family',font,'important'))})}
+ function init(){
+  const select=$('gzFontFamily');let font='Georgia,serif';try{font=localStorage.getItem(KEY)||font}catch(e){}
+  if(select){select.value=font;select.addEventListener('change',()=>{font=select.value;try{localStorage.setItem(KEY,font)}catch(e){}apply($('gazetteEditorPreview'),font);apply($('gazetteBannerContent'),font)})}
+  apply($('gazetteEditorPreview'),font);apply($('gazetteBannerContent'),font);
+  const target=$('gazetteBannerContent');if(target&&window.MutationObserver)new MutationObserver(()=>apply(target,font)).observe(target,{childList:true,subtree:true});
+  const preview=$('gazetteEditorPreview');if(preview&&window.MutationObserver)new MutationObserver(()=>apply(preview,font)).observe(preview,{childList:true,subtree:true});
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
