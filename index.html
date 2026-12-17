@@ -7490,7 +7490,7 @@ initEmojiPickers();
       if(img)img.style.setProperty('transform','scale('+d.photoScale+')','important');
     }
     if(copy){
-      copy.style.setProperty('width',d.textWidth+'%','important');
+      copy.style.setProperty('width',root.id==='galmaGazetteBanner'?'100%':d.textWidth+'%','important');
       copy.style.setProperty('text-align',d.textAlign,'important');
       copy.style.setProperty('transform','perspective(260px) translate3d('+d.textX+'%,'+d.textY+'%,0) rotateY('+d.textRotateY+'deg) rotateX('+d.textRotateX+'deg) skewY('+d.textSkewY+'deg) scale('+d.fontScale+')','important');
     }
@@ -15276,6 +15276,17 @@ body > #gambitFinish .gambit-finish-close{display:block!important;min-width:132p
 #galmaGazetteBanner .gazette-modern-layout{grid-template-columns:190px minmax(0,1fr)!important;min-height:96px!important}
 #galmaGazetteBanner .gazette-modern-photo{height:84px!important}
 }
+</style>
+
+
+<style id="galma-gazette-banner-grid-hard-fix-v3">
+#galmaGazetteBanner #gazetteBannerContent,#galmaGazetteBanner .gazette-paper{display:block!important;width:100%!important;max-width:none!important;min-width:0!important;box-sizing:border-box!important}
+#galmaGazetteBanner .gazette-modern-layout{display:grid!important;grid-template-columns:minmax(0,28%) minmax(0,1fr)!important;grid-template-rows:auto!important;grid-template-areas:"gazette-photo gazette-copy"!important;column-gap:12px!important;row-gap:0!important;width:100%!important;max-width:none!important;min-width:0!important;box-sizing:border-box!important;padding:0 36px 0 0!important}
+#galmaGazetteBanner .gazette-modern-photo{grid-area:gazette-photo!important;display:block!important;width:100%!important;max-width:none!important;min-width:0!important;justify-self:stretch!important;box-sizing:border-box!important}
+#galmaGazetteBanner .gazette-modern-copy{grid-area:gazette-copy!important;display:block!important;width:100%!important;max-width:none!important;min-width:0!important;justify-self:stretch!important;align-self:center!important;box-sizing:border-box!important;transform:none!important;overflow-wrap:break-word!important;word-break:normal!important}
+#galmaGazetteBanner .gazette-modern-copy>*{max-width:100%!important}
+@media(max-width:560px){#galmaGazetteBanner .gazette-modern-layout{grid-template-columns:minmax(0,29%) minmax(0,1fr)!important;column-gap:10px!important;padding-right:32px!important}}
+@media(orientation:landscape) and (min-width:700px){#galmaGazetteBanner .gazette-modern-layout{grid-template-columns:minmax(0,190px) minmax(0,1fr)!important}}
 </style>
 
 </body>
