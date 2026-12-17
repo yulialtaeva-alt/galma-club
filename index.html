@@ -3715,6 +3715,28 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
 #mGazetteEdit #gzPhotoFile,
 #mGazetteEdit #gzRestorePhoto{display:none!important}
 </style>
+
+<style id="galma-gazette-text-editor-cleanup-v2">
+/* HQ Gazette editor: content-first, no image/angle/typography calibration controls. */
+#mGazetteEdit .gazette-editor-layout{grid-template-columns:minmax(0,1fr)!important;gap:12px!important}
+#mGazetteEdit .gazette-editor-controls-panel{order:1!important;padding:16px!important;border:1px solid rgba(218,177,111,.28)!important;border-radius:14px!important;background:rgba(23,13,15,.94)!important;box-shadow:none!important}
+#mGazetteEdit .gazette-editor-stage{order:2!important;padding:10px!important;border:1px solid rgba(218,177,111,.2)!important;border-radius:14px!important;background:rgba(12,10,11,.72)!important;box-shadow:none!important}
+#mGazetteEdit .gazette-editor-section-title{font:600 16px/1.35 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif!important;letter-spacing:.01em!important;color:#efd4a7!important}
+#mGazetteEdit .gazette-editor-controls-panel label{font:12px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif!important;color:#cbb99f!important}
+#mGazetteEdit .gazette-editor-controls-panel input[type=text],
+#mGazetteEdit .gazette-editor-controls-panel textarea,
+#mGazetteEdit .gazette-editor-controls-panel select{border:1px solid rgba(218,177,111,.28)!important;border-radius:9px!important;background:#130e10!important;color:#f0e2d0!important;box-shadow:none!important}
+#mGazetteEdit .gazette-editor-controls-panel button,
+#mGazetteEdit .gazette-editor-stage button{border:1px solid rgba(218,177,111,.38)!important;border-radius:9px!important;background:rgba(91,34,48,.55)!important;color:#f1dfc5!important;box-shadow:none!important}
+#mGazetteEdit .gazette-editor-preview{filter:none!important}
+#mGazetteEdit .gazette-editor-calibration,
+#mGazetteEdit #gzCalibrationPanel,
+#mGazetteEdit #gzPhotoFile,
+#mGazetteEdit #gzRestorePhoto,
+#mGazetteEdit label[for="gzPhotoFile"],
+#mGazetteEdit label[for="gzColor"],
+#mGazetteEdit #gzColor{display:none!important}
+</style>
 </head>
 <body>
 <!-- СТАРТОВАЯ ЗАСТАВКА -->
@@ -3931,12 +3953,7 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
     <div class="modal-scroll">
       <div class="gazette-editor-layout">
         <section class="gazette-editor-controls-panel">
-          <h2 class="gazette-editor-section-title">Левая колонка · фотография</h2>
-          <label for="gzPhotoFile">Загрузить фотографию</label>
-          <input id="gzPhotoFile" type="file" accept="image/*">
-          <button id="gzRestorePhoto" type="button" class="gazette-editor-wide-button">Вернуть исходную картинку</button>
-
-          <h2 class="gazette-editor-section-title gazette-editor-text-title">Правая колонка · текст</h2>
+          <h2 class="gazette-editor-section-title gazette-editor-text-title">Текст выпуска</h2>
           <label for="gzHeadline">Заголовок</label>
           <input id="gzHeadline" maxlength="90" type="text" value="Турнир выходного дня">
           <label for="gzSubtitle">Подзаголовок</label>
@@ -4004,8 +4021,7 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
             <p class="gazette-editor-hint">Ссылки вставляются в место курсора. В опубликованном выпуске они открывают соответствующий раздел или карточку игрока.</p>
           </div>
           <datalist id="gazetteNickSuggestions"></datalist>
-          <label for="gzColor">Цвет всего текста на газете</label>
-          <input id="gzColor" type="color" value="#432515">
+
           
           
           <p id="gzPublishStatus" class="gazette-editor-status" aria-live="polite">Редактор загружается…</p>
@@ -4021,42 +4037,7 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
             <div class="gazette-article-preview-heading">ПРЕДПРОСМОТР ПУБЛИКАЦИИ · КАК УВИДИТ ЧИТАТЕЛЬ</div>
             <div id="gazetteArticlePreview" class="gazette-article-preview"></div>
           </section>
-          <details class="gazette-editor-calibration" id="gzCalibrationPanel">
-            <summary class="gazette-cal-summary">⚙ Настройки газеты <span>Развернуть / свернуть</span></summary>
-            <div class="gazette-cal-body">
-              <div class="gazette-mode-tabs" role="tablist" aria-label="Настройки содержимого">
-                <button type="button" class="gazette-mode-tab active" data-mode="text" aria-selected="true">Текст</button>
-                <button type="button" class="gazette-mode-tab" data-mode="photo" aria-selected="false">Фотография</button>
-              </div>
-              
-              <div class="gazette-tune-grid gazette-mode-panel" data-panel="text">
-                <div class="gazette-tune-control"><span>Сдвиг текста влево / вправо</span><div><button type="button" data-param="textX" data-step="-1">←</button><output id="gzValTextX">-2%</output><button type="button" data-param="textX" data-step="1">→</button></div></div>
-                <div class="gazette-tune-control"><span>Сдвиг текста вверх / вниз</span><div><button type="button" data-param="textY" data-step="-1">↑</button><output id="gzValTextY">2%</output><button type="button" data-param="textY" data-step="1">↓</button></div></div>
-                <div class="gazette-tune-control"><span>Ширина текстовой колонки</span><div><button type="button" data-param="textWidth" data-step="-2">−</button><output id="gzValTextWidth">100%</output><button type="button" data-param="textWidth" data-step="2">+</button></div></div>
-                <div class="gazette-tune-control gazette-align-control"><span>Выравнивание текста</span><div><button type="button" data-align="left" aria-label="По левому краю">Слева</button><button type="button" data-align="center" aria-label="По центру">Центр</button><button type="button" data-align="right" aria-label="По правому краю">Справа</button></div></div>
-                <div class="gazette-tune-control"><span>Сила перспективы влево / вправо</span><div><button type="button" data-param="textRotateY" data-step="-2">←</button><output id="gzValTextRotateY">-15°</output><button type="button" data-param="textRotateY" data-step="2">→</button></div></div>
-                <div class="gazette-tune-control"><span>Сила перспективы вверх / вниз</span><div><button type="button" data-param="textRotateX" data-step="-2">↑</button><output id="gzValTextRotateX">13°</output><button type="button" data-param="textRotateX" data-step="2">↓</button></div></div>
-                <div class="gazette-tune-control"><span>Трапеция / наклон граней</span><div><button type="button" data-param="textSkewY" data-step="-1">−</button><output id="gzValTextSkewY">-3°</output><button type="button" data-param="textSkewY" data-step="1">+</button></div></div>
-                <div class="gazette-tune-control"><span>Размер шрифта текста</span><div><button type="button" data-param="fontScale" data-step="-0.1">−</button><output id="gzValFontScale">1.2×</output><button type="button" data-param="fontScale" data-step="0.1">+</button></div></div>
 
-              </div>
-              <div class="gazette-tune-grid gazette-mode-panel" data-panel="photo" hidden>
-                <div class="gazette-tune-control"><span>Сдвиг фото влево / вправо</span><div><button type="button" data-param="photoX" data-step="-1">−</button><output id="gzValPhotoX">0%</output><button type="button" data-param="photoX" data-step="1">+</button></div></div>
-                <div class="gazette-tune-control"><span>Сдвиг фото вверх / вниз</span><div><button type="button" data-param="photoY" data-step="-1">−</button><output id="gzValPhotoY">0%</output><button type="button" data-param="photoY" data-step="1">+</button></div></div>
-                <div class="gazette-tune-control"><span>Ширина левой колонки / фото</span><div><button type="button" data-param="photoWidth" data-step="-2">−</button><output id="gzValPhotoWidth">36%</output><button type="button" data-param="photoWidth" data-step="2">+</button></div></div>
-                <div class="gazette-tune-control"><span>Высота фото</span><div><button type="button" data-param="photoHeight" data-step="-3">−</button><output id="gzValPhotoHeight">84%</output><button type="button" data-param="photoHeight" data-step="3">+</button></div></div>
-                <div class="gazette-tune-control"><span>Масштаб / размер фото</span><div><button type="button" data-param="photoScale" data-step="-0.05">−</button><output id="gzValPhotoScale">1.20×</output><button type="button" data-param="photoScale" data-step="0.05">+</button></div></div>
-                <div class="gazette-tune-control"><span>Перспектива фото влево / вправо</span><div><button type="button" data-param="photoRotateY" data-step="-2">←</button><output id="gzValPhotoRotateY">-27°</output><button type="button" data-param="photoRotateY" data-step="2">→</button></div></div>
-                <div class="gazette-tune-control"><span>Перспектива фото вверх / вниз</span><div><button type="button" data-param="photoRotateX" data-step="-2">↑</button><output id="gzValPhotoRotateX">31°</output><button type="button" data-param="photoRotateX" data-step="2">↓</button></div></div>
-                <div class="gazette-tune-control"><span>Трапеция / наклон граней</span><div><button type="button" data-param="photoSkewY" data-step="-1">−</button><output id="gzValPhotoSkewY">-2°</output><button type="button" data-param="photoSkewY" data-step="1">+</button></div></div>
-                <button type="button" id="gzTogglePhoto" class="gazette-editor-wide-button">Убрать фотографию</button>
-                <button type="button" id="gzResetCalibration" class="gazette-editor-wide-button" style="margin-top:8px">Сбросить калибровку к эталону</button>
-              </div>
-              
-              
-              
-            </div>
-          </details>
           
           <div class="gazette-editor-publish-actions"><button type="button" id="gzPublish">Опубликовать выпуск</button><button type="button" class="sec" id="gzCancel">Отменить</button></div>
         </section>
