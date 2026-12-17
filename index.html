@@ -3847,8 +3847,8 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
           <button type="button" onclick="show('mGazette')">
             <img src="nav_news.webp" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span class="hub-fb" style="display:none">📰</span><span>Новости</span>
           </button>
-          <button type="button" onclick="openLabCreate()">
-            <img src="IMG_2315.webp" alt=""><span>Обсерватория</span>
+          <button type="button" onclick="show('mGazette')">
+            <img src="nav_news.webp" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span class="hub-fb" style="display:none">📰</span><span>Новости</span>
           </button>
         </nav>
         <section class="hub-express-box" aria-label="Galma Express">
@@ -4024,6 +4024,18 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
           
           <label for="gzColor">Цвет текста на первой полосе</label>
           <input id="gzColor" type="color" value="#432515">
+
+          <section class="gazette-banner-window-settings" aria-label="Настройки окна анонса газеты">
+            <h2 class="gazette-editor-section-title">Окно газеты в игровом зале</h2>
+            <label for="gzBannerHeight">Высота окна · <output id="gzBannerHeightValue">210 px</output></label>
+            <input id="gzBannerHeight" type="range" min="150" max="270" step="5" value="210">
+            <label for="gzBannerWidth">Ширина первой полосы · <output id="gzBannerWidthValue">100%</output></label>
+            <input id="gzBannerWidth" type="range" min="78" max="100" step="1" value="100">
+            <label for="gzBannerGap">Отступ сверху · <output id="gzBannerGapValue">8 px</output></label>
+            <input id="gzBannerGap" type="range" min="0" max="24" step="1" value="8">
+            <button type="button" id="gzBannerReset" class="gazette-editor-wide-button">Сбросить размер окна</button>
+            <p class="gazette-editor-hint">Настройки влияют только на компактный анонс в игровом зале. Полный выпуск открывается отдельно по нажатию на газету.</p>
+          </section>
           <p id="gzPublishStatus" class="gazette-editor-status" aria-live="polite">Редактор загружается…</p>
         </section>
 
@@ -15146,5 +15158,45 @@ body > #gambitFinish .gambit-finish-close{display:block!important;min-width:132p
 #vLab .lab-toolbar button .galma-ui-icon{width:22px!important;height:22px!important}
 @media(max-width:520px){.galma-ui-icon[src*="galma_eye"]{width:20px!important;height:20px!important;min-width:20px!important;max-width:20px!important}#vLab #labBookmarkSet,#vLab #labBookmarkGo{padding:5px 6px!important;min-height:32px!important}#vLab #labBookmarkSet .galma-ui-icon,#vLab #labBookmarkGo .galma-ui-icon{width:20px!important;height:20px!important;min-width:20px!important;max-width:20px!important}}
 </style>
+
+<style id="galma-gazette-window-controls-v1">
+#galmaGazetteBanner{height:var(--gazette-window-height,210px)!important;margin-top:var(--gazette-window-gap,8px)!important}
+#galmaGazetteBanner .gazette-paper{width:min(var(--gazette-window-width,100%),560px)!important;flex-basis:min(var(--gazette-window-width,100%),560px)!important}
+#mGazetteEdit .gazette-banner-window-settings{margin:14px 0;padding:13px;border:1px solid rgba(218,177,111,.28);border-radius:11px;background:rgba(15,9,10,.55)}
+#mGazetteEdit .gazette-banner-window-settings input[type=range]{width:100%;margin:4px 0 12px;accent-color:#c99a55}
+#mGazetteEdit .gazette-banner-window-settings output{color:#e5c18a;font-weight:600}
+@media(max-width:760px){#galmaGazetteBanner .gazette-paper{width:min(var(--gazette-window-width,100%),560px)!important;flex-basis:min(var(--gazette-window-width,100%),560px)!important}}
+</style>
+<script id="galma-gazette-window-controls-runtime">
+(function(){
+ const KEY='galma_gazette_window_settings_v1';
+ const defaults={height:210,width:100,gap:8};
+ const $=id=>document.getElementById(id);
+ function read(){try{return Object.assign({},defaults,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){return {...defaults}}}
+ function apply(v){
+  const banner=$('galmaGazetteBanner');if(!banner)return;
+  banner.style.setProperty('--gazette-window-height',Math.max(150,Math.min(270,+v.height||210))+'px');
+  banner.style.setProperty('--gazette-window-width',Math.max(78,Math.min(100,+v.width||100))+'%');
+  banner.style.setProperty('--gazette-window-gap',Math.max(0,Math.min(24,+v.gap||0))+'px');
+ }
+ function init(){
+  let v=read();apply(v);
+  const fields=[['gzBannerHeight','height','gzBannerHeightValue',' px'],['gzBannerWidth','width','gzBannerWidthValue','%'],['gzBannerGap','gap','gzBannerGapValue',' px']];
+  fields.forEach(([id,key,out,suffix])=>{
+   const el=$(id),label=$(out);if(!el)return;
+   el.value=v[key];if(label)label.textContent=v[key]+suffix;
+   el.addEventListener('input',()=>{
+    v[key]=+el.value; if(label)label.textContent=el.value+suffix;
+    apply(v);try{localStorage.setItem(KEY,JSON.stringify(v))}catch(e){}
+   });
+  });
+  const reset=$('gzBannerReset');if(reset)reset.addEventListener('click',()=>{
+   v={...defaults};fields.forEach(([id,key,out,suffix])=>{if($(id))$(id).value=v[key];if($(out))$(out).textContent=v[key]+suffix});
+   apply(v);try{localStorage.setItem(KEY,JSON.stringify(v))}catch(e){}
+  });
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>
 </body>
 </html>
