@@ -3721,6 +3721,25 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
 .gazette-reading-photo{display:block;width:min(100%,620px);max-height:420px;object-fit:cover;margin:16px auto 20px;border:1px solid rgba(198,160,99,.48);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
 @media(max-width:560px){#galmaGazetteBanner .gazette-modern-layout,#gazetteEditorPreview .gazette-modern-layout{grid-template-columns:minmax(0,var(--gz-photo-column,42%)) minmax(0,1fr)!important}}
 </style>
+
+<style id="galma-gazette-editor-controls-fix-v3">
+/* Show the simplified text and image controls together; the old tab switch is intentionally removed. */
+#mGazetteEdit .gazette-mode-panel[data-panel="text"],
+#mGazetteEdit .gazette-mode-panel[data-panel="photo"],
+#mGazetteEdit .gazette-mode-panel[data-panel="photo"][hidden]{
+  display:grid!important;
+}
+#mGazetteEdit .gazette-mode-tabs{display:none!important}
+#mGazetteEdit .gazette-mode-panel[data-panel="text"] .gazette-tune-control:has([data-param="textRotateY"]),
+#mGazetteEdit .gazette-mode-panel[data-panel="text"] .gazette-tune-control:has([data-param="textRotateX"]),
+#mGazetteEdit .gazette-mode-panel[data-panel="text"] .gazette-tune-control:has([data-param="textSkewY"]),
+#mGazetteEdit .gazette-mode-panel[data-panel="photo"] .gazette-tune-control:has([data-param="photoHeight"]),
+#mGazetteEdit .gazette-mode-panel[data-panel="photo"] .gazette-tune-control:has([data-param="photoRotateY"]),
+#mGazetteEdit .gazette-mode-panel[data-panel="photo"] .gazette-tune-control:has([data-param="photoRotateX"]),
+#mGazetteEdit .gazette-mode-panel[data-panel="photo"] .gazette-tune-control:has([data-param="photoSkewY"]){display:none!important}
+#mGazetteEdit .gazette-mode-panel[data-panel="photo"] #gzTogglePhoto,
+#mGazetteEdit .gazette-mode-panel[data-panel="photo"] #gzResetCalibration{display:block!important;grid-column:1/-1}
+</style>
 </head>
 <body>
 <!-- СТАРТОВАЯ ЗАСТАВКА -->
