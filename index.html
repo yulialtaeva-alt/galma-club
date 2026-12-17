@@ -7447,7 +7447,7 @@ initEmojiPickers();
       <h2>${esc(d.headline)}</h2><p class="gazette-modern-subtitle">${esc(d.subtitle)}</p>
       <time>${esc(d.date)}</time>
     </div>`;
-    const readButton=readMode?'':'<button type="button" class="gazette-modern-read" onclick="show(&quot;mGazette&quot;)">Открыть выпуск <span aria-hidden="true">→</span></button>';
+    const readButton=readMode?'':'<button type="button" class="gazette-modern-read" aria-label="Читать полный выпуск" title="Читать полный выпуск" onclick="show(&quot;mGazette&quot;)"><span aria-hidden="true">→</span></button>';
     return `<div class="gazette-modern-layout" style="--gz-photo-column:${d.photoWidth}%;--gz-photo-x:${d.photoX}%;--gz-photo-y:${d.photoY}%;--gz-photo-scale:${d.photoScale}">${photo}${copy}</div>${readButton}`;
   }
   function render(){
@@ -15152,5 +15152,91 @@ body > #gambitFinish .gambit-finish-close{display:block!important;min-width:132p
 #vLab .lab-toolbar button .galma-ui-icon{width:22px!important;height:22px!important}
 @media(max-width:520px){.galma-ui-icon[src*="galma_eye"]{width:20px!important;height:20px!important;min-width:20px!important;max-width:20px!important}#vLab #labBookmarkSet,#vLab #labBookmarkGo{padding:5px 6px!important;min-height:32px!important}#vLab #labBookmarkSet .galma-ui-icon,#vLab #labBookmarkGo .galma-ui-icon{width:20px!important;height:20px!important;min-width:20px!important;max-width:20px!important}}
 </style>
+
+<style id="galma-gazette-quiet-luxury-banner-v4">
+/* Итоговый вид новостного баннера: лёгкая редакционная строка, не большая газетная карточка. */
+#galmaGazetteBanner{
+  position:relative!important;isolation:isolate!important;box-sizing:border-box!important;
+  width:calc(100% - 28px)!important;max-width:980px!important;
+  min-height:0!important;margin:10px auto 14px!important;padding:12px 14px!important;
+  border:1px solid rgba(218,184,119,.62)!important;border-radius:13px!important;
+  background:linear-gradient(105deg,rgba(17,12,13,.58),rgba(35,21,20,.48) 52%,rgba(17,12,13,.60))!important;
+  box-shadow:inset 0 1px 0 rgba(255,235,194,.13),0 5px 22px rgba(0,0,0,.18),0 0 12px rgba(222,181,111,.08)!important;
+  -webkit-backdrop-filter:blur(15px) saturate(115%)!important;backdrop-filter:blur(15px) saturate(115%)!important;
+  overflow:hidden!important;
+}
+#galmaGazetteBanner::before{
+  content:"";position:absolute;inset:0;z-index:5;pointer-events:none;border-radius:inherit;
+  background:linear-gradient(112deg,transparent 0%,rgba(255,225,164,0) 38%,rgba(255,231,178,.30) 49%,rgba(255,255,235,.10) 51%,rgba(255,220,150,0) 61%,transparent 100%);
+  background-size:230% 100%;background-position:150% 0;opacity:.7;
+  animation:galmaGazetteEdgeGlimmer 7s ease-in-out infinite;
+  -webkit-mask:linear-gradient(#000 0 0) top/100% 1px no-repeat,linear-gradient(#000 0 0) bottom/100% 1px no-repeat,linear-gradient(#000 0 0) left/1px 100% no-repeat,linear-gradient(#000 0 0) right/1px 100% no-repeat;
+  mask:linear-gradient(#000 0 0) top/100% 1px no-repeat,linear-gradient(#000 0 0) bottom/100% 1px no-repeat,linear-gradient(#000 0 0) left/1px 100% no-repeat,linear-gradient(#000 0 0) right/1px 100% no-repeat;
+}
+@keyframes galmaGazetteEdgeGlimmer{0%,55%{background-position:150% 0}85%,100%{background-position:-80% 0}}
+#galmaGazetteBanner .gazette-paper{position:relative!important;width:100%!important;min-height:0!important;margin:0!important;padding:0!important;background:none!important;filter:none!important;transform:none!important}
+#galmaGazetteBanner #gazetteBannerContent{width:100%!important}
+#galmaGazetteBanner .gazette-modern-layout{
+  display:grid!important;grid-template-columns:minmax(104px,var(--gz-photo-column,36%)) minmax(0,1fr)!important;
+  align-items:center!important;gap:14px!important;min-height:100px!important;
+  padding:0 40px 0 0!important;box-sizing:border-box!important;
+}
+#galmaGazetteBanner .gazette-modern-photo{
+  width:100%!important;height:94px!important;min-width:0!important;overflow:hidden!important;
+  border:1px solid rgba(218,184,119,.48)!important;border-radius:7px!important;
+  background:rgba(0,0,0,.18)!important;box-shadow:0 3px 12px rgba(0,0,0,.18)!important;
+}
+#galmaGazetteBanner .gazette-modern-photo img{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important}
+#galmaGazetteBanner .gazette-modern-copy{min-width:0!important}
+#galmaGazetteBanner .gazette-modern-kicker{font-size:10px!important;letter-spacing:.12em!important;margin:0 0 4px!important;color:#cbb487!important}
+#galmaGazetteBanner .gazette-modern-copy h2{font-size:clamp(17px,2.4vw,23px)!important;line-height:1.15!important;margin:0 0 4px!important}
+#galmaGazetteBanner .gazette-modern-subtitle{font-size:clamp(12px,1.8vw,15px)!important;line-height:1.3!important;margin:0 0 3px!important}
+#galmaGazetteBanner .gazette-modern-copy time{font-size:10px!important}
+#galmaGazetteBanner .gazette-modern-read{
+  position:absolute!important;right:5px!important;top:50%!important;z-index:7!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;
+  margin:0!important;padding:0!important;border:1px solid rgba(222,190,130,.72)!important;
+  border-radius:50%!important;background:rgba(30,18,17,.42)!important;color:#f2d5a0!important;
+  box-shadow:0 0 9px rgba(236,193,111,.10),inset 0 1px rgba(255,235,190,.12)!important;
+  font:22px/1 Georgia,serif!important;transform:translateY(-50%)!important;cursor:pointer!important;
+}
+#galmaGazetteBanner .gazette-modern-read span{display:block!important;line-height:1!important;transform:translateX(1px)!important}
+#galmaGazetteBanner .gazette-modern-read:active{background:rgba(110,72,37,.55)!important}
+#galmaGazetteBanner .gazette-collapse{
+  right:4px!important;top:4px!important;z-index:8!important;width:19px!important;height:19px!important;
+  min-width:19px!important;min-height:19px!important;border:0!important;background:transparent!important;
+  color:rgba(237,207,158,.78)!important;font-size:13px!important;box-shadow:none!important;
+}
+#galmaGazetteBanner.gazette-hidden{padding-top:0!important;padding-bottom:0!important}
+#mGazetteEdit .gazette-editor-preview{
+  border:1px solid rgba(218,184,119,.58)!important;border-radius:13px!important;
+  background:linear-gradient(105deg,rgba(17,12,13,.60),rgba(35,21,20,.48))!important;
+  -webkit-backdrop-filter:blur(14px)!important;backdrop-filter:blur(14px)!important;
+  box-shadow:inset 0 1px 0 rgba(255,235,194,.12),0 5px 18px rgba(0,0,0,.18)!important;
+}
+#mGazetteEdit .gazette-editor-preview .gazette-modern-layout{
+  display:grid!important;grid-template-columns:minmax(104px,var(--gz-photo-column,36%)) minmax(0,1fr)!important;
+  gap:12px!important;align-items:center!important;min-height:100px!important;padding:12px!important;
+  border:0!important;border-radius:0!important;background:transparent!important;
+}
+#mGazetteEdit .gazette-editor-preview .gazette-modern-photo{height:94px!important}
+@media(max-width:560px){
+  #galmaGazetteBanner{width:calc(100% - 20px)!important;padding:9px 10px!important;margin:8px auto 11px!important}
+  #galmaGazetteBanner .gazette-modern-layout{grid-template-columns:minmax(88px,var(--gz-photo-column,36%)) minmax(0,1fr)!important;gap:9px!important;min-height:82px!important;padding-right:32px!important}
+  #galmaGazetteBanner .gazette-modern-photo{height:76px!important}
+  #galmaGazetteBanner .gazette-modern-copy h2{font-size:16px!important}
+  #galmaGazetteBanner .gazette-modern-subtitle{font-size:11px!important}
+  #galmaGazetteBanner .gazette-modern-kicker{font-size:8px!important}
+  #galmaGazetteBanner .gazette-modern-read{right:1px!important;width:27px!important;height:27px!important;min-width:27px!important;min-height:27px!important}
+}
+@media(orientation:landscape) and (min-width:700px){
+  #galmaGazetteBanner{max-width:880px!important}
+  #galmaGazetteBanner .gazette-modern-layout{grid-template-columns:minmax(145px,var(--gz-photo-column,30%)) minmax(0,1fr)!important;min-height:92px!important}
+  #galmaGazetteBanner .gazette-modern-photo{height:82px!important}
+}
+@media(prefers-reduced-motion:reduce){#galmaGazetteBanner::before{animation:none!important}}
+</style>
+
 </body>
 </html>
