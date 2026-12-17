@@ -3998,13 +3998,10 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
 <select id="crMode"><option value="m3x3">Квадрат 3×3 (9 фишек)</option><option value="m3x4">Прямоугольник 3×4 (12 фишек)</option><option value="tri">Треугольник (10 фишек)</option></select>
 <label class="fld-lbl">Контроль времени (на ход + на всю партию)</label>
 <select id="crTime"><option value="5|1">Молния: 5с на ход + 1м</option><option value="10|2" selected>Блиц: 10с на ход + 2м</option><option value="15|3">Рапид: 15с на ход + 3м</option><option value="20|5">Классика: 20с на ход + 5м</option></select>
-<label class="fld-lbl">Ваш цвет фишек</label>
-<select id="crColor"><option value="1">Белые (Перламутр)</option><option value="2">Черные (Изумруд)</option></select>
+<label class="fld-lbl">Стартовый цвет создателя</label>
+<select id="crColor"><option value="1">Белые (Перламутр)</option><option value="2">Чёрные (Изумруд)</option></select>
 <label class="fld-lbl">Правило покидания своего дома</label>
 <select id="crHomeLim"><option value="30">До 30 хода (строгий регламент)</option><option value="40" selected>До 40 хода (стандарт клуба)</option></select>
-<label class="fld-lbl">Минимальный рейтинг соперника (0 — для всех)</label>
-<input id="crMin" type="number" value="0" min="0" placeholder="Например: 50">
-<label style="font-size:12px;display:flex;align-items:center;gap:6px;margin-bottom:10px"><input type="checkbox" id="crSwap" style="width:auto;margin-right:5px">Смена цвета в матче</label>
 <button style="width:100%" onclick="createTable()">Создать стол</button></div></div>
 
 <div id="mPrev" class="modal-bg hidden"><div class="modal-win" style="height:auto"><div class="modal-head"><h3 id="prTitle" style="margin:0">Стол</h3><button class="close-x" onclick="hide('mPrev')">✕</button></div>
@@ -5173,22 +5170,20 @@ function sendL(){
 }
 function openCreate(){
   if(tbls.some(t=>t.owner==='me'))return pop('Внимание','У вас уже есть созданный стол!',true);
-  $('crMin').disabled=Boolean(isGuest);if(isGuest)$('crMin').value='0';
   show('mCreate');
 }
 function createTable(){
   if(tbls.some(t=>t.owner==='me'||t.p1==='me'||t.p2==='me'))return pop('Стол уже существует','Сначала выйдите из текущего стола.',true);
-  const m=$('crMode').value,timePreset=$('crTime').value,colorRaw=$('crColor').value,homeRaw=$('crHomeLim').value,rawMin=String($('crMin').value??'').trim();
+  const m=$('crMode').value,timePreset=$('crTime').value,colorRaw=$('crColor').value,homeRaw=$('crHomeLim').value;
   const allowedModes=['m3x3','m3x4','tri'],allowedTimes=['5|1','10|2','15|3','20|5'],allowedColors=['1','2'],allowedHome=['30','40'];
   if(!allowedModes.includes(m))return pop('Настройки стола','Выберите корректный режим расстановки.',true);
   if(!allowedTimes.includes(timePreset))return pop('Настройки стола','Выберите корректный контроль времени.',true);
-  if(!allowedColors.includes(colorRaw))return pop('Настройки стола','Выберите корректный цвет фишек.',true);
+  if(!allowedColors.includes(colorRaw))return pop('Настройки стола','Выберите корректный стартовый цвет.',true);
   if(!allowedHome.includes(homeRaw))return pop('Настройки стола','Выберите корректное правило покидания дома.',true);
-  const parsedMin=rawMin===''?0:Number(rawMin);if(!isGuest&&(!Number.isSafeInteger(parsedMin)||parsedMin<0||parsedMin>1000000))return pop('Настройки стола','Минимальный рейтинг должен быть целым числом от 0 до 1 000 000.',true);
-  const tp=timePreset.split('|').map(Number),col=Number(colorRaw),min=isGuest?0:parsedMin,swap=Boolean($('crSwap').checked),homeLim=Number(homeRaw);
+  const tp=timePreset.split('|').map(Number),col=Number(colorRaw),min=0,swap=true,homeLim=Number(homeRaw);
   let id=Date.now();while(tbls.some(t=>t.id===id))id++;
   const lbl=m==='m3x3'?'3×3':m==='m3x4'?'3×4':'Треуг';const tableTheme=canUseRubyOnyx(me)&&me.bTheme==='th-madem'?'th-madem':(me.bTheme||'th-classic');
-  const nt={id,owner:'me',n:`№${tbls.length+1} • ${lbl}`,m,tSec:tp[0],rSec:tp[1]*60,homeLim,swap,min,cCol:col,bTheme:tableTheme,p1:'me',p2:null,sp:[],state:null};
+  const nt={id,owner:'me',n:`№${tbls.length+1} • ${lbl}`,m,tSec:tp[0],rSec:tp[1]*60,homeLim,swap,min,cCol:col,bTheme:tableTheme,p1:col===1?'me':null,p2:col===2?'me':null,sp:[],state:null};
   tbls.push(nt);hide('mCreate');myCol=col;curT=nt;joinTable('player');
 }
 
@@ -5198,7 +5193,7 @@ function toggleGameTableSettings(){
   const opening=panel.classList.contains('hidden');
   if(opening){
     const mode={m3x3:'Квадрат 3×3 · 9 фишек',m3x4:'Прямоугольник 3×4 · 12 фишек',tri:'Треугольник · 10 фишек'}[curT.m]||escChat(curT.m);
-    panel.innerHTML=`<button type="button" aria-label="Закрыть конвенции" onclick="toggleGameTableSettings()" style="position:absolute;right:9px;top:7px;width:28px;height:28px;padding:0;border:1px solid rgba(212,175,55,.65);border-radius:7px;background:rgba(70,35,20,.75);color:#f3d49a;font-size:17px;line-height:1;cursor:pointer">✕</button><div style="padding-right:34px;margin-bottom:8px;font-size:15px;font-weight:700;color:#f3c677">Конвенции стола</div><div><b>Вид:</b> ${escChat(mode)}<br><b>Время:</b> ${Number(curT.tSec)||0}с на ход + ${Math.max(0,Number(curT.rSec)||0)/60}м на партию<br><b>Покидание дома:</b> до ${Number(curT.homeLim)||40} хода<br><b>Смена цвета:</b> ${curT.swap?'Да':'Нет'}<br><b>Минимальный рейтинг:</b> ${Math.max(0,Number(curT.min)||0)}<br><b>Игроки:</b> ${escChat(curT.p1?findP(curT.p1)?.nick||curT.p1:'место свободно')} · ${escChat(curT.p2?findP(curT.p2)?.nick||curT.p2:'место свободно')}<br><b>Зрители:</b> ${(curT.sp||[]).length}</div>`;
+    panel.innerHTML=`<button type="button" aria-label="Закрыть конвенции" onclick="toggleGameTableSettings()" style="position:absolute;right:9px;top:7px;width:28px;height:28px;padding:0;border:1px solid rgba(212,175,55,.65);border-radius:7px;background:rgba(70,35,20,.75);color:#f3d49a;font-size:17px;line-height:1;cursor:pointer">✕</button><div style="padding-right:34px;margin-bottom:8px;font-size:15px;font-weight:700;color:#f3c677">Конвенции стола</div><div><b>Вид:</b> ${escChat(mode)}<br><b>Время:</b> ${Number(curT.tSec)||0}с на ход + ${Math.max(0,Number(curT.rSec)||0)/60}м на партию<br><b>Покидание дома:</b> до ${Number(curT.homeLim)||40} хода<br><b>Смена цвета:</b> ${curT.swap?'Да':'Нет'}<br><b>Игроки:</b> ${escChat(curT.p1?findP(curT.p1)?.nick||curT.p1:'место свободно')} · ${escChat(curT.p2?findP(curT.p2)?.nick||curT.p2:'место свободно')}<br><b>Зрители:</b> ${(curT.sp||[]).length}</div>`;
     panel.classList.remove('hidden');button.setAttribute('aria-expanded','true');button.innerHTML='<img class="galma-ui-icon" src="galma_info.webp" alt=""> Скрыть конвенции';
   }else{panel.classList.add('hidden');button.setAttribute('aria-expanded','false');button.innerHTML='<img class="galma-ui-icon" src="galma_info.webp" alt=""> Конвенции';}
 }
@@ -5219,7 +5214,7 @@ function openPrev(id){
   $('prTitle').innerText='Стол '+curT.n;
   const previewPlayer=(p,seat)=>p?`<span style="display:inline-flex;align-items:center;gap:10px;margin-right:16px;vertical-align:middle;min-height:40px"><span aria-label="${seat==='white'?'Белый':'Чёрный'} цвет" style="display:inline-block;width:11px;height:11px;flex:0 0 11px;border-radius:50%;background:${seat==='white'?'#fff':'#171717'};border:1px solid ${seat==='white'?'#bda878':'#8b806f'};box-shadow:0 0 3px rgba(0,0,0,.45)"></span><button type="button" aria-label="Открыть карточку игрока ${escChat(p.nick)}" style="display:inline-flex;align-items:center;justify-content:center;padding:0;border:0;background:none;cursor:pointer;border-radius:50%" onclick="event.stopPropagation();openCard('${p.id}')"><span class="ava-xs ${publicRatingStyle(p,'total').c}" style="display:inline-flex;vertical-align:middle;width:36px;height:36px">${avaH(p)}</span></button><b style="font-size:15px">${escChat(p.nick)}</b> <span style="font-size:14px">${displayRating(p)}</span></span>`:`${seat==='white'?'⚪':'⚫'} Свободно`;
   $('prBody').innerHTML=`${previewPlayer(p1,'white')}<br>${previewPlayer(p2,'black')}<br><img class="galma-ui-icon" src="galma_eye.webp" alt=""> Зрители (${spNames.length}): <b>${spNames.length?spNames.join(', '):'никого'}</b>`;
-  $('convBody').innerHTML=`<b>Вид:</b> ${curT.n}<br><b>Время:</b> ${curT.tSec}с на ход + ${curT.rSec/60}м раунд<br><b>Покидание дома:</b> до ${curT.homeLim||40} хода<br><b>Смена цвета:</b> ${curT.swap?'Да':'Нет'}<br><b>Мин. рейтинг:</b> ${curT.min}`;
+  $('convBody').innerHTML=`<b>Вид:</b> ${curT.n}<br><b>Время:</b> ${curT.tSec}с на ход + ${curT.rSec/60}м раунд<br><b>Покидание дома:</b> до ${curT.homeLim||40} хода<br><b>Смена цвета:</b> ${curT.swap?'Да':'Нет'}`;
   const btn=$('btnSit');if(full){btn.classList.add('hidden')}else{btn.classList.remove('hidden');btn.disabled=playerRating(me)<curT.min;btn.title=playerRating(me)<curT.min?'Для этого стола нужен более высокий рейтинг':''}
   curT=previousTable;myCol=previousCol;
   show('mPrev');
@@ -7891,7 +7886,7 @@ initEmojiPickers();
  }
  async function labFinishInvite(accepted,message){const invite=labPendingInvite;if(!invite)return;if(labInviteTimer)clearInterval(labInviteTimer);if(labInviteBotTimer)clearTimeout(labInviteBotTimer);labInviteTimer=null;labInviteBotTimer=null;labPendingInvite=null;hide('mLabIncomingInvite');if(!invite.server){pop('Приглашение устарело','Попросите друга отправить новое приглашение.',true);return}const sb=window.galmaSupabase;try{const {error}=await sb.rpc('galma_observatory_respond_invite',{p_invite_id:invite.inviteId,p_accept:Boolean(accepted)});if(error)throw error;if(!accepted){pop('Приглашение отклонено','Отправитель получит ваш ответ.');return}const {data:room,error:roomError}=await sb.from('galma_observatory_rooms').select('id,owner_id,mode,title,board_state,moves,status,created_at').eq('id',invite.roomId).maybeSingle();if(roomError)throw roomError;if(!room||room.status!=='active')throw new Error('Стол уже закрыт.');const owner=findP(room.owner_id);const t={id:'obsroom_'+room.id,serverRoomId:room.id,active:true,mode:room.mode,board:Array.isArray(room.board_state)?room.board_state:homeBoard(room.mode),moves:Array.isArray(room.moves)?room.moves.length:0,locked:true,joinClosed:true,invisible:true,ownerPresent:true,ownerId:room.owner_id,viewers:[],createdAt:Date.parse(room.created_at)||Date.now(),lastMoveAt:Date.now(),owner:owner&&owner.nick||invite.nick,seat2:null,seat2Id:null,hints:[],messages:[],privateRecordTable:true,observatoryGuest:true};tables=tables.filter(x=>String(x.serverRoomId)!==String(room.id));tables.push(t);state=t;role='spectator';selected=null;save();openLabTable(t.id);labSubscribeRoom(room.id);pop('Приглашение принято','Вы вошли в Обсерваторию как зритель.')}catch(error){console.error('Observatory invite response failed:',error);if(state&&state.observatoryGuest&&String(state.serverRoomId)===String(invite.roomId)){console.warn('Invite follow-up completed after room entry; suppressing duplicate error notice.');return}pop('Не удалось войти','Приглашение могло истечь или стол уже закрыт. '+String(error&&error.message||''),true)}}window.labRespondInvite=function(accepted){if(!labPendingInvite)return;labFinishInvite(Boolean(accepted),accepted?'':'Игрок отклонил приглашение')};
 
- let replay=null,replayTimer=null,archiveFilter='all',bookmarkStep=0,archiveRequest=0;
+ let labMoveAnimating=false,replay=null,replayTimer=null,archiveFilter='all',bookmarkStep=0,archiveRequest=0;
  const $=id=>document.getElementById(id);
  const uid=()=> 'lab_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,7);
  function read(){try{let a=JSON.parse(localStorage.getItem(KEY)||'null');if(!Array.isArray(a)){const old=JSON.parse(localStorage.getItem(OLD)||'null');a=old&&old.active?[old]:[]}return a.filter(x=>x&&x.active)}catch(e){return []}}
@@ -8019,7 +8014,7 @@ initEmojiPickers();
  }
  async function labEnsureServerRoom(t){const sb=window.galmaSupabase;if(!sb||!me||!me.id||isGuest)throw new Error('Для совместной Обсерватории нужен вход в клуб.');if(t.serverRoomId)return t.serverRoomId;const {data,error}=await sb.rpc('galma_observatory_create_room',{p_mode:t.mode,p_title:'Стол Обсерватории',p_board_state:t.board,p_source_record_id:null});if(error)throw error;t.serverRoomId=String(data);save();return t.serverRoomId}
  function labScheduleRoomSync(){if(!state||(role!=='owner'&&role!=='player')||!state.serverRoomId)return;if(labRoomSyncTimer)clearTimeout(labRoomSyncTimer);const snap=state,roomId=state.serverRoomId;labRoomSyncTimer=setTimeout(async()=>{const sb=window.galmaSupabase;if(!sb||!snap||!roomId)return;try{const moves=replay?(replay.activeBranch?replay.baseMoves.slice(0,replay.branchOrigin).concat(replay.branchMoves):replay.baseMoves).slice(0,replay.step):[];const {error}=await sb.rpc('galma_observatory_save_board',{p_room_id:roomId,p_board_state:snap.board,p_moves:moves});if(error)throw error}catch(error){console.warn('Observatory board sync failed:',error)}},250)}
- function labSubscribeRoom(roomId){const sb=window.galmaSupabase;if(!sb||!roomId)return;if(labRoomChannel){try{sb.removeChannel(labRoomChannel)}catch(e){}labRoomChannel=null}const channel=sb.channel('galma-observatory-room:'+roomId);labRoomChannel=channel;channel.on('postgres_changes',{event:'UPDATE',schema:'public',table:'galma_observatory_rooms',filter:'id=eq.'+roomId},payload=>{const row=payload&&payload.new;if(!row||!state||String(state.serverRoomId)!==String(row.id))return;if(row.status==='closed'){tables=tables.filter(t=>String(t.serverRoomId)!==String(row.id));state=null;selected=null;labSpectatorRemovalPendingRoomId=null;if(idleTimer)clearTimeout(idleTimer);if(labIdleWarningTimer)clearTimeout(labIdleWarningTimer);hide('vLab');show('vClub');save();drawHall();pop('Обсерватория закрыта','Стол закрыт после пяти минут бездействия или владельцем.',false);return}if(state){const wasInvisible=Boolean(state.invisible);state.locked=Boolean(row.locked);state.joinClosed=Boolean(row.join_closed);state.invisible=Boolean(row.invisible);if(role==='spectator'&&row.invisible&&!wasInvisible){labSpectatorRemovalPendingRoomId=String(row.id);labRefreshRoomMembers(row.id)}else if(role==='spectator'&&!row.invisible){labSpectatorRemovalPendingRoomId=null}}if(row.last_activity_at&&state){const activityAt=Date.parse(row.last_activity_at);if(Number.isFinite(activityAt)){state.lastActivityAt=activityAt;labScheduleIdleTimers(state.id,activityAt)}}if(Array.isArray(row.board_state)){state.board=row.board_state;state.moves=Array.isArray(row.moves)?row.moves.length:Number(state.moves)||0}render();if(typeof drawHall==='function')drawHall()}).on('postgres_changes',{event:'INSERT',schema:'public',table:'galma_observatory_messages',filter:'room_id=eq.'+roomId},payload=>{const row=payload&&payload.new;if(!row||!state||String(state.serverRoomId)!==String(row.room_id))return;state.messages=Array.isArray(state.messages)?state.messages:[];if(!state.messages.some(m=>m.serverId===row.id))state.messages.push({serverId:row.id,name:row.sender_id===me.id?me.nick:(findP(row.sender_id)?.nick||'Участник'),text:row.message});state.messages=state.messages.slice(-100);renderChat()}).on('postgres_changes',{event:'*',schema:'public',table:'galma_observatory_room_members',filter:'room_id=eq.'+roomId},()=>{labRefreshRoomMembers(roomId)}).subscribe()}
+ function labSubscribeRoom(roomId){const sb=window.galmaSupabase;if(!sb||!roomId)return;if(labRoomChannel){try{sb.removeChannel(labRoomChannel)}catch(e){}labRoomChannel=null}const channel=sb.channel('galma-observatory-room:'+roomId);labRoomChannel=channel;channel.on('postgres_changes',{event:'UPDATE',schema:'public',table:'galma_observatory_rooms',filter:'id=eq.'+roomId},payload=>{const row=payload&&payload.new;if(!row||!state||String(state.serverRoomId)!==String(row.id))return;if(row.status==='closed'){tables=tables.filter(t=>String(t.serverRoomId)!==String(row.id));state=null;selected=null;labSpectatorRemovalPendingRoomId=null;if(idleTimer)clearTimeout(idleTimer);if(labIdleWarningTimer)clearTimeout(labIdleWarningTimer);hide('vLab');show('vClub');save();drawHall();pop('Обсерватория закрыта','Стол закрыт после пяти минут бездействия или владельцем.',false);return}if(state){const wasInvisible=Boolean(state.invisible);state.locked=Boolean(row.locked);state.joinClosed=Boolean(row.join_closed);state.invisible=Boolean(row.invisible);if(role==='spectator'&&row.invisible&&!wasInvisible){labSpectatorRemovalPendingRoomId=String(row.id);labRefreshRoomMembers(row.id)}else if(role==='spectator'&&!row.invisible){labSpectatorRemovalPendingRoomId=null}}if(row.last_activity_at&&state){const activityAt=Date.parse(row.last_activity_at);if(Number.isFinite(activityAt)){state.lastActivityAt=activityAt;labScheduleIdleTimers(state.id,activityAt)}}if(Array.isArray(row.board_state)&&!labMoveAnimating){state.board=row.board_state;state.moves=Array.isArray(row.moves)?row.moves.length:Number(state.moves)||0}if(!labMoveAnimating)render();if(typeof drawHall==='function')drawHall()}).on('postgres_changes',{event:'INSERT',schema:'public',table:'galma_observatory_messages',filter:'room_id=eq.'+roomId},payload=>{const row=payload&&payload.new;if(!row||!state||String(state.serverRoomId)!==String(row.room_id))return;state.messages=Array.isArray(state.messages)?state.messages:[];if(!state.messages.some(m=>m.serverId===row.id))state.messages.push({serverId:row.id,name:row.sender_id===me.id?me.nick:(findP(row.sender_id)?.nick||'Участник'),text:row.message});state.messages=state.messages.slice(-100);renderChat()}).on('postgres_changes',{event:'*',schema:'public',table:'galma_observatory_room_members',filter:'room_id=eq.'+roomId},()=>{labRefreshRoomMembers(roomId)}).subscribe()}
  async function labPollInvites(){const sb=window.galmaSupabase;if(labInvitePollBusy||labPendingInvite||!sb||!me||!me.id||isGuest||document.hidden)return;labInvitePollBusy=true;try{const {data,error}=await sb.from('galma_observatory_invites').select('id,room_id,inviter_id,expires_at').eq('invitee_id',me.id).eq('status','pending').gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}).limit(1);if(error)throw error;const row=Array.isArray(data)?data[0]:null;if(!row)return;const inviter=findP(row.inviter_id);let nick=inviter&&inviter.nick;if(!nick){const profile=await sb.from('profiles').select('id,nickname').eq('id',row.inviter_id).maybeSingle();nick=profile.data&&profile.data.nickname||'Игрок клуба'}labPendingInvite={server:true,inviteId:row.id,roomId:row.room_id,id:row.inviter_id,nick,expires:Date.parse(row.expires_at)||Date.now()+30000};const avatar=inviter?avaH(inviter):'✦';$('labIncomingText').innerHTML='<div style="width:66px;height:66px;margin:0 auto 12px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#160b12;border:1px solid rgba(225,190,126,.75);box-shadow:0 0 0 4px rgba(225,190,126,.08);font-size:28px">'+avatar+'</div><div style="font-size:17px;color:#f0d7ad;font-weight:650;margin-bottom:7px">'+escChat(nick)+'</div><div style="font-size:13px;color:#d9c9b5">приглашает тебя в Обсерваторию.<br><span style="color:#c9ad7a">Телескоп настроен! Он обнаружил необычное созвездие шашек. Присоединишься к его открытию?</span></div>';show('mLabIncomingInvite');labStartInviteCountdown()}catch(error){console.warn('Observatory invite polling failed:',error)}finally{labInvitePollBusy=false}}
  async function labWatchInvite(inviteId,friendNick,expiresAt){
   const sb=window.galmaSupabase,until=Date.parse(expiresAt)||Date.now()+30000;let done=false;
@@ -8248,8 +8243,33 @@ const labActivityHost=$('vLab');if(labActivityHost){['pointerdown','keydown','sc
  function labLegalMoves(board,r0,c0){const res=new Set(),dirs=[[-1,0],[1,0],[0,-1],[0,1]],seen=new Set([r0+','+c0]),queue=[[r0,c0]];for(const [dr,dc] of dirs){const r=r0+dr,c=c0+dc;if(r>=0&&r<8&&c>=0&&c<8&&board[r][c]===0)res.add(r+','+c)}for(let qi=0;qi<queue.length;qi++){const [r,c]=queue[qi];for(const [dr,dc] of dirs){const mr=r+dr,mc=c+dc,jr=r+2*dr,jc=c+2*dc,key=jr+','+jc;if(jr<0||jr>=8||jc<0||jc>=8||board[mr][mc]===0||board[jr][jc]!==0||seen.has(key))continue;seen.add(key);res.add(key);queue.push([jr,jc])}}return Array.from(res)}
  function labMovePath(board,r0,c0,tr,tc){if(Math.abs(r0-tr)+Math.abs(c0-tc)===1)return [[tr,tc]];const dirs=[[-1,0],[1,0],[0,-1],[0,1]],queue=[[r0,c0]],prev=new Map(),seen=new Set([r0+','+c0]);for(let qi=0;qi<queue.length;qi++){const [r,c]=queue[qi];for(const [dr,dc] of dirs){const mr=r+dr,mc=c+dc,jr=r+2*dr,jc=c+2*dc,key=jr+','+jc;if(jr<0||jr>=8||jc<0||jc>=8||board[mr][mc]===0||board[jr][jc]!==0||seen.has(key))continue;seen.add(key);prev.set(key,r+','+c);queue.push([jr,jc]);if(jr===tr&&jc===tc){const path=[];let cur=key;while(cur!==r0+','+c0){const [pr,pc]=cur.split(',').map(Number);path.unshift([pr,pc]);cur=prev.get(cur);if(!cur)return []}return path}}}return []}
  function labScheduleMoveSounds(pathLength){if(typeof initMoveAudio!=='function')return;initMoveAudio().then(()=>{const stepMs=310,holdMs=65,leadMs=60,soundLeadMs=350;for(let i=1;i<=pathLength;i++){const landMs=leadMs+i*stepMs+(i-1)*holdMs-soundLeadMs;playMoveSound(Math.max(0,landMs)/1000)}})}
- function labAnimateMove(from,path){const beforeBoard=labCloneBoard(state.board),board=state.board,fromCell=$('labBoard').querySelector('.cell[data-r="'+from[0]+'"][data-c="'+from[1]+'"]'),piece=fromCell&&fromCell.querySelector('.p-img,.p-fb'),cells=[[from[0],from[1]],...path].map(([r,c])=>$('labBoard').querySelector('.cell[data-r="'+r+'"][data-c="'+c+'"]'));const stepMs=310,holdMs=65,leadMs=60,total=path.length*stepMs+Math.max(0,path.length-1)*holdMs;if(piece&&cells.every(Boolean)&&piece.animate){const a=piece.getBoundingClientRect(),base=cells[0].getBoundingClientRect(),ghost=piece.cloneNode(true);ghost.className='moving-piece-ghost';Object.assign(ghost.style,{position:'fixed',left:a.left+'px',top:a.top+'px',width:a.width+'px',height:a.height+'px',zIndex:'99999',pointerEvents:'none',objectFit:'contain'});document.body.appendChild(ghost);piece.style.visibility='hidden';const frames=[{transform:'translate3d(0,0,0)'}];labScheduleMoveSounds(path.length);for(let i=1;i<cells.length;i++){const b=cells[i].getBoundingClientRect(),dx=b.left+b.width/2-(base.left+base.width/2),dy=b.top+b.height/2-(base.top+base.height/2),offset=(i*310+(i-1)*65)/total;frames.push({transform:'translate3d('+dx+'px,'+dy+'px,0)',offset});if(i<path.length)frames.push({transform:'translate3d('+dx+'px,'+dy+'px,0)',offset:(i*310+i*65)/total})}const anim=ghost.animate(frames,{duration:total,easing:'linear',fill:'forwards'});anim.onfinish=()=>{piece.style.visibility='';ghost.remove();const val=board[from[0]][from[1]];if(!val||board[path[path.length-1][0]][path[path.length-1][1]]!==0)return;const to=path[path.length-1];board[from[0]][from[1]]=0;board[to[0]][to[1]]=val;labRecordAction(val,from,to,beforeBoard);state.moves=(Number(state.moves)||0)+1;state.hints=[];selected=null;resetIdle();render()};return}labScheduleMoveSounds(path.length);const val=board[from[0]][from[1]],to=path[path.length-1];board[from[0]][from[1]]=0;board[to[0]][to[1]]=val;labRecordAction(val,from,to,beforeBoard);state.moves=(Number(state.moves)||0)+1;state.hints=[];selected=null;resetIdle();render()}
- window.labTap=function(r,c){if(!state||role==='spectator')return;const v=state.board[r][c];if(selected){const [sr,sc]=selected.split(',').map(Number);if(sr===r&&sc===c){selected=null;state.hints=[]}else if(!v&&state.hints.includes(r+','+c)){const path=labMovePath(state.board,sr,sc,r,c);if(path.length){labAnimateMove([sr,sc],path);return}}else if(v){selected=r+','+c;state.hints=labLegalMoves(state.board,r,c)}else{selected=null;state.hints=[]}}else if(v){selected=r+','+c;state.hints=labLegalMoves(state.board,r,c)}saveCurrent();updateLabSelection()};
+ function labAnimateMove(from,path){
+  const moveState=state,beforeBoard=labCloneBoard(state.board),fromCell=$('labBoard').querySelector('.cell[data-r="'+from[0]+'"][data-c="'+from[1]+'"]'),piece=fromCell&&fromCell.querySelector('.p-img,.p-fb'),cells=[[from[0],from[1]],...path].map(([r,c])=>$('labBoard').querySelector('.cell[data-r="'+r+'"][data-c="'+c+'"]'));
+  const stepMs=310,holdMs=65,leadMs=60,total=path.length*stepMs+Math.max(0,path.length-1)*holdMs;
+  const commit=()=>{
+    if(state!==moveState)return;
+    const board=state.board,val=board[from[0]][from[1]],to=path[path.length-1];
+    if(!val||board[to[0]][to[1]]!==0){render();return;}
+    board[from[0]][from[1]]=0;board[to[0]][to[1]]=val;
+    labRecordAction(val,from,to,beforeBoard);state.moves=(Number(state.moves)||0)+1;state.hints=[];selected=null;
+    saveCurrent();resetIdle();render();
+  };
+  if(piece&&cells.every(Boolean)&&piece.animate){
+    const a=piece.getBoundingClientRect(),base=cells[0].getBoundingClientRect(),ghost=piece.cloneNode(true);
+    Object.assign(ghost.style,{position:'fixed',left:a.left+'px',top:a.top+'px',width:a.width+'px',height:a.height+'px',zIndex:'99999',pointerEvents:'none',objectFit:'contain'});
+    ghost.className='moving-piece-ghost';document.body.appendChild(ghost);piece.style.visibility='hidden';
+    const frames=[{transform:'translate3d(0,0,0)'}];labScheduleMoveSounds(path.length);
+    for(let i=1;i<cells.length;i++){const b=cells[i].getBoundingClientRect(),dx=b.left+b.width/2-(base.left+base.width/2),dy=b.top+b.height/2-(base.top+base.height/2),offset=(i*310+(i-1)*65)/total;frames.push({transform:'translate3d('+dx+'px,'+dy+'px,0)',offset});if(i<path.length)frames.push({transform:'translate3d('+dx+'px,'+dy+'px,0)',offset:(i*310+i*65)/total})}
+    labMoveAnimating=true;let settled=false;
+    const restore=()=>{if(settled)return false;settled=true;labMoveAnimating=false;piece.style.visibility='';ghost.remove();return true;};
+    const anim=ghost.animate(frames,{duration:total,easing:'linear',fill:'forwards'});
+    anim.onfinish=()=>{if(!restore())return;commit();};
+    anim.oncancel=()=>{if(!restore())return;if(state===moveState)render();};
+    return;
+  }
+  labScheduleMoveSounds(path.length);commit();
+ }
+ window.labTap=function(r,c){if(!state||role==='spectator'||labMoveAnimating)return;const v=state.board[r][c];if(selected){const [sr,sc]=selected.split(',').map(Number);if(sr===r&&sc===c){selected=null;state.hints=[]}else if(!v&&state.hints.includes(r+','+c)){const path=labMovePath(state.board,sr,sc,r,c);if(path.length){labAnimateMove([sr,sc],path);return}}else if(v){selected=r+','+c;state.hints=labLegalMoves(state.board,r,c)}else{selected=null;state.hints=[]}}else if(v){selected=r+','+c;state.hints=labLegalMoves(state.board,r,c)}saveCurrent();updateLabSelection()};
  function labCloneBoard(b){return b.map(row=>row.slice())}
  function labParseSquare(v){if(Array.isArray(v))return v.map(Number);if(typeof v==='string'){const a=v.split(',').map(Number);return a.length===2?a:null}if(v&&Number.isFinite(v.r)&&Number.isFinite(v.c))return [v.r,v.c];return null}
  function labApplyMove(board,m){const from=labParseSquare(m&&m.from),to=labParseSquare(m&&m.to);if(!from||!to||from[0]<0||from[0]>7||from[1]<0||from[1]>7||to[0]<0||to[0]>7||to[1]<0||to[1]>7)return;const val=board[from[0]][from[1]]||Number(m.side)||1;if(board[to[0]][to[1]]!==0)return;board[from[0]][from[1]]=0;board[to[0]][to[1]]=val}
@@ -8806,7 +8826,7 @@ getStage();
 </div>
 <script id="galma-club-legends-runtime">
 (function(){
-  let editingId=null,activeSection='legends',legendRows=[],chronicleRows=[];
+  let editingId=null,activeSection='legends',legendRows=[],chronicleRows=[],rowsLoaded=false,rowsLoading=null;
   const $=id=>document.getElementById(id),sb=()=>window.galmaSupabase||null;
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const playerList=()=>[...(typeof me!=='undefined'&&me&&me.nick?[me]:[]),...(typeof bots!=='undefined'&&Array.isArray(bots)?bots:[])].filter((p,i,a)=>p&&p.id&&a.findIndex(x=>x.id===p.id)===i);
@@ -8816,10 +8836,15 @@ getStage();
   function tabs(){return '<div style="display:flex;gap:8px;padding:10px 0 14px;border-bottom:1px solid rgba(201,164,103,.25);margin-bottom:12px"><button type="button" class="'+(activeSection==='legends'?'':'sec')+'" onclick="clubHistoryTab(\'legends\')">Легенды</button><button type="button" class="'+(activeSection==='chronicle'?'':'sec')+'" onclick="clubHistoryTab(\'chronicle\')">Хроника и рекорды</button></div>';}
   function shell(){const h=document.querySelector('#mClubLegends .legends-title');if(h)h.textContent='ИСТОРИЯ КЛУБА';const m=document.querySelector('#mClubLegends .legends-motto');if(m)m.textContent='Люди, события и достижения, которые остаются с нами';}
   function error(host,msg){if(host)host.innerHTML='<div class="legends-empty"><strong>Не удалось загрузить историю клуба</strong>'+esc(msg||'Проверьте соединение и попробуйте ещё раз.')+'</div>';}
-  async function loadRows(){
+  async function loadRows(force=false){
+    if(rowsLoaded&&!force)return;
+    if(rowsLoading)return rowsLoading;
     const client=sb();if(!client)throw new Error('Нет соединения с сервером Galma.');
-    const [l,c]=await Promise.all([client.from('galma_club_legends').select('*').order('created_at',{ascending:false}),client.from('galma_club_chronicle').select('*').order('occurred_at',{ascending:false})]);
-    if(l.error)throw l.error;if(c.error)throw c.error;legendRows=l.data||[];chronicleRows=c.data||[];
+    rowsLoading=(async()=>{
+      const [l,c]=await Promise.all([client.from('galma_club_legends').select('*').order('created_at',{ascending:false}),client.from('galma_club_chronicle').select('*').order('occurred_at',{ascending:false})]);
+      if(l.error)throw l.error;if(c.error)throw c.error;legendRows=l.data||[];chronicleRows=c.data||[];rowsLoaded=true;
+    })();
+    try{await rowsLoading;}finally{rowsLoading=null;}
   }
   function render(){
     const host=$('clubLegendsContent');if(!host)return;shell();
@@ -8831,8 +8856,8 @@ getStage();
     if(!chronicleRows.length){host.innerHTML=tabs()+toolbar+'<div class="legends-empty"><strong>Хроника только начинается</strong>Здесь будут важные события Galma, памятные матчи и рекорды клуба.</div>';return;}
     host.innerHTML=tabs()+toolbar+'<div class="legends-grid">'+chronicleRows.map(item=>{const p=player(item.player_id),date=item.occurred_at?new Date(item.occurred_at).toLocaleDateString('ru-RU'):'';const label=item.event_type==='record'?'РЕКОРД':item.event_type==='milestone'?'ВЕХА КЛУБА':'СОБЫТИЕ';return '<article class="legend-card"><div class="legend-portrait">✦</div><div><div class="legend-meta">'+label+' · '+esc(date)+'</div><h4>'+esc(item.title)+'</h4>'+(item.player_nickname?'<div class="legend-meta">'+esc(p?p.nick:item.player_nickname)+'</div>':'')+'<div class="legend-excerpt">'+esc(item.body||'')+'</div></div></article>';}).join('')+'</div>';
   }
-  window.clubHistoryTab=async section=>{activeSection=section==='chronicle'?'chronicle':'legends';const host=$('clubLegendsContent');if(host)host.innerHTML='<div class="legends-empty">Загружаем историю клуба…</div>';try{await loadRows();render();}catch(e){error(host,e.message);}};
-  window.openClubLegends=async()=>{activeSection='legends';show('mClubLegends');const host=$('clubLegendsContent');if(host)host.innerHTML='<div class="legends-empty">Загружаем историю клуба…</div>';try{await loadRows();render();}catch(e){error(host,e.message);}};
+  window.clubHistoryTab=async section=>{activeSection=section==='chronicle'?'chronicle':'legends';const host=$('clubLegendsContent');if(rowsLoaded){render();return;}if(host)host.innerHTML='<div class="legends-empty">Загружаем историю клуба…</div>';try{await loadRows(true);render();}catch(e){error(host,e.message);}};
+  window.openClubLegends=async()=>{activeSection='legends';show('mClubLegends');const host=$('clubLegendsContent');if(rowsLoaded){render();return;}if(host)host.innerHTML='<div class="legends-empty">Загружаем историю клуба…</div>';try{await loadRows(true);render();}catch(e){error(host,e.message);}};
   window.openClubLegend=id=>{const item=legendRows.find(x=>String(x.id)===String(id));if(!item)return;const p=player(item.player_id),host=$('clubLegendsContent');host.innerHTML=tabs()+'<button type="button" class="sec" onclick="clubHistoryTab(\'legends\')">← К списку легенд</button><article class="legends-detail"><div class="legend-detail-player">'+portrait(p)+'<div><b>'+esc(p?p.nick:(item.player_nickname||'Участник клуба'))+'</b><div class="legend-meta">'+esc(item.contribution_type||'Вклад в клуб')+' · '+esc(item.period||'')+'</div><div>'+esc(item.subtitle||'')+'</div></div></div><div class="legends-kicker">GALMA CLUB · ЛЕГЕНДЫ КЛУБА</div><h2>'+esc(item.title||'История легенды')+'</h2><p>'+esc(item.story||'').replace(/\n/g,'<br>')+'</p>'+(p?'<button type="button" class="legend-action" onclick="openLegendPlayer(\''+esc(item.player_id)+'\')">Открыть карточку игрока ↗</button>':'')+(canEdit()?'<div style="display:flex;gap:8px;margin-top:14px"><button type="button" onclick="openLegendEditor(\''+esc(item.id)+'\')">Редактировать</button><button type="button" class="sec" onclick="deleteClubLegend(\''+esc(item.id)+'\')">Удалить</button></div>':'')+'</article>';};
   window.openLegendPlayer=id=>{if(id&&player(id)&&typeof openCard==='function')openCard(id);};
   window.openLegendEditor=id=>{
@@ -8846,12 +8871,12 @@ getStage();
     if(!p||!title||!story){$('legendEditorStatus').textContent='Выберите участника, укажите заголовок и напишите историю.';return;}
     const payload={player_id:playerId,player_nickname:p.nick,contribution_type:$('legendContributionType').value,title,subtitle:$('legendSubtitle').value.trim(),period:$('legendPeriod').value.trim(),story,updated_at:new Date().toISOString()};
     $('legendEditorStatus').textContent='Сохраняем на сервер…';
-    try{const result=editingId?await client.from('galma_club_legends').update(payload).eq('id',editingId):await client.from('galma_club_legends').insert(payload);if(result.error)throw result.error;closeLegendEditor();await loadRows();render();if(typeof pop==='function')pop('Легенда сохранена','История опубликована для участников клуба.',false);}catch(e){$('legendEditorStatus').textContent='Не удалось сохранить на сервере: '+(e.message||'ошибка соединения');}
+    try{const result=editingId?await client.from('galma_club_legends').update(payload).eq('id',editingId):await client.from('galma_club_legends').insert(payload);if(result.error)throw result.error;closeLegendEditor();await loadRows(true);render();if(typeof pop==='function')pop('Легенда сохранена','История опубликована для участников клуба.',false);}catch(e){$('legendEditorStatus').textContent='Не удалось сохранить на сервере: '+(e.message||'ошибка соединения');}
   };
-  window.deleteClubLegend=async id=>{if(!canEdit()||!confirm('Удалить эту историю из раздела «Легенды клуба»?'))return;const {error:e}=await sb().from('galma_club_legends').delete().eq('id',id);if(e){if(typeof pop==='function')pop('Не удалось удалить',e.message,true);return;}await loadRows();render();};
+  window.deleteClubLegend=async id=>{if(!canEdit()||!confirm('Удалить эту историю из раздела «Легенды клуба»?'))return;const {error:e}=await sb().from('galma_club_legends').delete().eq('id',id);if(e){if(typeof pop==='function')pop('Не удалось удалить',e.message,true);return;}await loadRows(true);render();};
   window.addClubChronicleEntry=async()=>{
     if(!canEdit())return;const title=prompt('Заголовок события или рекорда клуба:');if(!title||!title.trim())return;const body=prompt('Краткая история или описание:')||'',kind=prompt('Тип записи: event — событие, record — рекорд, milestone — важная веха','event')||'event',event_type=['event','record','milestone'].includes(kind.trim())?kind.trim():'event';
-    const {error:e}=await sb().from('galma_club_chronicle').insert({event_type,title:title.trim(),body:body.trim(),created_by:me.id});if(e){if(typeof pop==='function')pop('Не удалось сохранить запись',e.message,true);return;}await loadRows();render();
+    const {error:e}=await sb().from('galma_club_chronicle').insert({event_type,title:title.trim(),body:body.trim(),created_by:me.id});if(e){if(typeof pop==='function')pop('Не удалось сохранить запись',e.message,true);return;}await loadRows(true);render();
   };
   function fillGazettePlayers(){const select=$('gzLegendPlayer');if(!select)return;const current=select.value,players=playerList();select.innerHTML='<option value="">Выберите участника</option>'+players.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.nick)+'</option>').join('');if(players.some(p=>String(p.id)===String(current)))select.value=current;}
   const originalOpen=window.openGazetteEditor;if(typeof originalOpen==='function')window.openGazetteEditor=function(){originalOpen();fillGazettePlayers();const flag=$('gzSaveAsLegend');if(flag)flag.checked=false;};
@@ -11896,15 +11921,12 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if(tbls.some(t=>t.serverBacked&&(t.owner==='me'||t.p1==='me'||t.p2==='me'||(t.sp||[]).includes('me'))))
       return pop('Стол уже существует','Сначала выйдите из текущего стола.',true);
     const m=$('crMode').value,timePreset=$('crTime').value,colorRaw=$('crColor').value;
-    const homeRaw=$('crHomeLim').value,rawMin=String($('crMin').value??'').trim();
+    const homeRaw=$('crHomeLim').value;
     const allowedModes=['m3x3','m3x4','tri'],allowedTimes=['5|1','10|2','15|3','20|5'],allowedColors=['1','2'],allowedHome=['30','40'];
     if(!allowedModes.includes(m))return pop('Настройки стола','Выберите корректный режим расстановки.',true);
     if(!allowedTimes.includes(timePreset))return pop('Настройки стола','Выберите корректный контроль времени.',true);
     if(!allowedColors.includes(colorRaw))return pop('Настройки стола','Выберите корректный цвет фишек.',true);
     if(!allowedHome.includes(homeRaw))return pop('Настройки стола','Выберите корректное правило покидания дома.',true);
-    const parsedMin=rawMin===''?0:Number(rawMin);
-    if(!Number.isSafeInteger(parsedMin)||parsedMin<0||parsedMin>1000000)
-      return pop('Настройки стола','Минимальный рейтинг должен быть целым числом от 0 до 1 000 000.',true);
     const [timeSeconds,roundMinutes]=timePreset.split('|').map(Number);
     const tableTheme=canUseRubyOnyx(me)&&me.bTheme==='th-madem'?'th-madem':(me.bTheme||'th-classic');
     const title='№'+(tbls.filter(t=>t.serverBacked).length+1)+' • '+labelMode(m);
@@ -11914,8 +11936,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     try{
       const {data,error}=await sb.rpc('galma_create_table',{
         p_mode:m,p_time_seconds:timeSeconds,p_round_seconds:roundMinutes*60,
-        p_home_limit:Number(homeRaw),p_swap:Boolean($('crSwap').checked),
-        p_min_rating:parsedMin,p_color:Number(colorRaw),p_theme:tableTheme,p_title:title
+        p_home_limit:Number(homeRaw),p_swap:true,
+        p_min_rating:0,p_color:Number(colorRaw),p_theme:tableTheme,p_title:title
       });
       if(error)throw error;
       hide('mCreate');
