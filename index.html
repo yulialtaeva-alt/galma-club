@@ -7986,10 +7986,17 @@ initEmojiPickers();
         window.removeEventListener('focus',recover);
       }catch(error){
         console.warn('Galma Gazette startup sync attempt '+recoveryAttempts+' failed:',error);
+        // Keep a visible recovery entry even when the server issue cannot be fetched.
+        // The reader can retry the server request instead of losing both Gazette controls.
+        const restore=document.getElementById('gazetteRestore');
+        if(restore)restore.style.display='inline-flex';
       }finally{recoveryBusy=false;}
     };
     serverGazetteReady=sync().catch(async error=>{
       console.error('Galma Gazette initial server sync failed:',error);
+      // Do not leave the Gazette completely inaccessible while reconnecting.
+      const restore=document.getElementById('gazetteRestore');
+      if(restore)restore.style.display='inline-flex';
       if(!recoveryTimer)recoveryTimer=setInterval(recover,3000);
       window.addEventListener('focus',recover);
       document.addEventListener('visibilitychange',()=>{if(!document.hidden)recover();});
