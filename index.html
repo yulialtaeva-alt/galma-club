@@ -3830,7 +3830,7 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
       </div>
     </div>
 
-    <div id="galmaGazetteBanner" aria-label="Galma Gazette">
+    <div id="galmaGazetteBanner" class="gazette-hidden" aria-label="Galma Gazette">
       
       <div class="gazette-paper">
         <button type="button" class="gazette-collapse" aria-label="Свернуть газету" onclick="toggleGazette(false)">✕</button>
@@ -7956,11 +7956,15 @@ initEmojiPickers();
     const cancel=document.getElementById('gzCancel');if(cancel)cancel.addEventListener('click',()=>window.closeGazetteEditor());
   }
   function startGazetteServerSync(){
-    bindEditor();render();loadGazetteRepositoryImages();
+    const banner=document.getElementById('galmaGazetteBanner');
+    const restore=document.getElementById('gazetteRestore');
+    // Never flash a stale local/default or old Gambit issue while the server
+    // is still resolving the current published Gazette issue.
+    if(banner)banner.classList.add('gazette-hidden');
+    if(restore)restore.style.display='none';
+    bindEditor();loadGazetteRepositoryImages();
     let recoveryTimer=null,recoveryBusy=false,recoveryAttempts=0;
     const sync=async()=>{
-      /* The Gazette script is parsed before the Supabase bridge on some
-         page loads. Wait for the shared client instead of failing once. */
       let client=window.galmaSupabase;
       for(let i=0;!client&&i<120;i++){
         await new Promise(resolve=>setTimeout(resolve,250));
@@ -7969,6 +7973,8 @@ initEmojiPickers();
       if(!client)throw new Error('Supabase client did not initialize.');
       await refreshGazetteFromServer(true);
       connectGazetteRealtime();
+      // Reveal only after the actual published issue has been fetched and rendered.
+      if(typeof window.toggleGazette==='function')window.toggleGazette(true);
       return serverGazetteIssue;
     };
     const recover=async()=>{
@@ -7978,6 +7984,7 @@ initEmojiPickers();
         await sync();
         serverGazetteReady=Promise.resolve(serverGazetteIssue);
         if(recoveryTimer){clearInterval(recoveryTimer);recoveryTimer=null;}
+        window.removeEventListener('focus',recover);
       }catch(error){
         console.warn('Galma Gazette startup sync attempt '+recoveryAttempts+' failed:',error);
       }finally{recoveryBusy=false;}
