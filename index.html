@@ -3976,6 +3976,12 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
           <input id="gzRubric" maxlength="90" type="text" value="СПЕЦИАЛЬНЫЙ ВЫПУСК · GALMA CLUB PRIVÉ">
           <label for="gzDate">Дата выпуска</label>
           <input id="gzDate" maxlength="50" type="text">
+          <div class="gz-element-settings"><h3>Оформление каждого элемента отдельно</h3>
+            <label>Заголовок · шрифт</label><select id="gzTitleFont"><option value="classic">Газетный · классика</option><option value="editorial">Книжный · элегантный</option><option value="modern">Журнальный · современный</option><option value="sans">Строгий · без засечек</option></select>
+            <label>Заголовок · цвет и размер</label><div class="gz-style-row"><input id="gzHeadlineColor" type="color" aria-label="Цвет заголовка"><input id="gzHeadlineScale" type="range" min="0.65" max="2.2" step="0.05" aria-label="Размер заголовка"></div>
+            <label>Подзаголовок · шрифт, цвет и размер</label><select id="gzSubtitleFont"><option value="classic">Газетный · классика</option><option value="editorial">Книжный · элегантный</option><option value="modern">Журнальный · современный</option><option value="sans">Строгий · без засечек</option></select><div class="gz-style-row"><input id="gzSubtitleColor" type="color" aria-label="Цвет подзаголовка"><input id="gzSubtitleScale" type="range" min="0.65" max="2.2" step="0.05" aria-label="Размер подзаголовка"></div>
+            <label>Рубрика · шрифт, цвет и размер</label><select id="gzRubricFont"><option value="classic">Газетный · классика</option><option value="editorial">Книжный · элегантный</option><option value="modern">Журнальный · современный</option><option value="sans">Строгий · без засечек</option></select><div class="gz-style-row"><input id="gzRubricColor" type="color" aria-label="Цвет рубрики"><input id="gzRubricScale" type="range" min="0.65" max="2.2" step="0.05" aria-label="Размер рубрики"></div>
+            <label>Дата · шрифт, цвет и размер</label><select id="gzDateFont"><option value="classic">Газетный · классика</option><option value="editorial">Книжный · элегантный</option><option value="modern">Журнальный · современный</option><option value="sans">Строгий · без засечек</option></select><div class="gz-style-row"><input id="gzDateColor" type="color" aria-label="Цвет даты"><input id="gzDateScale" type="range" min="0.65" max="2.2" step="0.05" aria-label="Размер даты"></div></div>
           <div class="gz-event-template-box">
             <label for="gzEventTemplate">Шаблоны событий · быстрый старт</label>
             <select id="gzEventTemplate">
@@ -3997,6 +4003,7 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
           </div>
           <label for="gzBodyFont">Шрифт основного текста</label>
           <select id="gzBodyFont" aria-label="Шрифт основного текста"><option value="classic">Газетный · классика</option><option value="editorial">Книжный · элегантный</option><option value="modern">Журнальный · современный</option><option value="sans">Строгий · без засечек</option></select>
+          <label for="gzArticleImageFile">Отдельная иллюстрация внутри статьи</label><input id="gzArticleImageFile" type="file" accept="image/*"><p class="gazette-editor-hint">Выбери файл — изображение загрузится в хранилище и вставится в место курсора внутри статьи.</p>
           <label for="gzArticleText">Материалы газеты · сколько угодно страниц</label>
           <p class="gazette-editor-hint">Пишите материалы подряд. Для новой страницы используйте разделитель. Упоминание игрока в формате @Ник покажет его аватар, если профиль доступен в этом браузере.</p>
           <textarea id="gzArticleText" rows="9" placeholder="Текст первой страницы..."></textarea>
@@ -7343,7 +7350,7 @@ initEmojiPickers();
     headline:'Турнир выходного дня',subtitle:'Регистрация открыта!',
     rubric:'СПЕЦИАЛЬНЫЙ ВЫПУСК · GALMA CLUB PRIVÉ',
     date:new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'}),
-    color:'#432515',photo:ORIGINAL_PHOTO,photoRemoved:false,titleFont:'classic',bodyFont:'classic',photoScale:1.2,photoX:0,photoY:0,photoWidth:36,photoHeight:84,photoRotateY:-27,photoRotateX:31,photoSkewY:-2,
+    color:'#f5e6c9',rubricColor:'#e4c78f',headlineColor:'#fff0d2',subtitleColor:'#f0d9b2',dateColor:'#cbb58e',photo:ORIGINAL_PHOTO,photoRemoved:false,titleFont:'classic',subtitleFont:'editorial',rubricFont:'sans',dateFont:'editorial',bodyFont:'classic',headlineScale:1,subtitleScale:1,rubricScale:1,dateScale:1,photoScale:1.2,photoX:0,photoY:0,photoWidth:36,photoHeight:84,photoRotateY:0,photoRotateX:0,photoSkewY:0,
     articleText:'В клубе Galma состоялось событие, которое вновь объединило игроков за любимыми партиями. Участники встретились за игровыми столами, проверили стратегию и точность ходов, а атмосфера клуба напомнила: главное в Гальме — не только результат, но и люди, которые создают её историю.\n\nБлагодарим всех, кто принял участие, поддержал соперников и помог сделать этот выпуск особенным. Следите за новостями клуба — впереди новые встречи, турниры и поводы для красивой игры.',
     textX:-2,textY:2,textWidth:100,textAlign:'left',fontScale:1.2,textRotateY:-15,textRotateX:13,textSkewY:-3
   };
@@ -7370,15 +7377,17 @@ initEmojiPickers();
       rubric:String(d.rubric??defaults.rubric).slice(0,90),
       date:String(d.date??defaults.date).slice(0,50),
       color:/^#[0-9a-f]{6}$/i.test(d.color)?d.color:defaults.color,
+      rubricColor:/^#[0-9a-f]{6}$/i.test(d.rubricColor)?d.rubricColor:defaults.rubricColor,headlineColor:/^#[0-9a-f]{6}$/i.test(d.headlineColor)?d.headlineColor:defaults.headlineColor,subtitleColor:/^#[0-9a-f]{6}$/i.test(d.subtitleColor)?d.subtitleColor:defaults.subtitleColor,dateColor:/^#[0-9a-f]{6}$/i.test(d.dateColor)?d.dateColor:defaults.dateColor,
       photo:typeof d.photo==='string'&&d.photo?d.photo:ORIGINAL_PHOTO,
       photoRemoved:Boolean(d.photoRemoved),
-      titleFont:['classic','editorial','modern','sans'].includes(d.titleFont)?d.titleFont:'classic',
+      titleFont:['classic','editorial','modern','sans'].includes(d.titleFont)?d.titleFont:'classic',subtitleFont:['classic','editorial','modern','sans'].includes(d.subtitleFont)?d.subtitleFont:'editorial',rubricFont:['classic','editorial','modern','sans'].includes(d.rubricFont)?d.rubricFont:'sans',dateFont:['classic','editorial','modern','sans'].includes(d.dateFont)?d.dateFont:'editorial',
+      headlineScale:n(d.headlineScale,.65,2.2,1),subtitleScale:n(d.subtitleScale,.65,2.2,1),rubricScale:n(d.rubricScale,.65,2.2,1),dateScale:n(d.dateScale,.65,2.2,1),
       bodyFont:['classic','editorial','modern','sans'].includes(d.bodyFont)?d.bodyFont:'classic',
       photoScale:n(d.photoScale,.5,2.5,1.2),
-      photoX:n(d.photoX,-45,45,0),photoY:n(d.photoY,-45,45,0),photoWidth:n(d.photoWidth,20,60,36),photoHeight:n(d.photoHeight,40,120,84),photoRotateY:n(d.photoRotateY,-60,60,-27),photoRotateX:n(d.photoRotateX,-50,50,31),photoSkewY:n(d.photoSkewY,-25,25,-2),
+      photoX:n(d.photoX,-45,45,0),photoY:n(d.photoY,-45,45,0),photoWidth:n(d.photoWidth,20,60,36),photoHeight:n(d.photoHeight,40,120,84),photoRotateY:n(d.photoRotateY,-60,60,0),photoRotateX:n(d.photoRotateX,-50,50,0),photoSkewY:n(d.photoSkewY,-25,25,0),
       articleText:String(d.articleText??defaults.articleText).slice(0,250000),
-      textX:n(d.textX,-45,45,-2),textY:n(d.textY,-45,45,2),textWidth:n(d.textWidth,50,130,100),textAlign:['left','center','right'].includes(d.textAlign)?d.textAlign:'left',
-      fontScale:n(d.fontScale,.5,2.5,1.2),textRotateY:n(d.textRotateY,-60,60,-15),textRotateX:n(d.textRotateX,-50,50,13),textSkewY:n(d.textSkewY,-25,25,-3)
+      textX:n(d.textX,-45,45,0),textY:n(d.textY,-45,45,0),textWidth:n(d.textWidth,50,130,100),textAlign:['left','center','right'].includes(d.textAlign)?d.textAlign:'left',
+      fontScale:n(d.fontScale,.5,2.5,1),textRotateY:n(d.textRotateY,-60,60,0),textRotateX:n(d.textRotateX,-50,50,0),textSkewY:n(d.textSkewY,-25,25,0)
     };
   }
   function load(){
@@ -7454,6 +7463,7 @@ initEmojiPickers();
   }
   function renderGazetteText(text){
     return esc(text)
+      .replace(/\[\[image:(https?:\/\/[^|\]\s]+)\|([^\]]{0,120})\]\]/giu,(token,url,alt)=>`<figure class="gazette-inline-figure"><img src="${url}" alt="${alt}" loading="lazy" onerror="this.closest('figure').style.display='none'"><figcaption>${alt}</figcaption></figure>`)
       .replace(/^⚔️ ХРОНИКА ЛИГ$/gim,'<span class="gazette-legion-kicker">⚔️ ХРОНИКА ЛИГ</span>')
       .replace(/^(СЕГОДНЯ · ГЛАВНЫЙ МАТЧ ДНЯ:.*)$/gim,'<span class="gazette-match-day">$1</span>')
       .replace(/^(РЕШЕНИЕ ПО ВЫЗОВУ:.*)$/gim,'<span class="gazette-legion-decision">$1</span>')
@@ -7517,9 +7527,9 @@ initEmojiPickers();
   }
   function markup(d,readMode){
     const photo=d.photoRemoved?'':`<div class="gazette-modern-photo"><img src="${esc(d.photo)}" alt="Иллюстрация выпуска" loading="eager" style="transform:scale(${d.photoScale})" onerror="this.src='gazette_photo.webp'"></div>`;
-    const copy=`<div class="gazette-modern-copy" style="--gz-copy-color:${d.color};--gz-copy-x:${d.textX}%;--gz-copy-y:${d.textY}%;--gz-copy-width:${d.textWidth}%;--gz-font-scale:${d.fontScale};--gz-copy-align:${d.textAlign}">
+    const copy=`<div class="gazette-modern-copy" style="--gz-copy-color:${d.color};--gz-copy-x:${d.textX}%;--gz-copy-y:${d.textY}%;--gz-copy-width:${d.textWidth}%;--gz-font-scale:${d.fontScale};--gz-copy-align:${d.textAlign};--gz-rubric-color:${d.rubricColor};--gz-headline-color:${d.headlineColor};--gz-subtitle-color:${d.subtitleColor};--gz-date-color:${d.dateColor};--gz-rubric-font:${gazetteFont(d.rubricFont)};--gz-headline-font:${gazetteFont(d.titleFont)};--gz-subtitle-font:${gazetteFont(d.subtitleFont)};--gz-date-font:${gazetteFont(d.dateFont)};--gz-rubric-scale:${d.rubricScale};--gz-headline-scale:${d.headlineScale};--gz-subtitle-scale:${d.subtitleScale};--gz-date-scale:${d.dateScale}">
       <div class="gazette-modern-kicker">${esc(d.rubric)}</div>
-      <h2 style="font-family:${gazetteFont(d.titleFont)}">${esc(d.headline)}</h2><p class="gazette-modern-subtitle" style="font-family:${gazetteFont(d.titleFont)}">${esc(d.subtitle)}</p>
+      <h2>${esc(d.headline)}</h2><p class="gazette-modern-subtitle">${esc(d.subtitle)}</p>
       <time>${esc(d.date)}</time>
     </div>`;
     const readButton=readMode?'':'<button type="button" class="gazette-modern-read" aria-label="Читать полный выпуск" title="Читать полный выпуск" onclick="show(&quot;mGazette&quot;)"><span aria-hidden="true">→</span></button>';
@@ -7581,14 +7591,14 @@ initEmojiPickers();
     if(modernPhoto){
       modernPhoto.style.setProperty('height',d.photoHeight+'px','important');
       modernPhoto.style.setProperty('width','100%','important');
-      modernPhoto.style.setProperty('transform','perspective(260px) translate3d('+d.photoX+'%,'+d.photoY+'%,0) rotateY('+d.photoRotateY+'deg) rotateX('+d.photoRotateX+'deg) skewY('+d.photoSkewY+'deg)','important');
+      modernPhoto.style.setProperty('transform','translate3d('+d.photoX+'%,'+d.photoY+'%,0)','important');
       const img=modernPhoto.querySelector('img');
       if(img)img.style.setProperty('transform','scale('+d.photoScale+')','important');
     }
     if(modernCopy){
       modernCopy.style.setProperty('width',d.textWidth+'%','important');
       modernCopy.style.setProperty('text-align',d.textAlign,'important');
-      modernCopy.style.setProperty('transform','translate('+d.textX+'%,'+d.textY+'%) perspective(260px) rotateY('+d.textRotateY+'deg) rotateX('+d.textRotateX+'deg) skewY('+d.textSkewY+'deg) scale('+d.fontScale+')','important');
+      modernCopy.style.setProperty('transform','translate3d('+d.textX+'%,'+d.textY+'%,0)','important');
     }
     if(plane)plane.style.setProperty('--photo-width',d.photoWidth+'%');
   }
@@ -7656,7 +7666,7 @@ initEmojiPickers();
     const prior=serverGazetteIssue&&typeof serverGazetteIssue==='object'?serverGazetteIssue:null;
     publishedBeforeEdit=prior?{issue:clean(prior),exists:true}:{issue:clean(defaults),exists:false};
     draft=load();
-    [['gzHeadline','headline'],['gzSubtitle','subtitle'],['gzRubric','rubric'],['gzDate','date'],['gzArticleText','articleText'],['gzColor','color'],['gzTitleFont','titleFont'],['gzBodyFont','bodyFont']].forEach(([id,key])=>setField(id,key));
+    [['gzHeadline','headline'],['gzSubtitle','subtitle'],['gzRubric','rubric'],['gzDate','date'],['gzArticleText','articleText'],['gzColor','color'],['gzRubricColor','rubricColor'],['gzHeadlineColor','headlineColor'],['gzSubtitleColor','subtitleColor'],['gzDateColor','dateColor'],['gzTitleFont','titleFont'],['gzSubtitleFont','subtitleFont'],['gzRubricFont','rubricFont'],['gzDateFont','dateFont'],['gzBodyFont','bodyFont'],['gzHeadlineScale','headlineScale'],['gzSubtitleScale','subtitleScale'],['gzRubricScale','rubricScale'],['gzDateScale','dateScale']].forEach(([id,key])=>setField(id,key));
     const file=document.getElementById('gzPhotoFile');if(file)file.value='';
     const panel=document.getElementById('gzCalibrationPanel');if(panel)panel.open=false;
     updatePreview();
@@ -7671,7 +7681,7 @@ initEmojiPickers();
     const status=document.getElementById('gzPublishStatus');if(status)status.textContent='Публикация обновлена.';
   }
   function bindEditor(){
-    [['gzHeadline','headline'],['gzSubtitle','subtitle'],['gzRubric','rubric'],['gzDate','date'],['gzArticleText','articleText'],['gzColor','color'],['gzTitleFont','titleFont'],['gzBodyFont','bodyFont']].forEach(([id,key])=>{
+    [['gzHeadline','headline'],['gzSubtitle','subtitle'],['gzRubric','rubric'],['gzDate','date'],['gzArticleText','articleText'],['gzColor','color'],['gzRubricColor','rubricColor'],['gzHeadlineColor','headlineColor'],['gzSubtitleColor','subtitleColor'],['gzDateColor','dateColor'],['gzTitleFont','titleFont'],['gzSubtitleFont','subtitleFont'],['gzRubricFont','rubricFont'],['gzDateFont','dateFont'],['gzBodyFont','bodyFont'],['gzHeadlineScale','headlineScale'],['gzSubtitleScale','subtitleScale'],['gzRubricScale','rubricScale'],['gzDateScale','dateScale']].forEach(([id,key])=>{
       const el=document.getElementById(id);if(!el)return;
       el.addEventListener('input',()=>{if(draft){draft[key]=el.value;updatePreview();}});
       el.addEventListener('change',()=>{if(draft){draft[key]=el.value;updatePreview();}});
@@ -7687,9 +7697,31 @@ initEmojiPickers();
     }));
     document.querySelectorAll('#mGazetteEdit [data-align]').forEach(btn=>btn.addEventListener('click',()=>{if(!draft)return;draft.textAlign=btn.dataset.align;updatePreview();}));
     const toggle=document.getElementById('gzTogglePhoto');if(toggle)toggle.addEventListener('click',()=>{if(draft){draft.photoRemoved=!draft.photoRemoved;updatePreview();}});
-    const resetCalibration=document.getElementById('gzResetCalibration');if(resetCalibration)resetCalibration.addEventListener('click',()=>{if(!draft)return;Object.assign(draft,{textX:-2,textY:2,textWidth:100,textAlign:'left',fontScale:1.2,textRotateY:-15,textRotateX:13,textSkewY:-3,photoX:0,photoY:0,photoWidth:36,photoHeight:84,photoScale:1.2,photoRotateY:-27,photoRotateX:31,photoSkewY:-2,photoRemoved:false,photo:ORIGINAL_PHOTO});const file=document.getElementById('gzPhotoFile');if(file)file.value='';updatePreview();const status=document.getElementById('gzPublishStatus');if(status)status.textContent='Калибровка сброшена к эталону. Баннер обновлён.';});
+    const resetCalibration=document.getElementById('gzResetCalibration');if(resetCalibration)resetCalibration.addEventListener('click',()=>{if(!draft)return;Object.assign(draft,{textX:0,textY:0,textWidth:100,textAlign:'left',fontScale:1,textRotateY:0,textRotateX:0,textSkewY:0,photoX:0,photoY:0,photoWidth:36,photoHeight:84,photoScale:1.2,photoRotateY:0,photoRotateX:0,photoSkewY:0,photoRemoved:false,photo:ORIGINAL_PHOTO,headlineColor:'#fff0d2',subtitleColor:'#f0d9b2',rubricColor:'#e4c78f',dateColor:'#cbb58e',headlineScale:1,subtitleScale:1,rubricScale:1,dateScale:1,titleFont:'classic',subtitleFont:'editorial',rubricFont:'sans',dateFont:'editorial'});const file=document.getElementById('gzPhotoFile');if(file)file.value='';updatePreview();const status=document.getElementById('gzPublishStatus');if(status)status.textContent='Калибровка сброшена к эталону. Баннер обновлён.';});
     const restore=document.getElementById('gzRestorePhoto');if(restore)restore.addEventListener('click',()=>{
       if(!draft)return;draft.photo=ORIGINAL_PHOTO;draft.photoRemoved=false;draft.photoScale=1.2;draft.photoX=0;draft.photoY=0;draft.photoWidth=36;draft.photoHeight=84;draft.photoRotateY=-27;draft.photoRotateX=31;draft.photoSkewY=-2;const file=document.getElementById('gzPhotoFile');if(file)file.value='';updatePreview();
+    });
+    const articleImage=document.getElementById('gzArticleImageFile');if(articleImage)articleImage.addEventListener('change',async ev=>{
+      const file=ev.target.files&&ev.target.files[0];if(!file)return;if(!draft)return;
+      const status=document.getElementById('gzPublishStatus'),client=window.galmaSupabase;
+      if(!file.type.startsWith('image/')){if(status)status.textContent='Выбери файл изображения.';return;}
+      if(!client||!me||!me.id||isGuest){if(status)status.textContent='Для добавления иллюстрации войди в редакцию.';return;}
+      if(file.size>15*1024*1024){if(status)status.textContent='Максимальный размер файла — 15 МБ.';return;}
+      try{
+        if(status)status.textContent='Загружаем иллюстрацию в хранилище Galma…';
+        const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('Не удалось прочитать файл.'));reader.readAsDataURL(file);});
+        const im=await new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error('Не удалось открыть изображение.'));img.src=dataUrl;});
+        const ratio=Math.min(1600/im.naturalWidth,1600/im.naturalHeight,1),w=Math.max(1,Math.round(im.naturalWidth*ratio)),h=Math.max(1,Math.round(im.naturalHeight*ratio));
+        const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;canvas.getContext('2d').drawImage(im,0,0,w,h);
+        const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',.84));if(!blob)throw new Error('Не удалось подготовить WebP.');
+        const path='articles/'+me.id+'/'+Date.now()+'.webp',bucket=client.storage.from('galma-gazette');
+        const uploaded=await bucket.upload(path,blob,{contentType:'image/webp',cacheControl:'31536000',upsert:false});if(uploaded.error)throw uploaded.error;
+        const publicUrl=bucket.getPublicUrl(path).data?.publicUrl;if(!publicUrl)throw new Error('Не удалось получить ссылку на изображение.');
+        const area=document.getElementById('gzArticleText'),alt=(file.name||'Иллюстрация').replace(/[|\]]/g,' ').replace(/\.[^.]+$/,'').slice(0,100);
+        if(area){const token='\n\n[[image:'+publicUrl+'|'+alt+']]\n\n';area.setRangeText(token,area.selectionStart,area.selectionEnd,'end');area.dispatchEvent(new Event('input',{bubbles:true}));area.focus();}
+        if(status)status.textContent='Иллюстрация добавлена в текст статьи. Она сохранится вместе с выпуском.';
+      }catch(error){if(status)status.textContent='Не удалось добавить иллюстрацию: '+(error.message||'ошибка хранилища');console.warn('Gazette article image upload failed:',error);}
+      ev.target.value='';
     });
     const pageBreak=document.getElementById('gzInsertPageBreak');if(pageBreak)pageBreak.addEventListener('click',()=>{
       const area=document.getElementById('gzArticleText');if(!area)return;
@@ -16154,5 +16186,25 @@ body.in-hall::before{
 }
 </style>
 
+<style id="galma-gazette-editor-rebuild-v1">
+#galmaGazetteBanner .gazette-modern-copy,#mGazetteEdit .gazette-editor-preview .gazette-modern-copy{transform:none!important;perspective:none!important;filter:none!important;text-align:var(--gz-copy-align,left)!important;color:var(--gz-copy-color,#f5e6c9)!important;text-shadow:0 1px 3px rgba(0,0,0,.78),0 0 10px rgba(0,0,0,.34)!important}
+#galmaGazetteBanner .gazette-modern-kicker,#mGazetteEdit .gazette-editor-preview .gazette-modern-kicker{color:var(--gz-rubric-color,#e4c78f)!important;font-family:var(--gz-rubric-font,Arial,sans-serif)!important;font-size:calc(9px * var(--gz-rubric-scale,1))!important;letter-spacing:.10em!important;text-shadow:0 1px 3px #000!important}
+#galmaGazetteBanner .gazette-modern-copy h2,#mGazetteEdit .gazette-editor-preview .gazette-modern-copy h2{color:var(--gz-headline-color,#fff0d2)!important;font-family:var(--gz-headline-font,Georgia,serif)!important;font-size:clamp(15px,calc(4.2vw * var(--gz-headline-scale,1)),34px)!important;line-height:1.12!important;text-shadow:0 1px 4px #000,0 0 10px #0008!important}
+#galmaGazetteBanner .gazette-modern-subtitle,#mGazetteEdit .gazette-editor-preview .gazette-modern-subtitle{color:var(--gz-subtitle-color,#f0d9b2)!important;font-family:var(--gz-subtitle-font,Georgia,serif)!important;font-size:calc(13px * var(--gz-subtitle-scale,1))!important;line-height:1.22!important;text-shadow:0 1px 3px #000!important}
+#galmaGazetteBanner .gazette-modern-copy time,#mGazetteEdit .gazette-editor-preview .gazette-modern-copy time{color:var(--gz-date-color,#cbb58e)!important;font-family:var(--gz-date-font,Georgia,serif)!important;font-size:calc(10px * var(--gz-date-scale,1))!important;text-shadow:0 1px 3px #000!important}
+#galmaGazetteBanner .gazette-modern-photo,#mGazetteEdit .gazette-editor-preview .gazette-modern-photo{overflow:hidden!important;transform:none!important;perspective:none!important}
+#galmaGazetteBanner .gazette-modern-photo img,#mGazetteEdit .gazette-editor-preview .gazette-modern-photo img{width:100%!important;height:100%!important;object-fit:cover!important;transform:scale(var(--gz-photo-scale,1.2))!important}
+.gz-element-settings{margin:12px 0;padding:13px;border:1px solid #b68b53;border-radius:12px;background:linear-gradient(145deg,#241313,#100b0b);box-shadow:inset 0 1px 0 #fff2;color:#fff0d2}
+.gz-element-settings h3{margin:0 0 10px;color:#ffe0a6;font:700 15px/1.3 system-ui,sans-serif}
+.gz-element-settings label{display:block!important;margin:10px 0 5px!important;color:#fff0d2!important;font:600 12px/1.35 system-ui,sans-serif!important}
+.gz-element-settings select{width:100%;margin:0 0 5px;padding:9px;border:1px solid #99724a;border-radius:8px;background:#100b0b;color:#fff0d2}
+.gz-style-row{display:grid;grid-template-columns:58px minmax(0,1fr);gap:10px;align-items:center;margin-bottom:8px}
+.gz-style-row input[type=color]{width:58px!important;height:38px!important;margin:0!important;padding:3px!important}
+.gz-style-row input[type=range]{width:100%;accent-color:#e3b66f}
+.gazette-inline-figure{width:min(100%,720px);margin:18px auto 22px;padding:8px;border:1px solid rgba(198,160,99,.48);border-radius:10px;background:rgba(40,25,18,.07);text-align:center}
+.gazette-inline-figure img{display:block;width:100%;max-height:620px;object-fit:contain;border-radius:6px}
+.gazette-inline-figure figcaption{margin-top:7px;color:#cbb58e;font:italic 12px/1.4 Georgia,serif}
+@media(max-width:560px){#galmaGazetteBanner .gazette-modern-copy h2,#mGazetteEdit .gazette-editor-preview .gazette-modern-copy h2{font-size:calc(16px * var(--gz-headline-scale,1))!important}.gz-element-settings{padding:10px}}
+</style>
 </body>
 </html>
