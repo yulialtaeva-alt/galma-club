@@ -16221,6 +16221,47 @@ body.in-hall::before{
 .gazette-inline-figure figcaption{margin-top:7px;color:#cbb58e;font:italic 12px/1.4 Georgia,serif}
 @media(max-width:560px){#galmaGazetteBanner .gazette-modern-copy h2,#mGazetteEdit .gazette-editor-preview .gazette-modern-copy h2{font-size:calc(16px * var(--gz-headline-scale,1))!important}.gz-element-settings{padding:10px}}
 </style>
+
+<style id="galma-prevent-pull-to-refresh">
+/* Не отдаём вертикальный overscroll браузеру на корневом уровне страницы. */
+html,body{
+  overscroll-behavior-y:none!important;
+  overscroll-behavior:none!important;
+}
+</style>
+<script id="galma-prevent-pull-to-refresh">
+(function(){
+  'use strict';
+  if(window.__galmaPullRefreshGuardInstalled)return;
+  window.__galmaPullRefreshGuardInstalled=true;
+  let startY=0,startX=0,tracking=false;
+  document.addEventListener('touchstart',function(event){
+    if(!event.touches||event.touches.length!==1){tracking=false;return;}
+    startY=event.touches[0].clientY;
+    startX=event.touches[0].clientX;
+    tracking=true;
+  },{passive:true,capture:true});
+  document.addEventListener('touchend',function(){tracking=false;},{passive:true,capture:true});
+  document.addEventListener('touchcancel',function(){tracking=false;},{passive:true,capture:true});
+  document.addEventListener('touchmove',function(event){
+    if(!tracking||!event.cancelable||!event.touches||event.touches.length!==1)return;
+    const touch=event.touches[0],dy=touch.clientY-startY,dx=touch.clientX-startX;
+    /* Только жест вниз у самой верхней границы страницы; обычную прокрутку вверх/вниз не трогаем. */
+    if(dy<5||Math.abs(dx)>Math.abs(dy)||window.scrollY>0||document.documentElement.scrollTop>0)return;
+    /* Если вложенный список ещё может прокручиваться к началу, оставляем ему жест. */
+    let node=event.target;
+    while(node&&node!==document.body&&node!==document.documentElement){
+      if(node instanceof Element){
+        const style=getComputedStyle(node);
+        const scrollable=/(auto|scroll|overlay)/.test(style.overflowY)&&node.scrollHeight>node.clientHeight+1;
+        if(scrollable&&node.scrollTop>0)return;
+      }
+      node=node.parentElement;
+    }
+    event.preventDefault();
+  },{passive:false,capture:true});
+})();
+</script>
 </body>
 </html>
 
