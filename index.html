@@ -1888,7 +1888,7 @@ body, #mainWrap {
   .hub-nav-grid button img,.hub-nav-grid button .hub-fb{width:36px;height:36px;flex-basis:36px;line-height:36px;}
 }
 #tabChamp{display:none!important}
-.galma-admin-door-entry[hidden],.galma-admin-door-entry{display:none!important}
+.galma-admin-door-entry[hidden]{display:none!important}
 .galma-nav-telescope{display:inline-block;width:32px;height:32px;min-width:32px;object-fit:contain;filter:drop-shadow(0 1px 2px #000)}
 .champ-feature-entry{width:100%;display:flex;align-items:center;gap:12px;text-align:left;margin:16px 0 4px;padding:14px 13px;border:1px solid rgba(224,184,111,.85);border-radius:10px;background:linear-gradient(135deg,#4b0b19,#18070b 72%);color:#f5d9a9;box-shadow:inset 0 0 0 1px rgba(255,220,160,.12),0 5px 16px #0008}
 .champ-feature-crown{font-size:31px;color:#e9c17a}.champ-feature-entry b{display:block;font:17px Georgia,serif;letter-spacing:.04em}.champ-feature-entry small{display:block;margin-top:4px;color:#d7bb8d;font-size:11px}.champ-feature-arrow{margin-left:auto;font-size:27px;color:#e9c17a}
@@ -3762,7 +3762,7 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
   <div class="drawer-section-label">ПОМОЩЬ</div>
   <button class="nav-btn" onclick="toggleMenu(false);show('mRules')"><img class="galma-ui-icon" src="galma_club_book.webp" alt=""><span><b>Правила клуба</b><small>Форматы и регламент</small></span></button>
   <button class="nav-btn" onclick="toggleMenu(false);show('mHelp')"><img class="galma-ui-icon" src="galma_info.webp" alt=""><span><b>Поддержка клуба</b><small>Вопросы и помощь</small></span></button>
-  <button class="nav-btn galma-admin-door-entry" hidden style="display:none!important" aria-hidden="true" tabindex="-1" onclick="toggleMenu(false);openAdminDoor()">Штаб клуба</button>
+  <button class="nav-btn galma-admin-door-entry" style="display:none" aria-hidden="true" tabindex="-1" onclick="toggleMenu(false);openAdminDoor()">Штаб клуба</button>
 </div>
 
 <div id="mainWrap" class="app-wrap hall-wide">
@@ -4897,7 +4897,12 @@ function ensureRatingStats(p){
 ensureRatingStats(me);bots.forEach(ensureRatingStats);
 function fmtScore(n){return Number.isInteger(n)?String(n):String(n).replace('.',',')}
 function escChat(v){return String(v??'').replace(/[&<>\"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[ch]));}
-function toggleMenu(s){const door=$('sideMenu')?.querySelector('.galma-admin-door-entry');const ari=Boolean(me&&!isGuest&&['ари','ari'].includes(String(me.nick||'').trim().toLocaleLowerCase('ru-RU')));if(door)door.style.display=ari?'':'none';$('sideMenu').classList.toggle('hidden',!s)}
+function toggleMenu(s){
+ const door=$('sideMenu')?.querySelector('.galma-admin-door-entry');
+ const ari=Boolean(me&&!isGuest&&['ари','ari'].includes(String(me.nick||'').trim().toLocaleLowerCase('ru-RU')));
+ if(door){door.hidden=!ari;door.style.display=ari?'':'none';door.setAttribute('aria-hidden',ari?'false':'true');door.tabIndex=ari?0:-1;}
+ $('sideMenu').classList.toggle('hidden',!s)
+}
 
 // Предварительно загружаем изображения шашек, чтобы при открытии стола
 // браузер не ждал их загрузки отдельно для каждой клетки.
@@ -16260,6 +16265,58 @@ html,body{
     }
     event.preventDefault();
   },{passive:false,capture:true});
+})();
+</script>
+
+<script id="galma-hq-ari-only-access">
+(function(){
+ 'use strict';
+ function ariOnly(){
+  try{return Boolean(typeof me!=='undefined'&&me&&!isGuest&&['ари','ari'].includes(String(me.nick||'').trim().toLocaleLowerCase('ru-RU')))}catch(e){return false}
+ }
+ window.galmaCanAccessHQ=ariOnly;
+ const originalOpenDoor=window.openAdminDoor;
+ window.openAdminDoor=function(){
+  if(!ariOnly()){
+   ['mAdminDoor','mAdminPanel','mAdminGambit'].forEach(id=>{const el=document.getElementById(id);if(el)el.classList.add('hidden')});
+   document.body.classList.remove('galma-hq-open');
+   return false;
+  }
+  return typeof originalOpenDoor==='function'?originalOpenDoor.apply(this,arguments):false;
+ };
+ const originalOpenPanel=window.openAdminPanel;
+ window.openAdminPanel=function(){
+  if(!ariOnly())return false;
+  return typeof originalOpenPanel==='function'?originalOpenPanel.apply(this,arguments):false;
+ };
+ const originalOpenGambit=window.openGambitAdmin;
+ window.openGambitAdmin=function(){
+  if(!ariOnly())return false;
+  return typeof originalOpenGambit==='function'?originalOpenGambit.apply(this,arguments):false;
+ };
+ const originalCloseGambit=window.closeAdminGambitPanel;
+ window.closeAdminGambitPanel=function(){
+  if(!ariOnly()){
+   const panel=document.getElementById('mAdminGambit');if(panel)panel.classList.add('hidden');
+   const hq=document.getElementById('mAdminPanel');if(hq)hq.classList.add('hidden');
+   return false;
+  }
+  return typeof originalCloseGambit==='function'?originalCloseGambit.apply(this,arguments):false;
+ };
+ function sync(){
+  const button=document.querySelector('#sideMenu .galma-admin-door-entry');
+  if(button){button.hidden=!ariOnly();button.style.display=ariOnly()?'':'none';button.setAttribute('aria-hidden',ariOnly()?'false':'true');button.tabIndex=ariOnly()?0:-1;}
+  if(!ariOnly()){
+   ['mAdminDoor','mAdminPanel','mAdminGambit'].forEach(id=>{const el=document.getElementById(id);if(el)el.classList.add('hidden')});
+   document.body.classList.remove('galma-hq-open');
+  }
+ }
+ document.addEventListener('DOMContentLoaded',sync);
+ window.addEventListener('pageshow',sync);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
+ const previousToggle=window.toggleMenu;
+ if(typeof previousToggle==='function')window.toggleMenu=function(s){const result=previousToggle.apply(this,arguments);sync();return result};
+ sync();
 })();
 </script>
 </body>
