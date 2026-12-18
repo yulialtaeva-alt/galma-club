@@ -4176,7 +4176,7 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
 <div id="cDetails" style="font-size:13px;line-height:1.8"></div><div id="cView" style="font-size:13px;line-height:1.8"></div><div id="giftsBox" style="margin-top:9px"></div>
 <div id="cOtherBtns" class="hidden" style="display:flex;gap:8px;margin-top:10px"><button style="flex:1" onclick="openProfilePM()"><img class="galma-ui-icon" src="galma_envelope.webp" alt=""> Написать</button><button class="sec" style="flex:1" onclick="addContact(cur.id)">➕ В контакты</button></div></div>
 <div id="pane2" class="hidden"><div class="sub-tabs" id="sub2"></div><div id="ratBox" class="box" style="text-align:center;font-size:13px"></div><div id="hideWrap" class="hidden"><button class="sec" style="width:100%" onclick="togHide()">Скрыть / Показать статистику</button></div></div>
-<div id="pane3" class="hidden"><div class="sub-tabs galma-profile-subtabs" id="achievementTabs"><button class="sub-btn active" type="button" onclick="setAchievementTab('champ')">Чемпионаты</button><button class="sub-btn" type="button" onclick="setAchievementTab('tour')">Турниры</button><button class="sub-btn" type="button" onclick="setAchievementTab('rauts')">Рауты</button><button class="sub-btn" type="button" onclick="setAchievementTab('records')">Личные рекорды</button></div><div id="achievementChamp"><div class="sub-tabs" id="sub3"></div><div id="champBox"></div></div><div id="achievementTour" class="hidden"><div class="sub-tabs" id="sub4"></div><div id="tourBox" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center"></div></div><div id="achievementRauts" class="hidden"><div class="box" style="text-align:center;color:#bda98d">История участия в раутах появится здесь.</div></div><div id="achievementRecords" class="hidden"><div id="profileRecordsContent"></div></div></div>
+<div id="pane3" class="hidden"><div class="sub-tabs galma-profile-subtabs" id="achievementTabs"><button class="sub-btn active" type="button" onclick="setAchievementTab('champ')">Чемпионаты</button><button class="sub-btn" type="button" onclick="setAchievementTab('tour')">Турниры</button><button class="sub-btn" type="button" onclick="setAchievementTab('rauts')">Рауты</button><button class="sub-btn" type="button" onclick="setAchievementTab('records')">Личные рекорды</button></div><div id="achievementChamp"><div id="champBox"></div></div><div id="achievementTour" class="hidden"><div class="sub-tabs" id="sub4"></div><div id="tourBox" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center"></div></div><div id="achievementRauts" class="hidden"><div class="box" style="text-align:center;color:#bda98d">История участия в раутах появится здесь.</div></div><div id="achievementRecords" class="hidden"><div id="profileRecordsContent"></div></div></div>
 <div id="pane4" class="hidden"></div>
 <div id="pane5" class="hidden"><div class="sub-tabs galma-profile-subtabs" id="personalTabs"><button class="sub-btn active" type="button" onclick="setPersonalTab('settings')">Настройки профиля</button><button class="sub-btn" type="button" onclick="setPersonalTab('contacts')">Контакты</button><button class="sub-btn" type="button" onclick="setPersonalTab('games')">Мои записи</button><button class="sub-btn" type="button" onclick="setPersonalTab('chats')">Личные чаты</button></div><div id="personalSettings"><div id="cAvaEdit" class="box hidden" style="padding:8px"><div id="avatarRuleText" aria-live="polite" style="font-size:11px;color:#d1bfa7;margin-bottom:7px">Проверяем условия смены аватара…</div><button type="button" class="sec" style="width:100%;margin-bottom:8px" onclick="openAvatarBank()">Открыть банк аватарок ↗</button><label class="sec" style="display:block;width:100%;text-align:center;box-sizing:border-box;cursor:pointer">Загрузить свою аватарку<input type="file" accept="image/*" style="display:block;width:100%;font-size:12px;margin-top:6px" onchange="upAva(event)"></label></div><div id="cEdit" class="hidden"></div></div><div id="personalContacts" class="hidden"><div id="contactsBox"></div></div><div id="personalGames" class="hidden"><div id="myRecordsProfile" style="margin-top:12px"><div style="padding:10px;border:1px solid rgba(212,175,55,.25);border-radius:9px;background:rgba(12,9,7,.42)"><b style="font-size:12px;color:#f3c677"><img class="galma-ui-icon" src="galma_club_book.webp" alt=""> Мои записи</b><div id="myRecordsCount" style="font-size:10px;color:#bda98d;margin-top:4px">Записей: 0 / 50</div><input id="myRecordsSearch" placeholder="Поиск по названию или нику..." oninput="renderMyRecords()" style="width:100%;margin-top:7px"><select id="myRecordsMode" onchange="renderMyRecords()" style="width:100%;margin-top:6px"><option value="all">Все</option><option value="m3x3">3×3</option><option value="m3x4">3×4</option><option value="tri">Треугольник</option></select><div id="myRecordsList" style="margin-top:7px"></div></div></div></div><div id="personalChats" class="hidden"><div id="personalChatsList"></div></div></div>
 </div></div></div>
@@ -5590,12 +5590,35 @@ function saveP(options={}){
 }
 function subs(id,n){$(id).innerHTML=new Array({k:'total',t:'Общий'},{k:'m3x3',t:'3×3'},{k:'m3x4',t:'3×4'},{k:'tri',t:'Треуг'}).map(m=>`<button class="sub-btn ${sub===m.k?'active':''}" onclick="setSub('${m.k}',${n})">${m.t}</button>`).join('')}
 function p2(){
-  subs('sub2',2);const d=Reflect.get(cur.rat,sub)||{r:50,w:0,l:0,d:0};const formatTitle={total:'Все форматы',m3x3:'3×3',m3x4:'3×4',tri:'«Треугольник»'}[sub]||'Все форматы';const formatRating=Number(d.r),rating=sub==='total'?playerRating(cur):Math.round(Number.isFinite(formatRating)?formatRating:50);
-  const league=sub==='total'?null:leagueForRating(rating),history=sub==='total'?null:ensureLeagueHistory(cur,sub),highest=history?(GALMA_LEAGUE_RULES.find(x=>x.rank===history.highestLeagueRank)||league):null,privateStats=!isOwnProfileCard()&&Boolean(cur.hide);
-  $('ratBox').innerHTML=privateStats?'<div style="padding:8px;color:#d1bfa7">Игрок скрыл статистику.</div>':`<div style="font-weight:700;margin-bottom:8px">${sub==='total'?'Общий рейтинг':'Рейтинг формата'}: <b style="color:#f3c677">${rating}</b></div><div style="font-size:11px;color:#d1bfa7;margin-bottom:8px">${sub==='total'?'Сводный показатель мастерства · без лиги':formatTitle+' · '+league.name+' · '+leagueStageForRating(rating)+'<br>Исторический максимум: '+Math.round(history.maxRating)+' · высшая достигнутая: '+highest.name}</div><div style="display:flex;justify-content:center;flex-wrap:wrap;gap:6px 12px;margin-bottom:10px"><span>Партии: <b>${(Number(d.w)||0)+(Number(d.l)||0)+(Number(d.d)||0)}</b></span><span>Победы: <b style="color:#2ecc71">${d.w||0}</b></span><span>Поражения: <b style="color:#e74c3c">${d.l||0}</b></span><span>Ничьи: <b>${d.d||0}</b></span></div><div class="galma-efficiency-card"><div class="galma-efficiency-title">КОЭФФИЦИЕНТ ЭФФЕКТИВНОСТИ</div><b class="galma-efficiency-value">В разработке</b><div class="galma-efficiency-note">Будет учитывать силу соперников, результаты и количество сыгранных партий.</div></div>`;
-  $('hideWrap').classList.toggle('hidden',!isOwnProfileCard());if(isOwnProfileCard())$('hideWrap').innerHTML=`<button class="sec" style="width:100%" onclick="togHide()">${me.hide?'Показать статистику':'Скрыть статистику'}</button>`;
+  subs('sub2',2);
+  const d=Reflect.get(cur.rat,sub)||{r:50,w:0,l:0,d:0};
+  const formatTitle={total:'Все форматы',m3x3:'3×3',m3x4:'3×4',tri:'Треугольник'}[sub]||'Все форматы';
+  const formatRating=Number(d.r),rating=sub==='total'?playerRating(cur):Math.round(Number.isFinite(formatRating)?formatRating:50);
+  const league=sub==='total'?null:leagueForRating(rating);
+  const history=sub==='total'?null:ensureLeagueHistory(cur,sub);
+  const highest=history?(GALMA_LEAGUE_RULES.find(x=>x.rank===history.highestLeagueRank)||league):null;
+  const nextStage=league?league.stages.find(x=>x.rating>rating):null;
+  const nextMilestone=nextStage||league?.promotion||null;
+  const games=(Number(d.w)||0)+(Number(d.l)||0)+(Number(d.d)||0);
+  const efficiencyGames=Math.max(0,Number(d.efficiencyGames)||0);
+  const efficiencyActual=Number(d.efficiencyActualPoints)||0;
+  const efficiencyExpected=Number(d.efficiencyExpectedPoints)||0;
+  // Five neutral reference games keep the coefficient stable at the beginning.
+  const efficiency=efficiencyGames?(efficiencyActual+2.5)/(efficiencyExpected+2.5):null;
+  const efficiencyLabel=efficiency===null?'—':efficiency.toFixed(2).replace('.',',');
+  const efficiencyStatus=efficiency===null?'Ожидает первых рейтинговых партий':efficiency>1.03?'Выше ожиданий':efficiency<0.97?'Ниже ожиданий':'На уровне ожиданий';
+  const privateStats=!isOwnProfileCard()&&Boolean(cur.hide);
+  const leagueMarkup=sub==='total'?'':
+    '<div class="galma-rating-league"><div class="galma-rating-data"><small>ТЕКУЩАЯ ЛИГА</small><b>'+escChat(league.name)+'</b></div><div class="galma-rating-data"><small>СТУПЕНЬ</small><b>'+escChat(leagueStageForRating(rating))+'</b></div></div>'+
+    '<div class="galma-rating-history"><div class="galma-rating-data"><small>ИСТОРИЧЕСКИЙ МАКСИМУМ</small><b>'+Math.round(Number(history.maxRating)||rating)+' очков</b></div><div class="galma-rating-data"><small>ВЫСШАЯ ДОСТИГНУТАЯ ЛИГА</small><b>'+escChat(highest.name)+'</b></div></div>'+
+    '<div class="galma-rating-next"><small>'+(nextMilestone?'СЛЕДУЮЩАЯ ЦЕЛЬ':'ВЫСШАЯ СТУПЕНЬ')+'</small><b>'+(nextMilestone?escChat(nextMilestone.name)+' · '+nextMilestone.rating+' очков':'Золото первой лиги')+'</b><span>'+(nextMilestone?Math.max(0,nextMilestone.rating-rating)+' очков до цели':'Дальнейшей ступени нет')+'</span></div>';
+  $('ratBox').innerHTML=privateStats?'<div class="galma-private-stats">Игрок предпочёл оставить статистику при себе.</div>':
+    '<section class="galma-rating-overview"><div class="galma-rating-kicker">'+(sub==='total'?'ОБЩИЙ РЕЙТИНГ':'РЕЙТИНГ · '+escChat(formatTitle))+'</div><div class="galma-rating-number">'+rating+'<small>очков</small></div>'+leagueMarkup+'</section>'+
+    '<div class="galma-rating-results"><div><small>СЫГРАНО</small><b>'+games+'</b></div><div><small>ПОБЕДЫ</small><b>'+(Number(d.w)||0)+'</b></div><div><small>ПОРАЖЕНИЯ</small><b>'+(Number(d.l)||0)+'</b></div><div><small>НИЧЬИ</small><b>'+(Number(d.d)||0)+'</b></div></div>'+
+    '<div class="galma-efficiency-card"><div class="galma-efficiency-title">КОЭФФИЦИЕНТ ЭФФЕКТИВНОСТИ</div><b class="galma-efficiency-value">'+efficiencyLabel+'</b><div class="galma-efficiency-status">'+efficiencyStatus+'</div><div class="galma-efficiency-note">'+(efficiencyGames?efficiencyGames+' рейтинговых партий · сравнение результата с ожидаемым уровнем по силе соперников.':'Появится после первой рейтинговой партии.')+'</div><div class="galma-efficiency-scale">1,00 — результат соответствует ожиданиям Elo</div></div>';
+  $('hideWrap').classList.toggle('hidden',!isOwnProfileCard());
+  if(isOwnProfileCard())$('hideWrap').innerHTML='<button class="sec" style="width:100%" onclick="togHide()">'+(me.hide?'Показать статистику':'Скрыть статистику')+'</button>';
 }
-
 function togHide(){
  const hiding=me.hide!==true;
  me.hide=hiding;
@@ -5633,8 +5656,23 @@ function togHide(){
  if(typeof drawHall==='function')drawHall();
  if(typeof renderLeagueRules==='function')renderLeagueRules();
 }
-function p3(){subs('sub3',3);const l=Reflect.get(cur.ch,sub)||new Array();$('champBox').innerHTML=!isOwnProfileCard()&&cur.hide?'<div style="text-align:center;color:#d1bfa7">Игрок скрыл статистику.</div>':l.length?l.map(x=>`<div class="box"><b>${escChat(x.t)}</b> — ${escChat(x.p)} место</div>`).join(''):'<div style="text-align:center;color:#d1bfa7">Нет результатов</div>'}
-function p4(){subs('sub4',4);const t=Reflect.get(cur.tr,sub)||{a:0,b:0,c:0};$('tourBox').innerHTML=!isOwnProfileCard()&&cur.hide?'<div style="text-align:center;color:#d1bfa7">Игрок скрыл статистику.</div>':`<div class="box">🥇<br>Первые места<br><b>${escChat(t.a)}</b></div><div class="box">🥈<br>Вторые места<br><b>${escChat(t.b)}</b></div><div class="box">🥉<br>Третьи места<br><b>${escChat(t.c)}</b></div>`}
+function p3(){
+  const l=Array.isArray(cur.ch?.total)?cur.ch.total:[];
+  const intro='<section class="galma-achievement-intro"><small>ОДИН РАЗ В ГОД · В КОНЦЕ СЕЗОНА</small><b>Главный чемпионат клуба</b><span>Годовой микс · все игровые форматы в одном общем состязании.</span></section>';
+  $('champBox').innerHTML=!isOwnProfileCard()&&cur.hide?'<div class="galma-private-stats">Игрок предпочёл оставить статистику при себе.</div>':intro+(l.length?l.map(x=>'<div class="box galma-achievement-result"><b>'+escChat(x.t)+'</b><span>'+escChat(x.p)+' место</span></div>').join(''):'<div class="galma-achievement-empty">Итоги ещё впереди. Здесь появится год чемпионата, место игрока и запись о главном клубном титуле.</div>');
+}
+function p4(){
+  if(!['m3x3','m3x4','tri'].includes(sub))sub='m3x3';
+  const modes=[{k:'m3x3',t:'3×3'},{k:'m3x4',t:'3×4'},{k:'tri',t:'Треугольник'}];
+  $('sub4').innerHTML=modes.map(m=>'<button class="sub-btn '+(sub===m.k?'active':'')+'" onclick="setSub(\''+m.k+'\',4)">'+m.t+'</button>').join('');
+  const t=Reflect.get(cur.tr,sub)||{a:0,b:0,c:0};
+  const total=(Number(t.a)||0)+(Number(t.b)||0)+(Number(t.c)||0);
+  $('tourBox').innerHTML=!isOwnProfileCard()&&cur.hide?'<div class="galma-private-stats">Игрок предпочёл оставить статистику при себе.</div>':
+    '<div class="galma-achievement-intro galma-tour-intro"><small>ТУРНИРНЫЕ РЕЗУЛЬТАТЫ · '+escChat(modes.find(m=>m.k===sub)?.t||'')+'</small><b>Личные места в турнирах</b><span>Каждый формат ведёт свою историю. Общего микса среди обычных турниров нет.</span></div>'+
+    '<div class="galma-tour-podium"><div class="box"><span>🥇</span><small>ПЕРВЫЕ МЕСТА</small><b>'+(Number(t.a)||0)+'</b></div><div class="box"><span>🥈</span><small>ВТОРЫЕ МЕСТА</small><b>'+(Number(t.b)||0)+'</b></div><div class="box"><span>🥉</span><small>ТРЕТЬИ МЕСТА</small><b>'+(Number(t.c)||0)+'</b></div></div>'+
+    '<div class="galma-achievement-foot">Всего призовых мест: <b>'+total+'</b></div>';
+}
+
 function p5(){$('contactsBox').innerHTML=`<div style="font-size:12px;color:#d1bfa7;margin-bottom:8px">${me.contacts.length} из 10 контактов. Чтобы добавить нового игрока, сначала удалите кого-нибудь из списка.</div>`+me.contacts.map(cid=>{const p=findP(cid);if(!p)return '';const presence=getPlayerPresence(cid),status=presence==='playing'?'⚔️ В партии':presence==='online'?'🟢 В сети':'⚪ Не в сети';return `<div class="box contact-row"><div style="display:flex;align-items:center;gap:8px;min-width:0"><div class="ava-xs ${publicRatingStyle(p,'total').c}" onclick="openCard('${p.id}')" style="cursor:pointer">${avaH(p)}</div><div style="min-width:0"><b style="overflow-wrap:anywhere">${escChat(p.nick)} <span class="contact-mark">★</span></b><div style="font-size:10px;color:#c9ad7a;margin-top:2px">${status}</div></div></div><div class="contact-actions"><button class="sec" onclick="openCard('${p.id}')">🪪</button><button class="sec" type="button" aria-label="Открыть личную переписку" onclick="event.preventDefault();event.stopPropagation();openProfilePM('${p.id}','${escChat(p.nick)}')">✉️</button><button class="sec remove-contact" onclick="removeContact('${p.id}')">Удалить</button></div></div>`}).join('')||'<div style="text-align:center;color:#d1bfa7">Пока нет контактов</div>'}
 
 async function renderMyRecords(){
@@ -11060,7 +11098,15 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     });
     (rows || []).forEach(row => {
       const mode = String(row.mode || '');
-      if (modes.includes(mode)) target.rat[mode].r = Number(row.rating ?? 50);
+      if (!modes.includes(mode)) return;
+      const stats = target.rat[mode];
+      stats.r = Number(row.rating ?? stats.r ?? 50);
+      stats.w = Number(row.wins ?? stats.w ?? 0);
+      stats.l = Number(row.losses ?? stats.l ?? 0);
+      stats.d = Number(row.draws ?? stats.d ?? 0);
+      stats.efficiencyActualPoints = Number(row.efficiency_actual_points ?? 0);
+      stats.efficiencyExpectedPoints = Number(row.efficiency_expected_points ?? 0);
+      stats.efficiencyGames = Number(row.efficiency_games ?? 0);
     });
   }
 
@@ -16622,134 +16668,88 @@ html,body{
 .galma-efficiency-value{display:block;margin:4px 0;color:#f0d9ad;font-size:15px}
 .galma-efficiency-note{font-size:10px;line-height:1.45;color:#bda98d;max-width:300px;margin:0 auto}
 
-/* GALMA PRIVÉ — unified player profile finish */
+/* GALMA PRIVÉ — Bordeaux and antique-gold profile */
 #mCard .modal-win{
   position:relative!important;isolation:isolate!important;overflow:hidden!important;
   width:min(94vw,520px)!important;max-width:520px!important;
-  border:1px solid rgba(190,145,103,.58)!important;border-radius:17px!important;
-  background:
-    radial-gradient(ellipse at 50% -8%,rgba(128,57,64,.30),transparent 48%),
-    radial-gradient(ellipse at 100% 100%,rgba(91,37,45,.13),transparent 45%),
-    linear-gradient(155deg,#29151a 0%,#170e12 48%,#0c090b 100%)!important;
-  box-shadow:0 20px 58px rgba(0,0,0,.78),inset 0 1px 0 rgba(245,218,185,.11),inset 0 0 34px rgba(105,48,53,.10)!important;
-  color:#eadbc8!important;
+  border:1px solid rgba(190,145,103,.52)!important;border-radius:17px!important;
+  background:radial-gradient(ellipse at 50% 0%,rgba(92,34,48,.25),transparent 52%),linear-gradient(180deg,rgba(28,12,17,.98),rgba(10,8,10,.99))!important;
+  box-shadow:0 20px 58px rgba(0,0,0,.78),inset 0 1px 0 rgba(245,218,185,.08)!important;color:#eadbc8!important;
 }
-#mCard .modal-win:before{
-  content:"";position:absolute;z-index:-1;pointer-events:none;top:0;left:12%;right:12%;height:1px;
-  background:linear-gradient(90deg,transparent,rgba(237,202,145,.78),transparent);
+#mCard .modal-win:before{content:"";position:absolute;z-index:-1;pointer-events:none;top:0;left:12%;right:12%;height:1px;background:linear-gradient(90deg,transparent,#d8b77d,transparent)}
+#mCard .modal-head{flex:0 0 auto!important;margin:0 0 9px!important;padding:2px 1px 10px!important;border-bottom:1px solid rgba(190,145,103,.28)!important}
+#mCard .modal-head h3{color:#ead5bb!important;font:500 19px/1.2 Forum,Georgia,serif!important;letter-spacing:.035em!important}
+#mCard .close-x{width:34px!important;height:34px!important;padding:0!important;border-radius:50%!important;color:#e4c99e!important;background:linear-gradient(180deg,#542633,#2b111a)!important;border:1px solid rgba(207,165,111,.65)!important}
+#mCard .galma-profile-tabs{gap:5px!important;padding:4px 1px 10px!important;margin:0 0 8px!important;border-bottom:1px solid rgba(190,145,103,.2)!important}
+#mCard .galma-profile-tabs>.tab-btn,#mCard .galma-profile-subtabs>.sub-btn,#mCard .sub-tabs>.sub-btn{
+  min-height:35px!important;padding:7px 11px!important;border-radius:7px!important;
+  border:1px solid rgba(190,145,103,.48)!important;background:linear-gradient(180deg,#542633,#2b111a)!important;
+  color:#e4d2bd!important;font:13px Forum,Georgia,serif!important;letter-spacing:.025em!important;
+  box-shadow:inset 0 1px rgba(255,231,205,.045)!important;
 }
-#mCard .modal-head{
-  flex:0 0 auto!important;margin:0 0 9px!important;padding:2px 1px 10px!important;
-  border-bottom:1px solid rgba(190,145,103,.28)!important;
-}
-#mCard .modal-head h3{
-  color:#ead5bb!important;font:500 19px/1.2 Forum,Georgia,serif!important;
-  letter-spacing:.035em!important;text-shadow:0 2px 12px rgba(0,0,0,.65)!important;
-}
-#mCard .close-x{
-  width:34px!important;height:34px!important;padding:0!important;border-radius:50%!important;
-  color:#d8bd9d!important;background:linear-gradient(145deg,rgba(91,43,51,.7),rgba(23,13,17,.9))!important;
-  border:1px solid rgba(190,145,103,.42)!important;
-}
-#mCard .galma-profile-tabs{
-  gap:5px!important;padding:4px 1px 10px!important;margin:0 0 8px!important;
-  border-bottom:1px solid rgba(190,145,103,.17)!important;
-}
-#mCard .galma-profile-tabs>.tab-btn{
-  min-height:36px!important;padding:8px 12px!important;border-radius:7px!important;
-  border:1px solid rgba(190,145,103,.24)!important;
-  background:linear-gradient(155deg,rgba(55,29,34,.78),rgba(22,13,17,.92))!important;
-  color:#cdb99f!important;font:13px Forum,Georgia,serif!important;letter-spacing:.025em!important;
-  box-shadow:inset 0 1px rgba(255,231,205,.035)!important;
-}
-#mCard .galma-profile-tabs>.tab-btn.active{
-  color:#f0d8ac!important;border-color:rgba(207,165,111,.72)!important;
-  background:linear-gradient(155deg,rgba(105,48,57,.92),rgba(48,23,31,.98))!important;
-  box-shadow:inset 0 1px rgba(255,229,187,.12),0 0 13px rgba(150,79,76,.13)!important;
+#mCard .galma-profile-tabs>.tab-btn.active,#mCard .galma-profile-subtabs>.sub-btn.active,#mCard .sub-tabs>.sub-btn.active{
+  color:#f4dfb7!important;border-color:#d4b477!important;
+  background:linear-gradient(180deg,#713847,#3a1925)!important;
+  box-shadow:inset 0 1px rgba(255,229,187,.11),0 0 12px rgba(190,145,103,.13)!important;
 }
 #mCard .galma-profile-subtabs{gap:5px!important;margin:3px 0 13px!important;padding:2px 1px 5px!important}
-#mCard .galma-profile-subtabs>.sub-btn,
-#mCard .sub-tabs>.sub-btn{
-  min-height:32px!important;padding:6px 10px!important;border-radius:6px!important;
-  border:1px solid rgba(190,145,103,.22)!important;
-  background:rgba(31,17,21,.84)!important;color:#c8b49a!important;
-  font:12px Forum,Georgia,serif!important;
-}
-#mCard .galma-profile-subtabs>.sub-btn.active,
-#mCard .sub-tabs>.sub-btn.active{
-  color:#f0d7aa!important;border-color:rgba(207,165,111,.62)!important;
-  background:linear-gradient(145deg,rgba(88,39,48,.9),rgba(39,20,27,.96))!important;
-}
-#mCard .modal-scroll{
-  padding:1px 2px 12px!important;scrollbar-width:thin;
-  scrollbar-color:rgba(190,145,103,.36) transparent!important;
-}
-#mCard #pane1>div:first-child{
-  position:relative!important;padding:4px 0 15px!important;margin:0 0 12px!important;
-  border-bottom:1px solid rgba(190,145,103,.24)!important;
-}
-#mCard #pane1>div:first-child:after{
-  content:"";position:absolute;bottom:-1px;left:32%;right:32%;height:1px;
-  background:linear-gradient(90deg,transparent,rgba(225,184,124,.65),transparent);
-}
-#mCard #cNickBig{
-  color:#f0d3a1!important;font:500 25px/1.2 Forum,Georgia,serif!important;
-  letter-spacing:.025em!important;text-shadow:0 2px 13px rgba(0,0,0,.72)!important;
-}
+#mCard .modal-scroll{padding:1px 2px 12px!important;scrollbar-width:thin;scrollbar-color:rgba(190,145,103,.4) transparent!important}
+#mCard #pane1>div:first-child{position:relative!important;padding:4px 0 15px!important;margin:0 0 12px!important;border-bottom:1px solid rgba(190,145,103,.28)!important}
+#mCard #pane1>div:first-child:after{content:"";position:absolute;bottom:-1px;left:32%;right:32%;height:1px;background:linear-gradient(90deg,transparent,rgba(225,184,124,.65),transparent)}
+#mCard #cNickBig{color:#f0d3a1!important;font:500 25px/1.2 Forum,Georgia,serif!important;letter-spacing:.025em!important;text-shadow:0 2px 13px rgba(0,0,0,.72)!important}
 #mCard #cLeague{color:#d7bd94!important;font:12px Forum,Georgia,serif!important;letter-spacing:.06em!important}
-#mCard #cDetails{
-  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important;
-  margin:0 0 10px!important;color:#d9c7b0!important;font-size:11px!important;line-height:1.45!important;
-}
-#mCard #cDetails>div{
-  min-width:0!important;padding:8px 9px!important;border:1px solid rgba(190,145,103,.20)!important;
-  border-radius:7px!important;background:linear-gradient(145deg,rgba(57,30,35,.54),rgba(17,11,14,.68))!important;
-}
+#mCard #cDetails{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important;margin:0 0 10px!important;color:#d9c7b0!important;font-size:11px!important;line-height:1.45!important}
+#mCard #cDetails>div{min-width:0!important;padding:8px 9px!important;border:1px solid rgba(190,145,103,.34)!important;border-radius:7px!important;background:linear-gradient(145deg,rgba(75,31,45,.58),rgba(17,10,14,.82))!important}
 #mCard #cView{color:#dfd0bd!important;font-size:12px!important;line-height:1.65!important}
 #mCard #giftsBox{margin-top:12px!important}
-#mCard #giftsBox>div{
-  border:1px solid rgba(190,145,103,.30)!important;border-radius:10px!important;
-  background:linear-gradient(145deg,rgba(57,29,35,.62),rgba(17,11,14,.82))!important;
-  box-shadow:inset 0 1px rgba(255,229,187,.045),0 5px 15px rgba(0,0,0,.16)!important;
-}
+#mCard #giftsBox>div{border:1px solid rgba(190,145,103,.45)!important;border-radius:10px!important;background:linear-gradient(145deg,rgba(72,29,43,.68),rgba(15,9,12,.94))!important;box-shadow:inset 0 1px rgba(255,229,187,.045),0 5px 15px rgba(0,0,0,.16)!important}
 #mCard #giftsBox b{color:#e9c995!important;font-family:Forum,Georgia,serif!important}
-#mCard #pane2 .box,#mCard #pane3 .box,#mCard #pane5 .box{
-  border:1px solid rgba(190,145,103,.25)!important;border-radius:9px!important;
-  background:linear-gradient(145deg,rgba(53,28,33,.58),rgba(17,11,14,.78))!important;
-  color:#e5d4c0!important;box-shadow:inset 0 1px rgba(255,229,187,.04)!important;
-}
-#mCard #ratBox{padding:14px 11px!important;border-color:rgba(190,145,103,.30)!important;
-  background:linear-gradient(145deg,rgba(59,30,37,.66),rgba(17,11,14,.84))!important;color:#e8d7c3!important}
-#mCard .galma-efficiency-card{
-  border-color:rgba(190,145,103,.36)!important;border-radius:8px!important;
-  background:linear-gradient(145deg,rgba(78,39,46,.48),rgba(18,11,15,.88))!important;
-}
-#mCard .galma-efficiency-title{color:#c9ad8d!important;letter-spacing:.16em!important}
-#mCard .galma-efficiency-value{color:#f0d5a7!important;font:500 17px Forum,Georgia,serif!important}
-#mCard .galma-efficiency-note{color:#bda995!important}
-#mCard #champBox,#mCard #tourBox,#mCard #profileRecordsContent,
-#mCard #contactsBox,#mCard #myRecordsList,#mCard #personalChatsList{color:#e6d6c4!important}
-#mCard #personalSettings input,#mCard #personalSettings select,#mCard #personalSettings textarea,
-#mCard #personalGames input,#mCard #personalGames select{
-  border:1px solid rgba(190,145,103,.38)!important;border-radius:7px!important;
-  background:rgba(10,7,9,.78)!important;color:#eadbc8!important;
-}
-#mCard button:not(.close-x){
-  border-radius:7px!important;font-family:Forum,Georgia,serif!important;letter-spacing:.015em!important;
-}
-#mCard button.sec{
-  border:1px solid rgba(190,145,103,.34)!important;
-  background:linear-gradient(145deg,rgba(65,35,40,.88),rgba(25,15,19,.96))!important;
-  color:#dfc9ad!important;
-}
-#mCard .modal-scroll button:not(.sec):not(.close-x){
-  border-color:rgba(207,165,111,.58)!important;
-  background:linear-gradient(145deg,#78434a,#3d2029)!important;color:#f2dfc2!important;
-}
+#mCard #pane2 .box,#mCard #pane3 .box,#mCard #pane5 .box{border:1px solid rgba(190,145,103,.38)!important;border-radius:9px!important;background:linear-gradient(145deg,rgba(67,28,41,.62),rgba(15,9,12,.92))!important;color:#e5d4c0!important}
+#mCard #ratBox{padding:13px 11px!important;border:1px solid rgba(190,145,103,.45)!important;border-radius:11px!important;background:linear-gradient(145deg,rgba(59,25,38,.72),rgba(13,8,11,.96))!important;color:#e8d7c3!important;text-align:left!important}
+#mCard .galma-rating-overview{text-align:center;padding:4px 2px 12px;border-bottom:1px solid rgba(190,145,103,.24)}
+#mCard .galma-rating-kicker{font:10px Forum,Georgia,serif;letter-spacing:.17em;color:#c9ad8d}
+#mCard .galma-rating-number{font:500 34px/1.1 Forum,Georgia,serif;color:#f0d5a7;margin:7px 0;text-shadow:0 2px 12px #000}
+#mCard .galma-rating-number small{font:11px Georgia,serif;color:#cbb79e;margin-left:6px}
+#mCard .galma-rating-league,#mCard .galma-rating-history{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:8px}
+#mCard .galma-rating-data{min-width:0;padding:8px 7px;border:1px solid rgba(190,145,103,.28);border-radius:7px;background:rgba(12,7,10,.48)}
+#mCard .galma-rating-data small,#mCard .galma-rating-results small{display:block;font:9px Forum,Georgia,serif;letter-spacing:.08em;color:#bda184;margin-bottom:4px}
+#mCard .galma-rating-data b{display:block;font:14px Forum,Georgia,serif;color:#ecd5b0;overflow-wrap:anywhere}
+#mCard .galma-rating-next{display:flex;flex-direction:column;align-items:center;gap:3px;margin-top:8px;padding:9px 7px;border:1px solid rgba(207,165,111,.42);border-radius:7px;background:linear-gradient(120deg,rgba(82,34,49,.48),rgba(17,10,14,.72));text-align:center}
+#mCard .galma-rating-next small{font:9px Forum,Georgia,serif;letter-spacing:.12em;color:#c9ad8d}
+#mCard .galma-rating-next b{font:14px Forum,Georgia,serif;color:#f0d7aa}
+#mCard .galma-rating-next span{font-size:10px;color:#d1bda4}
+#mCard .galma-rating-results{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:11px 0}
+#mCard .galma-rating-results>div{padding:8px 3px;text-align:center;border:1px solid rgba(190,145,103,.27);border-radius:7px;background:rgba(12,7,10,.48)}
+#mCard .galma-rating-results b{font:17px Forum,Georgia,serif;color:#ecd5b0}
+#mCard .galma-efficiency-card{padding:11px 10px;border:1px solid rgba(207,165,111,.48);border-radius:9px;background:linear-gradient(145deg,rgba(75,31,45,.58),rgba(13,8,11,.9));text-align:center}
+#mCard .galma-efficiency-title{font:10px Forum,Georgia,serif;letter-spacing:.13em;color:#c9ad8d}
+#mCard .galma-efficiency-value{display:block;margin:5px 0 2px;color:#f0d5a7;font:500 24px Forum,Georgia,serif}
+#mCard .galma-efficiency-status{font:12px Forum,Georgia,serif;color:#e2c69a}
+#mCard .galma-efficiency-note{font-size:10px;line-height:1.45;color:#bda995;margin-top:4px}
+#mCard .galma-efficiency-scale{font-size:9px;color:#9f8b78;margin-top:5px}
+#mCard .galma-private-stats{padding:12px;color:#d1bda4;text-align:center;font:13px Forum,Georgia,serif}
+#mCard .galma-achievement-intro{display:flex;flex-direction:column;gap:5px;padding:13px 12px;margin:0 0 10px;border:1px solid rgba(190,145,103,.38);border-radius:9px;background:linear-gradient(130deg,rgba(78,31,46,.62),rgba(14,9,12,.94));text-align:center}
+#mCard .galma-achievement-intro small{font:9px Forum,Georgia,serif;letter-spacing:.14em;color:#c9ad8d}
+#mCard .galma-achievement-intro b{font:17px Forum,Georgia,serif;color:#f0d7aa}
+#mCard .galma-achievement-intro span{font-size:11px;line-height:1.5;color:#d2c0aa}
+#mCard .galma-achievement-empty{padding:13px 10px;border:1px dashed rgba(190,145,103,.32);border-radius:8px;color:#bda995;font-size:11px;line-height:1.6;text-align:center}
+#mCard .galma-achievement-result{display:flex;justify-content:space-between;gap:8px;align-items:center}
+#mCard .galma-achievement-result span{color:#d8bd94;font-size:11px}
+#mCard .galma-tour-intro{grid-column:1/-1}
+#mCard .galma-tour-podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;grid-column:1/-1}
+#mCard .galma-tour-podium .box{padding:9px 3px;margin:0;text-align:center}
+#mCard .galma-tour-podium span{display:block;font-size:17px;margin-bottom:4px}
+#mCard .galma-tour-podium small{display:block;font:8px Forum,Georgia,serif;color:#bda184;line-height:1.35}
+#mCard .galma-tour-podium b{display:block;margin-top:4px;font:19px Forum,Georgia,serif;color:#f0d7aa}
+#mCard .galma-achievement-foot{grid-column:1/-1;text-align:center;padding:8px;color:#c9ad8d;font-size:11px}
+#mCard .galma-achievement-foot b{color:#f0d7aa}
+#mCard #personalSettings input,#mCard #personalSettings select,#mCard #personalSettings textarea,#mCard #personalGames input,#mCard #personalGames select{border:1px solid rgba(190,145,103,.45)!important;border-radius:7px!important;background:rgba(10,7,9,.88)!important;color:#eadbc8!important}
+#mCard button:not(.close-x){border-radius:7px!important;font-family:Forum,Georgia,serif!important;letter-spacing:.015em!important;border:1px solid rgba(207,165,111,.58)!important;background:linear-gradient(180deg,#542633,#2b111a)!important;color:#ead8c4!important;box-shadow:inset 0 1px rgba(255,231,205,.05)!important}
+#mCard button.sec{border-color:rgba(190,145,103,.48)!important;background:linear-gradient(180deg,#351923,#170d12)!important;color:#dfc9ad!important}
 @media(max-width:390px){
   #mCard .modal-win{width:calc(100vw - 18px)!important;padding:11px!important}
-  #mCard .galma-profile-tabs>.tab-btn{padding:7px 10px!important;font-size:12px!important}
-  #mCard #cDetails{gap:5px!important}
+  #mCard .galma-profile-tabs>.tab-btn{padding:7px 9px!important;font-size:12px!important}
+  #mCard .galma-rating-results{gap:4px}
+  #mCard .galma-rating-results>div{padding:7px 2px}
 }
-
 </style>
