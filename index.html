@@ -7625,7 +7625,8 @@ initEmojiPickers();
     if(publishedBeforeEdit){try{localStorage.setItem(STORE,JSON.stringify(publishedBeforeEdit.issue));}catch(e){}render();}
     publishedBeforeEdit=null;draft=null;hide('mGazetteEdit');
   };
-  window.openGazetteEditor=function(){
+  window.openGazetteEditor=async function(){
+    try{await serverGazetteReady;}catch(e){console.warn('Gazette server read failed before editing:',e);}
     if(typeof isGuest==='undefined'||isGuest||typeof me==='undefined'||typeof isReservedAdminNick!=='function'||!isReservedAdminNick(me.nick)){
       if(typeof pop==='function')pop('Доступ закрыт','Редакция доступна только Ари и Морти.',true);return;
     }
