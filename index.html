@@ -3882,7 +3882,7 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
           <button type="button" onclick="openLeagueChallenges()">
             <img src="nav_challenges.webp" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span class="hub-fb" style="display:none">⚔️</span><span>Вызовы</span>
           </button>
-          <button type="button" onclick="show('mGazette')">
+          <button type="button" onclick="openGazetteReading()">
             <img src="nav_news.webp" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span class="hub-fb" style="display:none">📰</span><span>Новости</span>
           </button>
         </nav>
@@ -7458,10 +7458,11 @@ initEmojiPickers();
     if(!data.photo||data.photo==='undefined')data.photo=ORIGINAL_PHOTO;
     return clean(data);
   }
-  async function refreshGazetteFromServer(){
+  async function refreshGazetteFromServer(force){
     const client=window.galmaSupabase;
     if(!client)throw new Error('Supabase не подключён — серверная газета недоступна.');
-    if(gazetteRefreshPromise)return gazetteRefreshPromise;
+    if(gazetteRefreshPromise){if(!force)return gazetteRefreshPromise;try{await gazetteRefreshPromise;}catch(e){}}
+    
     gazetteRefreshPromise=(async()=>{
       // Load the current issue first: archive, event and profile data are
       // supplementary and must never prevent the saved newspaper from appearing.
@@ -7517,7 +7518,7 @@ initEmojiPickers();
     serverGazetteIssueId=data||serverGazetteIssueId;
     serverGazetteIssue=clean(issue);
     serverGazetteEvents=[];
-    await refreshGazetteFromServer();
+    await refreshGazetteFromServer(true);
     return true;
   }
   function findGazettePlayer(nick){
@@ -7606,7 +7607,7 @@ initEmojiPickers();
       <h2>${esc(d.headline)}</h2><p class="gazette-modern-subtitle">${esc(d.subtitle)}</p>
       <time>${esc(d.date)}</time>
     </div>`;
-    const readButton=readMode?'':'<button type="button" class="gazette-modern-read" aria-label="Читать полный выпуск" title="Читать полный выпуск" onclick="show(&quot;mGazette&quot;)"><span aria-hidden="true">→</span></button>';
+    const readButton=readMode?'':'<button type="button" class="gazette-modern-read" aria-label="Читать полный выпуск" title="Читать полный выпуск" onclick="openGazetteReading()"><span aria-hidden="true">→</span></button>';
     return `<div class="gazette-modern-layout" style="--gz-photo-column:${d.photoWidth}%;--gz-photo-x:${d.photoX}%;--gz-photo-y:${d.photoY}%;--gz-photo-scale:${d.photoScale}">${photo}${copy}</div>${readButton}`;
   }
   function render(){
@@ -7624,7 +7625,11 @@ initEmojiPickers();
       console.error('Galma Gazette render error',error);
     }
   }
-  window.galmaRefreshGazette=function(){return refreshGazetteFromServer().catch(error=>{console.warn('Gazette server refresh failed:',error);return null;});};
+  window.galmaRefreshGazette=function(){return refreshGazetteFromServer(true).catch(error=>{console.warn('Gazette server refresh failed:',error);return null;});};
+  window.openGazetteReading=async function(){
+    try{await serverGazetteReady;await refreshGazetteFromServer(true);render();show('mGazette');}
+    catch(error){console.error('Galma Gazette reading refresh failed:',error);if(typeof pop==='function')pop('Газета пока недоступна','Не удалось получить последний выпуск с сервера. Старый текст не будет выдаваться за новый.',true);}
+  };
   function setField(id,key){
     const el=document.getElementById(id);if(!el)return;
     el.value=draft[key];
