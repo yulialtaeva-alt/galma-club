@@ -3830,7 +3830,7 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
       </div>
     </div>
 
-    <div id="galmaGazetteBanner" class="gazette-hidden" aria-label="Galma Gazette">
+    <div id="galmaGazetteBanner" aria-label="Galma Gazette">
       
       <div class="gazette-paper">
         <button type="button" class="gazette-collapse" aria-label="Свернуть газету" onclick="toggleGazette(false)">✕</button>
@@ -3845,7 +3845,7 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
         <img src="horn.webp" alt="" class="ticker-horn" onerror="this.style.display='none'">
         <span id="tickTxt" style="font-size:12px;color:#ffe8c2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:74%">Новости клуба</span>
         <span class="ticker-chat"><img class="ticker-chat-icon" src="chat_icon.webp.webp" alt=""><span>Чат</span><span id="lobbyUnreadBadge" class="hidden">1</span></span>
-        <button type="button" id="gazetteRestore" class="gazette-restore" aria-label="Открыть газету" title="Открыть газету" onclick="event.stopPropagation();toggleGazette(true)" style="display:inline-flex"><img src="nav_news.webp" alt="" onerror="this.onerror=null;this.src='gazette_card.webp'"></button>
+        <button type="button" id="gazetteRestore" class="gazette-restore" aria-label="Открыть газету" title="Открыть газету" onclick="event.stopPropagation();toggleGazette(true)" style="display:none"><img src="nav_news.webp" alt="" onerror="this.onerror=null;this.src='gazette_card.webp'"></button>
       </div>
       <div id="hallSortBar" class="hall-sort-wrap">
         <button type="button" id="hallSortToggle" class="hall-sort-toggle" aria-label="Фильтры столов" aria-expanded="false" onclick="toggleHallSortMenu()">
@@ -7337,9 +7337,14 @@ initEmojiPickers();
  }
 
  function startGazetteTimerWhenReady(){
-   // The opening issue stays visible until the visitor closes it manually.
-   // A timed collapse made the Gazette disappear before many visitors noticed it.
-   clearGazetteAutoTimer();
+   const banner = document.getElementById('galmaGazetteBanner');
+   if(!banner || banner.classList.contains('gazette-hidden')) return;
+   if(!hallAndSplashReady() || gazetteAutoTimer !== null) return;
+
+   gazetteAutoTimer = setTimeout(function(){
+     gazetteAutoTimer = null;
+     window.toggleGazette(false);
+   }, 10000);
  }
 
  window.toggleGazette = function(show){
@@ -7361,11 +7366,12 @@ initEmojiPickers();
    const splash = document.getElementById('splashScreen');
    if(!banner || !restore || !club || !splash) return;
 
-   // Startup visibility is controlled by the Gazette server loader.
-   // Do not unhide here: this initializer runs after the server loader and
-   // used to race it, exposing stale content or hiding the restore control.
-   // The server loader calls toggleGazette(true) only after the latest issue
-   // has been fetched and rendered.
+   // Each fresh hall load starts with the newspaper open.
+   banner.classList.remove('gazette-hidden');
+   restore.style.display='none';
+
+   // The timer starts only after both the hall is visible and the splash
+   // screen has explicitly finished (display:none).
    startGazetteTimerWhenReady();
 
    if(window.MutationObserver){
@@ -7950,16 +7956,11 @@ initEmojiPickers();
     const cancel=document.getElementById('gzCancel');if(cancel)cancel.addEventListener('click',()=>window.closeGazetteEditor());
   }
   function startGazetteServerSync(){
-    const banner=document.getElementById('galmaGazetteBanner');
-    const restore=document.getElementById('gazetteRestore');
-    // Never flash a stale local/default or old Gambit issue while the server
-    // is still resolving the current published Gazette issue.
-    if(banner)banner.classList.add('gazette-hidden');
-    // Keep the Gazette recovery button available while the server is loading.
-    if(restore)restore.style.display='inline-flex';
-    bindEditor();loadGazetteRepositoryImages();
+    bindEditor();render();loadGazetteRepositoryImages();
     let recoveryTimer=null,recoveryBusy=false,recoveryAttempts=0;
     const sync=async()=>{
+      /* The Gazette script is parsed before the Supabase bridge on some
+         page loads. Wait for the shared client instead of failing once. */
       let client=window.galmaSupabase;
       for(let i=0;!client&&i<120;i++){
         await new Promise(resolve=>setTimeout(resolve,250));
@@ -7968,8 +7969,6 @@ initEmojiPickers();
       if(!client)throw new Error('Supabase client did not initialize.');
       await refreshGazetteFromServer(true);
       connectGazetteRealtime();
-      // Reveal only after the actual published issue has been fetched and rendered.
-      if(typeof window.toggleGazette==='function')window.toggleGazette(true);
       return serverGazetteIssue;
     };
     const recover=async()=>{
@@ -7979,20 +7978,12 @@ initEmojiPickers();
         await sync();
         serverGazetteReady=Promise.resolve(serverGazetteIssue);
         if(recoveryTimer){clearInterval(recoveryTimer);recoveryTimer=null;}
-        window.removeEventListener('focus',recover);
       }catch(error){
         console.warn('Galma Gazette startup sync attempt '+recoveryAttempts+' failed:',error);
-        // Keep a visible recovery entry even when the server issue cannot be fetched.
-        // The reader can retry the server request instead of losing both Gazette controls.
-        const restore=document.getElementById('gazetteRestore');
-        if(restore)restore.style.display='inline-flex';
       }finally{recoveryBusy=false;}
     };
     serverGazetteReady=sync().catch(async error=>{
       console.error('Galma Gazette initial server sync failed:',error);
-      // Do not leave the Gazette completely inaccessible while reconnecting.
-      const restore=document.getElementById('gazetteRestore');
-      if(restore)restore.style.display='inline-flex';
       if(!recoveryTimer)recoveryTimer=setInterval(recover,3000);
       window.addEventListener('focus',recover);
       document.addEventListener('visibilitychange',()=>{if(!document.hidden)recover();});
