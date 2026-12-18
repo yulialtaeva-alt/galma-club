@@ -7775,7 +7775,7 @@ initEmojiPickers();
     const toggle=document.getElementById('gzTogglePhoto');if(toggle)toggle.addEventListener('click',()=>{if(draft){draft.photoRemoved=!draft.photoRemoved;updatePreview();}});
     const resetCalibration=document.getElementById('gzResetCalibration');if(resetCalibration)resetCalibration.addEventListener('click',()=>{if(!draft)return;Object.assign(draft,{textX:0,textY:0,textWidth:100,textAlign:'left',fontScale:1,textRotateY:0,textRotateX:0,textSkewY:0,photoX:0,photoY:0,photoWidth:36,photoHeight:84,photoScale:1.2,photoRotateY:0,photoRotateX:0,photoSkewY:0,photoRemoved:false,photo:ORIGINAL_PHOTO,headlineColor:'#fff0d2',subtitleColor:'#f0d9b2',rubricColor:'#e4c78f',dateColor:'#cbb58e',headlineScale:1,subtitleScale:1,rubricScale:1,dateScale:1,titleFont:'classic',subtitleFont:'editorial',rubricFont:'sans',dateFont:'editorial'});const file=document.getElementById('gzPhotoFile');if(file)file.value='';updatePreview();const status=document.getElementById('gzPublishStatus');if(status)status.textContent='Калибровка сброшена к эталону. Баннер обновлён.';});
     const restore=document.getElementById('gzRestorePhoto');if(restore)restore.addEventListener('click',()=>{
-      if(!draft)return;draft.photo=ORIGINAL_PHOTO;draft.photoRemoved=false;draft.photoScale=1.2;draft.photoX=0;draft.photoY=0;draft.photoWidth=36;draft.photoHeight=84;draft.photoRotateY=-27;draft.photoRotateX=31;draft.photoSkewY=-2;const file=document.getElementById('gzPhotoFile');if(file)file.value='';updatePreview();
+      if(!draft)return;draft.photo=ORIGINAL_PHOTO;draft.photoRemoved=false;draft.articlePhoto=ORIGINAL_PHOTO;draft.articlePhotoRemoved=false;draft.photoScale=1.2;draft.photoX=0;draft.photoY=0;draft.photoWidth=36;draft.photoHeight=84;draft.photoRotateY=-27;draft.photoRotateX=31;draft.photoSkewY=-2;const file=document.getElementById('gzPhotoFile');if(file)file.value='';updatePreview();
     });
     const articleImage=document.getElementById('gzArticleImageFile');if(articleImage)articleImage.addEventListener('change',async ev=>{
       const file=ev.target.files&&ev.target.files[0];if(!file)return;if(!draft)return;
@@ -7869,7 +7869,7 @@ initEmojiPickers();
     const repoUse=document.getElementById('gzUseRepositoryPhoto');
     if(repoUse)repoUse.addEventListener('click',()=>{
       const url=repoSelect&&repoSelect.value;if(!url||!draft)return;
-      draft.photo=url;draft.photoRemoved=false;updatePreview();
+      draft.photo=url;draft.photoRemoved=false;draft.articlePhoto=url;draft.articlePhotoRemoved=false;updatePreview();
       const status=document.getElementById('gzRepositoryPhotoStatus');if(status)status.textContent='Изображение выбрано. Опубликуйте выпуск, чтобы сохранить его для всех.';
     });
     const upload=document.getElementById('gzPhotoFile');if(upload)upload.addEventListener('change',async ev=>{
@@ -7893,7 +7893,7 @@ initEmojiPickers();
         if(error)throw error;
         const {data:publicData}=client.storage.from('galma-gazette').getPublicUrl(path);
         if(!publicData?.publicUrl)throw new Error('Не удалось получить адрес загруженного изображения.');
-        draft.photo=publicData.publicUrl;draft.photoRemoved=false;updatePreview();
+        draft.photo=publicData.publicUrl;draft.photoRemoved=false;draft.articlePhoto=publicData.publicUrl;draft.articlePhotoRemoved=false;updatePreview();
         if(status)status.textContent='Фотография сохранена на сервере: '+width+' × '+height+' px, WebP, '+Math.round(blob.size/1024)+' КБ.';
       }catch(error){if(status)status.textContent='Не удалось загрузить фотографию: '+(error.message||'ошибка хранилища');console.warn('Gazette image upload failed:',error);}
     });
