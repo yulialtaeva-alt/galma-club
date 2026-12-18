@@ -7739,7 +7739,7 @@ initEmojiPickers();
         if(status)status.textContent=files.length?'Доступно изображений: '+files.length+'. Выбор сохраняется в выпуске.':'В корне и assets не найдено изображений.';
       }catch(error){if(status)status.textContent='Не удалось загрузить список файлов. Можно загрузить фото с устройства.';console.warn('Gazette repository image list unavailable:',error);}
     }
-    const repoSelect=document.getElementById('gzRepositoryPhoto'),articleRepoSelect=document.getElementById('gzArticleRepositoryImage');
+    const articleRepoSelect=document.getElementById('gzArticleRepositoryImage');
     if(articleRepoSelect)articleRepoSelect.addEventListener('focus',loadGazetteRepositoryImages,{once:true});
     const insertRepoArticle=document.getElementById('gzInsertRepositoryArticleImage');
     if(insertRepoArticle)insertRepoArticle.addEventListener('click',()=>{const url=articleRepoSelect&&articleRepoSelect.value;if(!url)return;const name=articleRepoSelect.options[articleRepoSelect.selectedIndex]?.textContent||'Иллюстрация';const alt=name.split('/').pop().replace(/\.[^.]+$/,'').replace(/[|\]]/g,' ').slice(0,100);const area=document.getElementById('gzArticleText');if(!area)return;const token='\\n\\n[[image:'+url+'|'+alt+']]\\n\\n';area.setRangeText(token,area.selectionStart,area.selectionEnd,'end');area.dispatchEvent(new Event('input',{bubbles:true}));area.focus();const status=document.getElementById('gzPublishStatus');if(status)status.textContent='Изображение из репозитория вставлено в статью.';});
