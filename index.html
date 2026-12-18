@@ -5035,10 +5035,14 @@ function tableMaxRat(t){
   const p1=t.p1?findP(t.p1):null,p2=t.p2?findP(t.p2):null;
   return Math.max(p1?playerRating(p1):-1,p2?playerRating(p2):-1);
 }
+function hallRatingForMode(p,mode){
+  const key=GALMA_LEAGUE_MODES.includes(mode)?mode:null;
+  return key?Math.round(Number(p?.rat?.[key]?.r)||0):playerRating(p);
+}
 function tableRank(t){
-  const a=t.p1?findP(t.p1):null,b=t.p2?findP(t.p2):null;
-  const n=(a?1:0)+(b?1:0),r=(a?playerRating(a):0)+(b?playerRating(b):0);
-  return {level:0,avg:n?r/n:0,best:Math.max(a?playerRating(a):0,b?playerRating(b):0)};
+  const a=t.p1?findP(t.p1):null,b=t.p2?findP(t.p2):null,mode=t.m;
+  const ra=a?hallRatingForMode(a,mode):0,rb=b?hallRatingForMode(b,mode):0,n=(a?1:0)+(b?1:0);
+  return {level:0,avg:n?(ra+rb)/n:0,best:Math.max(ra,rb)};
 }
 
 function resetTableAfterSeatChange(t){
@@ -8410,7 +8414,7 @@ initEmojiPickers();
       const bot=t.readyBot?findP(t.readyBot):null;
       const p1=t.ownerPlayer||bot||findP(t.ownerId)||bots.find(p=>p.nick===t.owner)||(t.owner===me.nick?me:null);
       const p2=t.seat2?(t.seat2===me.nick?me:(t.seat2Id&&t.seat2Id===me.id?me:t.seat2Player||findP(t.seat2Id)||bots.find(p=>p.nick===t.seat2)||null)):null;
-      const ratings=[p1,p2].filter(Boolean).map(p=>Number(playerRating(p))||0);
+      const ratings=[p1,p2].filter(Boolean).map(p=>Number(hallRatingForMode(p,t.mode))||0);
       return ratings.length?ratings.reduce((sum,value)=>sum+value,0)/ratings.length:0;
     };
     const ra=playerForTable(a),rb=playerForTable(b),la=leagueForRating(ra).rank,lb=leagueForRating(rb).rank;
@@ -9332,7 +9336,7 @@ body.galma-hq-open{overflow:hidden!important}
    // The active player must never see their own Gambit attempt as an outside hall card.
    const champion=null;
    if(Array.isArray(tbls))tbls.filter(t=>t.goldGambit&&t.p1).slice().sort((a,b)=>{
-     const pa=playerFor(a.p1),pb=playerFor(b.p1),ra=pa?(Number(playerRating(pa))||0):0,rb=pb?(Number(playerRating(pb))||0):0;
+     const pa=playerFor(a.p1),pb=playerFor(b.p1),ra=pa?(Number(hallRatingForMode(pa,a.m||a.mode))||0):0,rb=pb?(Number(hallRatingForMode(pb,b.m||b.mode))||0):0;
      const la=leagueForRating(ra).rank,lb=leagueForRating(rb).rank;
      return (window.galmaHallLeagueSortDirection==='low'?lb-la:la-lb)||rb-ra;
    }).forEach(t=>{const p=playerFor(t.p1);if(p&&!p.hide)out.push(card(p,'Золотой гамбит','','',(typeof publicRatingStyle==='function'?publicRatingStyle(p,'total').c:'ring-yellow')))});
@@ -13467,7 +13471,7 @@ async function refreshRemoteProfiles(){
    let html=baseMarkup.apply(this,arguments)||'';
    remotePlayers.slice().sort((a,b)=>{
     const pa=remoteProfileCache[String(a.user_id||'')]||{rat:{total:{r:50}}},pb=remoteProfileCache[String(b.user_id||'')]||{rat:{total:{r:50}}};
-    const ra=Number(playerRating(pa))||0,rb=Number(playerRating(pb))||0,la=leagueForRating(ra).rank,lb=leagueForRating(rb).rank;
+    const ra=Number(hallRatingForMode(pa,a.active&&a.active.mode))||0,rb=Number(hallRatingForMode(pb,b.active&&b.active.mode))||0,la=leagueForRating(ra).rank,lb=leagueForRating(rb).rank;
     return (window.galmaHallLeagueSortDirection==='low'?lb-la:la-lb)||rb-ra;
    }).forEach(row=>{
     const active=row.active,id=String(row.user_id||'');
