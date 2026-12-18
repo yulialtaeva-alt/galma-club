@@ -7353,6 +7353,7 @@ initEmojiPickers();
   let serverGazetteIssue=null;
   let serverGazetteArchive=[];
   let serverGazetteEvents=[];
+  let serverGazetteProfiles=[];
   let gazetteRealtimeChannel=null;
   let gazetteRefreshPromise=null;
   let serverGazetteReady=Promise.resolve(null);
@@ -7399,17 +7400,19 @@ initEmojiPickers();
     if(!client)throw new Error('Supabase не подключён — серверная газета недоступна.');
     if(gazetteRefreshPromise)return gazetteRefreshPromise;
     gazetteRefreshPromise=(async()=>{
-      const [latestResult,archiveResult,eventResult]=await Promise.all([
+      const [latestResult,archiveResult,eventResult,profileResult]=await Promise.all([
         client.from('galma_club_chronicle').select('id,event_type,title,body,created_by,occurred_at')
           .eq('event_type','gazette_issue').eq('title','GALMA_GAZETTE_LIVE').order('occurred_at',{ascending:false}).limit(1).maybeSingle(),
         client.from('galma_club_chronicle').select('id,event_type,title,body,created_by,occurred_at')
           .eq('event_type','gazette_archive').order('occurred_at',{ascending:false}).limit(100),
         client.from('galma_gazette_events').select('id,issue_id,category,message,metadata,created_by,created_at')
-          .order('created_at',{ascending:false}).limit(250)
+          .order('created_at',{ascending:false}).limit(250),
+        client.from('profiles').select('id,nickname,avatar_type,avatar_value').order('nickname')
       ]);
       if(latestResult.error)throw latestResult.error;
       if(archiveResult.error)throw archiveResult.error;
       if(eventResult.error)throw eventResult.error;
+      if(profileResult.error)throw profileResult.error;
       const latest=latestResult.data;
       serverGazetteIssueId=latest?.id||null;
       serverGazetteIssue=latest?.body?clean(JSON.parse(latest.body)):clean(defaults);
@@ -7417,6 +7420,7 @@ initEmojiPickers();
         try{return {id:row.id,savedAt:Date.parse(row.occurred_at)||Date.now(),issue:clean(JSON.parse(row.body))};}catch(e){return null;}
       }).filter(Boolean);
       serverGazetteEvents=(eventResult.data||[]).filter(row=>String(row.issue_id||'')===String(serverGazetteIssueId||'')).slice().reverse();
+      serverGazetteProfiles=(profileResult.data||[]).map(p=>({id:p.id,nick:p.nickname,avaT:p.avatar_type,avaV:p.avatar_value}));
       render();
       renderArchive();
       return latest||null;
@@ -7446,7 +7450,7 @@ initEmojiPickers();
     const key=String(nick||'').trim().toLocaleLowerCase('ru-RU');if(!key)return null;
     if(typeof me!=='undefined'&&me&&String(me.nick||'').trim().toLocaleLowerCase('ru-RU')===key)return me;
     if(typeof bots!=='undefined'&&Array.isArray(bots)){const found=bots.find(p=>String(p.nick||'').trim().toLocaleLowerCase('ru-RU')===key);if(found)return found;}
-    try{const raw=JSON.parse(localStorage.getItem('g_accounts_registry')||'null');const src=Array.isArray(raw)?raw:(raw&&(raw.accounts??raw.profiles??raw.users??raw));const list=Array.isArray(src)?src:(src&&typeof src==='object'?Object.values(src):[]);return list.find(p=>String(p?.nick??p?.username??'').trim().toLocaleLowerCase('ru-RU')===key)||null;}catch(e){return null;}
+    return serverGazetteProfiles.find(p=>String(p?.nick||'').trim().toLocaleLowerCase('ru-RU')===key)||null;
   }
   function renderGazetteText(text){
     return esc(text)
@@ -7491,7 +7495,7 @@ initEmojiPickers();
   };
   window.openGazettePlayerLink=function(el){
     const nick=String(el?.dataset?.gzPlayer||'').trim(),tab=String(el?.dataset?.gzPlayerTab||'profile').toLowerCase();
-    const p=findGazettePlayer(nick),known=p&&(p.id==='me'||findP(p.id));
+    const p=findGazettePlayer(nick),known=p&&(p.id==='me'||findP(p.id)||serverGazetteProfiles.some(item=>String(item.id)===String(p.id)));
     if(!known){if(typeof pop==='function')pop('Профиль пока недоступен','Игрок найден в списке упоминаний, но его карточка пока не подключена в этой версии клуба.',true);return false;}
     openCard(p.id);
     const tabs={profile:1,rating:2,champ:3,tours:4,contacts:5};setTab(tabs[tab]||1);
@@ -7716,7 +7720,7 @@ initEmojiPickers();
     });
     const nickList=document.getElementById('gazetteNickSuggestions');if(nickList){
       const known=[];if(typeof me!=='undefined'&&me?.nick)known.push(me.nick);if(typeof bots!=='undefined'&&Array.isArray(bots))bots.forEach(p=>{if(p?.nick)known.push(p.nick);});
-      try{const raw=JSON.parse(localStorage.getItem('g_accounts_registry')||'null'),src=Array.isArray(raw)?raw:(raw&&(raw.accounts??raw.profiles??raw.users??raw)),list=Array.isArray(src)?src:(src&&typeof src==='object'?Object.values(src):[]);list.forEach(p=>{const n=p?.nick??p?.username;if(n)known.push(n);});}catch(e){}
+      serverGazetteProfiles.forEach(p=>{if(p?.nick)known.push(p.nick);});
       nickList.innerHTML=[...new Set(known)].sort((a,b)=>String(a).localeCompare(String(b),'ru')).map(n=>'<option value="'+esc(n)+'"></option>').join('');
       const area=document.getElementById('gzArticleText');if(area)area.setAttribute('list','gazetteNickSuggestions');
     }
