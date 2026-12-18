@@ -3997,7 +3997,7 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
           </div>
           <label for="gzBodyFont">Шрифт основного текста</label>
           <select id="gzBodyFont" aria-label="Шрифт основного текста"><option value="classic">Газетный · классика</option><option value="editorial">Книжный · элегантный</option><option value="modern">Журнальный · современный</option><option value="sans">Строгий · без засечек</option></select>
-          <label for="gzArticleImageFile">Заменить главную фотографию выпуска</label><input id="gzArticleImageFile" type="file" accept="image/*"><p class="gazette-editor-hint">Эта фотография одновременно заменит изображение баннера и главную фотографию полного выпуска. Для иллюстраций внутри текста используй вставку в материалы статьи.</p>
+          <label for="gzArticleImageFile">Главная фотография внутри полного выпуска · отдельно от баннера</label><input id="gzArticleImageFile" type="file" accept="image/*"><label for="gzArticleRepositoryPhoto">Или выбрать фотографию выпуска из репозитория</label><select id="gzArticleRepositoryPhoto"><option value="">Загрузить список изображений…</option></select><button type="button" id="gzUseArticleRepositoryPhoto" class="gazette-editor-wide-button">Использовать для полного выпуска</button><p class="gazette-editor-hint" id="gzArticleRepositoryPhotoStatus">Эта фотография независима от изображения баннера.</p>
           <label for="gzArticleText">Материалы газеты · сколько угодно страниц</label>
           <p class="gazette-editor-hint">Пишите материалы подряд. Для новой страницы используйте разделитель. Упоминание игрока в формате @Ник покажет его аватар, если профиль доступен в этом браузере.</p>
           <textarea id="gzArticleText" rows="9" placeholder="Текст первой страницы..."></textarea>
@@ -7374,6 +7374,8 @@ initEmojiPickers();
       rubricColor:/^#[0-9a-f]{6}$/i.test(d.rubricColor)?d.rubricColor:defaults.rubricColor,headlineColor:/^#[0-9a-f]{6}$/i.test(d.headlineColor)?d.headlineColor:defaults.headlineColor,subtitleColor:/^#[0-9a-f]{6}$/i.test(d.subtitleColor)?d.subtitleColor:defaults.subtitleColor,dateColor:/^#[0-9a-f]{6}$/i.test(d.dateColor)?d.dateColor:defaults.dateColor,
       photo:typeof d.photo==='string'&&d.photo?d.photo:ORIGINAL_PHOTO,
       photoRemoved:Boolean(d.photoRemoved),
+      articlePhoto:typeof d.articlePhoto==='string'&&d.articlePhoto?d.articlePhoto:(typeof d.photo==='string'&&d.photo?d.photo:ORIGINAL_PHOTO),
+      articlePhotoRemoved:Boolean(d.articlePhotoRemoved),
       titleFont:['classic','editorial','modern','sans'].includes(d.titleFont)?d.titleFont:'classic',subtitleFont:['classic','editorial','modern','sans'].includes(d.subtitleFont)?d.subtitleFont:'editorial',rubricFont:['classic','editorial','modern','sans'].includes(d.rubricFont)?d.rubricFont:'sans',dateFont:['classic','editorial','modern','sans'].includes(d.dateFont)?d.dateFont:'editorial',
       headlineScale:n(d.headlineScale,.65,2.2,1),subtitleScale:n(d.subtitleScale,.65,2.2,1),rubricScale:n(d.rubricScale,.65,2.2,1),dateScale:n(d.dateScale,.65,2.2,1),
       bodyFont:['classic','editorial','modern','sans'].includes(d.bodyFont)?d.bodyFont:'classic',
@@ -7510,7 +7512,7 @@ initEmojiPickers();
     return pages.map((page,index)=>`<section class="gazette-reading-page"><div class="gazette-page-kicker">GALMA GAZETTE · СТРАНИЦА ${index+1}</div>${page.split(/\n{2,}/).map(paragraph=>`<p>${renderGazetteText(paragraph)}</p>`).join('')}</section>`).join('');
   }
   function articleMarkup(d){
-    const photo=d.photoRemoved?'':`<img class="gazette-reading-photo" src="${esc(d.photo)}" alt="Иллюстрация выпуска" loading="eager" onerror="this.style.display='none'">`;
+    const photo=d.articlePhotoRemoved?'':`<img class="gazette-reading-photo" src="${esc(d.articlePhoto)}" alt="Главная фотография выпуска" loading="eager" onerror="this.style.display='none'">`;
     return `<article class="gazette-reading-article">
       <div class="gazette-reading-rubric">${esc(d.rubric)}</div>
       <div class="gazette-reading-date">${esc(d.date)}</div>
@@ -7711,8 +7713,8 @@ initEmojiPickers();
         const path='covers/'+me.id+'/'+Date.now()+'.webp',bucket=client.storage.from('galma-gazette');
         const uploaded=await bucket.upload(path,blob,{contentType:'image/webp',cacheControl:'31536000',upsert:false});if(uploaded.error)throw uploaded.error;
         const publicUrl=bucket.getPublicUrl(path).data?.publicUrl;if(!publicUrl)throw new Error('Не удалось получить ссылку на изображение.');
-        draft.photo=publicUrl;draft.photoRemoved=false;draft.photoScale=1;updatePreview();
-        if(status)status.textContent='Главная фотография заменена и в баннере, и в полном выпуске. Нажми «Опубликовать», чтобы сохранить для всех.';
+        draft.articlePhoto=publicUrl;draft.articlePhotoRemoved=false;updatePreview();
+        if(status)status.textContent='Фотография полного выпуска заменена отдельно от баннера. Нажми «Опубликовать», чтобы сохранить для всех.';
       }catch(error){if(status)status.textContent='Не удалось заменить фотографию: '+(error.message||'ошибка хранилища');}
     });
     const pageBreak=document.getElementById('gzInsertPageBreak');if(pageBreak)pageBreak.addEventListener('click',()=>{
@@ -7749,21 +7751,30 @@ initEmojiPickers();
       const area=document.getElementById('gzArticleText');if(area)area.setAttribute('list','gazetteNickSuggestions');
     }
     async function loadGazetteRepositoryImages(){
-      const select=document.getElementById('gzRepositoryPhoto'),status=document.getElementById('gzRepositoryPhotoStatus');
-      if(!select)return;
-      if(select.dataset.loaded==='1')return;
+      const select=document.getElementById('gzRepositoryPhoto'),articleSelect=document.getElementById('gzArticleRepositoryPhoto'),status=document.getElementById('gzRepositoryPhotoStatus');
+      if(!select&&!articleSelect)return;
+      if((select&&select.dataset.loaded==='1')||(articleSelect&&articleSelect.dataset.loaded==='1'))return;
       if(status)status.textContent='Получаем список изображений из репозитория…';
       try{
         const paths=['','assets'];
         const lists=await Promise.all(paths.map(path=>fetch('https://api.github.com/repos/yulialtaeva-alt/galma-club/contents/'+path+'?ref=main').then(res=>{if(!res.ok)throw new Error('GitHub API: '+res.status);return res.json();})));
         const files=lists.flat().filter(item=>item&&item.type==='file'&&/\.(?:png|jpe?g|webp|gif)$/i.test(item.name)&&item.download_url);
         files.sort((a,b)=>a.path.localeCompare(b.path,'ru'));
-        select.innerHTML='<option value="">Выберите изображение из репозитория</option>'+files.map(item=>'<option value="'+esc(item.download_url)+'">'+esc(item.path)+'</option>').join('');select.dataset.loaded='1';
+        const options='<option value="">Выберите изображение из репозитория</option>'+files.map(item=>'<option value="'+esc(item.download_url)+'">'+esc(item.path)+'</option>').join('');
+        [select,articleSelect].filter(Boolean).forEach(node=>{node.innerHTML=options;node.dataset.loaded='1';});
         if(status)status.textContent=files.length?'Доступно изображений: '+files.length+'. Выбор сохраняется в выпуске.':'В корне и assets не найдено изображений.';
       }catch(error){if(status)status.textContent='Не удалось загрузить список файлов. Можно загрузить фото с устройства.';console.warn('Gazette repository image list unavailable:',error);}
     }
     const repoSelect=document.getElementById('gzRepositoryPhoto');
     if(repoSelect)repoSelect.addEventListener('focus',loadGazetteRepositoryImages,{once:true});
+    const articlePhotoSelect=document.getElementById('gzArticleRepositoryPhoto');
+    if(articlePhotoSelect)articlePhotoSelect.addEventListener('focus',loadGazetteRepositoryImages,{once:true});
+    const useArticleRepoPhoto=document.getElementById('gzUseArticleRepositoryPhoto');
+    if(useArticleRepoPhoto)useArticleRepoPhoto.addEventListener('click',()=>{
+      const url=articlePhotoSelect&&articlePhotoSelect.value;if(!url||!draft)return;
+      draft.articlePhoto=url;draft.articlePhotoRemoved=false;updatePreview();
+      const status=document.getElementById('gzArticleRepositoryPhotoStatus');if(status)status.textContent='Фотография выбрана только для полного выпуска. Опубликуй выпуск, чтобы сохранить.';
+    });
     const articleRepoSelect=document.getElementById('gzArticleRepositoryImage');
     if(articleRepoSelect)articleRepoSelect.addEventListener('focus',loadGazetteRepositoryImages,{once:true});
     const insertRepoArticle=document.getElementById('gzInsertRepositoryArticleImage');
@@ -16250,5 +16261,46 @@ body.in-hall::before{
 #galmaGazetteBanner .gazette-modern-photo{height:92px!important}
 #galmaGazetteBanner .gazette-modern-copy h2{font-size:clamp(15px,4.2vw,22px)!important}
 #galmaGazetteBanner .gazette-modern-subtitle{font-size:clamp(11px,3vw,14px)!important}
+}
+</style>
+<style id="galma-gazette-photo-independence-and-spacing-v7">
+/* The cover photo and the newspaper article photo are separate stored fields. */
+#galmaGazetteBanner .gazette-modern-layout,#mGazetteEdit .gazette-editor-preview .gazette-modern-layout{
+ display:grid!important;
+ grid-template-columns:minmax(0,min(58%,calc(var(--gz-photo-column,30%)*var(--gz-photo-scale,1)))) minmax(0,1fr)!important;
+ gap:12px!important;align-items:center!important;min-width:0!important;
+}
+#galmaGazetteBanner .gazette-modern-photo,#mGazetteEdit .gazette-editor-preview .gazette-modern-photo{
+ grid-column:1!important;min-width:0!important;width:100%!important;
+ height:calc(84px * min(var(--gz-photo-scale,1),1.8))!important;
+ max-height:150px!important;overflow:hidden!important;box-sizing:border-box!important;
+}
+#galmaGazetteBanner .gazette-modern-photo img,#mGazetteEdit .gazette-editor-preview .gazette-modern-photo img{
+ display:block!important;width:100%!important;height:100%!important;max-width:100%!important;
+ object-fit:contain!important;transform:none!important;margin:0!important;
+}
+#galmaGazetteBanner .gazette-modern-copy,#mGazetteEdit .gazette-editor-preview .gazette-modern-copy{
+ grid-column:2!important;min-width:0!important;width:100%!important;max-width:none!important;
+ justify-self:stretch!important;overflow-wrap:anywhere!important;word-break:normal!important;
+}
+#galmaGazetteBanner .gazette-modern-read{
+ position:absolute!important;right:9px!important;left:auto!important;top:auto!important;bottom:8px!important;
+ transform:none!important;z-index:10!important;
+}
+#galmaGazetteBanner .gazette-modern-layout{padding:4px 42px 4px 4px!important;box-sizing:border-box!important}
+#galmaGazetteBanner .gazette-modern-photo{border-radius:7px!important}
+#galmaGazetteBanner .gazette-modern-copy>*{max-width:100%!important}
+.gazette-reading-photo{display:block!important;max-width:min(100%,760px)!important;width:auto!important;
+ height:auto!important;max-height:560px!important;object-fit:contain!important;margin:12px auto 20px!important}
+#gzArticleRepositoryPhoto{display:block;width:100%;margin:7px 0;padding:9px;border-radius:8px}
+@media(max-width:560px){
+ #galmaGazetteBanner .gazette-modern-layout,#mGazetteEdit .gazette-editor-preview .gazette-modern-layout{
+  grid-template-columns:minmax(0,min(54%,calc(var(--gz-photo-column,30%)*var(--gz-photo-scale,1)))) minmax(0,1fr)!important;gap:8px!important
+ }
+ #galmaGazetteBanner .gazette-modern-photo,#mGazetteEdit .gazette-editor-preview .gazette-modern-photo{
+  height:calc(66px * min(var(--gz-photo-scale,1),1.6))!important;max-height:106px!important
+ }
+ #galmaGazetteBanner .gazette-modern-layout{padding-right:34px!important}
+ #galmaGazetteBanner .gazette-modern-read{right:6px!important;bottom:6px!important;width:24px!important;height:24px!important}
 }
 </style>
