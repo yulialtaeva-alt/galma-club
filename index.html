@@ -10088,7 +10088,7 @@ body.galma-hq-open{overflow:hidden!important}
    const client=window.galmaSupabase;
    if(!client||!me||!me.id||isGuest)return;
    const message=String(line||'').trim().slice(0,2000);if(!message)return;
-   const category=/гамбит/i.test(message)?'gambit':/матч|партии|побед|сч[её]т|не явил|техническ/i.test(message)?'match':/турнир|чемпионат|этап/i.test(message)?'tournament':/кресл|лиг|претендент|защитн/i.test(message)?'league':'club';
+   const category=/гамбит/i.test(message)?'gambit':/матч|партии|побед|сч[её]т|не явил|техническ/i.test(message)?'match':/турнир|чемпионат|этап|раут/i.test(message)?'tournament':/кресл|лиг|претендент|защитн/i.test(message)?'league':'club';
    try{
      const metadata={};if(source&&source.source_section&&source.source_id){metadata.source_section=String(source.source_section).slice(0,80);metadata.source_id=String(source.source_id).slice(0,200);}\n     const {error}=await client.rpc('galma_gazette_append_event',{p_message:message,p_category:category,p_metadata:metadata});
      if(error)throw error;
@@ -10517,13 +10517,13 @@ function seedUpcoming(){
     else{arr.push(ev);localStorage.setItem(CAL,JSON.stringify(arr));}
    }
   }catch(e){}
-  if(Date.now()>=open&&r.status==='scheduled'){r.status='registration';changed=true;announce('Открыта регистрация на субботний Клубный раут · '+slot.label+'. Старт в '+slot.time+' МСК.');}
+  if(Date.now()>=open&&r.status==='scheduled'){r.status='registration';changed=true;announce('Открыта регистрация на субботний Клубный раут · '+slot.label+'. Старт в '+slot.time+' МСК.',{source_section:'tournament_raut',source_id:r.id+':registration'});}
  }));
  if(changed)save(rows);
 }
-function announce(text){
- try{if(typeof window.galmaClubAnnounce==='function')window.galmaClubAnnounce('morty',text,'announcement');}catch(e){}
- try{if(typeof window.galmaLeagueGazette==='function')window.galmaLeagueGazette(text);}catch(e){}
+function announce(text,source){
+ try{if(typeof window.galmaClubAnnounce==='function')window.galmaClubAnnounce('ari',text,'announcement');}catch(e){}
+ try{if(typeof window.galmaLeagueGazette==='function')window.galmaLeagueGazette(text,source||null);}catch(e){}
 }
 function statusText(r){
  const now=Date.now(),start=atMsk(r.date,r.time),open=start-7200000;
@@ -10541,9 +10541,9 @@ function updateStatus(){
  rows.forEach(r=>{
   if(['complete','cancelled','bracket','live'].includes(r.status))return;
   const start=atMsk(r.date,r.time),open=start-7200000;
-  if(now>=open&&r.status==='scheduled'){r.status='registration';changed=true;announce('Открыта регистрация на субботний Клубный раут · '+r.label+'. Старт в '+r.time+' МСК.');}
+  if(now>=open&&r.status==='scheduled'){r.status='registration';changed=true;announce('Открыта регистрация на субботний Клубный раут · '+r.label+'. Старт в '+r.time+' МСК.',{source_section:'tournament_raut',source_id:r.id+':registration'});}
   if(now>=start&&r.status==='registration'){
-   if((r.participants||[]).length<6){r.status='cancelled';r.cancelReason='Кворум не набран: записалось '+(r.participants||[]).length+' из 6.';changed=true;announce('Клубный раут · '+r.label+' отменён: кворум не набран.');}
+   if((r.participants||[]).length<6){r.status='cancelled';r.cancelReason='Кворум не набран: записалось '+(r.participants||[]).length+' из 6.';changed=true;announce('Клубный раут · '+r.label+' отменён: кворум не набран.',{source_section:'tournament_raut',source_id:r.id+':cancelled'});}
    else buildBracket(r);
   }
  });
@@ -10556,7 +10556,7 @@ function buildBracket(r){
  for(let i=0;i<byes;i++)first.push({id:'m_'+i,a:seeds[i],b:null,winner:seeds[i],status:'bye',note:'Автопроход по рейтингу'});
  const remaining=seeds.slice(byes);
  for(let i=0;i<remaining.length;i+=2)first.push({id:'m_'+(byes+i/2),a:remaining[i],b:remaining[i+1],winner:null,status:'checkin',present:[],checkinDeadline:atMsk(r.date,r.time)+180000,noshowResolved:false});
- rounds.push(first);r.rounds=rounds;r.status='bracket';r.roundIndex=0;r.startedAt=Date.now();announce('Начался Клубный раут · '+r.label+'. Участников: '+ids.length+'. Олимпийская сетка построена.');advanceByes(r);save(read().map(x=>x.id===r.id?r:x));
+ rounds.push(first);r.rounds=rounds;r.status='bracket';r.roundIndex=0;r.startedAt=Date.now();announce('Начался Клубный раут · '+r.label+'. Участников: '+ids.length+'. Олимпийская сетка построена.',{source_section:'tournament_raut',source_id:r.id+':bracket'});advanceByes(r);save(read().map(x=>x.id===r.id?r:x));
 }
 function advanceByes(r){
  let round=r.rounds[r.roundIndex]||[];
@@ -10597,7 +10597,7 @@ function finishRaut(r,winnerId){
  if(winner)medalize(winner,1,r.mode);if(runner)medalize(runner,2,r.mode);if(bronze)medalize(bronze,3,r.mode);
  r.status='complete';r.podium=[winner,runner,bronze].filter(Boolean);r.completedAt=Date.now();
  const text='Итоги Клубного раута · '+r.label+': 1 место — '+(winner?nick(winner):'—')+'; 2 место — '+(runner?nick(runner):'—')+'; 3 место — '+(bronze?nick(bronze):'—')+'.';
- announce(text);const rows=read();save(rows.map(x=>x.id===r.id?r:x));render();
+ announce(text,{source_section:'tournament_raut',source_id:r.id+':complete'});const rows=read();save(rows.map(x=>x.id===r.id?r:x));render();
 }
 function personChip(id){const p=getPerson(id);return '<span class="raut-player"><span class="ava-xs">'+avatar(id)+'</span>'+esc(nick(id))+'</span>'}
 function render(){
