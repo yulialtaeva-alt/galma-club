@@ -7406,7 +7406,7 @@ initEmojiPickers();
           .eq('event_type','gazette_issue').eq('title','GALMA_GAZETTE_LIVE').order('occurred_at',{ascending:false}).limit(1).maybeSingle(),
         client.from('galma_club_chronicle').select('id,event_type,title,body,created_by,occurred_at')
           .eq('event_type','gazette_archive').order('occurred_at',{ascending:false}).limit(100),
-        client.from('galma_gazette_events').select('id,category,message,metadata,created_by,created_at')
+        client.from('galma_gazette_events').select('id,issue_id,category,message,metadata,created_by,created_at')
           .order('created_at',{ascending:false}).limit(250)
       ]);
       if(latestResult.error)throw latestResult.error;
@@ -7418,7 +7418,7 @@ initEmojiPickers();
       serverGazetteArchive=(archiveResult.data||[]).map(row=>{
         try{return {id:row.id,savedAt:Date.parse(row.occurred_at)||Date.now(),issue:clean(JSON.parse(row.body))};}catch(e){return null;}
       }).filter(Boolean);
-      serverGazetteEvents=(eventResult.data||[]).slice().reverse();
+      serverGazetteEvents=(eventResult.data||[]).filter(row=>String(row.issue_id||'')===String(serverGazetteIssueId||'')).slice().reverse();
       render();
       renderArchive();
       return latest||null;
