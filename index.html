@@ -13653,7 +13653,7 @@ async function refreshRemoteProfiles(){
   const delay=Math.min(15000,1000*Math.pow(2,Math.min(loadRetryAttempt++,4)));
   loadRetryTimer=setTimeout(()=>{loadRetryTimer=null;loadState().catch(retryLoadState)},delay);
  }
- async function loadState(){
+ async function loadState(force){
   const {data:sessionData}=await sb.auth.getSession(),session=sessionData&&sessionData.session;if(!session||!session.user)return;
   const nextUid=String(session.user.id);
   uid=nextUid; // Keep retryLoadState armed while the login claim finishes.
@@ -13661,7 +13661,7 @@ async function refreshRemoteProfiles(){
      A new login fires SIGNED_IN before galma_claim_active_session finishes. */
   const {data:sessionIsActive,error:sessionCheckError}=await sb.rpc('galma_check_active_session');
   if(sessionCheckError)throw sessionCheckError;
-  if(sessionIsActive!==true)throw new Error('Session claim is still pending or this browser was superseded');if(uid===nextUid&&ready)return;if(loadingUid===nextUid)return;loadingUid=nextUid;uid=nextUid;ready=false;
+  if(sessionIsActive!==true)throw new Error('Session claim is still pending or this browser was superseded');if(uid===nextUid&&ready&&!force)return;if(loadingUid===nextUid)return;loadingUid=nextUid;uid=nextUid;ready=false;
   const cachedUid=original.get.call(localStorage,'galma_gambit_cache_uid_v1');
   if(cachedUid&&cachedUid!==nextUid)[...Object.keys(PLAYER_KEYS),...Object.keys(GLOBAL_KEYS)].forEach(key=>original.remove.call(localStorage,key));
   const [privateResult,presenceResult,seasonResult,profileResult]=await Promise.all([
@@ -13888,7 +13888,7 @@ async function refreshRemoteProfiles(){
    getStage:()=>remoteSeason&&remoteSeason.stage,
    getSeasonHistory:()=>Array.isArray(remoteSeason&&remoteSeason.season_history)?remoteSeason.season_history.slice():[],
    getCalendarEvents:()=>{const st=remoteSeason&&remoteSeason.stage,ctl=remoteSeason&&remoteSeason.season_control;if(!st||!ctl)return [];const day=ms=>{const d=new Date(Number(ms));return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')},clock=ms=>{const d=new Date(Number(ms));return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};let openAt=0,closeAt=0,season=Number(st.number||ctl.season||1),seed=String(st.seed||'');const phase=ctl.phase||(ctl.mode==='automatic'?(Number(ctl.deadlineMs)>Date.now()?'open':'intermission'):'');if(phase==='intermission'&&Number(ctl.deadlineMs)){openAt=Number(ctl.deadlineMs)+14*86400000;closeAt=openAt+14*86400000;if(Number(st.startedAt||0)<=Number(ctl.deadlineMs))season+=1}else{openAt=ctl.mode==='automatic'&&Number(ctl.deadlineMs)?Number(ctl.deadlineMs)-14*86400000:Number(ctl.openedAt||st.startedAt||0);closeAt=Number(ctl.deadlineMs||st.closedAt||0)}if(!openAt&&!closeAt)return [];const events=[];if(openAt)events.push({id:'gambit_server_open_'+seed,date:day(openAt),startDate:day(openAt),endDate:day(openAt),time:clock(openAt),type:'Золотой гамбит',title:'Открытие сезона №'+season,description:'Начало нового сезона Золотого гамбита. Белый Кролик ждёт участников.',rules:'Все результаты фиксируются сервером. За новый сезонный рекорд начисляется +15 к клубному рейтингу.'});if(closeAt)events.push({id:'gambit_server_close_'+seed,date:day(closeAt),startDate:day(closeAt),endDate:day(closeAt),time:clock(closeAt),type:'Золотой гамбит',title:'Финал сезона №'+season,description:'Завершение сезона и фиксация победителя по лучшему результату.',rules:'Финалистом считается только победитель сезона.'});return events},
-   refresh:async()=>{await loadState();if(!ready&&uid&&loadingUid===uid)await waitForServerState();return ready},
+   refresh:async()=>{await loadState(true);if(!ready&&uid&&loadingUid===uid)await waitForServerState();return ready},
    submitRecord:submitRecord,
    openSeason:openSeason,
    closeSeason:closeSeason,
@@ -16454,6 +16454,29 @@ html,body{
  const previousToggle=window.toggleMenu;
  if(typeof previousToggle==='function')window.toggleMenu=function(s){const result=previousToggle.apply(this,arguments);sync();return result};
  sync();
+})();
+</script>
+
+<script id="galma-resume-authoritative-state-sync">
+(function(){
+ 'use strict';
+ let lastRun=0,timer=null,busy=false;
+ async function syncAfterResume(){
+  if(document.hidden||!navigator.onLine||busy||Date.now()-lastRun<8000)return;
+  lastRun=Date.now();busy=true;
+  try{
+   const tasks=[];
+   if(typeof window.galmaRefreshGazette==='function')tasks.push(Promise.resolve().then(()=>window.galmaRefreshGazette()));
+   const gambit=window.galmaGambitServerState;
+   if(gambit&&typeof gambit.refresh==='function')tasks.push(Promise.resolve().then(()=>gambit.refresh()));
+   if(tasks.length)await Promise.allSettled(tasks);
+  }finally{busy=false;}
+ }
+ function schedule(){if(document.hidden)return;if(timer)clearTimeout(timer);timer=setTimeout(()=>{timer=null;syncAfterResume()},900)}
+ window.addEventListener('pageshow',schedule);
+ window.addEventListener('focus',schedule);
+ window.addEventListener('online',schedule);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule()});
 })();
 </script>
 </body>
