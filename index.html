@@ -7664,14 +7664,19 @@ initEmojiPickers();
     const modernPhoto=root.querySelector('.gazette-modern-photo');
     const modernCopy=root.querySelector('.gazette-modern-copy');
     if(modern){
-      /* Scale the photo area itself, not the pixels inside its crop. */
-      modern.style.setProperty('grid-template-columns',d.photoRemoved?'minmax(0,1fr)':'minmax(0,min(58%,calc('+d.photoWidth+'% * '+d.photoScale+'))) minmax(0,1fr)','important');
+      /* photoScale changes the real photo column and frame dimensions.
+         Do not zoom/crop the image inside the frame. */
+      const scale=Math.max(.5,Math.min(5,Number(d.photoScale)||1));
+      const column=Math.max(12,Math.min(88,Number(d.photoWidth)||36))*scale;
+      modern.style.setProperty('grid-template-columns',d.photoRemoved?'minmax(0,1fr)':'minmax(0,min(88%, '+column+'%)) minmax(0,1fr)','important');
       modern.style.setProperty('align-items','center','important');
+      modern.style.setProperty('gap','12px','important');
     }
     if(modernPhoto){
-      modernPhoto.style.setProperty('height',Math.min(150,84*Math.min(d.photoScale,1.8))+'px','important');
+      const scale=Math.max(.5,Math.min(5,Number(d.photoScale)||1));
+      modernPhoto.style.setProperty('height',Math.max(48,Math.min(260,84*scale))+'px','important');
       modernPhoto.style.setProperty('width','100%','important');
-      modernPhoto.style.setProperty('transform','none','important');
+      modernPhoto.style.setProperty('transform','translate('+Number(d.photoX||0)+'%,'+Number(d.photoY||0)+'%)','important');
       modernPhoto.style.setProperty('overflow','hidden','important');
       const img=modernPhoto.querySelector('img');
       if(img){img.style.setProperty('transform','none','important');img.style.setProperty('width','100%','important');img.style.setProperty('height','100%','important');img.style.setProperty('object-fit','contain','important');}
@@ -7952,36 +7957,34 @@ initEmojiPickers();
   }
   function startGazetteServerSync(){
     bindEditor();render();loadGazetteRepositoryImages();
-    let recoveryTimer=null,recoveryAttempts=0,recoveryBusy=false;
+    let recoveryTimer=null,recoveryBusy=false,recoveryAttempts=0;
     const sync=async()=>{
-      const client=window.galmaSupabase;
-      if(!client)throw new Error('Supabase ещё не готов — начальная синхронизация газеты отложена.');
-      if(client.auth&&typeof client.auth.getSession==='function'){
-        const sessionResult=await client.auth.getSession();
-        if(sessionResult.error)throw sessionResult.error;
+      /* The Gazette script is parsed before the Supabase bridge on some
+         page loads. Wait for the shared client instead of failing once. */
+      let client=window.galmaSupabase;
+      for(let i=0;!client&&i<120;i++){
+        await new Promise(resolve=>setTimeout(resolve,250));
+        client=window.galmaSupabase;
       }
+      if(!client)throw new Error('Supabase client did not initialize.');
       await refreshGazetteFromServer(true);
       connectGazetteRealtime();
-      if(recoveryTimer){clearInterval(recoveryTimer);recoveryTimer=null;}
       return serverGazetteIssue;
     };
     const recover=async()=>{
-      if(recoveryBusy||recoveryAttempts>=20)return;
+      if(recoveryBusy)return;
       recoveryBusy=true;recoveryAttempts++;
-      try{await sync();serverGazetteReady=Promise.resolve(serverGazetteIssue);}
-      catch(error){console.warn('Galma Gazette startup retry',recoveryAttempts,error);}
-      finally{recoveryBusy=false;}
-      if(recoveryAttempts>=20&&recoveryTimer){clearInterval(recoveryTimer);recoveryTimer=null;}
+      try{
+        await sync();
+        serverGazetteReady=Promise.resolve(serverGazetteIssue);
+        if(recoveryTimer){clearInterval(recoveryTimer);recoveryTimer=null;}
+      }catch(error){
+        console.warn('Galma Gazette startup sync attempt '+recoveryAttempts+' failed:',error);
+      }finally{recoveryBusy=false;}
     };
-    serverGazetteReady=sync().catch(error=>{
+    serverGazetteReady=sync().catch(async error=>{
       console.error('Galma Gazette initial server sync failed:',error);
-      const client=window.galmaSupabase;
-      if(client&&client.auth&&typeof client.auth.onAuthStateChange==='function'){
-        client.auth.onAuthStateChange((_event,session)=>{
-          if(session&&session.user)recover();
-        });
-      }
-      if(!recoveryTimer)recoveryTimer=setInterval(recover,2000);
+      if(!recoveryTimer)recoveryTimer=setInterval(recover,3000);
       window.addEventListener('focus',recover);
       document.addEventListener('visibilitychange',()=>{if(!document.hidden)recover();});
       return null;
