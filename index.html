@@ -7581,20 +7581,22 @@ initEmojiPickers();
     const modernPhoto=root.querySelector('.gazette-modern-photo');
     const modernCopy=root.querySelector('.gazette-modern-copy');
     if(modern){
-      modern.style.setProperty('grid-template-columns',d.photoRemoved?'minmax(0,1fr)':d.photoWidth+'% minmax(0,1fr)','important');
+      modern.style.setProperty('grid-template-columns',d.photoRemoved?'minmax(0,1fr)':'minmax(0,min(58%,calc('+d.photoWidth+'% * '+d.photoScale+'))) minmax(0,1fr)','important');
       modern.style.setProperty('align-items','center','important');
     }
     if(modernPhoto){
-      modernPhoto.style.setProperty('height',d.photoHeight+'px','important');
+      modernPhoto.style.setProperty('height',Math.min(150,84*Math.min(d.photoScale,1.8))+'px','important');
       modernPhoto.style.setProperty('width','100%','important');
-      modernPhoto.style.setProperty('transform','translate3d('+d.photoX+'%,'+d.photoY+'%,0)','important');
+      modernPhoto.style.setProperty('transform','none','important');
+      modernPhoto.style.setProperty('overflow','hidden','important');
       const img=modernPhoto.querySelector('img');
-      if(img)img.style.setProperty('transform','scale('+d.photoScale+')','important');
+      if(img){img.style.setProperty('transform','none','important');img.style.setProperty('width','100%','important');img.style.setProperty('height','100%','important');img.style.setProperty('object-fit','contain','important');}
     }
     if(modernCopy){
-      modernCopy.style.setProperty('width',d.textWidth+'%','important');
+      modernCopy.style.setProperty('width','100%','important');
+      modernCopy.style.setProperty('min-width','0','important');
       modernCopy.style.setProperty('text-align',d.textAlign,'important');
-      modernCopy.style.setProperty('transform','translate3d('+d.textX+'%,'+d.textY+'%,0)','important');
+      modernCopy.style.setProperty('transform','none','important');
     }
     if(plane)plane.style.setProperty('--photo-width',d.photoWidth+'%');
   }
@@ -7753,7 +7755,7 @@ initEmojiPickers();
     async function loadGazetteRepositoryImages(){
       const select=document.getElementById('gzRepositoryPhoto'),articleSelect=document.getElementById('gzArticleRepositoryPhoto'),status=document.getElementById('gzRepositoryPhotoStatus');
       if(!select&&!articleSelect)return;
-      if((select&&select.dataset.loaded==='1')||(articleSelect&&articleSelect.dataset.loaded==='1'))return;
+      if((!select||select.dataset.loaded==='1')&&(!articleSelect||articleSelect.dataset.loaded==='1'))return;
       if(status)status.textContent='Получаем список изображений из репозитория…';
       try{
         const paths=['','assets'];
