@@ -7468,27 +7468,38 @@ initEmojiPickers();
     if(!client)throw new Error('Supabase не подключён — серверная газета недоступна.');
     if(gazetteRefreshPromise)return gazetteRefreshPromise;
     gazetteRefreshPromise=(async()=>{
-      const [latestResult,archiveResult,eventResult,profileResult]=await Promise.all([
-        client.from('galma_club_chronicle').select('id,event_type,title,body,created_by,occurred_at')
-          .eq('event_type','gazette_issue').eq('title','GALMA_GAZETTE_LIVE').order('occurred_at',{ascending:false}).limit(1).maybeSingle(),
+      // Load the current issue first: archive, event and profile data are
+      // supplementary and must never prevent the saved newspaper from appearing.
+      const latestResult=await client.from('galma_club_chronicle').select('id,event_type,title,body,created_by,occurred_at')
+        .eq('event_type','gazette_issue').eq('title','GALMA_GAZETTE_LIVE').order('occurred_at',{ascending:false}).limit(1).maybeSingle();
+      if(latestResult.error)throw latestResult.error;
+      const latest=latestResult.data;
+      serverGazetteIssueId=latest?.id||null;
+      try{
+        const body=latest?.body;
+        serverGazetteIssue=body?clean(typeof body==='string'?JSON.parse(body):body):clean(defaults);
+      }catch(parseError){
+        console.error('Galma Gazette saved issue could not be parsed:',parseError);
+        serverGazetteIssue=clean(defaults);
+      }
+      // Render the saved text and image immediately, without waiting for optional data.
+      serverGazetteEvents=[];
+      render();
+      const [archiveResult,eventResult,profileResult]=await Promise.all([
         client.from('galma_club_chronicle').select('id,event_type,title,body,created_by,occurred_at')
           .eq('event_type','gazette_archive').order('occurred_at',{ascending:false}).limit(100),
         client.from('galma_gazette_events').select('id,issue_id,category,message,metadata,created_by,created_at')
           .order('created_at',{ascending:false}).limit(250),
         client.from('profiles').select('id,nickname,avatar_type,avatar_value').order('nickname')
       ]);
-      if(latestResult.error)throw latestResult.error;
-      if(archiveResult.error)throw archiveResult.error;
-      if(eventResult.error)throw eventResult.error;
-      if(profileResult.error)throw profileResult.error;
-      const latest=latestResult.data;
-      serverGazetteIssueId=latest?.id||null;
-      serverGazetteIssue=latest?.body?clean(JSON.parse(latest.body)):clean(defaults);
-      serverGazetteArchive=(archiveResult.data||[]).map(row=>{
+      if(archiveResult.error)console.warn('Galma Gazette archive load failed:',archiveResult.error);
+      else serverGazetteArchive=(archiveResult.data||[]).map(row=>{
         try{return {id:row.id,savedAt:Date.parse(row.occurred_at)||Date.now(),issue:clean(JSON.parse(row.body))};}catch(e){return null;}
       }).filter(Boolean);
-      serverGazetteEvents=(eventResult.data||[]).filter(row=>String(row.issue_id||'')===String(serverGazetteIssueId||'')).slice().reverse();
-      serverGazetteProfiles=(profileResult.data||[]).map(p=>({id:p.id,nick:p.nickname,avaT:p.avatar_type,avaV:p.avatar_value}));
+      if(eventResult.error)console.warn('Galma Gazette event load failed:',eventResult.error);
+      else serverGazetteEvents=(eventResult.data||[]).filter(row=>String(row.issue_id||'')===String(serverGazetteIssueId||'')).slice().reverse();
+      if(profileResult.error)console.warn('Galma Gazette profile lookup failed:',profileResult.error);
+      else serverGazetteProfiles=(profileResult.data||[]).map(p=>({id:p.id,nick:p.nickname,avaT:p.avatar_type,avaV:p.avatar_value}));
       render();
       renderArchive();
       return latest||null;
