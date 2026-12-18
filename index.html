@@ -7616,7 +7616,7 @@ initEmojiPickers();
     const banner=document.getElementById('gazetteBannerContent'),reading=document.getElementById('gazetteReadingContent');
     try{
       const d=clean(load());
-      if(banner&&!skipBanner){banner.innerHTML=markup(d,false);applyGazetteCalibration(banner,d);}
+      if(banner&&!skipBanner){const bannerData=serverGazetteIssue?d:{...d,photoRemoved:true};banner.innerHTML=markup(bannerData,false);applyGazetteCalibration(banner,bannerData);}
       const canEdit=typeof isGuest!=='undefined'&&!isGuest&&typeof me!=='undefined'&&typeof isReservedAdminNick==='function'&&isReservedAdminNick(me.nick);
       if(reading)reading.innerHTML=articleMarkup(d);
       const editAction=document.getElementById('gazetteEditFromReading');if(editAction)editAction.hidden=true;
