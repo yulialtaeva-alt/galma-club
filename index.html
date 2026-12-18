@@ -4367,7 +4367,7 @@ function recordLeagueRatedGame(p,mode,opponent,playerWon){
 function galmaCheckLeagueTonus(){
  const data=readLeagueThrones(),now=Date.now(),week=7*86400000;let changed=false,log=[];try{const raw=JSON.parse(localStorage.getItem('galma_league_rated_activity_v1')||'[]');if(Array.isArray(raw))log=raw;}catch(e){}
  GALMA_LEAGUE_MODES.forEach(mode=>(data.modes?.[mode]?.seats||[]).forEach(seat=>{if(!seat.ownerId||seat.demo||leagueIsBot(findP(seat.ownerId)))return;if(!Number(seat.tonusGraceUntil)){seat.tonusPeriodStart=now;seat.tonusGraceUntil=now+week;changed=true;return;}if(!Number(seat.tonusPeriodStart))seat.tonusPeriodStart=Number(seat.tonusGraceUntil)-week;let guard=0;while(now>=Number(seat.tonusGraceUntil)&&guard++<5){const start=Number(seat.tonusPeriodStart),finish=Number(seat.tonusGraceUntil),events=log.filter(x=>String(x.playerId)===String(seat.ownerId)&&x.mode===mode&&x.seatRank===seat.rank&&Number(x.at)>=start&&Number(x.at)<finish),games=events.length,wins=events.filter(x=>x.win===true).length,holder=findP(seat.ownerId),nick=holder?.nick||seat.ownerId,rank=LEAGUE_RANKS.find(x=>x.rank===seat.rank)?.label||seat.rank,modeName=GALMA_LEAGUE_MODE_NAMES[mode]||mode;
- if(games<3){if(holder?.rat?.[mode]){holder.rat[mode].r=Math.max(0,Math.round(Number(holder.rat[mode].r)||0)-30);if(holder===me&&typeof saveM==='function')saveM();}if(typeof window.galmaLeagueGazette==='function')window.galmaLeagueGazette('ШТРАФ ЗА НЕДОСТАТОЧНУЮ ЗАЩИТУ: '+nick+' ('+rank+', '+modeName+') не провёл(а) 3 рейтинговых матча против претендентов своей лиги за 7 дней. Снято 30 рейтинговых очков. Кресло сохранено.');}else if(wins===3||wins===2){seat.shieldUntil=Math.max(Number(seat.shieldUntil)||0,Math.max(Date.now(),finish)+(wins===3?5:3)*86400000);if(typeof window.galmaLeagueGazette==='function')window.galmaLeagueGazette('Защитный норматив выполнен: '+nick+' ('+rank+') одержал(а) '+wins+' победы из 3 матчей против претендентов своей лиги. Щит продлён на '+(wins===3?5:3)+' дней.');}seat.tonusPeriodStart=finish;seat.tonusGraceUntil=finish+week;changed=true;}}));
+ if(games<3){if(holder?.rat?.[mode]){holder.rat[mode].r=Math.max(0,Math.round(Number(holder.rat[mode].r)||0)-30);if(holder===me&&typeof saveM==='function')saveM();}if(typeof window.galmaLeagueGazette==='function')window.galmaLeagueGazette('ШТРАФ ЗА НЕДОСТАТОЧНУЮ ЗАЩИТУ: '+nick+' ('+rank+', '+modeName+') не провёл(а) 3 рейтинговых матча против претендентов своей лиги за 7 дней. Снято 30 рейтинговых очков. Кресло сохранено.',{source_section:'league_tonus',source_id:mode+':'+seat.rank+':'+finish+':missed'});}else if(wins===3||wins===2){seat.shieldUntil=Math.max(Number(seat.shieldUntil)||0,Math.max(Date.now(),finish)+(wins===3?5:3)*86400000);if(typeof window.galmaLeagueGazette==='function')window.galmaLeagueGazette('Защитный норматив выполнен: '+nick+' ('+rank+') одержал(а) '+wins+' победы из 3 матчей против претендентов своей лиги. Щит продлён на '+(wins===3?5:3)+' дней.',{source_section:'league_tonus',source_id:mode+':'+seat.rank+':'+finish+':shield'});}seat.tonusPeriodStart=finish;seat.tonusGraceUntil=finish+week;changed=true;}}));
  if(changed){saveLeagueThrones(data);if(typeof renderLeagueRules==='function')renderLeagueRules();if(typeof drawHall==='function')drawHall();}
 }
 function leagueProgress(mode,cfg){
@@ -4375,7 +4375,7 @@ function leagueProgress(mode,cfg){
  if(demotion&&((demotion.rank==='league'&&cfg.rank!=='super')||(demotion.rank!=='league'&&cfg.rank!==demotion.rank)))return {days:0,games:0,ready:false,holdSince:0,qualifiedAt:0,challengeUntil:0,appliedAt:0};
  const rating=Math.round(Number(me.rat?.[mode]?.r)||0),since=Number(state.holdSince[cfg.rank])||0;
  const threshold=leagueThreshold(mode,cfg),credits=Math.min(cfg.days,Number(state.dayCredits?.[cfg.rank])||0),days=rating>=threshold&&since?Math.min(cfg.days,(Date.now()-since)/86400000+credits):0,games=Math.min(cfg.games,Number(state.games[cfg.rank])||0),ready=days>=cfg.days&&games>=cfg.games;
- if(ready&&!state.qualifiedAt[cfg.rank]){state.qualifiedAt[cfg.rank]=Date.now();state.challengeUntil[cfg.rank]=Date.now()+48*3600000;const q=readLeagueQual(),pid=String(me.id||'me');q.players[pid]=q.players[pid]||{};q.players[pid][mode]=state;saveLeagueQual(q);if(typeof window.galmaLeagueGazette==='function')window.galmaLeagueGazette('НОВЫЙ ПРЕТЕНДЕНТ: '+(me.nick||'Игрок')+' прошёл квалификацию и получил право бросить вызов за кресло '+(cfg.label||cfg.rank)+'.');}
+ if(ready&&!state.qualifiedAt[cfg.rank]){state.qualifiedAt[cfg.rank]=Date.now();state.challengeUntil[cfg.rank]=Date.now()+48*3600000;const q=readLeagueQual(),pid=String(me.id||'me');q.players[pid]=q.players[pid]||{};q.players[pid][mode]=state;saveLeagueQual(q);if(typeof window.galmaLeagueGazette==='function')window.galmaLeagueGazette('НОВЫЙ ПРЕТЕНДЕНТ: '+(me.nick||'Игрок')+' прошёл квалификацию и получил право бросить вызов за кресло '+(cfg.label||cfg.rank)+'.',{source_section:'league_qualification',source_id:pid+':'+mode+':'+cfg.rank+':'+state.qualifiedAt[cfg.rank]});}
  return {days,games,ready,holdSince:since,qualifiedAt:Number(state.qualifiedAt[cfg.rank])||0,challengeUntil:Number(state.challengeUntil[cfg.rank])||0,appliedAt:Number(state.appliedAt[cfg.rank])||0};
 }
 function leagueSeatEligible(cfg,mode){return !me.hide&&leagueProgress(mode,cfg).ready;}
@@ -10083,19 +10083,19 @@ body.galma-hq-open{overflow:hidden!important}
    if(typeof window.galmaExpressAddEvent==='function')window.galmaExpressAddEvent(event);
    else{try{const key='galma_express_events_draft_v2',list=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(list)&&!list.some(x=>x.id===event.id)){list.push(event);localStorage.setItem(key,JSON.stringify(list));}}catch(e){}}
  }
- async function gazette(line){
+ async function gazette(line,source){
    const client=window.galmaSupabase;
    if(!client||!me||!me.id||isGuest)return;
    const message=String(line||'').trim().slice(0,2000);if(!message)return;
    const category=/гамбит/i.test(message)?'gambit':/матч|партии|побед|сч[её]т|не явил|техническ/i.test(message)?'match':/турнир|чемпионат|этап/i.test(message)?'tournament':/кресл|лиг|претендент|защитн/i.test(message)?'league':'club';
    try{
-     const {error}=await client.rpc('galma_gazette_append_event',{p_message:message,p_category:category,p_metadata:{}});
+     const metadata={};if(source&&source.source_section&&source.source_id){metadata.source_section=String(source.source_section).slice(0,80);metadata.source_id=String(source.source_id).slice(0,200);}\n     const {error}=await client.rpc('galma_gazette_append_event',{p_message:message,p_category:category,p_metadata:metadata});
      if(error)throw error;
      if(typeof window.galmaRefreshGazette==='function')await window.galmaRefreshGazette();
    }catch(error){console.warn('Galma Gazette event was not saved on the server:',error);}
  }
  window.galmaLeagueGazette=gazette;
- function publishDayMatchAds(){const today=new Date().toLocaleDateString('en-CA');read().filter(c=>c.status==='scheduled'&&!c.dayAdPublished&&c.confirmedSlot&&new Date(c.confirmedSlot).toLocaleDateString('en-CA')===today).forEach(c=>mutate(c.id,x=>{x.dayAdPublished=true;gazette('СЕГОДНЯ · ГЛАВНЫЙ МАТЧ ДНЯ: '+x.challengerNick+' против '+x.holderNick+'! Защита кресла '+challengeTitle(x)+'. Начало: '+fmt(x.confirmedSlot)+'. Включайтесь в зал и поддержите участников!');}));}
+ function publishDayMatchAds(){const today=new Date().toLocaleDateString('en-CA');read().filter(c=>c.status==='scheduled'&&!c.dayAdPublished&&c.confirmedSlot&&new Date(c.confirmedSlot).toLocaleDateString('en-CA')===today).forEach(c=>mutate(c.id,x=>{x.dayAdPublished=true;gazette('СЕГОДНЯ · ГЛАВНЫЙ МАТЧ ДНЯ: '+x.challengerNick+' против '+x.holderNick+'! Защита кресла '+challengeTitle(x)+'. Начало: '+fmt(x.confirmedSlot)+'. Включайтесь в зал и поддержите участников!',{source_section:'league_day_match',source_id:String(c.id)});}));}
  publishDayMatchAds();
  setInterval(publishDayMatchAds,60000);
  function salute(nick,title,copy){
@@ -10425,7 +10425,7 @@ body.galma-hq-open{overflow:hidden!important}
        const challengerLeaving=t.p1==='me';
        if(challengerLeaving&&typeof window.leagueFinishHolderDefence==='function')window.leagueFinishHolderDefence(c.id);
        else if(!challengerLeaving&&typeof window.leagueFinishChallengerWin==='function')window.leagueFinishChallengerWin(c.id);
-       if(typeof window.galmaLeagueGazette==='function')window.galmaLeagueGazette('Технический итог матча за кресло: '+me.nick+' покинул(а) игровой стол до завершения партии. Сопернику засчитана победа.');
+       if(typeof window.galmaLeagueGazette==='function')window.galmaLeagueGazette('Технический итог матча за кресло: '+me.nick+' покинул(а) игровой стол до завершения партии. Сопернику засчитана победа.',{source_section:'league_challenge',source_id:String(c.id)+':quit'});
      }
      return oldQuit.apply(this,arguments);
    };
@@ -10434,7 +10434,7 @@ body.galma-hq-open{overflow:hidden!important}
  function applyNoShow(c){
    if(!c||c.status!=='scheduled')return;
    const t=getTable(c.id),hasA=Boolean(t?.p1),hasB=Boolean(t?.p2),now=Date.now();
-   if(hasA===hasB){if(!hasA){if(typeof window.galmaLeagueGazette==='function')window.galmaLeagueGazette('Матч за кресло '+(rankName[c.rank]||c.rank)+' отменён: оба участника не явились. Кресло остаётся у прежнего обладателя.');}else return;}
+   if(hasA===hasB){if(!hasA){if(typeof window.galmaLeagueGazette==='function')window.galmaLeagueGazette('Матч за кресло '+(rankName[c.rank]||c.rank)+' отменён: оба участника не явились. Кресло остаётся у прежнего обладателя.',{source_section:'league_challenge',source_id:String(c.id)+':double_no_show'});}else return;}
    else{
      const absent=hasA?c.holderId:c.challengerId,present=hasA?c.challengerId:c.holderId,absentProfile=getP(absent),presentNick=hasA?c.challengerNick:c.holderNick,until=now+3*86400000;
      if(absentProfile){absentProfile.penaltyUntil=until;if(absentProfile===me&&typeof saveM==='function')saveM();}
@@ -10445,7 +10445,7 @@ body.galma-hq-open{overflow:hidden!important}
        if(seat){if(absent===c.holderId){seat.ownerId=present;seat.demo=false;seat.createdAt=now;seat.tonusGraceUntil=now+7*86400000;}seat.shieldUntil=now+5*86400000;localStorage.setItem(THRONES,JSON.stringify(d));}
        if(absent===c.holderId&&absentProfile){absentProfile.leagueDemotion={mode:c.mode,rank:c.rank==='high'?'premier':c.rank==='premier'?'super':'league',from:c.rank,at:now};if(absentProfile===me&&typeof saveM==='function')saveM();}
      }
-     if(typeof window.galmaLeagueGazette==='function')window.galmaLeagueGazette('ТЕХНИЧЕСКОЕ РЕШЕНИЕ · '+(rankName[c.rank]||c.rank)+': '+(hasA?c.holderNick:c.challengerNick)+' не явился на согласованный матч за кресло. Победа присуждена '+presentNick+'. Применены предусмотренные регламентом последствия; отсутствующему участнику снято цветное кольцо на 3 дня.');
+     if(typeof window.galmaLeagueGazette==='function')window.galmaLeagueGazette('ТЕХНИЧЕСКОЕ РЕШЕНИЕ · '+(rankName[c.rank]||c.rank)+': '+(hasA?c.holderNick:c.challengerNick)+' не явился на согласованный матч за кресло. Победа присуждена '+presentNick+'. Применены предусмотренные регламентом последствия; отсутствующему участнику снято цветное кольцо на 3 дня.',{source_section:'league_challenge',source_id:String(c.id)+':technical_no_show'});
      if(typeof pop==='function')pop('Техническая победа',presentNick+' получает победу за неявку соперника.',false);
    }
    const archive=(()=>{try{return JSON.parse(localStorage.getItem('galma_league_resolved_v1')||'[]')}catch(e){return []}})();archive.push({...c,status:'resolved',result:hasA===hasB?'double_no_show':'technical',resolvedAt:now});localStorage.setItem('galma_league_resolved_v1',JSON.stringify(archive.slice(-100)));
