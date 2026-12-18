@@ -7351,10 +7351,14 @@ initEmojiPickers();
   let draft=null;
   let publishedBeforeEdit=null;
   let serverGazetteIssueId=null;
+  let serverGazetteIssue=null;
+  let serverGazetteArchive=[];
+  let serverGazetteEvents=[];
+  let gazetteRealtimeChannel=null;
+  let gazetteRefreshPromise=null;
   let serverGazetteReady=Promise.resolve(null);
   let archivedReading=false,latestReadingMarkup=null;
   const ARCHIVE='galma_gazette_archive';
-  const CALIBRATION='galma_gazette_calibration_v1';
   const clone=o=>JSON.parse(JSON.stringify(o));
   const GAZETTE_FONTS={classic:"Georgia,'Times New Roman',serif",editorial:"'Palatino Linotype','Book Antiqua',Palatino,serif",modern:"'Trebuchet MS',Arial,sans-serif",sans:"Arial,Helvetica,sans-serif"};
   const gazetteFont=key=>GAZETTE_FONTS[key]||GAZETTE_FONTS.classic;
@@ -7379,55 +7383,65 @@ initEmojiPickers();
     };
   }
   function load(){
-    try{const saved=JSON.parse(localStorage.getItem(STORE)||'null');let data=saved&&typeof saved==='object'?Object.assign({},defaults,saved):Object.assign({},defaults);let calibration=null;try{calibration=JSON.parse(localStorage.getItem(CALIBRATION)||'null');}catch(e){}if(calibration&&typeof calibration==='object')data=Object.assign(data,calibration);if(!data.photo||data.photo==='undefined')data.photo=ORIGINAL_PHOTO;return clean(data);}
-    catch(e){return clean(defaults);}
+    const base=serverGazetteIssue&&typeof serverGazetteIssue==='object'?serverGazetteIssue:defaults;
+    const data=clean(base);
+    if(serverGazetteEvents.length){
+      const additions=serverGazetteEvents.map(row=>{
+        const stamp=new Date(row.created_at).toLocaleString('ru-RU');
+        const label={league:'ХРОНИКА ЛИГ',match:'МАТЧЕВАЯ ХРОНИКА',tournament:'ТУРНИРНАЯ ХРОНИКА',gambit:'ЗОЛОТОЙ ГАМБИТ',system:'СОБЫТИЕ СИСТЕМЫ',club:'ХРОНИКА КЛУБА'}[row.category]||'ХРОНИКА КЛУБА';
+        return stamp+'\n'+label+'\n'+String(row.message||'');
+      });
+      data.articleText=String(data.articleText||'')+'\n\n=== СТРАНИЦА ===\n\n'+additions.join('\n\n=== СТРАНИЦА ===\n\n');
+    }
+    if(!data.photo||data.photo==='undefined')data.photo=ORIGINAL_PHOTO;
+    return clean(data);
   }
   async function refreshGazetteFromServer(){
     const client=window.galmaSupabase;
-    if(!client)return null;
-    const [latestResult,archiveResult]=await Promise.all([
-      client.from('galma_club_chronicle').select('id,event_type,title,body,created_by,occurred_at')
-        .eq('event_type','gazette_issue').order('occurred_at',{ascending:false}).limit(1).maybeSingle(),
-      client.from('galma_club_chronicle').select('id,event_type,title,body,created_by,occurred_at')
-        .eq('event_type','gazette_archive').order('occurred_at',{ascending:false}).limit(100)
-    ]);
-    if(latestResult.error)throw latestResult.error;
-    if(archiveResult.error)throw archiveResult.error;
-    const latest=latestResult.data;
-    serverGazetteIssueId=latest?.id||null;
-    if(latest&&latest.body){
-      const issue=clean(JSON.parse(latest.body));
-      localStorage.setItem(STORE,JSON.stringify(issue));
-    }
-    const serverArchive=(archiveResult.data||[]).map(row=>{
-      try{return {savedAt:Date.parse(row.occurred_at)||Date.now(),issue:clean(JSON.parse(row.body))};}catch(e){return null;}
-    }).filter(Boolean);
-    if(serverArchive.length){
-      const local=readArchive();
-      const merged=[...serverArchive,...local].filter((item,index,all)=>{
-        const key=JSON.stringify(item.issue||item);
-        return all.findIndex(other=>JSON.stringify(other.issue||other)===key)===index;
-      }).slice(0,100);
-      localStorage.setItem(ARCHIVE,JSON.stringify(merged));
-    }
-    if(latest)render();
-    return latest||null;
+    if(!client)throw new Error('Supabase не подключён — серверная газета недоступна.');
+    if(gazetteRefreshPromise)return gazetteRefreshPromise;
+    gazetteRefreshPromise=(async()=>{
+      const [latestResult,archiveResult,eventResult]=await Promise.all([
+        client.from('galma_club_chronicle').select('id,event_type,title,body,created_by,occurred_at')
+          .eq('event_type','gazette_issue').eq('title','GALMA_GAZETTE_LIVE').order('occurred_at',{ascending:false}).limit(1).maybeSingle(),
+        client.from('galma_club_chronicle').select('id,event_type,title,body,created_by,occurred_at')
+          .eq('event_type','gazette_archive').order('occurred_at',{ascending:false}).limit(100),
+        client.from('galma_gazette_events').select('id,category,message,metadata,created_by,created_at')
+          .order('created_at',{ascending:false}).limit(250)
+      ]);
+      if(latestResult.error)throw latestResult.error;
+      if(archiveResult.error)throw archiveResult.error;
+      if(eventResult.error)throw eventResult.error;
+      const latest=latestResult.data;
+      serverGazetteIssueId=latest?.id||null;
+      serverGazetteIssue=latest?.body?clean(JSON.parse(latest.body)):clean(defaults);
+      serverGazetteArchive=(archiveResult.data||[]).map(row=>{
+        try{return {id:row.id,savedAt:Date.parse(row.occurred_at)||Date.now(),issue:clean(JSON.parse(row.body))};}catch(e){return null;}
+      }).filter(Boolean);
+      serverGazetteEvents=(eventResult.data||[]).slice().reverse();
+      render();
+      renderArchive();
+      return latest||null;
+    })();
+    try{return await gazetteRefreshPromise;}finally{gazetteRefreshPromise=null;}
   }
-  async function publishGazetteToServer(issue,previous){
+  function connectGazetteRealtime(){
+    const client=window.galmaSupabase;if(!client||gazetteRealtimeChannel)return;
+    gazetteRealtimeChannel=client.channel('galma-gazette-server-sync')
+      .on('postgres_changes',{event:'*',schema:'public',table:'galma_club_chronicle'},()=>refreshGazetteFromServer().catch(e=>console.warn('Gazette live refresh failed:',e)))
+      .on('postgres_changes',{event:'INSERT',schema:'public',table:'galma_gazette_events'},()=>refreshGazetteFromServer().catch(e=>console.warn('Gazette event refresh failed:',e)))
+      .subscribe(status=>{if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED')console.warn('Gazette realtime status:',status);});
+  }
+  async function publishGazetteToServer(issue){
     const client=window.galmaSupabase;
     if(!client)throw new Error('Supabase не подключён — проверьте соединение.');
     if(!me||!me.id||isGuest)throw new Error('Для публикации войдите в клуб под редакторской учётной записью.');
-    if(previous&&publishedBeforeEdit?.exists){
-      const archivePayload={event_type:'gazette_archive',title:'GALMA_GAZETTE_ARCHIVE',body:JSON.stringify(previous),created_by:me.id};
-      const archived=await client.from('galma_club_chronicle').insert(archivePayload);
-      if(archived.error)throw archived.error;
-    }
-    const payload={event_type:'gazette_issue',title:'GALMA_GAZETTE_LIVE',body:JSON.stringify(issue),created_by:me.id};
-    const result=serverGazetteIssueId
-      ?await client.from('galma_club_chronicle').update(payload).eq('id',serverGazetteIssueId).select('id').single()
-      :await client.from('galma_club_chronicle').insert(payload).select('id').single();
-    if(result.error)throw result.error;
-    serverGazetteIssueId=result.data?.id||serverGazetteIssueId;
+    const {data,error}=await client.rpc('galma_gazette_publish_issue',{p_issue:issue});
+    if(error)throw error;
+    serverGazetteIssueId=data||serverGazetteIssueId;
+    serverGazetteIssue=clean(issue);
+    serverGazetteEvents=[];
+    await refreshGazetteFromServer();
     return true;
   }
   function findGazettePlayer(nick){
@@ -7524,7 +7538,7 @@ initEmojiPickers();
       console.error('Galma Gazette render error',error);
     }
   }
-  window.galmaRefreshGazette=function(){render();};
+  window.galmaRefreshGazette=function(){return refreshGazetteFromServer().catch(error=>{console.warn('Gazette server refresh failed:',error);return null;});};
   function setField(id,key){
     const el=document.getElementById(id);if(!el)return;
     el.value=draft[key];
@@ -7583,17 +7597,13 @@ initEmojiPickers();
     if(preview){preview.innerHTML=markup(draft,true);applyGazetteCalibration(preview,draft);}
     const articlePreview=document.getElementById('gazetteArticlePreview');
     if(articlePreview)articlePreview.innerHTML=articleMarkup(draft);
-    try{localStorage.setItem(STORE,JSON.stringify(draft));const calibration={};['textX','textY','textWidth','textAlign','fontScale','textRotateY','textRotateX','textSkewY','photoX','photoY','photoWidth','photoHeight','photoScale','photoRotateY','photoRotateX','photoSkewY','photoRemoved'].forEach(key=>calibration[key]=draft[key]);localStorage.setItem(CALIBRATION,JSON.stringify(calibration));}catch(e){}
     const liveBanner=document.getElementById('gazetteBannerContent');if(liveBanner){liveBanner.innerHTML=markup(draft,false);applyGazetteCalibration(liveBanner,draft);}
     const vals={gzValTextX:`${draft.textX}%`,gzValTextY:`${draft.textY}%`,gzValTextWidth:`${draft.textWidth}%`,gzValTextRotateY:`${draft.textRotateY}°`,gzValTextRotateX:`${draft.textRotateX}°`,gzValTextSkewY:`${draft.textSkewY}°`,gzValFontScale:`${draft.fontScale.toFixed(1)}×`,gzValPhotoX:`${draft.photoX}%`,gzValPhotoY:`${draft.photoY}%`,gzValPhotoWidth:`${draft.photoWidth}%`,gzValPhotoHeight:`${draft.photoHeight}%`,gzValPhotoScale:`${draft.photoScale.toFixed(2)}×`,gzValPhotoRotateY:`${draft.photoRotateY}°`,gzValPhotoRotateX:`${draft.photoRotateX}°`,gzValPhotoSkewY:`${draft.photoSkewY}°`};
     Object.entries(vals).forEach(([id,v])=>{const el=document.getElementById(id);if(el)el.textContent=v;});
     const toggle=document.getElementById('gzTogglePhoto');
     if(toggle)toggle.textContent=draft.photoRemoved?'Вернуть фотографию · восстановить две колонки':'Убрать фотографию';
   }
-  function readArchive(){
-    try{const value=JSON.parse(localStorage.getItem(ARCHIVE)||'[]');return Array.isArray(value)?value:[];}
-    catch(e){return [];}
-  }
+  function readArchive(){return serverGazetteArchive.slice();}
   let archiveSelectedDate='';
   function archiveDateKey(item){const ts=Number(item.savedAt)||0;if(!ts)return '';const d=new Date(ts);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');}
   window.changeGazetteArchiveDate=function(delta){const dates=[...new Set(readArchive().map(archiveDateKey).filter(Boolean))].sort();if(!dates.length)return;let current=archiveSelectedDate||dates[0];let i=dates.indexOf(current);if(i<0)i=0;archiveSelectedDate=dates[Math.max(0,Math.min(dates.length-1,i+delta))];renderArchive();};
@@ -7619,7 +7629,7 @@ initEmojiPickers();
     }).join(''):(allItems.length?'<div class="gazette-archive-empty"><strong>В ЭТОТ ДЕНЬ ВЫПУСКОВ НЕТ</strong><p>Выберите другую дату или откройте все выпуски.</p></div>':'<div class="gazette-archive-empty"><div class="gazette-empty-ornament">✦</div><strong>ПЕРВЫЕ ПОЛОСЫ ЕЩЁ ВПЕРЕДИ</strong><p>Здесь будут храниться прежние выпуски Galma Gazette — с клубными новостями, турнирами и важными событиями.</p><span>АРХИВ ПОПОЛНИТСЯ ПОСЛЕ СЛЕДУЮЩЕЙ ПУБЛИКАЦИИ</span></div>');
     list.innerHTML=nav+content;
   }
-  window.openGazetteArchive=function(){const dates=[...new Set(readArchive().map(archiveDateKey).filter(Boolean))].sort();archiveSelectedDate=dates.at(-1)||'';renderArchive();show('mGazetteArchive');};
+  window.openGazetteArchive=async function(){try{await refreshGazetteFromServer();}catch(e){if(typeof pop==='function')pop('Архив недоступен','Не удалось получить архив Gazette с сервера.',true);return;}const dates=[...new Set(readArchive().map(archiveDateKey).filter(Boolean))].sort();archiveSelectedDate=dates.at(-1)||'';renderArchive();show('mGazetteArchive');};
   window.closeGazetteReading=function(){
     if(archivedReading){const reading=document.getElementById('gazetteReadingContent');if(reading&&latestReadingMarkup!==null)reading.innerHTML=latestReadingMarkup;archivedReading=false;latestReadingMarkup=null;}
     hide('mGazette');
@@ -7633,16 +7643,16 @@ initEmojiPickers();
     const editAction=document.getElementById('gazetteEditFromReading');if(editAction)editAction.hidden=true;
   };
   window.closeGazetteEditor=function(){
-    if(publishedBeforeEdit){try{localStorage.setItem(STORE,JSON.stringify(publishedBeforeEdit.issue));}catch(e){}render();}
-    publishedBeforeEdit=null;draft=null;hide('mGazetteEdit');
+    publishedBeforeEdit=null;draft=null;render();hide('mGazetteEdit');
   };
   window.openGazetteEditor=async function(){
     try{await serverGazetteReady;}catch(e){console.warn('Gazette server read failed before editing:',e);}
     if(typeof isGuest==='undefined'||isGuest||typeof me==='undefined'||typeof isReservedAdminNick!=='function'||!isReservedAdminNick(me.nick)){
       if(typeof pop==='function')pop('Доступ закрыт','Редакция доступна только Ари и Морти.',true);return;
     }
-    let prior=null;try{prior=JSON.parse(localStorage.getItem(STORE)||'null');}catch(e){}
-    publishedBeforeEdit=prior&&typeof prior==='object'?{issue:clean(prior),exists:true}:{issue:clean(defaults),exists:false};
+    await refreshGazetteFromServer();
+    const prior=serverGazetteIssue&&typeof serverGazetteIssue==='object'?serverGazetteIssue:null;
+    publishedBeforeEdit=prior?{issue:clean(prior),exists:true}:{issue:clean(defaults),exists:false};
     draft=load();
     [['gzHeadline','headline'],['gzSubtitle','subtitle'],['gzRubric','rubric'],['gzDate','date'],['gzArticleText','articleText'],['gzColor','color'],['gzTitleFont','titleFont'],['gzBodyFont','bodyFont']].forEach(([id,key])=>setField(id,key));
     const file=document.getElementById('gzPhotoFile');if(file)file.value='';
@@ -7735,25 +7745,29 @@ initEmojiPickers();
       draft.photo=url;draft.photoRemoved=false;updatePreview();
       const status=document.getElementById('gzRepositoryPhotoStatus');if(status)status.textContent='Изображение выбрано. Опубликуйте выпуск, чтобы сохранить его для всех.';
     });
-    const upload=document.getElementById('gzPhotoFile');if(upload)upload.addEventListener('change',ev=>{
+    const upload=document.getElementById('gzPhotoFile');if(upload)upload.addEventListener('change',async ev=>{
       const file=ev.target.files&&ev.target.files[0];if(!file)return;if(!draft)draft=load();
-      if(!file.type.startsWith('image/')){const status=document.getElementById('gzPublishStatus');if(status)status.textContent='Выбери файл изображения.';return;}
-      const reader=new FileReader();
-      reader.onload=()=>{
-        const im=new Image();
-        im.onload=()=>{
-          const cv=document.createElement('canvas');cv.width=320;cv.height=240;
-          const ctx=cv.getContext('2d');
-          const scale=Math.max(320/im.width,240/im.height),w=im.width*scale,h=im.height*scale;
-          ctx.drawImage(im,(320-w)/2,(240-h)/2,w,h);
-          try{draft.photo=cv.toDataURL('image/jpeg',.78);draft.photoRemoved=false;updatePreview();const status=document.getElementById('gzPublishStatus');if(status)status.textContent='Фотография загружена и сжата до 320 × 240.';}
-          catch(e){const status=document.getElementById('gzPublishStatus');if(status)status.textContent='Не удалось обработать фотографию. Выберите другое изображение.';}
-        };
-        im.onerror=()=>{const status=document.getElementById('gzPublishStatus');if(status)status.textContent='Не удалось открыть выбранную фотографию.';};
-        im.src=reader.result;
-      };
-      reader.onerror=()=>{const status=document.getElementById('gzPublishStatus');if(status)status.textContent='Не удалось прочитать файл фотографии.';};
-      reader.readAsDataURL(file);
+      const status=document.getElementById('gzPublishStatus');
+      if(!file.type.startsWith('image/')){if(status)status.textContent='Выбери файл изображения.';return;}
+      const client=window.galmaSupabase;
+      if(!client||!me||!me.id||isGuest){if(status)status.textContent='Для загрузки фотографии войди в редакцию. Файл не сохранён локально.';return;}
+      if(file.size>15*1024*1024){if(status)status.textContent='Исходное изображение слишком большое. Максимум 15 МБ.';return;}
+      if(status)status.textContent='Подготавливаем изображение и загружаем его в хранилище Galma…';
+      try{
+        const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('Не удалось прочитать изображение.'));reader.readAsDataURL(file);});
+        const image=await new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(new Error('Не удалось открыть изображение.'));im.src=dataUrl;});
+        const ratio=Math.min(1200/image.naturalWidth,1600/image.naturalHeight,1),width=Math.max(1,Math.round(image.naturalWidth*ratio)),height=Math.max(1,Math.round(image.naturalHeight*ratio));
+        const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;canvas.getContext('2d').drawImage(image,0,0,width,height);
+        const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',.82));
+        if(!blob)throw new Error('Не удалось преобразовать изображение в WebP.');
+        const path='issues/'+me.id+'/'+Date.now()+'.webp';
+        const {error}=await client.storage.from('galma-gazette').upload(path,blob,{contentType:'image/webp',cacheControl:'31536000',upsert:false});
+        if(error)throw error;
+        const {data:publicData}=client.storage.from('galma-gazette').getPublicUrl(path);
+        if(!publicData?.publicUrl)throw new Error('Не удалось получить адрес загруженного изображения.');
+        draft.photo=publicData.publicUrl;draft.photoRemoved=false;updatePreview();
+        if(status)status.textContent='Фотография сохранена на сервере: '+width+' × '+height+' px, WebP, '+Math.round(blob.size/1024)+' КБ.';
+      }catch(error){if(status)status.textContent='Не удалось загрузить фотографию: '+(error.message||'ошибка хранилища');console.warn('Gazette image upload failed:',error);}
     });
     document.querySelectorAll('#mGazetteEdit .gazette-mode-tab').forEach(tab=>tab.addEventListener('click',()=>{
       const mode=tab.dataset.mode;
@@ -7791,15 +7805,7 @@ initEmojiPickers();
       if(status)status.textContent='Сохраняем выпуск и архив на сервер Galma…';
       try{
         const previous=publishedBeforeEdit&&publishedBeforeEdit.exists?publishedBeforeEdit.issue:null;
-        await publishGazetteToServer(data,previous);
-        if(previous){
-          const archive=readArchive();
-          if(!archive.some(item=>JSON.stringify(item.issue||item)===JSON.stringify(previous))){
-            archive.unshift({savedAt:Date.now(),issue:previous});
-            localStorage.setItem(ARCHIVE,JSON.stringify(archive.slice(0,100)));
-          }
-        }
-        localStorage.setItem(STORE,JSON.stringify(data));
+        await publishGazetteToServer(data);
       }catch(e){
         if(status)status.textContent='Не удалось опубликовать выпуск на сервере: '+(e.message||'ошибка соединения')+'. Текущая публикация не заменена.';
         console.error('Galma Gazette server publish failed:',e);return;
@@ -7810,8 +7816,8 @@ initEmojiPickers();
     });
     const cancel=document.getElementById('gzCancel');if(cancel)cancel.addEventListener('click',()=>window.closeGazetteEditor());
   }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{bindEditor();render();loadGazetteRepositoryImages();serverGazetteReady=refreshGazetteFromServer().catch(error=>{console.warn('Galma Gazette server sync unavailable:',error);return null;});},{once:true});
-  else{bindEditor();render();loadGazetteRepositoryImages();serverGazetteReady=refreshGazetteFromServer().catch(error=>{console.warn('Galma Gazette server sync unavailable:',error);return null;});}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{bindEditor();render();loadGazetteRepositoryImages();serverGazetteReady=refreshGazetteFromServer().then(()=>{connectGazetteRealtime();return serverGazetteIssue;}).catch(error=>{console.error('Galma Gazette server sync unavailable:',error);const banner=document.getElementById('gazetteBannerContent');if(banner)banner.innerHTML='<div class="gazette-server-error">Не удалось подключиться к серверной редакции Gazette. Обнови страницу или проверь соединение.</div>';return null;});},{once:true});
+  else{bindEditor();render();loadGazetteRepositoryImages();serverGazetteReady=refreshGazetteFromServer().then(()=>{connectGazetteRealtime();return serverGazetteIssue;}).catch(error=>{console.error('Galma Gazette server sync unavailable:',error);const banner=document.getElementById('gazetteBannerContent');if(banner)banner.innerHTML='<div class="gazette-server-error">Не удалось подключиться к серверной редакции Gazette. Обнови страницу или проверь соединение.</div>';return null;});}
 })();
 </script>
 
@@ -9991,18 +9997,18 @@ body.galma-hq-open{overflow:hidden!important}
    if(typeof window.galmaExpressAddEvent==='function')window.galmaExpressAddEvent(event);
    else{try{const key='galma_express_events_draft_v2',list=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(list)&&!list.some(x=>x.id===event.id)){list.push(event);localStorage.setItem(key,JSON.stringify(list));}}catch(e){}}
  }
- function gazette(line){
+ async function gazette(line){
+   const client=window.galmaSupabase;
+   if(!client||!me||!me.id||isGuest)return;
+   const message=String(line||'').trim().slice(0,2000);if(!message)return;
+   const category=/гамбит/i.test(message)?'gambit':/матч|партии|побед|сч[её]т|не явил|техническ/i.test(message)?'match':/турнир|чемпионат|этап/i.test(message)?'tournament':/кресл|лиг|претендент|защитн/i.test(message)?'league':'club';
    try{
-     const key='galma_gazette_live',weekKey='galma_gazette_week_started_v1',archiveKey='galma_gazette_archive';let d=JSON.parse(localStorage.getItem(key)||'{}')||{};const now=Date.now(),stamp=new Date(now).toLocaleString('ru-RU');let weekStart=Number(localStorage.getItem(weekKey))||now;
-     if(now-weekStart>=7*86400000){const archive=JSON.parse(localStorage.getItem(archiveKey)||'[]');if(Array.isArray(archive)&&String(d.articleText||'').trim()){archive.unshift({savedAt:weekStart+7*86400000,issue:JSON.parse(JSON.stringify(d))});localStorage.setItem(archiveKey,JSON.stringify(archive.slice(0,104)));}d.articleText='';d.headline='Хроника недели';d.subtitle='События и решения клуба';d.rubric='GALMA GAZETTE · НЕДЕЛЬНЫЙ ВЫПУСК';weekStart=now;localStorage.setItem(weekKey,String(weekStart));}
-     else if(!localStorage.getItem(weekKey))localStorage.setItem(weekKey,String(weekStart));
-     const throneVictory=/занял(?:а)? кресло|кресло .*передано претенденту/i.test(String(line));if(throneVictory){d.headline='НОВЫЙ ОБЛАДАТЕЛЬ КРЕСЛА';d.subtitle='Праздничный выпуск · триумф в Galma Club Privé';d.rubric='✦ ПРАЗДНИЧНЫЙ ВЫПУСК · GALMA CLUB PRIVÉ';}
-     d.headline=d.headline||'Хроника недели';d.subtitle=d.subtitle||'События и решения клуба';d.rubric=d.rubric||'GALMA GAZETTE · НЕДЕЛЬНЫЙ ВЫПУСК';d.date=stamp;
-     const entry=(throneVictory?'✦ ✦ ✦ ПРАЗДНИЧНАЯ ПОЛОСА · НОВЫЙ ОБЛАДАТЕЛЬ КРЕСЛА ✦ ✦ ✦\n':'')+stamp+'\n⚔️ ХРОНИКА КЛУБА\n'+line;d.articleText=String(d.articleText||'')+'\n\n=== СТРАНИЦА ===\n\n'+entry;
-     localStorage.setItem(key,JSON.stringify(d));
-     if(typeof window.galmaRefreshGazette==='function')window.galmaRefreshGazette();
-     const area=$('gzArticleText');if(area&&!$('mGazetteEdit')?.classList.contains('hidden')){area.value=d.articleText;area.dispatchEvent(new Event('input',{bubbles:true}));}
-   }catch(e){}
+     const {error}=await client.rpc('galma_gazette_append_event',{p_message:message,p_category:category,p_metadata:{}});
+     if(error)throw error;
+     await refreshGazetteFromServer();
+     const area=$('gzArticleText');
+     if(area&&!$('mGazetteEdit')?.classList.contains('hidden')&&draft){draft.articleText=load().articleText;area.value=draft.articleText;area.dispatchEvent(new Event('input',{bubbles:true}));}
+   }catch(error){console.warn('Galma Gazette event was not saved on the server:',error);}
  }
  window.galmaLegionGazette=gazette;
  function publishDayMatchAds(){const today=new Date().toLocaleDateString('en-CA');read().filter(c=>c.status==='scheduled'&&!c.dayAdPublished&&c.confirmedSlot&&new Date(c.confirmedSlot).toLocaleDateString('en-CA')===today).forEach(c=>mutate(c.id,x=>{x.dayAdPublished=true;gazette('СЕГОДНЯ · ГЛАВНЫЙ МАТЧ ДНЯ: '+x.challengerNick+' против '+x.holderNick+'! Защита кресла '+challengeTitle(x)+'. Начало: '+fmt(x.confirmedSlot)+'. Включайтесь в зал и поддержите участников!');}));}
