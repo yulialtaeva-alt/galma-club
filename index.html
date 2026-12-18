@@ -7343,6 +7343,8 @@ initEmojiPickers();
   };
   let draft=null;
   let publishedBeforeEdit=null;
+  let serverGazetteIssueId=null;
+  let serverGazetteReady=Promise.resolve(null);
   let archivedReading=false,latestReadingMarkup=null;
   const ARCHIVE='galma_gazette_archive';
   const CALIBRATION='galma_gazette_calibration_v1';
@@ -7368,6 +7370,54 @@ initEmojiPickers();
   function load(){
     try{const saved=JSON.parse(localStorage.getItem(STORE)||'null');let data=saved&&typeof saved==='object'?Object.assign({},defaults,saved):Object.assign({},defaults);let calibration=null;try{calibration=JSON.parse(localStorage.getItem(CALIBRATION)||'null');}catch(e){}if(calibration&&typeof calibration==='object')data=Object.assign(data,calibration);if(!data.photo||data.photo==='undefined')data.photo=ORIGINAL_PHOTO;return clean(data);}
     catch(e){return clean(defaults);}
+  }
+  async function refreshGazetteFromServer(){
+    const client=window.galmaSupabase;
+    if(!client)return null;
+    const [latestResult,archiveResult]=await Promise.all([
+      client.from('galma_club_chronicle').select('id,event_type,title,body,created_by,occurred_at')
+        .eq('event_type','gazette_issue').order('occurred_at',{ascending:false}).limit(1).maybeSingle(),
+      client.from('galma_club_chronicle').select('id,event_type,title,body,created_by,occurred_at')
+        .eq('event_type','gazette_archive').order('occurred_at',{ascending:false}).limit(100)
+    ]);
+    if(latestResult.error)throw latestResult.error;
+    if(archiveResult.error)throw archiveResult.error;
+    const latest=latestResult.data;
+    serverGazetteIssueId=latest?.id||null;
+    if(latest&&latest.body){
+      const issue=clean(JSON.parse(latest.body));
+      localStorage.setItem(STORE,JSON.stringify(issue));
+    }
+    const serverArchive=(archiveResult.data||[]).map(row=>{
+      try{return {savedAt:Date.parse(row.occurred_at)||Date.now(),issue:clean(JSON.parse(row.body))};}catch(e){return null;}
+    }).filter(Boolean);
+    if(serverArchive.length){
+      const local=readArchive();
+      const merged=[...serverArchive,...local].filter((item,index,all)=>{
+        const key=JSON.stringify(item.issue||item);
+        return all.findIndex(other=>JSON.stringify(other.issue||other)===key)===index;
+      }).slice(0,100);
+      localStorage.setItem(ARCHIVE,JSON.stringify(merged));
+    }
+    if(latest)render();
+    return latest||null;
+  }
+  async function publishGazetteToServer(issue,previous){
+    const client=window.galmaSupabase;
+    if(!client)throw new Error('Supabase не подключён — проверьте соединение.');
+    if(!me||!me.id||isGuest)throw new Error('Для публикации войдите в клуб под редакторской учётной записью.');
+    if(previous&&publishedBeforeEdit?.exists){
+      const archivePayload={event_type:'gazette_archive',title:'GALMA_GAZETTE_ARCHIVE',body:JSON.stringify(previous),created_by:me.id};
+      const archived=await client.from('galma_club_chronicle').insert(archivePayload);
+      if(archived.error)throw archived.error;
+    }
+    const payload={event_type:'gazette_issue',title:'GALMA_GAZETTE_LIVE',body:JSON.stringify(issue),created_by:me.id};
+    const result=serverGazetteIssueId
+      ?await client.from('galma_club_chronicle').update(payload).eq('id',serverGazetteIssueId).select('id').single()
+      :await client.from('galma_club_chronicle').insert(payload).select('id').single();
+    if(result.error)throw result.error;
+    serverGazetteIssueId=result.data?.id||serverGazetteIssueId;
+    return true;
   }
   function findGazettePlayer(nick){
     const key=String(nick||'').trim().toLocaleLowerCase('ru-RU');if(!key)return null;
@@ -7701,27 +7751,32 @@ initEmojiPickers();
       [headline,subtitle,rubric].forEach(el=>{if(el)el.dispatchEvent(new Event('input',{bubbles:true}));});
       const status=document.getElementById('gzPublishStatus');if(status)status.textContent='Шаблон добавлен. Замените подсказки своими данными и проверьте статью в полном предпросмотре.';
     });
-    const publish=document.getElementById('gzPublish');if(publish)publish.addEventListener('click',()=>{
-      if(!draft)return;const data=clean(draft);
+    const publish=document.getElementById('gzPublish');if(publish)publish.addEventListener('click',async()=>{
+      if(!draft)return;const data=clean(draft),status=document.getElementById('gzPublishStatus');
+      if(status)status.textContent='Сохраняем выпуск и архив на сервер Galma…';
       try{
-        if(publishedBeforeEdit&&publishedBeforeEdit.exists){
-          const archive=readArchive(),previous=publishedBeforeEdit.issue;
+        const previous=publishedBeforeEdit&&publishedBeforeEdit.exists?publishedBeforeEdit.issue:null;
+        await publishGazetteToServer(data,previous);
+        if(previous){
+          const archive=readArchive();
           if(!archive.some(item=>JSON.stringify(item.issue||item)===JSON.stringify(previous))){
             archive.unshift({savedAt:Date.now(),issue:previous});
-            localStorage.setItem(ARCHIVE,JSON.stringify(archive));
+            localStorage.setItem(ARCHIVE,JSON.stringify(archive.slice(0,100)));
           }
         }
         localStorage.setItem(STORE,JSON.stringify(data));
+      }catch(e){
+        if(status)status.textContent='Не удалось опубликовать выпуск на сервере: '+(e.message||'ошибка соединения')+'. Текущая публикация не заменена.';
+        console.error('Galma Gazette server publish failed:',e);return;
       }
-      catch(e){const status=document.getElementById('gzPublishStatus');if(status)status.textContent='Не удалось сохранить выпуск или архив: возможно, превышен объём хранилища. Выберите фотографию меньшего размера.';return;}
       publishedBeforeEdit=null;render();draft=null;hide('mGazetteEdit');hide('mGazette');
       if(typeof window.toggleGazette==='function')window.toggleGazette(true);
-      if(typeof pop==='function')pop('Выпуск опубликован','Новая Galma Gazette появилась в игровом зале.',false);
+      if(typeof pop==='function')pop('Выпуск опубликован','Galma Gazette сохранена на сервере и доступна участникам клуба.',false);
     });
     const cancel=document.getElementById('gzCancel');if(cancel)cancel.addEventListener('click',()=>window.closeGazetteEditor());
   }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{bindEditor();render();},{once:true});
-  else{bindEditor();render();}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{bindEditor();render();serverGazetteReady=refreshGazetteFromServer().catch(error=>{console.warn('Galma Gazette server sync unavailable:',error);return null;});},{once:true});
+  else{bindEditor();render();serverGazetteReady=refreshGazetteFromServer().catch(error=>{console.warn('Galma Gazette server sync unavailable:',error);return null;});}
 })();
 </script>
 
@@ -8960,7 +9015,7 @@ getStage();
     const client=sb();if(!client)throw new Error('Нет соединения с сервером Galma.');
     rowsLoading=(async()=>{
       const [l,c]=await Promise.all([client.from('galma_club_legends').select('*').order('created_at',{ascending:false}),client.from('galma_club_chronicle').select('*').order('occurred_at',{ascending:false})]);
-      if(l.error)throw l.error;if(c.error)throw c.error;legendRows=l.data||[];chronicleRows=c.data||[];rowsLoaded=true;
+      if(l.error)throw l.error;if(c.error)throw c.error;legendRows=l.data||[];chronicleRows=(c.data||[]).filter(row=>!['gazette_issue','gazette_archive'].includes(row.event_type));rowsLoaded=true;
     })();
     try{await rowsLoading;}finally{rowsLoading=null;}
   }
@@ -9330,7 +9385,7 @@ body.galma-hq-open{overflow:hidden!important}
     clearTimeout(window.galmaGambitCelebrationTimer);window.galmaGambitCelebrationTimer=setTimeout(()=>root.classList.remove('show'),8500);
   }
  window.showGambitTitleCelebration=showCelebration;
- function sync(){const p=phase(),select=$('crGameType'),opt=select&&select.querySelector('option[value="gambit"]');if(opt){opt.hidden=!p.open;opt.disabled=!p.open}if(select&&!p.open&&select.value==='gambit'){select.value='match';if(typeof syncCreateGameType==='function')syncCreateGameType()}const intro=$('crGambitIntro');if(intro&&!p.open)intro.classList.add('hidden');const control=(function(){try{return JSON.parse(localStorage.getItem('galma_gambit_season_control_v1')||'null')}catch(e){return null}})();let flash=$('gambitSeasonFlash');if(!p.open){if(flash)flash.remove();return}if(!flash){flash=document.createElement('div');flash.id='gambitSeasonFlash';flash.className='gambit-season-flash'}const divider=document.querySelector('.hall-top-divider'),gaz=$('galmaGazetteBanner');if(divider&&divider.nextElementSibling!==flash)divider.insertAdjacentElement('afterend',flash);else if(!divider&&gaz&&gaz.nextElementSibling!==flash)gaz.insertAdjacentElement('afterend',flash);if(flash){const d=new Date(p.openEnd).toLocaleDateString('ru-RU');const today=new Date().toLocaleDateString('ru-RU');flash.innerHTML='<strong>✦ Золотой гамбит открыт</strong><small>Клубное испытание · до '+d+'</small>'}}
+ function sync(){const p=phase(),select=$('crGameType'),opt=select&&select.querySelector('option[value="gambit"]');if(opt){opt.hidden=!p.open;opt.disabled=!p.open}if(select&&!p.open&&select.value==='gambit'){select.value='match';if(typeof syncCreateGameType==='function')syncCreateGameType()}const intro=$('crGambitIntro');if(intro&&!p.open)intro.classList.add('hidden');const control=(function(){try{return JSON.parse(localStorage.getItem('galma_gambit_season_control_v1')||'null')}catch(e){return null}})();let flash=$('gambitSeasonFlash');if(!p.open){if(flash)flash.remove();return}if(!flash){flash=document.createElement('div');flash.id='gambitSeasonFlash';flash.className='gambit-season-flash'}const divider=document.querySelector('.hall-top-divider'),gaz=$('galmaGazetteBanner');if(divider&&divider.nextElementSibling!==flash)divider.insertAdjacentElement('afterend',flash);else if(!divider&&gaz&&gaz.nextElementSibling!==flash)gaz.insertAdjacentElement('afterend',flash);if(flash){const d=new Date(p.openEnd).toLocaleDateString('ru-RU');const today=new Date().toLocaleDateString('ru-RU');flash.innerHTML='<img class="gambit-season-rabbit" src="./IMG_2704.webp" alt="Золотая шахматная фигурка кролика"><div class="gambit-season-copy"><strong>✦ Золотой гамбит открыт</strong><small>Клубное испытание · до '+d+'</small></div>'}}
  window.galmaGambitSyncSeason=sync;
  const oldOpen=window.openCreate;window.openCreate=function(){sync();if(!phase().open&&$('crGameType'))$('crGameType').value='match';return oldOpen&&oldOpen.apply(this,arguments)};
  const oldSync=window.syncCreateGameType;window.syncCreateGameType=function(){if(!phase().open&&$('crGameType')?.value==='gambit')$('crGameType').value='match';return oldSync&&oldSync.apply(this,arguments)};
@@ -15662,5 +15717,41 @@ body.in-hall::before{
 
 
 
+
+<style id="galma-ordinary-table-gold-glints-and-season-rabbit">
+/* Only ordinary hall table cards. Gambit and Observatory cards use their own image frames. */
+#tabHall #tGrid .t-card{
+ position:relative!important;isolation:isolate!important;overflow:hidden!important;
+}
+#tabHall #tGrid .t-card::after{
+ content:""!important;position:absolute!important;inset:0!important;z-index:5!important;
+ pointer-events:none!important;border:1px solid rgba(220,177,108,.62)!important;
+ border-radius:inherit!important;
+ background:
+  radial-gradient(ellipse 27px 2px at 24% 0%,rgba(255,235,190,.98),transparent 76%),
+  radial-gradient(ellipse 21px 2px at 78% 100%,rgba(255,220,157,.9),transparent 76%),
+  radial-gradient(ellipse 2px 14px at 100% 34%,rgba(255,229,174,.85),transparent 76%),
+  radial-gradient(ellipse 2px 12px at 0% 72%,rgba(226,174,99,.78),transparent 76%)!important;
+ box-shadow:inset 0 0 0 1px rgba(255,236,190,.07),0 0 7px rgba(255,196,104,.14)!important;
+ filter:drop-shadow(0 0 3px rgba(255,198,105,.45))!important;opacity:.92!important;
+}
+#tabHall #tGrid .t-card:hover::after{opacity:1!important;filter:drop-shadow(0 0 5px rgba(255,205,119,.7))!important}
+#gambitSeasonFlash{
+ display:flex!important;align-items:center!important;justify-content:center!important;gap:12px!important;
+ text-align:left!important;
+}
+#gambitSeasonFlash .gambit-season-rabbit{
+ display:block!important;flex:0 0 auto!important;width:clamp(46px,6vw,66px)!important;
+ height:clamp(52px,7vw,74px)!important;object-fit:contain!important;
+ filter:drop-shadow(0 0 6px rgba(255,205,124,.42))!important;
+}
+#gambitSeasonFlash .gambit-season-copy{min-width:0!important;text-align:left!important}
+#gambitSeasonFlash .gambit-season-copy strong,
+#gambitSeasonFlash .gambit-season-copy small{display:block!important}
+@media(max-width:560px){
+ #gambitSeasonFlash{gap:8px!important}
+ #gambitSeasonFlash .gambit-season-rabbit{width:42px!important;height:48px!important}
+}
+</style>
 </body>
 </html>
