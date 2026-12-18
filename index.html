@@ -13629,8 +13629,14 @@ async function refreshRemoteProfiles(){
  }
  function applyRemote(){
   if(!ready)return;
-  // Global season state is authoritative only after this server snapshot.
-  window.galmaGambitSeasonStateAuthoritative=true;
+  // A missing/empty season row must never authorize an old browser's cached
+  // "open" flag. Only a valid server control object can authorize the season.
+  const seasonControl=remoteSeason&&remoteSeason.season_control;
+  const validSeasonControl=Boolean(seasonControl&&typeof seasonControl==='object'&&
+   ['open','closed','automatic'].includes(String(seasonControl.status||'')));
+  window.galmaGambitSeasonStateAuthoritative=validSeasonControl;
+  if(validSeasonControl)local('galma_gambit_season_control_v1',seasonControl);
+  else local('galma_gambit_season_control_v1',{status:'closed',closedAt:Date.now()});
   local('galma_gambit_leaderboard_v1',remoteLeaderboard);
   [...Object.keys(PLAYER_KEYS),...Object.keys(GLOBAL_KEYS)].forEach(key=>{
    const v=aggregate(key);
