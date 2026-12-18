@@ -3855,6 +3855,9 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
           <label class="hall-filter-field"><span>Лига</span><select id="hallLeagueFilter" onchange="updateHallFilters()">
             <option value="all">Все лиги</option><option value="first">Первая · 750+</option><option value="second">Вторая · 450–749</option><option value="third">Третья · до 449</option>
           </select></label>
+          <label class="hall-filter-field"><span>Порядок лиг</span><select id="hallLeagueOrder" onchange="updateHallFilters()">
+            <option value="high">Сначала высшие</option><option value="low">Сначала низшие</option>
+          </select></label>
           <label class="hall-filter-field"><span>Вид</span><select id="hallTypeFilter" onchange="updateHallFilters()">
             <option value="all">Все виды</option><option value="m3x3">3×3</option><option value="m3x4">3×4</option><option value="tri">Треугольник</option>
           </select></label>
@@ -4767,7 +4770,7 @@ function tickAllTableClocks(){
 (()=>{let clockFrame=0;const paintClocks=()=>{tickAllTableClocks();clockFrame=requestAnimationFrame(paintClocks);};if(!clockFrame)clockFrame=requestAnimationFrame(paintClocks);})();
 
 let isGuest=false,authMode='reg',page=1,cur=me,sub='total',topMode='total',dAva=null,dTheme=null,curT=null,role='player',myCol=1,vSide=1,brd=new Array(),turn=1,sel=null,hints=new Array(),m1=0,m2=0,tms={t1:10,r1:120,t2:10,r2:120},iv=null,tMsgs=new Array(),fs=false,gameLive=false,pmPeerId='morty',matchScore={p1:0,p2:0,draws:0,games:0,version:2},matchP1Id=null,matchP2Id=null,matchRecorded=false,matchInvitePending=false,matchInviteDirection='outgoing',postGameInterval=null,postGameDeadline=0,postGameActionLabel='Ещё',matchReplyInterval=null,matchReplyDeadline=0,matchReplyGeneration=0,waitOpponentInterval=null,waitOpponentDeadline=0,activeTableId=null,moveBusy=false,moveToken=0,moveAnim=null,moveGhost=null,moveHiddenPiece=null,drawOfferPending=false,drawCooldown=null,moveHistory=[];
-let hallFreeOnly=false,hallLeagueFilter='all',hallTypeFilter='all';
+let hallFreeOnly=false,hallLeagueFilter='all',hallTypeFilter='all',hallLeagueOrder='high';
 const $=id=>document.getElementById(id),show=id=>{const el=$(id);if(!el)return;if(id==='vClub')document.body.classList.add('in-hall');else if(id==='vAuth'||id==='vGame')document.body.classList.remove('in-hall');el.classList.remove('hidden');},hide=id=>{const el=$(id);if(!el)return;el.classList.add('hidden');if(id==='vClub')document.body.classList.remove('in-hall');};
 function emptyBoard(){return Array.from({length:8},()=>Array.from({length:8},()=>0))}
 function boardForTable(t){
@@ -5033,9 +5036,10 @@ function tableMaxRat(t){
   return Math.max(p1?playerRating(p1):-1,p2?playerRating(p2):-1);
 }
 function tableRank(t){
-  const a=t.p1?findP(t.p1):null,b=t.p2?findP(t.p2):null;
-  const n=(a?1:0)+(b?1:0),r=(a?playerRating(a):0)+(b?playerRating(b):0);
-  return {level:0,avg:n?r/n:0,best:Math.max(a?playerRating(a):0,b?playerRating(b):0)};
+  const a=t.p1?findP(t.p1):null,b=t.p2?findP(t.p2):null,mode=GALMA_LEAGUE_MODES.includes(t.m)?t.m:null;
+  const rating=p=>mode?Math.round(Number(p?.rat?.[mode]?.r)||0):playerRating(p);
+  const n=(a?1:0)+(b?1:0),r=(a?rating(a):0)+(b?rating(b):0);
+  return {level:0,avg:n?r/n:0,best:Math.max(a?rating(a):0,b?rating(b):0)};
 }
 
 function resetTableAfterSeatChange(t){
@@ -5126,7 +5130,7 @@ function drawHall(){
   const last=lMsgs.at(-1);$('tickTxt').innerText=last?last.s+': '+last.t:'Новости клуба';updateLobbyUnreadBadge();
   drawLobbyMessages();
   $('lLog').scrollTop=$('lLog').scrollHeight;
-  const leagueCompare=(a,b)=>{const A=tableRank(a),B=tableRank(b),la=leagueForRating(A.avg).rank,lb=leagueForRating(B.avg).rank;return la-lb||B.avg-A.avg||B.best-A.best||a.id-b.id;};
+  const leagueCompare=(a,b)=>{const A=tableRank(a),B=tableRank(b),la=leagueForRating(A.avg).rank,lb=leagueForRating(B.avg).rank;return (hallLeagueOrder==='low'?lb-la:la-lb)||B.avg-A.avg||B.best-A.best||String(a.id).localeCompare(String(b.id));};
   const visibleTables=tbls.filter(t=>{
     const occupied=(t.p1?1:0)+(t.p2?1:0),hasOneFree=occupied===1;
     if(t.invisible||t.goldGambit||t.isLeagueMatch)return false;
@@ -5136,11 +5140,12 @@ function drawHall(){
     return true;
   });
   const sorted=visibleTables.sort(leagueCompare);
-  const activeFilter=hallFreeOnly||hallLeagueFilter!=='all'||hallTypeFilter!=='all';
+  const activeFilter=hallFreeOnly||hallLeagueFilter!=='all'||hallTypeFilter!=='all'||hallLeagueOrder!=='high';
   const sortToggle=$('hallSortToggle');if(sortToggle){sortToggle.classList.toggle('has-filter',activeFilter);sortToggle.title=activeFilter?'Фильтры активны':'Фильтры столов';}
   if($('hallFreeOnly'))$('hallFreeOnly').checked=hallFreeOnly;
   if($('hallLeagueFilter'))$('hallLeagueFilter').value=hallLeagueFilter;
   if($('hallTypeFilter'))$('hallTypeFilter').value=hallTypeFilter;
+  if($('hallLeagueOrder'))$('hallLeagueOrder').value=hallLeagueOrder;
   if($('hallFilterReset'))$('hallFilterReset').classList.toggle('hidden',!activeFilter);
   $('tGrid').innerHTML=sorted.map((t,idx)=>{
     const p1=t.p1?findP(t.p1):null,p2=t.p2?findP(t.p2):null;
@@ -5179,9 +5184,10 @@ function updateHallFilters(){
   hallFreeOnly=Boolean($('hallFreeOnly')?.checked);
   hallLeagueFilter=$('hallLeagueFilter')?.value||'all';
   hallTypeFilter=$('hallTypeFilter')?.value||'all';
+  hallLeagueOrder=$('hallLeagueOrder')?.value||'high';
   drawHall();
 }
-function resetHallFilters(){hallFreeOnly=false;hallLeagueFilter='all';hallTypeFilter='all';drawHall();}
+function resetHallFilters(){hallFreeOnly=false;hallLeagueFilter='all';hallTypeFilter='all';hallLeagueOrder='high';drawHall();}
 
 
 let lobbyReplyToId=null;
