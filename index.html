@@ -5496,6 +5496,12 @@ function openBoardsModal(){
 }
 function openAvatarBank(){
  const bank=$('mAvatarBank'),grid=$('presetGrid');if(!bank||!grid)return;
+ if(isGrosNick(me&&me.nick)){
+  const present=new Set(Array.from(grid.querySelectorAll('.preset-item')).map(el=>el.dataset.file));
+  GROS_LION_AVATARS.forEach((file,index)=>{if(present.has(file))return;const button=document.createElement('button');button.type='button';button.className='preset-item preset-portrait';button.dataset.file=file;button.setAttribute('aria-label','Выбрать аватар львёнка');button.onclick=()=>selectPresetAvatar(file,button);const img=document.createElement('img');img.loading=index<8?'eager':'lazy';img.decoding='async';img.src=encodeURI('assets/'+file);img.alt='';button.appendChild(img);grid.appendChild(button);});
+ }else{
+  grid.querySelectorAll('.preset-item').forEach(el=>{if(GROS_LION_AVATARS.includes(el.dataset.file))el.remove();});
+ }
  if(bank.parentElement!==document.body)document.body.appendChild(bank);
  bank.style.zIndex='3000';grid.classList.add('open');bank.classList.remove('hidden');
  const current=dAva||{avaT:me.avaT,avaV:me.avaV};
@@ -11805,7 +11811,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     window.galmaProfileReady = true;
     window.dispatchEvent(new Event('galma-profile-ready'));
     if (typeof showMademWelcomeOnce === 'function') showMademWelcomeOnce();
-    if (typeof showGrosWelcomeOnce === 'function') showGrosWelcomeOnce();
+    if (typeof showGrosWelcomeOnce === 'function') window.setTimeout(() => showGrosWelcomeOnce(), 350);
   }
 
   const localDoAuth = window.doAuth;
