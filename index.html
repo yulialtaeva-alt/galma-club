@@ -7496,7 +7496,7 @@ initEmojiPickers();
       else serverGazetteEvents=(eventResult.data||[]).filter(row=>String(row.issue_id||'')===String(serverGazetteIssueId||'')).slice().reverse();
       if(profileResult.error)console.warn('Galma Gazette profile lookup failed:',profileResult.error);
       else serverGazetteProfiles=(profileResult.data||[]).map(p=>({id:p.id,nick:p.nickname,avaT:p.avatar_type,avaV:p.avatar_value}));
-      render();
+      render(true);
       renderArchive();
       return latest||null;
     })();
@@ -7610,11 +7610,11 @@ initEmojiPickers();
     const readButton=readMode?'':'<button type="button" class="gazette-modern-read" aria-label="Читать полный выпуск" title="Читать полный выпуск" onclick="openGazetteReading()"><span aria-hidden="true">→</span></button>';
     return `<div class="gazette-modern-layout" style="--gz-photo-column:${d.photoWidth}%;--gz-photo-x:${d.photoX}%;--gz-photo-y:${d.photoY}%;--gz-photo-scale:${d.photoScale}">${photo}${copy}</div>${readButton}`;
   }
-  function render(){
+  function render(skipBanner){
     const banner=document.getElementById('gazetteBannerContent'),reading=document.getElementById('gazetteReadingContent');
     try{
       const d=clean(load());
-      if(banner){banner.innerHTML=markup(d,false);applyGazetteCalibration(banner,d);}
+      if(banner&&!skipBanner){banner.innerHTML=markup(d,false);applyGazetteCalibration(banner,d);}
       const canEdit=typeof isGuest!=='undefined'&&!isGuest&&typeof me!=='undefined'&&typeof isReservedAdminNick==='function'&&isReservedAdminNick(me.nick);
       if(reading)reading.innerHTML=articleMarkup(d);
       const editAction=document.getElementById('gazetteEditFromReading');if(editAction)editAction.hidden=true;
@@ -7956,7 +7956,7 @@ initEmojiPickers();
     const cancel=document.getElementById('gzCancel');if(cancel)cancel.addEventListener('click',()=>window.closeGazetteEditor());
   }
   function startGazetteServerSync(){
-    bindEditor();render();loadGazetteRepositoryImages();
+    bindEditor();loadGazetteRepositoryImages();
     let recoveryTimer=null,recoveryBusy=false,recoveryAttempts=0;
     const sync=async()=>{
       /* The Gazette script is parsed before the Supabase bridge on some
@@ -16460,9 +16460,9 @@ html,body{
 <script id="galma-resume-authoritative-state-sync">
 (function(){
  'use strict';
- let lastRun=0,timer=null,busy=false;
+ let lastRun=0,timer=null,busy=false,wasHidden=document.hidden,wasBlurred=false;
  async function syncAfterResume(){
-  if(document.hidden||!navigator.onLine||busy||Date.now()-lastRun<8000)return;
+  if(document.hidden||!navigator.onLine||busy||Date.now()-lastRun<20000)return;
   lastRun=Date.now();busy=true;
   try{
    const tasks=[];
@@ -16472,11 +16472,14 @@ html,body{
    if(tasks.length)await Promise.allSettled(tasks);
   }finally{busy=false;}
  }
- function schedule(){if(document.hidden)return;if(timer)clearTimeout(timer);timer=setTimeout(()=>{timer=null;syncAfterResume()},900)}
- window.addEventListener('pageshow',schedule);
- window.addEventListener('focus',schedule);
- window.addEventListener('online',schedule);
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule()});
+ function schedule(){if(document.hidden)return;if(timer)clearTimeout(timer);timer=setTimeout(()=>{timer=null;syncAfterResume()},1200)}
+ window.addEventListener('pageshow',event=>{if(event.persisted)schedule()});
+ window.addEventListener('blur',()=>{wasBlurred=true});
+ window.addEventListener('focus',()=>{if(wasBlurred){wasBlurred=false;schedule()}});
+ document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){wasHidden=true;return;}
+  if(wasHidden){wasHidden=false;schedule();}
+ });
 })();
 </script>
 </body>
