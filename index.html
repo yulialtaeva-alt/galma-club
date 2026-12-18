@@ -7534,10 +7534,10 @@ initEmojiPickers();
         const profile=serverGazetteProfiles.find(p=>String(p.id)===String(playerId));
         let portrait='?';
         try{if(profile&&typeof avaH==='function')portrait=avaH({avaT:profile.avaT,avaV:profile.avaV});}catch(e){}
-        return `<div class="gazette-gambit-winner" style="display:flex;align-items:center;gap:12px;margin:14px auto;padding:12px 15px;max-width:440px;border:1px solid rgba(211,174,105,.48);border-radius:12px;background:linear-gradient(135deg,rgba(91,28,43,.48),rgba(25,13,14,.86));box-shadow:inset 0 1px rgba(255,224,170,.08)">
-          <div style="width:54px;height:54px;flex:0 0 54px;overflow:hidden;border:1px solid #c9a264;border-radius:50%;background:#160d0e;display:flex;align-items:center;justify-content:center;color:#e8c98f;font-size:23px">${portrait}</div>
-          <div style="min-width:0"><div style="font:10px Georgia,serif;letter-spacing:.13em;color:#c9a264">ПОБЕДИТЕЛЬ СЕЗОНА ${Number(season)||''}</div><div style="font: bold 19px Georgia,serif;color:#f0d7a8;margin:3px 0">${esc(nick)}</div><div style="font:12px Georgia,serif;color:#cbb99c">${Number(score)||0} зачётных ходов</div></div>
-        </div>`;
+        return `<section class="gazette-gambit-winner" style="display:flex;align-items:center;gap:16px;margin:22px auto;padding:20px 22px;max-width:520px;border:1px solid rgba(211,174,105,.58);border-radius:14px;background:linear-gradient(135deg,rgba(91,28,43,.58),rgba(25,13,14,.94));box-shadow:inset 0 1px rgba(255,224,170,.1),0 8px 22px rgba(30,10,12,.12)">
+          <div style="width:68px;height:68px;flex:0 0 68px;box-sizing:border-box;overflow:hidden;border:1px solid #c9a264;border-radius:50%;background:#160d0e;display:flex;align-items:center;justify-content:center;color:#e8c98f;font-size:23px">${String(portrait).replace('<img ','<img style="display:block;width:100%;height:100%;object-fit:contain;object-position:center;padding:4px;box-sizing:border-box" ')}</div>
+          <div style="min-width:0;flex:1"><div style="font:10px Georgia,serif;letter-spacing:.16em;color:#c9a264">ИТОГИ ЗОЛОТОГО ГАМБИТА · СЕЗОН ${Number(season)||''}</div><div style="font:bold 23px Georgia,serif;color:#f0d7a8;margin:5px 0">${esc(nick)}</div><div style="font:13px/1.5 Georgia,serif;color:#e2cfad">${Number(score)||0} зачётных ходов</div><p style="font:14px/1.6 Georgia,serif;color:#d9c5a5;margin:9px 0 0">Поздравляем с победой! Этот результат — награда за точность, выдержку и красивую игру. Спасибо за сезон, полный интересных партий и достойного соперничества. Пусть следующая встреча за доской принесёт новые открытия и яркие победы.</p></div>
+        </section>`;
       })
       .replace(/^⚔️ ХРОНИКА ЛИГ$/gim,'<span class="gazette-league-kicker">⚔️ ХРОНИКА ЛИГ</span>')
       .replace(/^(СЕГОДНЯ · ГЛАВНЫЙ МАТЧ ДНЯ:.*)$/gim,'<span class="gazette-match-day">$1</span>')
@@ -7664,16 +7664,17 @@ initEmojiPickers();
     const modernPhoto=root.querySelector('.gazette-modern-photo');
     const modernCopy=root.querySelector('.gazette-modern-copy');
     if(modern){
-      modern.style.setProperty('grid-template-columns',d.photoRemoved?'minmax(0,1fr)':'minmax(0,min(58%,calc('+d.photoWidth+'% * '+d.photoScale+'))) minmax(0,1fr)','important');
+      modern.style.setProperty('grid-template-columns',d.photoRemoved?'minmax(0,1fr)':'minmax(0,min(58%,calc('+d.photoWidth+'%))) minmax(0,1fr)','important');
       modern.style.setProperty('align-items','center','important');
     }
     if(modernPhoto){
-      modernPhoto.style.setProperty('height',Math.min(150,84*Math.min(d.photoScale,1.8))+'px','important');
+      modernPhoto.style.setProperty('height',Math.min(150,108*d.photoHeight/84)+'px','important');
       modernPhoto.style.setProperty('width','100%','important');
-      modernPhoto.style.setProperty('transform','none','important');
+      modernPhoto.style.setProperty('transform','translate('+d.photoX+'%,'+d.photoY+'%)','important');
+      modernPhoto.style.setProperty('transform-origin','center center','important');
       modernPhoto.style.setProperty('overflow','hidden','important');
       const img=modernPhoto.querySelector('img');
-      if(img){img.style.setProperty('transform','none','important');img.style.setProperty('width','100%','important');img.style.setProperty('height','100%','important');img.style.setProperty('object-fit','contain','important');}
+      if(img){img.style.setProperty('transform','scale('+d.photoScale+')','important');img.style.setProperty('transform-origin','center center','important');img.style.setProperty('width','100%','important');img.style.setProperty('height','100%','important');img.style.setProperty('object-fit','cover','important');}
     }
     if(modernCopy){
       modernCopy.style.setProperty('width','100%','important');
@@ -7949,8 +7950,22 @@ initEmojiPickers();
     });
     const cancel=document.getElementById('gzCancel');if(cancel)cancel.addEventListener('click',()=>window.closeGazetteEditor());
   }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{bindEditor();render();loadGazetteRepositoryImages();serverGazetteReady=refreshGazetteFromServer().then(()=>{connectGazetteRealtime();return serverGazetteIssue;}).catch(error=>{console.error('Galma Gazette server sync unavailable:',error);const banner=document.getElementById('gazetteBannerContent');if(banner)banner.innerHTML='<div class="gazette-server-error">Не удалось подключиться к серверной редакции Gazette. Обнови страницу или проверь соединение.</div>';return null;});},{once:true});
-  else{bindEditor();render();loadGazetteRepositoryImages();serverGazetteReady=refreshGazetteFromServer().then(()=>{connectGazetteRealtime();return serverGazetteIssue;}).catch(error=>{console.error('Galma Gazette server sync unavailable:',error);const banner=document.getElementById('gazetteBannerContent');if(banner)banner.innerHTML='<div class="gazette-server-error">Не удалось подключиться к серверной редакции Gazette. Обнови страницу или проверь соединение.</div>';return null;});}
+  function startGazetteServerSync(){
+    bindEditor();render();loadGazetteRepositoryImages();
+    const sync=()=>refreshGazetteFromServer(true).then(()=>{connectGazetteRealtime();return serverGazetteIssue;});
+    serverGazetteReady=sync().catch(error=>{
+      console.error('Galma Gazette initial server sync failed:',error);
+      const client=window.galmaSupabase;
+      if(client&&client.auth&&typeof client.auth.onAuthStateChange==='function'){
+        client.auth.onAuthStateChange((_event,session)=>{
+          if(session&&session.user){sync().then(()=>{serverGazetteReady=Promise.resolve(serverGazetteIssue);}).catch(e=>console.warn('Galma Gazette auth retry failed:',e));}
+        });
+      }
+      return null;
+    });
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',startGazetteServerSync,{once:true});
+  else startGazetteServerSync();
 })();
 </script>
 
