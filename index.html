@@ -3856,7 +3856,7 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
             <option value="all">Все лиги</option><option value="first">Первая · от 750</option><option value="second">Вторая · 450–749</option><option value="third">Третья · до 449</option>
           </select></label>
           <label class="hall-filter-field"><span>Порядок лиг</span><select id="hallLeagueSort" onchange="updateHallFilters()">
-            <option value="low">Сначала низшие</option><option value="high">Сначала высшие</option>
+            <option value="high">Сначала высшие</option><option value="low">Сначала низшие</option>
           </select></label>
           <label class="hall-filter-field"><span>Вид</span><select id="hallTypeFilter" onchange="updateHallFilters()">
             <option value="all">Все виды</option><option value="m3x3">3×3</option><option value="m3x4">3×4</option><option value="tri">Треугольник</option>
@@ -4770,7 +4770,7 @@ function tickAllTableClocks(){
 (()=>{let clockFrame=0;const paintClocks=()=>{tickAllTableClocks();clockFrame=requestAnimationFrame(paintClocks);};if(!clockFrame)clockFrame=requestAnimationFrame(paintClocks);})();
 
 let isGuest=false,authMode='reg',page=1,cur=me,sub='total',topMode='total',dAva=null,dTheme=null,curT=null,role='player',myCol=1,vSide=1,brd=new Array(),turn=1,sel=null,hints=new Array(),m1=0,m2=0,tms={t1:10,r1:120,t2:10,r2:120},iv=null,tMsgs=new Array(),fs=false,gameLive=false,pmPeerId='morty',matchScore={p1:0,p2:0,draws:0,games:0,version:2},matchP1Id=null,matchP2Id=null,matchRecorded=false,matchInvitePending=false,matchInviteDirection='outgoing',postGameInterval=null,postGameDeadline=0,postGameActionLabel='Ещё',matchReplyInterval=null,matchReplyDeadline=0,matchReplyGeneration=0,waitOpponentInterval=null,waitOpponentDeadline=0,activeTableId=null,moveBusy=false,moveToken=0,moveAnim=null,moveGhost=null,moveHiddenPiece=null,drawOfferPending=false,drawCooldown=null,moveHistory=[];
-let hallFreeOnly=false,hallLeagueFilter='all',hallTypeFilter='all',hallLeagueSort='low';
+let hallFreeOnly=false,hallLeagueFilter='all',hallTypeFilter='all',hallLeagueSort='high';
 const $=id=>document.getElementById(id),show=id=>{const el=$(id);if(!el)return;if(id==='vClub')document.body.classList.add('in-hall');else if(id==='vAuth'||id==='vGame')document.body.classList.remove('in-hall');el.classList.remove('hidden');},hide=id=>{const el=$(id);if(!el)return;el.classList.add('hidden');if(id==='vClub')document.body.classList.remove('in-hall');};
 function emptyBoard(){return Array.from({length:8},()=>Array.from({length:8},()=>0))}
 function boardForTable(t){
@@ -5130,7 +5130,7 @@ function drawHall(){
   drawLobbyMessages();
   $('lLog').scrollTop=$('lLog').scrollHeight;
   window.galmaHallLeagueSortDirection=hallLeagueSort;
-  const leagueCompare=(a,b)=>{const A=tableRank(a),B=tableRank(b),la=leagueForRating(A.avg).rank,lb=leagueForRating(B.avg).rank;return (hallLeagueSort==='high'?lb-la:la-lb)||B.avg-A.avg||B.best-A.best||a.id-b.id;};
+  const leagueCompare=(a,b)=>{const A=tableRank(a),B=tableRank(b),la=leagueForRating(A.avg).rank,lb=leagueForRating(B.avg).rank;return (hallLeagueSort==='low'?lb-la:la-lb)||B.avg-A.avg||B.best-A.best||a.id-b.id;};
   const visibleTables=tbls.filter(t=>{
     const occupied=(t.p1?1:0)+(t.p2?1:0),hasOneFree=occupied===1;
     if(t.invisible||t.goldGambit||t.isLeagueMatch)return false;
@@ -5140,7 +5140,7 @@ function drawHall(){
     return true;
   });
   const sorted=visibleTables.sort(leagueCompare);
-  const activeFilter=hallFreeOnly||hallLeagueFilter!=='all'||hallTypeFilter!=='all'||hallLeagueSort!=='low';
+  const activeFilter=hallFreeOnly||hallLeagueFilter!=='all'||hallTypeFilter!=='all'||hallLeagueSort!=='high';
   const sortToggle=$('hallSortToggle');if(sortToggle){sortToggle.classList.toggle('has-filter',activeFilter);sortToggle.title=activeFilter?'Фильтры активны':'Фильтры столов';}
   if($('hallFreeOnly'))$('hallFreeOnly').checked=hallFreeOnly;
   if($('hallLeagueFilter'))$('hallLeagueFilter').value=hallLeagueFilter;
@@ -5183,11 +5183,11 @@ initHallSortAutoClose();
 function updateHallFilters(){
   hallFreeOnly=Boolean($('hallFreeOnly')?.checked);
   hallLeagueFilter=$('hallLeagueFilter')?.value||'all';
-  hallLeagueSort=$('hallLeagueSort')?.value||'low';
+  hallLeagueSort=$('hallLeagueSort')?.value||'high';
   hallTypeFilter=$('hallTypeFilter')?.value||'all';
   drawHall();
 }
-function resetHallFilters(){hallFreeOnly=false;hallLeagueFilter='all';hallTypeFilter='all';hallLeagueSort='low';drawHall();}
+function resetHallFilters(){hallFreeOnly=false;hallLeagueFilter='all';hallTypeFilter='all';hallLeagueSort='high';drawHall();}
 
 
 let lobbyReplyToId=null;
@@ -8414,7 +8414,7 @@ initEmojiPickers();
       return ratings.length?ratings.reduce((sum,value)=>sum+value,0)/ratings.length:0;
     };
     const ra=playerForTable(a),rb=playerForTable(b),la=leagueForRating(ra).rank,lb=leagueForRating(rb).rank;
-    return (window.galmaHallLeagueSortDirection==='high'?lb-la:la-lb)||rb-ra||String(a.id).localeCompare(String(b.id));
+    return (window.galmaHallLeagueSortDirection==='low'?lb-la:la-lb)||rb-ra||String(a.id).localeCompare(String(b.id));
   });
   return visible.map((t,idx)=>{
     const bot=t.readyBot?findP(t.readyBot):null;
@@ -9334,7 +9334,7 @@ body.galma-hq-open{overflow:hidden!important}
    if(Array.isArray(tbls))tbls.filter(t=>t.goldGambit&&t.p1).slice().sort((a,b)=>{
      const pa=playerFor(a.p1),pb=playerFor(b.p1),ra=pa?(Number(playerRating(pa))||0):0,rb=pb?(Number(playerRating(pb))||0):0;
      const la=leagueForRating(ra).rank,lb=leagueForRating(rb).rank;
-     return (window.galmaHallLeagueSortDirection==='high'?lb-la:la-lb)||rb-ra;
+     return (window.galmaHallLeagueSortDirection==='low'?lb-la:la-lb)||rb-ra;
    }).forEach(t=>{const p=playerFor(t.p1);if(p&&!p.hide)out.push(card(p,'Золотой гамбит','','',(typeof publicRatingStyle==='function'?publicRatingStyle(p,'total').c:'ring-yellow')))});
    return out.join('');
  };
@@ -13468,7 +13468,7 @@ async function refreshRemoteProfiles(){
    remotePlayers.slice().sort((a,b)=>{
     const pa=remoteProfileCache[String(a.user_id||'')]||{rat:{total:{r:50}}},pb=remoteProfileCache[String(b.user_id||'')]||{rat:{total:{r:50}}};
     const ra=Number(playerRating(pa))||0,rb=Number(playerRating(pb))||0,la=leagueForRating(ra).rank,lb=leagueForRating(rb).rank;
-    return (window.galmaHallLeagueSortDirection==='high'?lb-la:la-lb)||rb-ra;
+    return (window.galmaHallLeagueSortDirection==='low'?lb-la:la-lb)||rb-ra;
    }).forEach(row=>{
     const active=row.active,id=String(row.user_id||'');
     if(!active||row.gambit_presence_status==='closed'||!id||id===String(uid)||html.includes('data-gambit-player-id="'+id+'"'))return;
