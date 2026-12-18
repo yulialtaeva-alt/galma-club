@@ -7418,20 +7418,22 @@ initEmojiPickers();
       fontScale:n(d.fontScale,.5,2.5,1),textRotateY:n(d.textRotateY,-60,60,0),textRotateX:n(d.textRotateX,-50,50,0),textSkewY:n(d.textSkewY,-25,25,0)
     };
   }
-  function withGazetteEvents(issue){
+  function withGazetteEventRows(issue,rows){
     const data=clean(issue&&typeof issue==='object'?issue:defaults);
-    if(serverGazetteEvents.length){
-      const additions=serverGazetteEvents.map(row=>{
-        const stamp=new Date(row.created_at).toLocaleString('ru-RU');
+    const events=Array.isArray(rows)?rows:[];
+    if(events.length){
+      const additions=events.map(row=>{
+        const stamp=row.created_at?new Date(row.created_at).toLocaleString('ru-RU'):'';
         const label={league:'ХРОНИКА ЛИГ',match:'МАТЧЕВАЯ ХРОНИКА',tournament:'ТУРНИРНАЯ ХРОНИКА',gambit:'ЗОЛОТОЙ ГАМБИТ',system:'СОБЫТИЕ СИСТЕМЫ',club:'ХРОНИКА КЛУБА'}[row.category]||'ХРОНИКА КЛУБА';
         const target={league:'[[club:leagues|Открыть раздел лиг]]',match:'[[club:hall|Перейти в зал]]',tournament:'[[club:tour|Открыть турниры]]',gambit:'[[club:hall|Открыть зал]]',system:'[[club:rules|Правила клуба]]',club:'[[club:hall|Открыть клуб]]'}[row.category]||'[[club:hall|Открыть клуб]]';
-        return stamp+'\\n'+label+'\\n'+String(row.message||'')+'\\n'+target;
+        return [stamp,label,String(row.message||''),target].filter(Boolean).join('\\n');
       });
       data.articleText=String(data.articleText||'')+'\\n\\n=== СТРАНИЦА ===\\n\\n'+additions.join('\\n\\n=== СТРАНИЦА ===\\n\\n');
     }
     if(!data.photo||data.photo==='undefined')data.photo=ORIGINAL_PHOTO;
     return clean(data);
   }
+  function withGazetteEvents(issue){return withGazetteEventRows(issue,serverGazetteEvents);}
   function load(includeEvents=true){
     const base=serverGazetteIssue&&typeof serverGazetteIssue==='object'?serverGazetteIssue:defaults;
     return includeEvents?withGazetteEvents(base):clean(base);
@@ -7444,7 +7446,7 @@ initEmojiPickers();
       const [latestResult,archiveResult,eventResult,profileResult]=await Promise.all([
         client.from('galma_club_chronicle').select('id,event_type,title,body,created_by,occurred_at')
           .eq('event_type','gazette_issue').eq('title','GALMA_GAZETTE_LIVE').order('occurred_at',{ascending:false}).limit(1).maybeSingle(),
-        client.from('galma_club_chronicle').select('id,event_type,title,body,created_by,occurred_at')
+        client.from('galma_club_chronicle').select('id,event_type,title,body,gazette_events,created_by,occurred_at')
           .eq('event_type','gazette_archive').order('occurred_at',{ascending:false}).limit(100),
         client.from('galma_gazette_events').select('id,issue_id,category,message,metadata,created_by,created_at')
           .order('created_at',{ascending:false}).limit(250),
@@ -7458,7 +7460,7 @@ initEmojiPickers();
       serverGazetteIssueId=latest?.id||null;
       serverGazetteIssue=latest?.body?clean(JSON.parse(latest.body)):clean(defaults);
       serverGazetteArchive=(archiveResult.data||[]).map(row=>{
-        try{return {id:row.id,savedAt:Date.parse(row.occurred_at)||Date.now(),issue:clean(JSON.parse(row.body))};}catch(e){return null;}
+        try{return {id:row.id,savedAt:Date.parse(row.occurred_at)||Date.now(),issue:clean(JSON.parse(row.body)),events:Array.isArray(row.gazette_events)?row.gazette_events:[]};}catch(e){return null;}
       }).filter(Boolean);
       serverGazetteEvents=(eventResult.data||[]).filter(row=>String(row.issue_id||'')===String(serverGazetteIssueId||'')).slice().reverse();
       serverGazetteProfiles=(profileResult.data||[]).map(p=>({id:p.id,nick:p.nickname,avaT:p.avatar_type,avaV:p.avatar_value}));
@@ -7683,7 +7685,7 @@ initEmojiPickers();
   };
   window.openArchivedGazette=function(index){
     const all=readArchive().slice().sort((a,b)=>(Number(b.savedAt)||0)-(Number(a.savedAt)||0)),item=all[Number(index)];if(!item)return;
-    const d=clean(item.issue||item),reading=document.getElementById('gazetteReadingContent'),modal=document.getElementById('mGazette');if(!reading||!modal){if(typeof pop==='function')pop('Архив газеты','Не удалось открыть окно чтения выпуска.',true);return;}
+    const d=withGazetteEventRows(item.issue||item,item.events||[]),reading=document.getElementById('gazetteReadingContent'),modal=document.getElementById('mGazette');if(!reading||!modal){if(typeof pop==='function')pop('Архив газеты','Не удалось открыть окно чтения выпуска.',true);return;}
     if(!archivedReading)latestReadingMarkup=reading.innerHTML;archivedReading=true;
     reading.innerHTML=articleMarkup(d).replace('</article>','<button type="button" style="width:100%;margin-top:14px" onclick="closeGazetteReading();openGazetteArchive()">← Вернуться в архив</button></article>');
     hide('mGazetteArchive');modal.style.zIndex='1250';modal.classList.remove('hidden');const scroll=reading.closest('.modal-scroll');if(scroll)scroll.scrollTop=0;
