@@ -7630,6 +7630,7 @@ initEmojiPickers();
     try{await serverGazetteReady;await refreshGazetteFromServer(true);render();show('mGazette');}
     catch(error){console.error('Galma Gazette reading refresh failed:',error);if(typeof pop==='function')pop('Газета пока недоступна','Не удалось получить последний выпуск с сервера. Старый текст не будет выдаваться за новый.',true);}
   };
+  window.addEventListener('pageshow',function(){Promise.resolve(serverGazetteReady).then(()=>refreshGazetteFromServer(true)).catch(error=>console.warn('Gazette pageshow refresh failed:',error));});
   function setField(id,key){
     const el=document.getElementById(id);if(!el)return;
     el.value=draft[key];
@@ -9826,7 +9827,7 @@ body.galma-hq-open{overflow:hidden!important}
  function ensurePanel(){
   const host=$('mAdminGambitContent');if(!host||$('gambitAdminFinishPanel'))return;
   const box=document.createElement('section');box.id='gambitAdminFinishPanel';box.className='gambit-admin-finish';
-  box.innerHTML='<h4>✦ Гамбитная мастерская · управление сезоном</h4><div id="gambitAdminSeasonStatus" style="font-size:11px;color:#d9c5a5">Загрузка сезона…</div><label for="gambitAdminMode">Формат нового сезона</label><select id="gambitAdminMode"><option value="m3x3">3×3</option><option value="m3x4">3×4</option><option value="tri">Треугольник</option></select><label for="gambitSeasonDeadline">Дата и время финала</label><input id="gambitSeasonDeadline" type="datetime-local"><label for="gambitSeasonMessage">Обращение к участникам на церемонии</label><textarea id="gambitSeasonMessage" maxlength="700">Спасибо всем участникам за этот сезон. За каждую партию, за азарт и за борьбу до последнего хода. До скорых встреч!</textarea><label style="display:flex;align-items:center;gap:7px"><input id="gambitSeasonAward" type="checkbox" style="width:auto"> Добавить победителю знак «Триумфатор Золотого гамбита»</label><div class="gambit-admin-actions"><button type="button" class="sec" id="gambitAdminOpenSeason">✦ Открыть сезон</button><button type="button" class="sec" id="gambitAdminAutomatic">Автоматический календарь</button><button type="button" class="sec" id="gambitAdminPreviewSeason">Предпросмотр финала</button><button type="button" id="gambitAdminCloseSeason">Закрыть сезон</button><button type="button" class="sec" id="gambitAdminGazetteFinal">Подготовить финальную новость</button></div><div id="gambitAdminSeasonPreview" class="gambit-admin-preview" style="display:none"></div><div style="margin-top:15px;padding-top:10px;border-top:1px solid rgba(211,174,105,.25);font-size:11px;line-height:1.55;color:#bda98d">✧ Рекордные записи автоматически сохраняются в закрытой мастерской. По кнопке «Выложить запись» партия публикуется в отдельной вкладке «Золотой гамбит» архива Обсерватории. Личность рекордсмена до конца сезона скрыта.</div><div class="gambit-admin-records"><h5>Рекордные партии · публикация в Обсерватории</h5><div id="gambitAdminRecords">Список загрузится после подключения к серверу.</div></div>';
+  box.innerHTML='<h4>✦ Гамбитная мастерская · управление сезоном</h4><div id="gambitAdminSeasonStatus" style="font-size:11px;color:#d9c5a5">Загрузка сезона…</div><label for="gambitAdminMode">Формат нового сезона</label><select id="gambitAdminMode"><option value="m3x3">3×3</option><option value="m3x4">3×4</option><option value="tri">Треугольник</option></select><label for="gambitSeasonDeadline">Дата и время финала</label><input id="gambitSeasonDeadline" type="datetime-local"><label for="gambitSeasonMessage">Обращение к участникам на церемонии</label><textarea id="gambitSeasonMessage" maxlength="700">Спасибо всем участникам за этот сезон. За каждую партию, за азарт и за борьбу до последнего хода.</textarea><label style="display:flex;align-items:center;gap:7px"><input id="gambitSeasonAward" type="checkbox" style="width:auto"> Добавить победителю знак «Триумфатор Золотого гамбита»</label><div class="gambit-admin-actions"><button type="button" class="sec" id="gambitAdminOpenSeason">✦ Открыть сезон</button><button type="button" class="sec" id="gambitAdminAutomatic">Автоматический календарь</button><button type="button" class="sec" id="gambitAdminPreviewSeason">Предпросмотр финала</button><button type="button" id="gambitAdminCloseSeason">Закрыть сезон</button><button type="button" class="sec" id="gambitAdminGazetteFinal">Подготовить финальную новость</button></div><div id="gambitAdminSeasonPreview" class="gambit-admin-preview" style="display:none"></div><div style="margin-top:15px;padding-top:10px;border-top:1px solid rgba(211,174,105,.25);font-size:11px;line-height:1.55;color:#bda98d">✧ Рекордные записи автоматически сохраняются в закрытой мастерской. По кнопке «Выложить запись» партия публикуется в отдельной вкладке «Золотой гамбит» архива Обсерватории. Личность рекордсмена до конца сезона скрыта.</div><div class="gambit-admin-records"><h5>Рекордные партии · публикация в Обсерватории</h5><div id="gambitAdminRecords">Список загрузится после подключения к серверу.</div></div>';
   host.appendChild(box);
   $('gambitAdminOpenSeason').addEventListener('click',openSeason);
   $('gambitAdminAutomatic').addEventListener('click',setAutomaticSeason);
@@ -9911,7 +9912,7 @@ body.galma-hq-open{overflow:hidden!important}
   if(!$('gambitAdminSeasonPreview').innerHTML.trim())previewSeason();
   if(!confirm('Закрыть сезон №'+st.number+'? После подтверждения сервер зафиксирует итог и покажет церемонию.'))return;
   if(!window.galmaGambitServerState||!window.galmaGambitServerState.ready)return pop('Нет связи с сервером','Сезон не закрыт. Повторите, когда соединение восстановится.',true);
-  const message=($('gambitSeasonMessage').value||'').trim()||'Спасибо всем участникам. До скорых встреч!';
+  const message=($('gambitSeasonMessage').value||'').trim()||'Спасибо всем участникам.';
   const award=Boolean($('gambitSeasonAward').checked);
   try{
    const result=await window.galmaGambitServerState.closeSeason(message,award);
@@ -9962,7 +9963,7 @@ body.galma-hq-open{overflow:hidden!important}
   else return pop('Нет завершённого сезона','Финальную новость можно подготовить после закрытия первого сезона.',true);
   if(w&&!w.playerId)w=null;
   if(typeof openGazetteEditor==='function')openGazetteEditor();
-  const values={gzDate:new Date().toLocaleDateString('ru-RU'),gzHeadline:(w?'Триумфатор':'Итоги')+' Золотого гамбита · сезон №'+seasonNo,gzSubtitle:w?(w.nick+' · '+Number(w.movesCount||0)+' зачётных ходов'):'Итоги сезона Золотого гамбита',gzRubric:'ЗОЛОТОЙ ГАМБИТ · ИТОГИ СЕЗОНА',gzArticleText:w?('Сезон №'+seasonNo+' Золотого гамбита завершён.\\n\\nПобедитель: '+w.nick+'.\\nЛучший результат: '+Number(w.movesCount||0)+' зачётных ходов.\\n\\nПоздравляем триумфатора и благодарим всех участников! До скорых встреч.'):'Сезон №'+seasonNo+' Золотого гамбита завершён. В этот раз рекордсмен не определился. Спасибо всем участникам. До скорых встреч!'};
+  const values={gzDate:new Date().toLocaleDateString('ru-RU'),gzHeadline:(w?'Триумфатор':'Итоги')+' Золотого гамбита · сезон №'+seasonNo,gzSubtitle:w?(w.nick+' · '+Number(w.movesCount||0)+' зачётных ходов'):'Итоги сезона Золотого гамбита',gzRubric:'ЗОЛОТОЙ ГАМБИТ · ИТОГИ СЕЗОНА',gzArticleText:w?('Сезон №'+seasonNo+' Золотого гамбита завершён.\\n\\nПобедитель: '+w.nick+'.\\nЛучший результат: '+Number(w.movesCount||0)+' зачётных ходов.\\n\\nПоздравляем триумфатора и благодарим всех участников.'):'Сезон №'+seasonNo+' Золотого гамбита завершён. В этот раз рекордсмен не определился. Спасибо всем участникам.'};
   Object.keys(values).forEach(id=>{const el=$(id);if(el){el.value=values[id];el.dispatchEvent(new Event('input',{bubbles:true}))}});
  }
  window.createGambitGazetteDraft=prepareFinalGazette;
@@ -16490,5 +16491,35 @@ html,body{
  }
  #galmaGazetteBanner .gazette-modern-layout{padding-right:34px!important}
  #galmaGazetteBanner .gazette-modern-read{right:6px!important;bottom:6px!important;width:24px!important;height:24px!important}
+}
+</style>
+<style id="galma-gazette-final-photo-and-winner-fix">
+/* Обложка: масштаб фото действительно влияет на видимую площадь снимка. */
+#galmaGazetteBanner .gazette-modern-layout{
+  grid-template-columns:minmax(0,min(58%,calc(var(--gz-photo-column,30%)*min(var(--gz-photo-scale,1),2.2)))) minmax(0,1fr)!important;
+  gap:10px!important;
+}
+#galmaGazetteBanner .gazette-modern-photo{height:124px!important;max-height:none!important;overflow:hidden!important}
+#galmaGazetteBanner .gazette-modern-photo img{
+  width:100%!important;height:100%!important;max-width:100%!important;
+  object-fit:contain!important;transform:scale(min(var(--gz-photo-scale,1),2.2))!important;
+  transform-origin:center center!important;
+}
+.gazette-gambit-winner>div:first-child{
+  width:50px!important;height:50px!important;min-width:50px!important;max-width:50px!important;
+  flex:0 0 50px!important;overflow:hidden!important;border-radius:50%!important;
+  padding:0!important;line-height:0!important;
+}
+.gazette-gambit-winner>div:first-child img{
+  display:block!important;width:100%!important;height:100%!important;
+  max-width:100%!important;max-height:100%!important;object-fit:cover!important;
+  object-position:center!important;border-radius:50%!important;
+}
+@media(max-width:560px){
+  #galmaGazetteBanner .gazette-modern-layout{
+    grid-template-columns:minmax(0,min(58%,calc(var(--gz-photo-column,30%)*min(var(--gz-photo-scale,1),2.2)))) minmax(0,1fr)!important;
+    gap:8px!important;
+  }
+  #galmaGazetteBanner .gazette-modern-photo{height:112px!important;max-height:none!important}
 }
 </style>
