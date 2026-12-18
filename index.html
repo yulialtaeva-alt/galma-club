@@ -7424,7 +7424,8 @@ initEmojiPickers();
       const additions=serverGazetteEvents.map(row=>{
         const stamp=new Date(row.created_at).toLocaleString('ru-RU');
         const label={league:'ХРОНИКА ЛИГ',match:'МАТЧЕВАЯ ХРОНИКА',tournament:'ТУРНИРНАЯ ХРОНИКА',gambit:'ЗОЛОТОЙ ГАМБИТ',system:'СОБЫТИЕ СИСТЕМЫ',club:'ХРОНИКА КЛУБА'}[row.category]||'ХРОНИКА КЛУБА';
-        return stamp+'\\n'+label+'\\n'+String(row.message||'');
+        const target={league:'[[club:leagues|Открыть раздел лиг]]',match:'[[club:hall|Перейти в зал]]',tournament:'[[club:tour|Открыть турниры]]',gambit:'[[club:hall|Открыть зал]]',system:'[[club:rules|Правила клуба]]',club:'[[club:hall|Открыть клуб]]'}[row.category]||'[[club:hall|Открыть клуб]]';
+        return stamp+'\\n'+label+'\\n'+String(row.message||'')+'\\n'+target;
       });
       data.articleText=String(data.articleText||'')+'\\n\\n=== СТРАНИЦА ===\\n\\n'+additions.join('\\n\\n=== СТРАНИЦА ===\\n\\n');
     }
