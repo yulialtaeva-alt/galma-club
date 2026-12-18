@@ -3960,10 +3960,15 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
           <h2 class="gazette-editor-section-title">Левая колонка · фотография</h2>
           <label for="gzPhotoFile">Загрузить фотографию</label>
           <input id="gzPhotoFile" type="file" accept="image/*">
+          <label for="gzRepositoryPhoto">Или выбрать изображение из репозитория</label>
+          <select id="gzRepositoryPhoto"><option value="">Загрузить список изображений…</option></select>
+          <button type="button" id="gzUseRepositoryPhoto" class="gazette-editor-wide-button">Использовать выбранное изображение</button>
+          <p class="gazette-editor-hint" id="gzRepositoryPhotoStatus">Файлы из корня сайта и папки assets.</p>
           <button id="gzRestorePhoto" type="button" class="gazette-editor-wide-button">Вернуть исходную картинку</button>
 
           <h2 class="gazette-editor-section-title gazette-editor-text-title">Правая колонка · текст</h2>\n          <p class="gazette-editor-hint" style="margin:-3px 0 9px">На главный баннер попадают поля «Заголовок», «Подзаголовок», «Рубрика» и «Дата» ниже. Большое поле «Материалы газеты» — только для полной статьи.</p>
           <label for="gzHeadline">Заголовок</label>
+          <select id="gzTitleFont" aria-label="Шрифт заголовка"><option value="classic">Газетный · классика</option><option value="editorial">Книжный · элегантный</option><option value="modern">Журнальный · современный</option><option value="sans">Строгий · без засечек</option></select>
           <input id="gzHeadline" maxlength="90" type="text" value="Турнир выходного дня">
           <label for="gzSubtitle">Подзаголовок</label>
           <input id="gzSubtitle" maxlength="110" type="text" value="Регистрация открыта!">
@@ -3990,6 +3995,8 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
             <select id="gzLegendPlayer"><option value="">Выберите игрока</option></select>
             <button type="button" id="gzInsertLegendTemplate" class="gazette-editor-wide-button">✦ Вставить шаблон «История легенды»</button>
           </div>
+          <label for="gzBodyFont">Шрифт основного текста</label>
+          <select id="gzBodyFont" aria-label="Шрифт основного текста"><option value="classic">Газетный · классика</option><option value="editorial">Книжный · элегантный</option><option value="modern">Журнальный · современный</option><option value="sans">Строгий · без засечек</option></select>
           <label for="gzArticleText">Материалы газеты · сколько угодно страниц</label>
           <p class="gazette-editor-hint">Пишите материалы подряд. Для новой страницы используйте разделитель. Упоминание игрока в формате @Ник покажет его аватар, если профиль доступен в этом браузере.</p>
           <textarea id="gzArticleText" rows="9" placeholder="Текст первой страницы..."></textarea>
@@ -7337,7 +7344,7 @@ initEmojiPickers();
     headline:'Турнир выходного дня',subtitle:'Регистрация открыта!',
     rubric:'СПЕЦИАЛЬНЫЙ ВЫПУСК · GALMA CLUB PRIVÉ',
     date:new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'}),
-    color:'#432515',photo:ORIGINAL_PHOTO,photoRemoved:false,photoScale:1.2,photoX:0,photoY:0,photoWidth:36,photoHeight:84,photoRotateY:-27,photoRotateX:31,photoSkewY:-2,
+    color:'#432515',photo:ORIGINAL_PHOTO,photoRemoved:false,titleFont:'classic',bodyFont:'classic',photoScale:1.2,photoX:0,photoY:0,photoWidth:36,photoHeight:84,photoRotateY:-27,photoRotateX:31,photoSkewY:-2,
     articleText:'В клубе Galma состоялось событие, которое вновь объединило игроков за любимыми партиями. Участники встретились за игровыми столами, проверили стратегию и точность ходов, а атмосфера клуба напомнила: главное в Гальме — не только результат, но и люди, которые создают её историю.\n\nБлагодарим всех, кто принял участие, поддержал соперников и помог сделать этот выпуск особенным. Следите за новостями клуба — впереди новые встречи, турниры и поводы для красивой игры.',
     textX:-2,textY:2,textWidth:100,textAlign:'left',fontScale:1.2,textRotateY:-15,textRotateX:13,textSkewY:-3
   };
@@ -7349,6 +7356,8 @@ initEmojiPickers();
   const ARCHIVE='galma_gazette_archive';
   const CALIBRATION='galma_gazette_calibration_v1';
   const clone=o=>JSON.parse(JSON.stringify(o));
+  const GAZETTE_FONTS={classic:"Georgia,'Times New Roman',serif",editorial:"'Palatino Linotype','Book Antiqua',Palatino,serif",modern:"'Trebuchet MS',Arial,sans-serif",sans:"Arial,Helvetica,sans-serif"};
+  const gazetteFont=key=>GAZETTE_FONTS[key]||GAZETTE_FONTS.classic;
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   function clean(d){
     const n=(v,min,max,def)=>{const x=Number(v);return Number.isFinite(x)?Math.max(min,Math.min(max,x)):def;};
@@ -7360,6 +7369,8 @@ initEmojiPickers();
       color:/^#[0-9a-f]{6}$/i.test(d.color)?d.color:defaults.color,
       photo:typeof d.photo==='string'&&d.photo?d.photo:ORIGINAL_PHOTO,
       photoRemoved:Boolean(d.photoRemoved),
+      titleFont:['classic','editorial','modern','sans'].includes(d.titleFont)?d.titleFont:'classic',
+      bodyFont:['classic','editorial','modern','sans'].includes(d.bodyFont)?d.bodyFont:'classic',
       photoScale:n(d.photoScale,.5,2.5,1.2),
       photoX:n(d.photoX,-45,45,0),photoY:n(d.photoY,-45,45,0),photoWidth:n(d.photoWidth,20,60,36),photoHeight:n(d.photoHeight,40,120,84),photoRotateY:n(d.photoRotateY,-60,60,-27),photoRotateX:n(d.photoRotateX,-50,50,31),photoSkewY:n(d.photoSkewY,-25,25,-2),
       articleText:String(d.articleText??defaults.articleText).slice(0,250000),
@@ -7483,16 +7494,16 @@ initEmojiPickers();
     return `<article class="gazette-reading-article">
       <div class="gazette-reading-rubric">${esc(d.rubric)}</div>
       <div class="gazette-reading-date">${esc(d.date)}</div>
-      <h2>${esc(d.headline)}</h2><h3>${esc(d.subtitle)}</h3>
+      <h2 style="font-family:${gazetteFont(d.titleFont)}">${esc(d.headline)}</h2><h3 style="font-family:${gazetteFont(d.titleFont)}">${esc(d.subtitle)}</h3>
       ${photo}
-      ${renderGazettePages(d.articleText)}
+      ${renderGazettePages(d.articleText).replace(/<p>/g,`<p style="font-family:${gazetteFont(d.bodyFont)}">`)}
     </article>`;
   }
   function markup(d,readMode){
     const photo=d.photoRemoved?'':`<div class="gazette-modern-photo"><img src="${esc(d.photo)}" alt="Иллюстрация выпуска" loading="eager" style="transform:scale(${d.photoScale})" onerror="this.src='gazette_photo.webp'"></div>`;
     const copy=`<div class="gazette-modern-copy" style="--gz-copy-color:${d.color};--gz-copy-x:${d.textX}%;--gz-copy-y:${d.textY}%;--gz-copy-width:${d.textWidth}%;--gz-font-scale:${d.fontScale};--gz-copy-align:${d.textAlign}">
       <div class="gazette-modern-kicker">${esc(d.rubric)}</div>
-      <h2>${esc(d.headline)}</h2><p class="gazette-modern-subtitle">${esc(d.subtitle)}</p>
+      <h2 style="font-family:${gazetteFont(d.titleFont)}">${esc(d.headline)}</h2><p class="gazette-modern-subtitle" style="font-family:${gazetteFont(d.titleFont)}">${esc(d.subtitle)}</p>
       <time>${esc(d.date)}</time>
     </div>`;
     const readButton=readMode?'':'<button type="button" class="gazette-modern-read" aria-label="Читать полный выпуск" title="Читать полный выпуск" onclick="show(&quot;mGazette&quot;)"><span aria-hidden="true">→</span></button>';
@@ -7633,7 +7644,7 @@ initEmojiPickers();
     let prior=null;try{prior=JSON.parse(localStorage.getItem(STORE)||'null');}catch(e){}
     publishedBeforeEdit=prior&&typeof prior==='object'?{issue:clean(prior),exists:true}:{issue:clean(defaults),exists:false};
     draft=load();
-    [['gzHeadline','headline'],['gzSubtitle','subtitle'],['gzRubric','rubric'],['gzDate','date'],['gzArticleText','articleText'],['gzColor','color']].forEach(([id,key])=>setField(id,key));
+    [['gzHeadline','headline'],['gzSubtitle','subtitle'],['gzRubric','rubric'],['gzDate','date'],['gzArticleText','articleText'],['gzColor','color'],['gzTitleFont','titleFont'],['gzBodyFont','bodyFont']].forEach(([id,key])=>setField(id,key));
     const file=document.getElementById('gzPhotoFile');if(file)file.value='';
     const panel=document.getElementById('gzCalibrationPanel');if(panel)panel.open=false;
     updatePreview();
@@ -7648,7 +7659,7 @@ initEmojiPickers();
     const status=document.getElementById('gzPublishStatus');if(status)status.textContent='Публикация обновлена.';
   }
   function bindEditor(){
-    [['gzHeadline','headline'],['gzSubtitle','subtitle'],['gzRubric','rubric'],['gzDate','date'],['gzArticleText','articleText'],['gzColor','color']].forEach(([id,key])=>{
+    [['gzHeadline','headline'],['gzSubtitle','subtitle'],['gzRubric','rubric'],['gzDate','date'],['gzArticleText','articleText'],['gzColor','color'],['gzTitleFont','titleFont'],['gzBodyFont','bodyFont']].forEach(([id,key])=>{
       const el=document.getElementById(id);if(!el)return;
       el.addEventListener('input',()=>{if(draft){draft[key]=el.value;updatePreview();}});
       el.addEventListener('change',()=>{if(draft){draft[key]=el.value;updatePreview();}});
@@ -7701,6 +7712,29 @@ initEmojiPickers();
       nickList.innerHTML=[...new Set(known)].sort((a,b)=>String(a).localeCompare(String(b),'ru')).map(n=>'<option value="'+esc(n)+'"></option>').join('');
       const area=document.getElementById('gzArticleText');if(area)area.setAttribute('list','gazetteNickSuggestions');
     }
+    async function loadGazetteRepositoryImages(){
+      const select=document.getElementById('gzRepositoryPhoto'),status=document.getElementById('gzRepositoryPhotoStatus');
+      if(!select)return;
+      if(select.dataset.loaded==='1')return;
+      if(status)status.textContent='Получаем список изображений из репозитория…';
+      try{
+        const paths=['','assets'];
+        const lists=await Promise.all(paths.map(path=>fetch('https://api.github.com/repos/yulialtaeva-alt/galma-club/contents/'+path+'?ref=main').then(res=>{if(!res.ok)throw new Error('GitHub API: '+res.status);return res.json();})));
+        const files=lists.flat().filter(item=>item&&item.type==='file'&&/\.(?:png|jpe?g|webp|gif)$/i.test(item.name)&&item.download_url);
+        files.sort((a,b)=>a.path.localeCompare(b.path,'ru'));
+        select.innerHTML='<option value="">Выберите изображение из репозитория</option>'+files.map(item=>'<option value="'+esc(item.download_url)+'">'+esc(item.path)+'</option>').join('');
+        select.dataset.loaded='1';
+        if(status)status.textContent=files.length?'Доступно изображений: '+files.length+'. Выбор сохраняется в выпуске.':'В корне и assets не найдено изображений.';
+      }catch(error){if(status)status.textContent='Не удалось загрузить список файлов. Можно загрузить фото с устройства.';console.warn('Gazette repository image list unavailable:',error);}
+    }
+    const repoSelect=document.getElementById('gzRepositoryPhoto');
+    if(repoSelect)repoSelect.addEventListener('focus',loadGazetteRepositoryImages,{once:true});
+    const repoUse=document.getElementById('gzUseRepositoryPhoto');
+    if(repoUse)repoUse.addEventListener('click',()=>{
+      const url=repoSelect&&repoSelect.value;if(!url||!draft)return;
+      draft.photo=url;draft.photoRemoved=false;updatePreview();
+      const status=document.getElementById('gzRepositoryPhotoStatus');if(status)status.textContent='Изображение выбрано. Опубликуйте выпуск, чтобы сохранить его для всех.';
+    });
     const upload=document.getElementById('gzPhotoFile');if(upload)upload.addEventListener('change',ev=>{
       const file=ev.target.files&&ev.target.files[0];if(!file)return;if(!draft)draft=load();
       if(!file.type.startsWith('image/')){const status=document.getElementById('gzPublishStatus');if(status)status.textContent='Выбери файл изображения.';return;}
@@ -7776,8 +7810,8 @@ initEmojiPickers();
     });
     const cancel=document.getElementById('gzCancel');if(cancel)cancel.addEventListener('click',()=>window.closeGazetteEditor());
   }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{bindEditor();render();serverGazetteReady=refreshGazetteFromServer().catch(error=>{console.warn('Galma Gazette server sync unavailable:',error);return null;});},{once:true});
-  else{bindEditor();render();serverGazetteReady=refreshGazetteFromServer().catch(error=>{console.warn('Galma Gazette server sync unavailable:',error);return null;});}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{bindEditor();render();loadGazetteRepositoryImages();serverGazetteReady=refreshGazetteFromServer().catch(error=>{console.warn('Galma Gazette server sync unavailable:',error);return null;});},{once:true});
+  else{bindEditor();render();loadGazetteRepositoryImages();serverGazetteReady=refreshGazetteFromServer().catch(error=>{console.warn('Galma Gazette server sync unavailable:',error);return null;});}
 })();
 </script>
 
