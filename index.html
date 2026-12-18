@@ -7603,7 +7603,7 @@ initEmojiPickers();
     </article>`;
   }
   function markup(d,readMode){
-    const photo=d.photoRemoved?'':`<div class="gazette-modern-photo"><img src="${esc(d.photo)}" alt="Иллюстрация выпуска" loading="eager" style="transform:scale(${d.photoScale})" onerror="this.src='gazette_photo.webp'"></div>`;
+    const photo=d.photoRemoved?'':`<div class="gazette-modern-photo"><img src="${esc(d.photo)}" alt="Иллюстрация выпуска" loading="eager" style="transform:scale(${d.photoScale})" onerror="this.closest('.gazette-modern-photo')?.remove()"></div>`;
     const copy=`<div class="gazette-modern-copy" style="--gz-copy-color:${d.color};--gz-copy-x:${d.textX}%;--gz-copy-y:${d.textY}%;--gz-copy-width:${d.textWidth}%;--gz-font-scale:${d.fontScale};--gz-copy-align:${d.textAlign};--gz-rubric-color:${d.rubricColor};--gz-headline-color:${d.headlineColor};--gz-subtitle-color:${d.subtitleColor};--gz-date-color:${d.dateColor};--gz-rubric-font:${gazetteFont(d.rubricFont)};--gz-headline-font:${gazetteFont(d.titleFont)};--gz-subtitle-font:${gazetteFont(d.subtitleFont)};--gz-date-font:${gazetteFont(d.dateFont)};--gz-rubric-scale:${d.rubricScale};--gz-headline-scale:${d.headlineScale};--gz-subtitle-scale:${d.subtitleScale};--gz-date-scale:${d.dateScale}">
       <div class="gazette-modern-kicker">${esc(d.rubric)}</div>
       <h2>${esc(d.headline)}</h2><p class="gazette-modern-subtitle">${esc(d.subtitle)}</p>
@@ -16589,5 +16589,10 @@ html,body{
  }
  #galmaGazetteBanner .gazette-modern-layout{padding-right:34px!important}
  #galmaGazetteBanner .gazette-modern-read{right:6px!important;bottom:6px!important;width:24px!important;height:24px!important}
+}
+
+/* Gazette collapse duration restored to the requested 1.8 seconds. */
+#galmaGazetteBanner,#galmaGazetteBanner.gazette-hidden{
+ transition:opacity 1.8s cubic-bezier(.22,1,.36,1),transform 1.8s cubic-bezier(.22,1,.36,1),max-height 1.8s cubic-bezier(.22,1,.36,1),margin 1.8s cubic-bezier(.22,1,.36,1)!important;
 }
 </style>
