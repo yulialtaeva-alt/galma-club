@@ -7366,12 +7366,11 @@ initEmojiPickers();
    const splash = document.getElementById('splashScreen');
    if(!banner || !restore || !club || !splash) return;
 
-   // Each fresh hall load starts with the newspaper open.
-   banner.classList.remove('gazette-hidden');
-   restore.style.display='none';
-
-   // The timer starts only after both the hall is visible and the splash
-   // screen has explicitly finished (display:none).
+   // Startup visibility is controlled by the Gazette server loader.
+   // Do not unhide here: this initializer runs after the server loader and
+   // used to race it, exposing stale content or hiding the restore control.
+   // The server loader calls toggleGazette(true) only after the latest issue
+   // has been fetched and rendered.
    startGazetteTimerWhenReady();
 
    if(window.MutationObserver){
@@ -9615,7 +9614,7 @@ body.galma-hq-open{overflow:hidden!important}
 <script id="galma-gambit-season-runtime">
 (function(){
  const $=id=>document.getElementById(id),DAY=86400000,EPOCH=Date.UTC(2026,11,7),OPEN=14*DAY,CYCLE=28*DAY;
- function phase(){const n=Date.now(),i=Math.floor(Math.max(0,n-EPOCH)/CYCLE),o=(n-EPOCH)-i*CYCLE,start=EPOCH+i*CYCLE,control=(function(){try{return JSON.parse(localStorage.getItem('galma_gambit_season_control_v1')||'null')}catch(e){return null}})(),manual=Boolean(control&&(control.status==='open'||control.status==='closed')),automatic=Boolean(control&&(control.status==='automatic'||control.mode==='automatic')),open=manual?control.status==='open':automatic&&control.phase?control.phase==='open':o<OPEN,manualEnd=Number(control&&control.deadlineMs||0),openEnd=manual&&manualEnd?manualEnd:automatic&&manualEnd?manualEnd:start+OPEN;return{open,index:i,start,openEnd,nextStart:start+CYCLE,remaining:open?Math.max(0,openEnd-n):CYCLE-o}}
+ function phase(){const n=Date.now(),i=Math.floor(Math.max(0,n-EPOCH)/CYCLE),o=(n-EPOCH)-i*CYCLE,start=EPOCH+i*CYCLE,control=(function(){try{return JSON.parse(localStorage.getItem('galma_gambit_season_control_v1')||'null')}catch(e){return null}})(),manual=Boolean(control&&(control.status==='open'||control.status==='closed')),automatic=Boolean(control&&(control.status==='automatic'||control.mode==='automatic')),authoritative=window.galmaGambitSeasonStateAuthoritative===true,open=authoritative?(manual?control.status==='open':automatic&&control.phase?control.phase==='open':o<OPEN):false,manualEnd=Number(control&&control.deadlineMs||0),openEnd=manual&&manualEnd?manualEnd:automatic&&manualEnd?manualEnd:start+OPEN;return{open,index:i,start,openEnd,nextStart:start+CYCLE,remaining:open?Math.max(0,openEnd-n):CYCLE-o}}
  function showCelebration(nick,id,reveal=false,profileSnapshot=null,finalMessage=null,seasonNo=null,recordScore=null){
     const root=$('galmaGambitCelebration');if(!root)return;
     if(root.parentElement!==document.body)document.body.appendChild(root);
@@ -13627,6 +13626,8 @@ async function refreshRemoteProfiles(){
  }
  function applyRemote(){
   if(!ready)return;
+  // Global season state is authoritative only after this server snapshot.
+  window.galmaGambitSeasonStateAuthoritative=true;
   local('galma_gambit_leaderboard_v1',remoteLeaderboard);
   [...Object.keys(PLAYER_KEYS),...Object.keys(GLOBAL_KEYS)].forEach(key=>{
    const v=aggregate(key);
