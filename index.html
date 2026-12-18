@@ -7476,6 +7476,7 @@ initEmojiPickers();
       try{
         const body=latest?.body;
         serverGazetteIssue=body?clean(typeof body==='string'?JSON.parse(body):body):clean(defaults);
+        preloadGazetteBannerPhoto(serverGazetteIssue);
       }catch(parseError){
         console.error('Galma Gazette saved issue could not be parsed:',parseError);
         serverGazetteIssue=clean(defaults);
@@ -7602,8 +7603,22 @@ initEmojiPickers();
       ${renderGazettePages(d.articleText).replace(/<p>/g,`<p style="font-family:${gazetteFont(d.bodyFont)}">`)}
     </article>`;
   }
+  let gazettePreloadedPhotoUrl='';
+  let gazettePhotoPreloader=null;
+  function preloadGazetteBannerPhoto(issue){
+    const data=clean(issue);
+    if(data.photoRemoved||!data.photo)return;
+    const url=data.photo;
+    if(url===gazettePreloadedPhotoUrl)return;
+    const image=new Image();
+    image.fetchPriority='high';
+    image.decoding='async';
+    image.src=url;
+    gazettePreloadedPhotoUrl=url;
+    gazettePhotoPreloader=image;
+  }
   function markup(d,readMode){
-    const photo=d.photoRemoved?'':`<div class="gazette-modern-photo"><img src="${esc(d.photo)}" alt="Иллюстрация выпуска" loading="eager" style="transform:scale(${d.photoScale})" onerror="this.closest('.gazette-modern-photo')?.remove()"></div>`;
+    const photo=d.photoRemoved?'':`<div class="gazette-modern-photo"><img src="${esc(d.photo)}" alt="Иллюстрация выпуска" loading="eager" fetchpriority="high" decoding="async" style="transform:scale(${d.photoScale})" onerror="this.closest('.gazette-modern-photo')?.remove()"></div>`;
     const copy=`<div class="gazette-modern-copy" style="--gz-copy-color:${d.color};--gz-copy-x:${d.textX}%;--gz-copy-y:${d.textY}%;--gz-copy-width:${d.textWidth}%;--gz-font-scale:${d.fontScale};--gz-copy-align:${d.textAlign};--gz-rubric-color:${d.rubricColor};--gz-headline-color:${d.headlineColor};--gz-subtitle-color:${d.subtitleColor};--gz-date-color:${d.dateColor};--gz-rubric-font:${gazetteFont(d.rubricFont)};--gz-headline-font:${gazetteFont(d.titleFont)};--gz-subtitle-font:${gazetteFont(d.subtitleFont)};--gz-date-font:${gazetteFont(d.dateFont)};--gz-rubric-scale:${d.rubricScale};--gz-headline-scale:${d.headlineScale};--gz-subtitle-scale:${d.subtitleScale};--gz-date-scale:${d.dateScale}">
       <div class="gazette-modern-kicker">${esc(d.rubric)}</div>
       <h2>${esc(d.headline)}</h2><p class="gazette-modern-subtitle">${esc(d.subtitle)}</p>
