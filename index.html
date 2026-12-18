@@ -11107,6 +11107,16 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       stats.efficiencyActualPoints = Number(row.efficiency_actual_points ?? 0);
       stats.efficiencyExpectedPoints = Number(row.efficiency_expected_points ?? 0);
       stats.efficiencyGames = Number(row.efficiency_games ?? 0);
+      if (mode !== 'total') {
+        target.leagueHistoryByMode = target.leagueHistoryByMode && typeof target.leagueHistoryByMode === 'object' ? target.leagueHistoryByMode : {};
+        const maxRating = Math.max(Number(row.max_rating ?? row.rating ?? 50), Number(row.rating ?? 50));
+        const highestLeagueRank = Number(row.highest_league_rank ?? (maxRating >= 750 ? 1 : maxRating >= 450 ? 2 : 3));
+        target.leagueHistoryByMode[mode] = {
+          ...(target.leagueHistoryByMode[mode] || {}),
+          maxRating,
+          highestLeagueRank
+        };
+      }
     });
   }
 
@@ -13251,6 +13261,13 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       me.rat[mode].w=Number(item.wins)||0;
       me.rat[mode].l=Number(item.losses)||0;
       me.rat[mode].d=Number(item.draws)||0;
+      me.rat[mode].efficiencyActualPoints=Number(item.efficiency_actual_points)||0;
+      me.rat[mode].efficiencyExpectedPoints=Number(item.efficiency_expected_points)||0;
+      me.rat[mode].efficiencyGames=Number(item.efficiency_games)||0;
+      if(mode!=='total'){
+        me.leagueHistoryByMode=me.leagueHistoryByMode&&typeof me.leagueHistoryByMode==='object'?me.leagueHistoryByMode:{};
+        me.leagueHistoryByMode[mode]={...(me.leagueHistoryByMode[mode]||{}),maxRating:Math.max(Number(item.max_rating??item.rating)||50,Number(item.rating)||50),highestLeagueRank:Number(item.highest_league_rank)||3};
+      }
     });
     if(typeof updateHdr==='function')updateHdr();
     refreshVisibleRatingText();
@@ -13277,6 +13294,13 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
           me.rat[key].w=Number(item.wins)||0;
           me.rat[key].l=Number(item.losses)||0;
           me.rat[key].d=Number(item.draws)||0;
+          me.rat[key].efficiencyActualPoints=Number(item.efficiency_actual_points)||0;
+          me.rat[key].efficiencyExpectedPoints=Number(item.efficiency_expected_points)||0;
+          me.rat[key].efficiencyGames=Number(item.efficiency_games)||0;
+          if(key!=='total'){
+            me.leagueHistoryByMode=me.leagueHistoryByMode&&typeof me.leagueHistoryByMode==='object'?me.leagueHistoryByMode:{};
+            me.leagueHistoryByMode[key]={...(me.leagueHistoryByMode[key]||{}),maxRating:Math.max(Number(item.max_rating??item.rating)||50,Number(item.rating)||50),highestLeagueRank:Number(item.highest_league_rank)||3};
+          }
         }
       }
       if(String(item.mode)===String(mode))ratingById[String(item.player_id)]=Number(item.rating);
