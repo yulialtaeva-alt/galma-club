@@ -10088,7 +10088,8 @@ body.galma-hq-open{overflow:hidden!important}
    const client=window.galmaSupabase;
    if(!client||!me||!me.id||isGuest)return;
    const message=String(line||'').trim().slice(0,2000);if(!message)return;
-   const category=/гамбит/i.test(message)?'gambit':/матч|партии|побед|сч[её]т|не явил|техническ/i.test(message)?'match':/турнир|чемпионат|этап|раут/i.test(message)?'tournament':/кресл|лиг|претендент|защитн/i.test(message)?'league':'club';
+   const sourceSection=String(source?.source_section||'');
+   const category=sourceSection.startsWith('league_')?'league':sourceSection==='tournament_raut'?'tournament':sourceSection.startsWith('gambit_')?'gambit':/гамбит/i.test(message)?'gambit':/матч|партии|побед|сч[её]т|не явил|техническ/i.test(message)?'match':/турнир|чемпионат|этап|раут/i.test(message)?'tournament':/кресл|лиг|претендент|защитн/i.test(message)?'league':'club';
    try{
      const metadata={};if(source&&source.source_section&&source.source_id){metadata.source_section=String(source.source_section).slice(0,80);metadata.source_id=String(source.source_id).slice(0,200);}\n     const {error}=await client.rpc('galma_gazette_append_event',{p_message:message,p_category:category,p_metadata:metadata});
      if(error)throw error;
