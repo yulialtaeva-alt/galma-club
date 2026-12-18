@@ -8271,7 +8271,11 @@ initEmojiPickers();
  }
  async function labRefreshRoomMembers(roomId){
   const sb=window.galmaSupabase;if(!sb||!roomId)return;
-  try{const {data,error}=await sb.rpc('galma_observatory_list_public_members');if(error)throw error;const rows=data||[];if(await labConfirmSpectatorRemoval(roomId,rows,sb))return;labApplyServerMembers(roomId,rows);if(typeof drawHall==='function')drawHall();if(state&&String(state.serverRoomId)===String(roomId))render()}
+  try{const {data,error}=await sb.rpc('galma_observatory_list_public_members');if(error)throw error;const rows=data||[];if(await labConfirmSpectatorRemoval(roomId,rows,sb))return;labApplyServerMembers(roomId,rows);if(typeof drawHall==='function')drawHall();
+   // A member snapshot can arrive while a piece is animating. Re-rendering the
+   // board replaces the animated DOM node and cancels the move before commit.
+   if(state&&String(state.serverRoomId)===String(roomId)&&!labMoveAnimating)render();
+  }
   catch(error){console.warn('Observatory member snapshot failed:',error)}
  }
  async function labRefreshServerRooms(){
