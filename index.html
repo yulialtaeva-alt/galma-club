@@ -5592,7 +5592,7 @@ function subs(id,n){$(id).innerHTML=new Array({k:'total',t:'Общий'},{k:'m3x
 function p2(){
   subs('sub2',2);const d=Reflect.get(cur.rat,sub)||{r:50,w:0,l:0,d:0};const formatTitle={total:'Все форматы',m3x3:'3×3',m3x4:'3×4',tri:'«Треугольник»'}[sub]||'Все форматы';const formatRating=Number(d.r),rating=sub==='total'?playerRating(cur):Math.round(Number.isFinite(formatRating)?formatRating:50);
   const league=sub==='total'?null:leagueForRating(rating),history=sub==='total'?null:ensureLeagueHistory(cur,sub),highest=history?(GALMA_LEAGUE_RULES.find(x=>x.rank===history.highestLeagueRank)||league):null,privateStats=!isOwnProfileCard()&&Boolean(cur.hide);
-  $('ratBox').innerHTML=privateStats?'<div style="padding:8px;color:#d1bfa7">Игрок скрыл статистику.</div>':`<div style="font-weight:700;margin-bottom:8px">${sub==='total'?'Общий рейтинг':'Рейтинг формата'}: <b style="color:#f3c677">${rating}</b></div><div style="font-size:11px;color:#d1bfa7;margin-bottom:8px">${sub==='total'?'Сводный показатель мастерства · без лиги':formatTitle+' · '+league.name+' · '+leagueStageForRating(rating)+'<br>Исторический максимум: '+Math.round(history.maxRating)+' · высшая достигнутая: '+highest.name}</div><div style="display:flex;justify-content:center;flex-wrap:wrap;gap:6px 12px"><span>Победы: <b style="color:#2ecc71">${d.w||0}</b></span><span>Поражения: <b style="color:#e74c3c">${d.l||0}</b></span><span>Ничьи: <b>${d.d||0}</b></span></div>`;
+  $('ratBox').innerHTML=privateStats?'<div style="padding:8px;color:#d1bfa7">Игрок скрыл статистику.</div>':`<div style="font-weight:700;margin-bottom:8px">${sub==='total'?'Общий рейтинг':'Рейтинг формата'}: <b style="color:#f3c677">${rating}</b></div><div style="font-size:11px;color:#d1bfa7;margin-bottom:8px">${sub==='total'?'Сводный показатель мастерства · без лиги':formatTitle+' · '+league.name+' · '+leagueStageForRating(rating)+'<br>Исторический максимум: '+Math.round(history.maxRating)+' · высшая достигнутая: '+highest.name}</div><div style="display:flex;justify-content:center;flex-wrap:wrap;gap:6px 12px;margin-bottom:10px"><span>Партии: <b>${(Number(d.w)||0)+(Number(d.l)||0)+(Number(d.d)||0)}</b></span><span>Победы: <b style="color:#2ecc71">${d.w||0}</b></span><span>Поражения: <b style="color:#e74c3c">${d.l||0}</b></span><span>Ничьи: <b>${d.d||0}</b></span></div><div class="galma-efficiency-card"><div class="galma-efficiency-title">КОЭФФИЦИЕНТ ЭФФЕКТИВНОСТИ</div><b class="galma-efficiency-value">В разработке</b><div class="galma-efficiency-note">Будет учитывать силу соперников, результаты и количество сыгранных партий.</div></div>`;
   $('hideWrap').classList.toggle('hidden',!isOwnProfileCard());if(isOwnProfileCard())$('hideWrap').innerHTML=`<button class="sec" style="width:100%" onclick="togHide()">${me.hide?'Показать статистику':'Скрыть статистику'}</button>`;
 }
 
@@ -16609,4 +16609,16 @@ html,body{
 #galmaGazetteBanner,#galmaGazetteBanner.gazette-hidden{
  transition:opacity 1.8s cubic-bezier(.22,1,.36,1),transform 1.8s cubic-bezier(.22,1,.36,1),max-height 1.8s cubic-bezier(.22,1,.36,1),margin 1.8s cubic-bezier(.22,1,.36,1)!important;
 }
+
+/* Galma Club Privé — player card navigation */
+.galma-profile-tabs{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:5px 2px 8px}
+.galma-profile-tabs::-webkit-scrollbar{display:none}
+.galma-profile-tabs>.tab-btn{flex:0 0 auto;white-space:nowrap;min-height:36px;padding:8px 12px;font-size:12px}
+.galma-profile-subtabs{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin:2px 0 12px}
+.galma-profile-subtabs::-webkit-scrollbar{display:none}
+.galma-profile-subtabs>.sub-btn{flex:0 0 auto;white-space:nowrap;font-size:11px;padding:7px 10px}
+.galma-efficiency-card{padding:11px 10px;border:1px solid rgba(201,165,105,.28);border-radius:10px;background:linear-gradient(145deg,rgba(65,31,28,.48),rgba(17,11,10,.72));text-align:center}
+.galma-efficiency-title{font-size:9px;letter-spacing:1.3px;color:#c9ad7a}
+.galma-efficiency-value{display:block;margin:4px 0;color:#f0d9ad;font-size:15px}
+.galma-efficiency-note{font-size:10px;line-height:1.45;color:#bda98d;max-width:300px;margin:0 auto}
 </style>
