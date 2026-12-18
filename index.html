@@ -9386,7 +9386,7 @@ body.galma-hq-open{overflow:hidden!important}
     clearTimeout(window.galmaGambitCelebrationTimer);window.galmaGambitCelebrationTimer=setTimeout(()=>root.classList.remove('show'),8500);
   }
  window.showGambitTitleCelebration=showCelebration;
- function sync(){const p=phase(),select=$('crGameType'),opt=select&&select.querySelector('option[value="gambit"]');if(opt){opt.hidden=!p.open;opt.disabled=!p.open}if(select&&!p.open&&select.value==='gambit'){select.value='match';if(typeof syncCreateGameType==='function')syncCreateGameType()}const intro=$('crGambitIntro');if(intro&&!p.open)intro.classList.add('hidden');const control=(function(){try{return JSON.parse(localStorage.getItem('galma_gambit_season_control_v1')||'null')}catch(e){return null}})();let flash=$('gambitSeasonFlash');if(!p.open){if(flash)flash.remove();return}if(!flash){flash=document.createElement('div');flash.id='gambitSeasonFlash';flash.className='gambit-season-flash'}const divider=document.querySelector('.hall-top-divider'),gaz=$('galmaGazetteBanner');if(divider&&divider.nextElementSibling!==flash)divider.insertAdjacentElement('afterend',flash);else if(!divider&&gaz&&gaz.nextElementSibling!==flash)gaz.insertAdjacentElement('afterend',flash);if(flash){const d=new Date(p.openEnd).toLocaleDateString('ru-RU');const today=new Date().toLocaleDateString('ru-RU');flash.innerHTML='<img class="gambit-season-rabbit" src="./IMG_2704.webp" alt="Золотая шахматная фигурка кролика"><div class="gambit-season-copy"><strong>✦ Золотой гамбит открыт</strong><small>Клубное испытание · до '+d+'</small></div>'}}
+ function sync(){const p=phase(),select=$('crGameType'),opt=select&&select.querySelector('option[value="gambit"]');if(opt){opt.hidden=!p.open;opt.disabled=!p.open}if(select&&!p.open&&select.value==='gambit'){select.value='match';if(typeof syncCreateGameType==='function')syncCreateGameType()}const intro=$('crGambitIntro');if(intro&&!p.open)intro.classList.add('hidden');const control=(function(){try{return JSON.parse(localStorage.getItem('galma_gambit_season_control_v1')||'null')}catch(e){return null}})();let flash=$('gambitSeasonFlash');if(!p.open){if(flash)flash.remove();return}if(!flash){flash=document.createElement('div');flash.id='gambitSeasonFlash';flash.className='gambit-season-flash'}const ticker=document.querySelector('#vClub .ticker');if(ticker&&ticker.nextElementSibling!==flash)ticker.insertAdjacentElement('afterend',flash);if(flash){const d=new Date(p.openEnd).toLocaleDateString('ru-RU');flash.setAttribute('role','button');flash.setAttribute('tabindex','0');flash.setAttribute('aria-label','Открытие сезона Золотого гамбита. Начать испытание');flash.onclick=()=>{if(typeof window.startGoldGambit==='function')window.startGoldGambit()};flash.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();flash.click()}};flash.innerHTML='<img class="gambit-season-rabbit" src="./IMG_2704.webp" alt="Золотой кролик"><div class="gambit-season-copy"><strong>Открытие сезона</strong><span>Золотой гамбит</span><small>Клубное испытание · до '+d+'</small></div>'}}
  window.galmaGambitSyncSeason=sync;
  const oldOpen=window.openCreate;window.openCreate=function(){sync();if(!phase().open&&$('crGameType'))$('crGameType').value='match';return oldOpen&&oldOpen.apply(this,arguments)};
  const oldSync=window.syncCreateGameType;window.syncCreateGameType=function(){if(!phase().open&&$('crGameType')?.value==='gambit')$('crGameType').value='match';return oldSync&&oldSync.apply(this,arguments)};
@@ -15756,3 +15756,32 @@ body.in-hall::before{
 </style>
 </body>
 </html>
+<style id="galma-gambit-season-strip-redesign">
+#vClub .gambit-season-flash{
+ position:relative!important;display:flex!important;align-items:center!important;justify-content:center!important;
+ width:100%!important;min-height:clamp(72px,9vw,112px)!important;box-sizing:border-box!important;
+ margin:7px 0 12px!important;padding:9px clamp(12px,3vw,34px)!important;
+ border:0!important;border-radius:0!important;overflow:hidden!important;
+ background:transparent url("./gambit_season_glow_strip.svg") center/100% 100% no-repeat!important;
+ box-shadow:none!important;text-align:left!important;color:#f8dfae!important;
+ cursor:pointer!important;isolation:isolate!important;
+}
+#vClub .gambit-season-flash:focus-visible{outline:2px solid #f3cb78!important;outline-offset:2px!important}
+#vClub .gambit-season-rabbit{
+ position:relative!important;z-index:1!important;display:block!important;flex:0 0 auto!important;
+ width:clamp(54px,7vw,88px)!important;height:clamp(54px,7vw,88px)!important;
+ object-fit:contain!important;margin:0 clamp(10px,2vw,24px) 0 2%!important;
+ filter:drop-shadow(0 0 9px rgba(255,190,75,.7))!important;
+}
+#vClub .gambit-season-copy{position:relative!important;z-index:1!important;display:flex!important;flex-direction:column!important;align-items:flex-start!important;min-width:0!important;gap:2px!important;text-align:left!important;text-shadow:0 2px 5px #160804!important}
+#vClub .gambit-season-copy strong{display:block!important;font:700 clamp(13px,2vw,20px)/1.15 Georgia,serif!important;letter-spacing:.07em!important;text-transform:uppercase!important;color:#ffe1a0!important}
+#vClub .gambit-season-copy span{display:block!important;font:italic 600 clamp(17px,2.7vw,27px)/1.1 Georgia,serif!important;color:#fff0c8!important}
+#vClub .gambit-season-copy small{display:block!important;margin-top:3px!important;font:clamp(10px,1.3vw,13px)/1.25 Georgia,serif!important;color:#e8c99a!important}
+@media(max-width:520px){
+ #vClub .gambit-season-flash{min-height:76px!important;margin:5px 0 9px!important;padding:7px 8px!important;background-size:100% 100%!important}
+ #vClub .gambit-season-rabbit{width:55px!important;height:55px!important;margin:0 8px 0 1%!important}
+ #vClub .gambit-season-copy strong{font-size:12px!important}
+ #vClub .gambit-season-copy span{font-size:18px!important}
+ #vClub .gambit-season-copy small{font-size:10px!important}
+}
+</style>
