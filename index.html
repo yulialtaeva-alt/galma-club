@@ -7646,11 +7646,11 @@ initEmojiPickers();
     publishedBeforeEdit=null;draft=null;render();hide('mGazetteEdit');
   };
   window.openGazetteEditor=async function(){
-    try{await serverGazetteReady;}catch(e){console.warn('Gazette server read failed before editing:',e);}
-    if(typeof isGuest==='undefined'||isGuest||typeof me==='undefined'||typeof isReservedAdminNick!=='function'||!isReservedAdminNick(me.nick)){
-      if(typeof pop==='function')pop('Доступ закрыт','Редакция доступна только Ари и Морти.',true);return;
+    try{await serverGazetteReady;await refreshGazetteFromServer();}
+    catch(e){if(typeof pop==='function')pop('Редакция недоступна','Не удалось получить выпуск с сервера. Проверь соединение и попробуй ещё раз.',true);return;}
+    if(typeof isGuest==='undefined'||isGuest||typeof me==='undefined'||!(String(me.nick||me.nickname||'')==='Ари'||me.role==='admin')){
+      if(typeof pop==='function')pop('Доступ закрыт','Редакция доступна только Ари.',true);return;
     }
-    await refreshGazetteFromServer();
     const prior=serverGazetteIssue&&typeof serverGazetteIssue==='object'?serverGazetteIssue:null;
     publishedBeforeEdit=prior?{issue:clean(prior),exists:true}:{issue:clean(defaults),exists:false};
     draft=load();
@@ -7760,6 +7760,7 @@ initEmojiPickers();
         const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;canvas.getContext('2d').drawImage(image,0,0,width,height);
         const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',.82));
         if(!blob)throw new Error('Не удалось преобразовать изображение в WebP.');
+        if(blob.size>5*1024*1024)throw new Error('После сжатия изображение всё ещё больше 5 МБ.');
         const path='issues/'+me.id+'/'+Date.now()+'.webp';
         const {error}=await client.storage.from('galma-gazette').upload(path,blob,{contentType:'image/webp',cacheControl:'31536000',upsert:false});
         if(error)throw error;
