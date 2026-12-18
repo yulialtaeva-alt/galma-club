@@ -11802,6 +11802,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     window.galmaProfileReady = true;
     window.dispatchEvent(new Event('galma-profile-ready'));
     if (typeof showMademWelcomeOnce === 'function') showMademWelcomeOnce();
+    if (typeof showGrosWelcomeOnce === 'function') showGrosWelcomeOnce();
   }
 
   const localDoAuth = window.doAuth;
@@ -11912,7 +11913,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if (!me || !me.id || isGuest) return localSaveAvatarSelection.apply(this, arguments);
 
     const now = Date.now();
-    if (!isAriAvatarAccount() && me.tAva && now - me.tAva < DAY14) {
+    if (GROS_LION_AVATARS.includes(dAva.avaV) && !isGrosNick(me.nick)) { pop('Личная коллекция','Эти аватарки принадлежат Большому Льву.',true); return false; }
+    if (!isAriAvatarAccount() && !isGrosNick(me.nick) && me.tAva && now - me.tAva < DAY14) {
       const left = Math.ceil((DAY14 - (now - me.tAva)) / 864e5);
       pop('Ограничение', 'Сменить аватарку можно через ' + left + ' дн.', true);
       return false;
