@@ -16268,16 +16268,16 @@ html,body{
 })();
 </script>
 
-<script id="galma-hq-ari-only-access">
+<script id="galma-hq-admin-only-access">
 (function(){
  'use strict';
- function ariOnly(){
-  try{return Boolean(typeof me!=='undefined'&&me&&!isGuest&&['ари','ari'].includes(String(me.nick||'').trim().toLocaleLowerCase('ru-RU')))}catch(e){return false}
+ function adminOnly(){
+  try{return Boolean(typeof me!=='undefined'&&me&&!isGuest&&String(me.role||'').trim().toLowerCase()==='admin')}catch(e){return false}
  }
- window.galmaCanAccessHQ=ariOnly;
+ window.galmaCanAccessHQ=adminOnly;
  const originalOpenDoor=window.openAdminDoor;
  window.openAdminDoor=function(){
-  if(!ariOnly()){
+  if(!adminOnly()){
    ['mAdminDoor','mAdminPanel','mAdminGambit'].forEach(id=>{const el=document.getElementById(id);if(el)el.classList.add('hidden')});
    document.body.classList.remove('galma-hq-open');
    return false;
@@ -16286,17 +16286,17 @@ html,body{
  };
  const originalOpenPanel=window.openAdminPanel;
  window.openAdminPanel=function(){
-  if(!ariOnly())return false;
+  if(!adminOnly())return false;
   return typeof originalOpenPanel==='function'?originalOpenPanel.apply(this,arguments):false;
  };
  const originalOpenGambit=window.openGambitAdmin;
  window.openGambitAdmin=function(){
-  if(!ariOnly())return false;
+  if(!adminOnly())return false;
   return typeof originalOpenGambit==='function'?originalOpenGambit.apply(this,arguments):false;
  };
  const originalCloseGambit=window.closeAdminGambitPanel;
  window.closeAdminGambitPanel=function(){
-  if(!ariOnly()){
+  if(!adminOnly()){
    const panel=document.getElementById('mAdminGambit');if(panel)panel.classList.add('hidden');
    const hq=document.getElementById('mAdminPanel');if(hq)hq.classList.add('hidden');
    return false;
@@ -16305,8 +16305,8 @@ html,body{
  };
  function sync(){
   const button=document.querySelector('#sideMenu .galma-admin-door-entry');
-  if(button){button.hidden=!ariOnly();button.style.display=ariOnly()?'':'none';button.setAttribute('aria-hidden',ariOnly()?'false':'true');button.tabIndex=ariOnly()?0:-1;}
-  if(!ariOnly()){
+  if(button){button.hidden=!adminOnly();button.style.display=adminOnly()?'':'none';button.setAttribute('aria-hidden',adminOnly()?'false':'true');button.tabIndex=adminOnly()?0:-1;}
+  if(!adminOnly()){
    ['mAdminDoor','mAdminPanel','mAdminGambit'].forEach(id=>{const el=document.getElementById(id);if(el)el.classList.add('hidden')});
    document.body.classList.remove('galma-hq-open');
   }
