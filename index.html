@@ -9436,7 +9436,7 @@ body.galma-hq-open{overflow:hidden!important}
     clearTimeout(window.galmaGambitCelebrationTimer);window.galmaGambitCelebrationTimer=setTimeout(()=>root.classList.remove('show'),8500);
   }
  window.showGambitTitleCelebration=showCelebration;
- function sync(){const p=phase(),select=$('crGameType'),opt=select&&select.querySelector('option[value="gambit"]');if(opt){opt.hidden=!p.open;opt.disabled=!p.open}if(select&&!p.open&&select.value==='gambit'){select.value='match';if(typeof syncCreateGameType==='function')syncCreateGameType()}const intro=$('crGambitIntro');if(intro&&!p.open)intro.classList.add('hidden');const control=(function(){try{return JSON.parse(localStorage.getItem('galma_gambit_season_control_v1')||'null')}catch(e){return null}})();let flash=$('gambitSeasonFlash');if(!p.open){if(flash)flash.remove();return}if(!flash){flash=document.createElement('div');flash.id='gambitSeasonFlash';flash.className='gambit-season-flash'}const ticker=document.querySelector('#vClub .ticker');if(ticker&&ticker.nextElementSibling!==flash)ticker.insertAdjacentElement('afterend',flash);if(flash){const d=new Date(p.openEnd).toLocaleDateString('ru-RU');flash.setAttribute('role','button');flash.setAttribute('tabindex','0');flash.setAttribute('aria-label','Открытие сезона Золотого гамбита. Начать испытание');flash.onclick=()=>{if(typeof window.startGoldGambit==='function')window.startGoldGambit()};flash.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();flash.click()}};flash.innerHTML='<img class="gambit-season-rabbit" src="./IMG_2704.webp" alt="Золотой кролик"><div class="gambit-season-copy"><strong>Открытие сезона</strong><span>Золотой гамбит</span><small>Клубное испытание · до '+d+'</small></div>'}}
+ function sync(){const p=phase(),select=$('crGameType'),opt=select&&select.querySelector('option[value="gambit"]');if(opt){opt.hidden=!p.open;opt.disabled=!p.open}if(select&&!p.open&&select.value==='gambit'){select.value='match';if(typeof syncCreateGameType==='function')syncCreateGameType()}const intro=$('crGambitIntro');if(intro&&!p.open)intro.classList.add('hidden');const control=(function(){try{return JSON.parse(localStorage.getItem('galma_gambit_season_control_v1')||'null')}catch(e){return null}})();let flash=$('gambitSeasonFlash');if(!p.open){if(flash)flash.remove();return}if(!flash){flash=document.createElement('div');flash.id='gambitSeasonFlash';flash.className='gambit-season-flash'}const ticker=document.querySelector('#vClub .ticker');if(ticker&&ticker.nextElementSibling!==flash)ticker.insertAdjacentElement('afterend',flash);if(flash){const d=new Date(p.openEnd).toLocaleDateString('ru-RU');flash.removeAttribute('role');flash.removeAttribute('tabindex');flash.removeAttribute('aria-label');flash.onclick=null;flash.onkeydown=null;flash.innerHTML='<img class="gambit-season-rabbit" src="./IMG_2704.webp" alt="Золотой кролик"><div class="gambit-season-copy"><strong>Открытие сезона</strong><span>Золотой гамбит</span><small>Клубное испытание · до '+d+'</small></div>'}}
  window.galmaGambitSyncSeason=sync;
  const oldOpen=window.openCreate;window.openCreate=function(){sync();if(!phase().open&&$('crGameType'))$('crGameType').value='match';return oldOpen&&oldOpen.apply(this,arguments)};
  const oldSync=window.syncCreateGameType;window.syncCreateGameType=function(){if(!phase().open&&$('crGameType')?.value==='gambit')$('crGameType').value='match';return oldSync&&oldSync.apply(this,arguments)};
@@ -15952,6 +15952,7 @@ body.in-hall::before{
 <style id="galma-gambit-season-reference-design">
 /* Refined wine-and-gold seasonal banner. Keep the compact ribbon geometry unchanged. */
 #vClub #tabHall #gambitSeasonFlash.gambit-season-flash{
+ cursor:default!important;
  position:relative!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;
  display:flex!important;align-items:center!important;justify-content:center!important;gap:clamp(10px,2vw,22px)!important;
  width:100vw!important;max-width:100vw!important;height:56px!important;min-height:56px!important;max-height:56px!important;
@@ -15971,12 +15972,8 @@ body.in-hall::before{
 }
 
 #vClub #tabHall #gambitSeasonFlash::after{
- content:""!important;position:absolute!important;z-index:1!important;inset:0!important;pointer-events:none!important;
- border-radius:0!important;border-top:1px solid rgba(255,218,153,.72)!important;
- border-bottom:1px solid rgba(220,151,78,.66)!important;
- background:linear-gradient(90deg,rgba(255,192,103,.10),transparent 24%,transparent 76%,rgba(255,192,103,.10))!important;
- box-shadow:0 0 7px rgba(255,183,91,.25),inset 0 0 9px rgba(255,207,139,.08)!important;
- animation:none!important;transform:none!important;
+ content:none!important;display:none!important;background:none!important;
+ border:0!important;box-shadow:none!important;animation:none!important;
 }
 #vClub #tabHall #gambitSeasonFlash .gambit-season-rabbit{
  position:relative!important;z-index:2!important;display:block!important;flex:0 0 auto!important;
@@ -15995,16 +15992,16 @@ body.in-hall::before{
 }
 #vClub #tabHall #gambitSeasonFlash .gambit-season-copy span{
  display:block!important;font:italic 700 clamp(19px,2.2vw,22px)/1.02 Georgia,serif!important;
- background:linear-gradient(105deg,#fff9df 0%,#f4c15e 22%,#fff1bd 42%,#d99135 58%,#fff7d7 76%,#e6a544 100%)!important;
- background-size:220% 100%!important;background-position:0% 50%!important;
+ background:linear-gradient(105deg,#fff9a8 0%,#ffd500 16%,#fff7bd 30%,#ffb900 45%,#fff36a 60%,#e99a00 76%,#fff8a6 90%,#ffd000 100%)!important;
+ background-size:240% 100%!important;background-position:0% 50%!important;
  -webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent!important;
- color:#f4c66b!important;white-space:nowrap!important;
- filter:drop-shadow(0 0 2px rgba(255,228,163,.7)) drop-shadow(0 0 8px rgba(255,168,67,.62))!important;
- animation:galmaGambitTitleGlow 3.6s ease-in-out infinite!important;
+ color:#ffd500!important;white-space:nowrap!important;
+ filter:drop-shadow(0 0 2px rgba(255,250,151,.95)) drop-shadow(0 0 7px rgba(255,196,0,.9)) drop-shadow(0 0 14px rgba(255,153,0,.65))!important;
+ animation:galmaGambitTitleGlow 2.8s ease-in-out infinite!important;
 }
 @keyframes galmaGambitTitleGlow{
- 0%,100%{background-position:0% 50%;filter:drop-shadow(0 0 2px rgba(255,228,163,.55)) drop-shadow(0 0 6px rgba(255,168,67,.42))}
- 50%{background-position:100% 50%;filter:drop-shadow(0 0 4px rgba(255,244,198,.95)) drop-shadow(0 0 12px rgba(255,178,65,.82))}
+ 0%,100%{background-position:0% 50%;filter:drop-shadow(0 0 3px rgba(255,249,150,.95)) drop-shadow(0 0 8px rgba(255,198,0,.78))}
+ 50%{background-position:100% 50%;filter:drop-shadow(0 0 5px rgba(255,255,190,1)) drop-shadow(0 0 15px rgba(255,205,0,1)) drop-shadow(0 0 22px rgba(255,151,0,.72))}
 }
 #vClub #tabHall #gambitSeasonFlash .gambit-season-copy small{
  display:block!important;margin-top:0!important;font:clamp(8px,.9vw,9px)/1.1 Georgia,serif!important;
