@@ -10436,7 +10436,7 @@ function seedUpcoming(){
 }
 function announce(text){
  try{if(typeof window.galmaClubAnnounce==='function')window.galmaClubAnnounce('morty',text,'announcement');}catch(e){}
- try{let a=JSON.parse(localStorage.getItem(ARCH)||'[]');if(!Array.isArray(a))a=[];const signature='raut:'+text;if(!a.some(x=>x?.issue?.rautSignature===signature||x?.rautSignature===signature)){a.unshift({savedAt:Date.now(),issue:{headline:'🏛 Клубные рауты',subtitle:text,rubric:'GALMA GAZETTE · КЛУБНАЯ ХРОНИКА',date:new Date().toLocaleString('ru-RU'),articleText:text,rautSignature:signature}});localStorage.setItem(ARCH,JSON.stringify(a.slice(0,200)));}}catch(e){}
+ try{if(typeof window.galmaLegionGazette==='function')window.galmaLegionGazette(text);}catch(e){}
 }
 function statusText(r){
  const now=Date.now(),start=atMsk(r.date,r.time),open=start-7200000;
