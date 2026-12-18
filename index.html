@@ -9436,7 +9436,7 @@ body.galma-hq-open{overflow:hidden!important}
     clearTimeout(window.galmaGambitCelebrationTimer);window.galmaGambitCelebrationTimer=setTimeout(()=>root.classList.remove('show'),8500);
   }
  window.showGambitTitleCelebration=showCelebration;
- function sync(){const p=phase(),select=$('crGameType'),opt=select&&select.querySelector('option[value="gambit"]');if(opt){opt.hidden=!p.open;opt.disabled=!p.open}if(select&&!p.open&&select.value==='gambit'){select.value='match';if(typeof syncCreateGameType==='function')syncCreateGameType()}const intro=$('crGambitIntro');if(intro&&!p.open)intro.classList.add('hidden');const control=(function(){try{return JSON.parse(localStorage.getItem('galma_gambit_season_control_v1')||'null')}catch(e){return null}})();let flash=$('gambitSeasonFlash');if(!p.open){if(flash)flash.remove();return}if(!flash){flash=document.createElement('div');flash.id='gambitSeasonFlash';flash.className='gambit-season-flash'}const ticker=document.querySelector('#vClub .ticker');if(ticker&&ticker.nextElementSibling!==flash)ticker.insertAdjacentElement('afterend',flash);if(flash){const d=new Date(p.openEnd).toLocaleDateString('ru-RU');flash.removeAttribute('role');flash.removeAttribute('tabindex');flash.removeAttribute('aria-label');flash.onclick=null;flash.onkeydown=null;flash.innerHTML='<img class="gambit-season-rabbit" src="./IMG_2704.webp" alt="Золотой кролик"><div class="gambit-season-copy"><strong>Открытие сезона</strong><span>Золотой гамбит</span><small>Клубное испытание · до '+d+'</small></div>'}}
+ function sync(){const p=phase(),select=$('crGameType'),opt=select&&select.querySelector('option[value="gambit"]');if(opt){opt.hidden=!p.open;opt.disabled=!p.open}if(select&&!p.open&&select.value==='gambit'){select.value='match';if(typeof syncCreateGameType==='function')syncCreateGameType()}const intro=$('crGambitIntro');if(intro&&!p.open)intro.classList.add('hidden');const control=(function(){try{return JSON.parse(localStorage.getItem('galma_gambit_season_control_v1')||'null')}catch(e){return null}})();let flash=$('gambitSeasonFlash');if(!p.open){if(flash)flash.remove();return}if(!flash){flash=document.createElement('div');flash.id='gambitSeasonFlash';flash.className='gambit-season-flash'}const ticker=document.querySelector('#vClub .ticker');if(ticker&&ticker.nextElementSibling!==flash)ticker.insertAdjacentElement('afterend',flash);if(flash){const d=new Date(p.openEnd).toLocaleDateString('ru-RU');flash.removeAttribute('role');flash.removeAttribute('tabindex');flash.removeAttribute('aria-label');flash.onclick=null;flash.onkeydown=null;flash.innerHTML='<i class="gambit-twinkle t1"></i><i class="gambit-twinkle t2"></i><i class="gambit-twinkle t3"></i><i class="gambit-twinkle t4"></i><i class="gambit-twinkle t5"></i><i class="gambit-twinkle t6"></i><img class="gambit-season-rabbit" src="./IMG_2704.webp" alt="Золотой кролик"><div class="gambit-season-copy"><strong>Открытие сезона</strong><span>Золотой гамбит</span><small>Клубное испытание · до '+d+'</small></div>'}}
  window.galmaGambitSyncSeason=sync;
  const oldOpen=window.openCreate;window.openCreate=function(){sync();if(!phase().open&&$('crGameType'))$('crGameType').value='match';return oldOpen&&oldOpen.apply(this,arguments)};
  const oldSync=window.syncCreateGameType;window.syncCreateGameType=function(){if(!phase().open&&$('crGameType')?.value==='gambit')$('crGameType').value='match';return oldSync&&oldSync.apply(this,arguments)};
@@ -15988,8 +15988,28 @@ body.in-hall::before{
   radial-gradient(circle at 69% 76%,#d98b27 0 1px,transparent 3px),
   radial-gradient(circle at 83% 28%,#ffd66b 0 1px,transparent 3px),
   radial-gradient(circle at 94% 67%,#e9a83b 0 1px,transparent 3px)!important;
- opacity:.72!important;filter:drop-shadow(0 0 3px rgba(235,166,55,.48))!important;
- animation:galmaGambitPinpricks 3.2s ease-in-out infinite alternate!important;
+ opacity:.32!important;filter:drop-shadow(0 0 2px rgba(235,166,55,.32))!important;
+ animation:none!important;
+}
+#vClub #tabHall #gambitSeasonFlash .gambit-twinkle{
+ position:absolute!important;z-index:3!important;display:block!important;width:5px!important;height:5px!important;
+ border-radius:50%!important;pointer-events:none!important;
+ background:radial-gradient(circle,#fff6cf 0%,#ffd36a 32%,rgba(255,174,48,.48) 58%,transparent 78%)!important;
+ opacity:.12!important;filter:drop-shadow(0 0 2px rgba(255,190,67,.6))!important;
+ animation:galmaIndividualTwinkle 2.8s ease-in-out infinite!important;
+}
+#vClub #tabHall #gambitSeasonFlash .gambit-twinkle.t1{left:8%;top:24%;animation-delay:-.4s!important}
+#vClub #tabHall #gambitSeasonFlash .gambit-twinkle.t2{left:21%;top:70%;animation-delay:-2.1s!important}
+#vClub #tabHall #gambitSeasonFlash .gambit-twinkle.t3{left:38%;top:18%;animation-delay:-1.3s!important}
+#vClub #tabHall #gambitSeasonFlash .gambit-twinkle.t4{left:66%;top:73%;animation-delay:-.8s!important}
+#vClub #tabHall #gambitSeasonFlash .gambit-twinkle.t5{left:82%;top:26%;animation-delay:-2.5s!important}
+#vClub #tabHall #gambitSeasonFlash .gambit-twinkle.t6{left:94%;top:68%;animation-delay:-1.7s!important}
+@keyframes galmaIndividualTwinkle{
+ 0%,100%{opacity:.08;transform:scale(.55);filter:brightness(.7) drop-shadow(0 0 1px rgba(255,185,55,.28))}
+ 18%{opacity:.95;transform:scale(1.45);filter:brightness(1.5) drop-shadow(0 0 7px rgba(255,213,105,.95))}
+ 34%{opacity:.18;transform:scale(.72);filter:brightness(.85) drop-shadow(0 0 2px rgba(255,185,55,.35))}
+ 61%{opacity:.72;transform:scale(1.18);filter:brightness(1.3) drop-shadow(0 0 5px rgba(255,202,79,.78))}
+ 76%{opacity:.1;transform:scale(.5);filter:brightness(.75) drop-shadow(0 0 1px rgba(255,185,55,.25))}
 }
 
 #vClub #tabHall #gambitSeasonFlash::after{
@@ -16047,7 +16067,7 @@ body.in-hall::before{
  #vClub #tabHall #gambitSeasonFlash .gambit-season-copy small{font-size:8px!important}
 }
 @media(prefers-reduced-motion:reduce){
- #vClub #tabHall #gambitSeasonFlash::before,#vClub #tabHall #gambitSeasonFlash::after{animation:none!important}
+ #vClub #tabHall #gambitSeasonFlash::before,#vClub #tabHall #gambitSeasonFlash::after,#vClub #tabHall #gambitSeasonFlash .gambit-twinkle{animation:none!important}
 }
 </style>
 
