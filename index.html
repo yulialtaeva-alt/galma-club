@@ -7418,19 +7418,22 @@ initEmojiPickers();
       fontScale:n(d.fontScale,.5,2.5,1),textRotateY:n(d.textRotateY,-60,60,0),textRotateX:n(d.textRotateX,-50,50,0),textSkewY:n(d.textSkewY,-25,25,0)
     };
   }
-  function load(){
-    const base=serverGazetteIssue&&typeof serverGazetteIssue==='object'?serverGazetteIssue:defaults;
-    const data=clean(base);
+  function withGazetteEvents(issue){
+    const data=clean(issue&&typeof issue==='object'?issue:defaults);
     if(serverGazetteEvents.length){
       const additions=serverGazetteEvents.map(row=>{
         const stamp=new Date(row.created_at).toLocaleString('ru-RU');
         const label={league:'ХРОНИКА ЛИГ',match:'МАТЧЕВАЯ ХРОНИКА',tournament:'ТУРНИРНАЯ ХРОНИКА',gambit:'ЗОЛОТОЙ ГАМБИТ',system:'СОБЫТИЕ СИСТЕМЫ',club:'ХРОНИКА КЛУБА'}[row.category]||'ХРОНИКА КЛУБА';
-        return stamp+'\n'+label+'\n'+String(row.message||'');
+        return stamp+'\\n'+label+'\\n'+String(row.message||'');
       });
-      data.articleText=String(data.articleText||'')+'\n\n=== СТРАНИЦА ===\n\n'+additions.join('\n\n=== СТРАНИЦА ===\n\n');
+      data.articleText=String(data.articleText||'')+'\\n\\n=== СТРАНИЦА ===\\n\\n'+additions.join('\\n\\n=== СТРАНИЦА ===\\n\\n');
     }
     if(!data.photo||data.photo==='undefined')data.photo=ORIGINAL_PHOTO;
     return clean(data);
+  }
+  function load(includeEvents=true){
+    const base=serverGazetteIssue&&typeof serverGazetteIssue==='object'?serverGazetteIssue:defaults;
+    return includeEvents?withGazetteEvents(base):clean(base);
   }
   async function refreshGazetteFromServer(){
     const client=window.galmaSupabase;
@@ -7635,11 +7638,12 @@ initEmojiPickers();
   function updatePreview(){
     if(!draft)return;
     draft=clean(draft);
+    const previewIssue=withGazetteEvents(draft);
     const preview=document.getElementById('gazetteEditorPreview');
-    if(preview){preview.innerHTML=markup(draft,true);applyGazetteCalibration(preview,draft);}
+    if(preview){preview.innerHTML=markup(previewIssue,true);applyGazetteCalibration(preview,previewIssue);}
     const articlePreview=document.getElementById('gazetteArticlePreview');
-    if(articlePreview)articlePreview.innerHTML=articleMarkup(draft);
-    const liveBanner=document.getElementById('gazetteBannerContent');if(liveBanner){liveBanner.innerHTML=markup(draft,false);applyGazetteCalibration(liveBanner,draft);}
+    if(articlePreview)articlePreview.innerHTML=articleMarkup(previewIssue);
+    const liveBanner=document.getElementById('gazetteBannerContent');if(liveBanner){liveBanner.innerHTML=markup(previewIssue,false);applyGazetteCalibration(liveBanner,previewIssue);}
     const vals={gzValTextX:`${draft.textX}%`,gzValTextY:`${draft.textY}%`,gzValTextWidth:`${draft.textWidth}%`,gzValTextRotateY:`${draft.textRotateY}°`,gzValTextRotateX:`${draft.textRotateX}°`,gzValTextSkewY:`${draft.textSkewY}°`,gzValFontScale:`${draft.fontScale.toFixed(1)}×`,gzValPhotoX:`${draft.photoX}%`,gzValPhotoY:`${draft.photoY}%`,gzValPhotoWidth:`${draft.photoWidth}%`,gzValPhotoHeight:`${draft.photoHeight}%`,gzValPhotoScale:`${draft.photoScale.toFixed(2)}×`,gzValPhotoRotateY:`${draft.photoRotateY}°`,gzValPhotoRotateX:`${draft.photoRotateX}°`,gzValPhotoSkewY:`${draft.photoSkewY}°`};
     Object.entries(vals).forEach(([id,v])=>{const el=document.getElementById(id);if(el)el.textContent=v;});
     const toggle=document.getElementById('gzTogglePhoto');
@@ -7695,7 +7699,7 @@ initEmojiPickers();
     }
     const prior=serverGazetteIssue&&typeof serverGazetteIssue==='object'?serverGazetteIssue:null;
     publishedBeforeEdit=prior?{issue:clean(prior),exists:true}:{issue:clean(defaults),exists:false};
-    draft=load();
+    draft=load(false);
     [['gzHeadline','headline'],['gzSubtitle','subtitle'],['gzRubric','rubric'],['gzDate','date'],['gzArticleText','articleText'],['gzColor','color'],['gzRubricColor','rubricColor'],['gzHeadlineColor','headlineColor'],['gzSubtitleColor','subtitleColor'],['gzDateColor','dateColor'],['gzTitleFont','titleFont'],['gzSubtitleFont','subtitleFont'],['gzRubricFont','rubricFont'],['gzDateFont','dateFont'],['gzBodyFont','bodyFont'],['gzHeadlineScale','headlineScale'],['gzSubtitleScale','subtitleScale'],['gzRubricScale','rubricScale'],['gzDateScale','dateScale']].forEach(([id,key])=>setField(id,key));
     const file=document.getElementById('gzPhotoFile');if(file)file.value='';
     const panel=document.getElementById('gzCalibrationPanel');if(panel)panel.open=false;
