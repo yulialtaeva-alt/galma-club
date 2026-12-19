@@ -8119,8 +8119,8 @@ initEmojiPickers();
       if(client.auth&&typeof client.auth.onAuthStateChange==='function'&&!window.galmaGazetteAuthRefreshBound){
         window.galmaGazetteAuthRefreshBound=true;
         client.auth.onAuthStateChange((event)=>{
-          if(event==='SIGNED_IN'){
-            setTimeout(()=>refreshGazetteFromServer().catch(error=>console.warn('Galma Gazette sign-in refresh failed:',error)),250);
+          if(event==='SIGNED_IN'||event==='TOKEN_REFRESHED'){
+            setTimeout(()=>refreshGazetteFromServer().catch(error=>console.warn('Galma Gazette auth refresh failed:',error)),250);
           }
         });
       }
