@@ -7615,7 +7615,31 @@ initEmojiPickers();
   let gazetteRefreshPromise=null;
   let serverGazetteReady=Promise.resolve(null);
   let archivedReading=false,latestReadingMarkup=null;
+  let gazetteDraftSaveTimer=null,gazetteDraftSaving=Promise.resolve(),gazetteDraftLoading=false;
   const clone=o=>JSON.parse(JSON.stringify(o));
+  async function saveGazetteDraftNow(issue){
+    const client=window.galmaSupabase;
+    if(!client||!me||!me.id||isGuest)throw new Error('Для сохранения черновика войди в редакцию.');
+    const payload={draft_key:'main',issue:clean(issue),updated_by:me.id,updated_at:new Date().toISOString()};
+    const result=await client.from('galma_gazette_drafts').upsert(payload,{onConflict:'draft_key'});
+    if(result.error)throw result.error;
+    return true;
+  }
+  function queueGazetteDraftSave(){
+    if(gazetteDraftLoading||!draft||document.getElementById('mGazetteEdit')?.classList.contains('hidden'))return;
+    if(gazetteDraftSaveTimer)clearTimeout(gazetteDraftSaveTimer);
+    gazetteDraftSaveTimer=setTimeout(()=>{
+      gazetteDraftSaveTimer=null;
+      gazetteDraftSaving=gazetteDraftSaving.catch(()=>{}).then(()=>saveGazetteDraftNow(draft)).then(()=>{
+        const status=document.getElementById('gzPublishStatus');
+        if(status&&document.getElementById('mGazetteEdit')&&!document.getElementById('mGazetteEdit').classList.contains('hidden'))status.textContent='Черновик автоматически сохранён на сервере.';
+      }).catch(error=>{
+        console.warn('Galma Gazette draft autosave failed:',error);
+        const status=document.getElementById('gzPublishStatus');
+        if(status&&document.getElementById('mGazetteEdit')&&!document.getElementById('mGazetteEdit').classList.contains('hidden'))status.textContent='Не удалось сохранить черновик на сервере: '+(error.message||'ошибка соединения');
+      });
+    },700);
+  }
   const GAZETTE_FONTS={classic:"Georgia,'Times New Roman',serif",editorial:"'Palatino Linotype','Book Antiqua',Palatino,serif",modern:"'Trebuchet MS',Arial,sans-serif",sans:"Arial,Helvetica,sans-serif"};
   const gazetteFont=key=>GAZETTE_FONTS[key]||GAZETTE_FONTS.classic;
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -7926,6 +7950,7 @@ initEmojiPickers();
     Object.entries(vals).forEach(([id,v])=>{const el=document.getElementById(id);if(el)el.textContent=v;});
     const toggle=document.getElementById('gzTogglePhoto');
     if(toggle)toggle.textContent=draft.photoRemoved?'Вернуть фотографию · восстановить две колонки':'Убрать фотографию';
+    queueGazetteDraftSave();
   }
   function readArchive(){return serverGazetteArchive.slice();}
   let archiveSelectedDate='';
@@ -7977,7 +8002,17 @@ initEmojiPickers();
     }
     const prior=serverGazetteIssue&&typeof serverGazetteIssue==='object'?serverGazetteIssue:null;
     publishedBeforeEdit=prior?{issue:clean(prior),exists:true}:{issue:clean(defaults),exists:false};
-    draft=load();
+    gazetteDraftLoading=true;
+    try{
+      const {data:draftRow,error:draftError}=await window.galmaSupabase.from('galma_gazette_drafts').select('issue,updated_at').eq('draft_key','main').maybeSingle();
+      if(draftError)throw draftError;
+      draft=draftRow?.issue&&typeof draftRow.issue==='object'?clean(draftRow.issue):load();
+    }catch(draftError){
+      gazetteDraftLoading=false;
+      if(typeof pop==='function')pop('Черновик недоступен','Не удалось загрузить серверный черновик. Повтори открытие редакции.',true);
+      console.warn('Galma Gazette draft load failed:',draftError);return;
+    }
+    gazetteDraftLoading=false;
     [['gzHeadline','headline'],['gzSubtitle','subtitle'],['gzRubric','rubric'],['gzDate','date'],['gzArticleText','articleText'],['gzColor','color'],['gzRubricColor','rubricColor'],['gzHeadlineColor','headlineColor'],['gzSubtitleColor','subtitleColor'],['gzDateColor','dateColor'],['gzTitleFont','titleFont'],['gzSubtitleFont','subtitleFont'],['gzRubricFont','rubricFont'],['gzDateFont','dateFont'],['gzBodyFont','bodyFont'],['gzHeadlineScale','headlineScale'],['gzSubtitleScale','subtitleScale'],['gzRubricScale','rubricScale'],['gzDateScale','dateScale']].forEach(([id,key])=>setField(id,key));
     const file=document.getElementById('gzPhotoFile');if(file)file.value='';
     const panel=document.getElementById('gzCalibrationPanel');if(panel)panel.open=false;
@@ -8168,8 +8203,12 @@ initEmojiPickers();
       if(!draft)return;const data=clean(draft),status=document.getElementById('gzPublishStatus');
       if(status)status.textContent='Сохраняем выпуск и архив на сервер Galma…';
       try{
-        const previous=publishedBeforeEdit&&publishedBeforeEdit.exists?publishedBeforeEdit.issue:null;
+        if(gazetteDraftSaveTimer){clearTimeout(gazetteDraftSaveTimer);gazetteDraftSaveTimer=null;}
+        await gazetteDraftSaving.catch(()=>{});
+        await saveGazetteDraftNow(data);
         await publishGazetteToServer(data);
+        const clearResult=await window.galmaSupabase.from('galma_gazette_drafts').delete().eq('draft_key','main');
+        if(clearResult.error)console.warn('Published Gazette draft could not be cleared:',clearResult.error);
       }catch(e){
         if(status)status.textContent='Не удалось опубликовать выпуск на сервере: '+(e.message||'ошибка соединения')+'. Текущая публикация не заменена.';
         console.error('Galma Gazette server publish failed:',e);return;
