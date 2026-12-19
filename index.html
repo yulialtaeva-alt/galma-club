@@ -7541,6 +7541,31 @@ initEmojiPickers();
   let publishedBeforeEdit=null;
   let serverGazetteIssueId=null;
   let serverGazetteIssue=null;
+  let cachedGazetteIssue=null;
+  const GAZETTE_PUBLISHED_CACHE_KEY='galma_gazette_published_cache_v1';
+  function readGazettePublishedCache(){
+    try{
+      const raw=localStorage.getItem(GAZETTE_PUBLISHED_CACHE_KEY);
+      if(!raw)return;
+      const saved=JSON.parse(raw);
+      if(saved&&saved.version===1&&saved.issue&&typeof saved.issue==='object'){
+        cachedGazetteIssue=clean(saved.issue);
+      }
+    }catch(error){console.warn('Galma Gazette local cache could not be read:',error);}
+  }
+  function writeGazettePublishedCache(issue,id,occurredAt){
+    try{
+      localStorage.setItem(GAZETTE_PUBLISHED_CACHE_KEY,JSON.stringify({
+        version:1,id:id||null,occurredAt:occurredAt||null,savedAt:Date.now(),issue:clean(issue)
+      }));
+      cachedGazetteIssue=clean(issue);
+    }catch(error){console.warn('Galma Gazette local cache could not be saved:',error);}
+  }
+  function clearGazettePublishedCache(){
+    cachedGazetteIssue=null;
+    try{localStorage.removeItem(GAZETTE_PUBLISHED_CACHE_KEY);}catch(error){}
+  }
+  readGazettePublishedCache();
   let serverGazetteArchive=[];
   let serverGazetteEvents=[];
   let serverGazetteProfiles=[];
@@ -7598,9 +7623,16 @@ initEmojiPickers();
       const latest=latestResult.data;
       serverGazetteIssueId=latest?.id||null;
       try{
-        const body=latest?.body;
-        serverGazetteIssue=body?clean(typeof body==='string'?JSON.parse(body):body):clean(defaults);
-        preloadGazetteBannerPhoto(serverGazetteIssue);
+        if(!latest){
+          serverGazetteIssue=clean(defaults);
+          clearGazettePublishedCache();
+        }else{
+          const body=latest.body;
+          if(!body)throw new Error('Published Gazette issue has an empty body.');
+          serverGazetteIssue=clean(typeof body==='string'?JSON.parse(body):body);
+          writeGazettePublishedCache(serverGazetteIssue,latest.id,latest.occurred_at);
+          preloadGazetteBannerPhoto(serverGazetteIssue);
+        }
       }catch(parseError){
         console.error('Galma Gazette saved issue could not be parsed:',parseError);
         serverGazetteIssue=clean(defaults);
@@ -7748,7 +7780,7 @@ initEmojiPickers();
     gazettePreloadedPhotoUrl=url;
   }
   function markup(d,readMode){
-    const photo=d.photoRemoved?'':`<div class="gazette-modern-photo" style="position:relative"><span class="gazette-photo-diagnostic" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:6px;text-align:center;color:#ead3b0;background:rgba(20,12,12,.88);font:11px/1.4 Georgia,serif;z-index:2">Проверяю изображение…</span><img src="${esc(d.photo)}" alt="Иллюстрация выпуска" loading="eager" fetchpriority="high" decoding="async" style="transform:scale(${d.photoScale})" onload="this.closest('.gazette-modern-photo')?.querySelector('.gazette-photo-diagnostic')?.remove()" onerror="const box=this.closest('.gazette-modern-photo');const label=box?.querySelector('.gazette-photo-diagnostic');if(!this.dataset.galmaRetried){if(label)label.textContent='Ошибка загрузки · код GZ-PHOTO-01 · пробую ещё раз…';this.dataset.galmaRetried='1';const retryUrl=new URL(this.src,location.href);retryUrl.searchParams.set('galma_retry',Date.now());this.src=retryUrl.href}else{this.style.visibility='hidden';if(label)label.textContent='ФОТО НЕ ЗАГРУЗИЛОСЬ · КОД GZ-PHOTO-02';box?.classList.add('gazette-photo-unavailable')}"></div>`;
+    const photo=d.photoRemoved?'':`<div class="gazette-modern-photo"><img src="${esc(d.photo)}" alt="Иллюстрация выпуска" loading="eager" fetchpriority="high" decoding="async" style="transform:scale(${d.photoScale})" onerror="if(!this.dataset.galmaRetried){this.dataset.galmaRetried='1';const retryUrl=new URL(this.src,location.href);retryUrl.searchParams.set('galma_retry',Date.now());this.src=retryUrl.href}else{this.closest('.gazette-modern-photo')?.remove()}"></div>`;
     const copy=`<div class="gazette-modern-copy" style="--gz-copy-color:${d.color};--gz-copy-x:${d.textX}%;--gz-copy-y:${d.textY}%;--gz-copy-width:${d.textWidth}%;--gz-font-scale:${d.fontScale};--gz-copy-align:${d.textAlign};--gz-rubric-color:${d.rubricColor};--gz-headline-color:${d.headlineColor};--gz-subtitle-color:${d.subtitleColor};--gz-date-color:${d.dateColor};--gz-rubric-font:${gazetteFont(d.rubricFont)};--gz-headline-font:${gazetteFont(d.titleFont)};--gz-subtitle-font:${gazetteFont(d.subtitleFont)};--gz-date-font:${gazetteFont(d.dateFont)};--gz-rubric-scale:${d.rubricScale};--gz-headline-scale:${d.headlineScale};--gz-subtitle-scale:${d.subtitleScale};--gz-date-scale:${d.dateScale}">
       <div class="gazette-modern-kicker">${esc(d.rubric)}</div>
       <h2>${esc(d.headline)}</h2><p class="gazette-modern-subtitle">${esc(d.subtitle)}</p>
@@ -7761,7 +7793,11 @@ initEmojiPickers();
     const banner=document.getElementById('gazetteBannerContent'),reading=document.getElementById('gazetteReadingContent');
     try{
       const d=clean(load());
-      if(banner&&!skipBanner){const bannerData=serverGazetteIssue?d:{...d,photoRemoved:true};banner.innerHTML=markup(bannerData,false);applyGazetteCalibration(banner,bannerData);}
+      if(banner&&!skipBanner){
+        const bannerSource=serverGazetteIssue||cachedGazetteIssue;
+        const bannerData=bannerSource?clean(bannerSource):{...d,photoRemoved:true};
+        banner.innerHTML=markup(bannerData,false);applyGazetteCalibration(banner,bannerData);
+      }
       const canEdit=typeof isGuest!=='undefined'&&!isGuest&&typeof me!=='undefined'&&typeof isReservedAdminNick==='function'&&isReservedAdminNick(me.nick);
       if(reading)reading.innerHTML=articleMarkup(d);
       const editAction=document.getElementById('gazetteEditFromReading');if(editAction)editAction.hidden=true;
