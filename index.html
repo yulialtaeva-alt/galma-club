@@ -5450,7 +5450,7 @@ async function showMademWelcomeOnce(){
 }
 async function showGrosWelcomeOnce(){
   if(isGuest||!isGrosNick(me&&me.nick))return;
-  const key='galma_gros_welcome_seen_v2';
+  const key='galma_gros_welcome_seen_v2_'+String(me.id||normalizeGiftPlayer(me.nick));
   try{if(localStorage.getItem(key))return;}catch(e){}
   const old=document.getElementById('mGrosWelcome');if(old)old.remove();
   const overlay=document.createElement('div');overlay.id='mGrosWelcome';
@@ -5503,8 +5503,9 @@ function openAvatarBank(){
   GROS_LION_AVATARS.forEach((file,index)=>{if(present.has(file))return;const button=document.createElement('button');button.type='button';button.className='preset-item preset-portrait';button.dataset.file=file;button.setAttribute('aria-label','Выбрать аватар львёнка');button.onclick=()=>selectPresetAvatar(file,button);const img=document.createElement('img');img.loading=index<8?'eager':'lazy';img.decoding='async';img.src=encodeURI('assets/'+file);img.alt='';button.appendChild(img);grid.appendChild(button);});
   const lions=Array.from(grid.querySelectorAll('.preset-item')).filter(el=>GROS_LION_AVATARS.includes(el.dataset.file));
   const divider=document.createElement('div');divider.className='gros-avatar-divider';divider.textContent='ЛИЧНАЯ КОЛЛЕКЦИЯ БОЛЬШОГО ЛЬВА';
-  grid.prepend(divider);
   lions.reverse().forEach(el=>grid.prepend(el));
+  const firstLion=grid.querySelector('.preset-item[data-file]');
+  if(firstLion)grid.insertBefore(divider,firstLion);else grid.prepend(divider);
  }else{
   grid.querySelectorAll('.preset-item').forEach(el=>{if(GROS_LION_AVATARS.includes(el.dataset.file))el.remove();});
  }
@@ -5556,7 +5557,7 @@ function saveAvatarSelection(options={}){
   };
 
 function p1(){
-  const isMe=isOwnProfileCard(),profileAvatar=isMe?me:cur,g=publicRatingStyle(cur,'total'),av=dAva||{avaT:profileAvatar.avaT,avaV:profileAvatar.avaV,nick:profileAvatar.nick},thObj=boardThemes.find(x=>x.k===(dTheme||me.bTheme))||boardThemes.at(0);
+  const isMe=isOwnProfileCard(),profileAvatar=isMe?me:cur,g=publicRatingStyle(cur,'total'),av=dAva?{...dAva,nick:profileAvatar.nick}:{avaT:profileAvatar.avaT,avaV:profileAvatar.avaV,nick:profileAvatar.nick},thObj=boardThemes.find(x=>x.k===(dTheme||me.bTheme))||boardThemes.at(0);
   $('cAvaBox').className='ava-big '+g.c;$('cAvaBox').style.margin='23px auto 7px';$('cAvaBox').innerHTML=avaH(av);$('cLeague').innerHTML=cur.hide===true?'<div style="color:#e2bd62;font-weight:800;letter-spacing:1px">🃏 ДЖОКЕР · ВНЕ ЛИГ</div>':'<div class="profile-rating-label">РЕЙТИНГ</div><b class="profile-rating-value">'+playerRating(cur)+'</b><div class="profile-league-line"><span class="profile-league-gem '+g.c+'">◆</span><span>'+overallLeagueStyle(cur).l+'</span></div>';$('cNickBig').innerText=cur.nick;
   $('cAvaEdit').classList.toggle('hidden',!isMe||isGuest);$('myRecordsProfile').classList.toggle('hidden',!(isMe&&!isGuest));if(isMe&&!isGuest)renderMyRecords();const avaRule=$('avatarRuleText');if(avaRule)avaRule.textContent=isAriAvatarAccount()?'Ари может менять аватар без ограничений.':'Аватар можно менять один раз в 14 дней.';$('cView').classList.toggle('hidden',isMe&&!isGuest);$('cEdit').classList.toggle('hidden',!isMe||isGuest);$('cOtherBtns').classList.toggle('hidden',isMe);$('cDetails').innerHTML=(cur.city?'<div>🏙️ Город: <b>'+escChat(cur.city)+'</b></div>':'')+(cur.year?'<div>🎂 Год рождения: <b>'+escChat(cur.year)+'</b></div>':'')+(cur.sex?'<div>Пол: <b>'+escChat(cur.sex)+'</b></div>':'')+(cur.reg?'<div>📅 Регистрация: <b>'+escChat(cur.reg)+'</b></div>':'');renderPlayerGifts();if(!isMe){const already=Array.isArray(me.contacts)&&me.contacts.some(id=>String(id)===String(cur.id));$('cOtherBtns').innerHTML='<button style="flex:1" onclick="openProfilePM()">✉️ Написать</button>'+(already?'<span style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;color:#e7c47d;font-size:12px"><img src="contact_icon.webp.webp" alt="" style="width:22px;height:22px;object-fit:contain"> В контактах</span>':'<button class="sec" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px" onclick="addContact(cur.id)"><img src="contact_icon.webp.webp" alt="" style="width:22px;height:22px;object-fit:contain"> В контакты</button>');}
   if(isMe&&isGuest){$('cView').innerHTML='<div style="text-align:center;line-height:1.7">Вы находитесь в клубе под маской гостя.<br>Ваш никнейм: <b>'+escChat(me.nick)+'</b><br>Гостевая история не сохраняется.<br><button class="sec" style="width:100%;margin-top:10px" onclick="logoutAccount()">Снять маску и выйти</button></div>';return;}
