@@ -8061,10 +8061,23 @@ initEmojiPickers();
       const status=document.getElementById('gzPublishStatus');if(status)status.textContent='Изображение из репозитория вставлено в статью.';
     });
     const repoUse=document.getElementById('gzUseRepositoryPhoto');
-    if(repoUse)repoUse.addEventListener('click',()=>{
-      const url=repoSelect&&repoSelect.value;if(!url||!draft)return;
-      draft.photo=url;draft.photoRemoved=false;draft.articlePhoto=url;draft.articlePhotoRemoved=false;updatePreview();
-      const status=document.getElementById('gzRepositoryPhotoStatus');if(status)status.textContent='Изображение выбрано. Опубликуйте выпуск, чтобы сохранить его для всех.';
+    if(repoUse)repoUse.addEventListener('click',async()=>{
+      const selectedUrl=repoSelect&&repoSelect.value;if(!selectedUrl||!draft)return;
+      const status=document.getElementById('gzRepositoryPhotoStatus');
+      const client=window.galmaSupabase;
+      if(!client||!me||!me.id||isGuest){if(status)status.textContent='Для публикации фотографии войди в редакцию.';return;}
+      if(status)status.textContent='Публикуем новую фотографию баннера…';
+      try{
+        const url=new URL(selectedUrl,location.href);url.searchParams.set('galma_v',Date.now().toString());
+        const published=clean(serverGazetteIssue||defaults);
+        published.photo=url.href;published.photoRemoved=false;
+        await publishGazetteToServer(published);
+        draft.photo=url.href;draft.photoRemoved=false;updatePreview();
+        if(status)status.textContent='Фотография баннера опубликована и обновится у посетителей без перезагрузки. Фото полного выпуска не изменено.';
+      }catch(error){
+        if(status)status.textContent='Не удалось опубликовать фотографию: '+(error.message||'ошибка сервера');
+        console.warn('Gazette repository banner publish failed:',error);
+      }
     });
     const upload=document.getElementById('gzPhotoFile');if(upload)upload.addEventListener('change',async ev=>{
       const file=ev.target.files&&ev.target.files[0];if(!file)return;if(!draft)draft=load();
