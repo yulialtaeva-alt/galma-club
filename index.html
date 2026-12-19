@@ -13335,6 +13335,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   };
   window.galmaEnterRautServerTable=async function(tableId){
     await refreshServerHall();
+    if(curT&&curT.serverBacked&&String(curT.serverId)===String(tableId)&&role==='player')return true;
     const {data,error}=await sb.from('galma_tables').select('*').eq('id',tableId).single();
     if(error)throw error;
     const target=mapServerTable(data);
