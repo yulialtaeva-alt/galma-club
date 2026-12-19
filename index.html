@@ -10904,6 +10904,7 @@ async function refreshServerRauts(force){
     createdAt:Date.parse(x.created_at)||Date.now(),startedAt:Date.parse(x.started_at)||0,completedAt:Date.parse(x.completed_at)||0,
     __server:true
    }));
+   serverRows.forEach(row=>{if(row.status==='live'&&row.participants.includes(currentId()))setActiveRaut(row.id,true)});
    serverRefreshAt=Date.now();return serverRows;
   }catch(error){console.warn('Galma raut server sync failed:',error);return null;}
   finally{serverRefreshBusy=false;serverRefreshPromise=null;}
@@ -11049,13 +11050,23 @@ window.galmaRautJoin=async function(id){
 };
 window.galmaRautCheckin=function(){return false;};
 
-window.galmaRautOpen=function(id,matchId){
+window.galmaRautOpen=async function(id,matchId){
  const r=read().find(x=>x.id===id),m=r?.rounds?.flat().find(x=>x.id===matchId);
  if(!r||!m||m.status!=='ready'||!m.b||(String(m.a)!==currentId()&&String(m.b)!==currentId()))return;
- const localA=String(m.a)===currentId()?'me':m.a,localB=String(m.b)===currentId()?'me':m.b;
+ const sb=window.galmaSupabase;
+ if(!sb||typeof window.galmaEnterRautServerTable!=='function')return pop('Раут','Серверный игровой стол пока недоступен. Обновите страницу.',true);
  setActiveRaut(id,true);hide('mRes');
- const table={id:'raut_'+id+'_'+matchId,owner:'me',n:'🏛 Раут · '+r.label,m:r.mode,tSec:10,rSec:120,homeLim:40,swap:false,min:0,cCol:1,p1:localA,p2:localB,sp:[],state:null,isRautMatch:true,rautId:id,rautMatchId:matchId,rautPhase:0,rautClock:{white:120,black:120}};
- tbls=tbls.filter(t=>t.id!==table.id);tbls.push(table);curT=table;myCol=table.p1==='me'?1:table.p2==='me'?2:1;vSide=myCol;role='spectator';joinTable(table.p1==='me'||table.p2==='me'?'player':'spectator');
+ try{
+  const {data,error}=await sb.rpc('galma_raut_open_match_table',{p_raut_id:id,p_match_id:matchId});
+  if(error)throw error;
+  const row=Array.isArray(data)?data[0]:data;
+  if(!row||!row.id)throw new Error('Сервер не вернул игровой стол.');
+  await window.galmaEnterRautServerTable(row.id);
+ }catch(error){
+  console.warn('Raut server table open failed:',error);
+  const detail=String(error&&error.message||'');
+  pop('Раут','Не удалось открыть серверную партию. '+(detail.includes('another table')?'Сначала завершите другую партию.':'Попробуйте обновить страницу.'),true);
+ }
 };
 let rautAutoOpening=false;
 function maybeAutoOpenReadyMatch(){
@@ -11071,8 +11082,8 @@ function maybeAutoOpenReadyMatch(){
   const alreadyInThisRaut=Boolean(curT?.isRautMatch&&String(curT.rautId)===String(id));
   if(gameView&&!gameView.classList.contains('hidden')&&!alreadyInThisRaut)continue;
   rautAutoOpening=true;
-  try{window.galmaRautOpen(id,match.id);return true;}
-  finally{setTimeout(()=>{rautAutoOpening=false;},1200);}
+  Promise.resolve(window.galmaRautOpen(id,match.id)).catch(error=>console.warn('Raut automatic start failed:',error)).finally(()=>{rautAutoOpening=false;});
+  return true;
  }
  return false;
 }
@@ -11096,6 +11107,7 @@ const oldEndG=window.endG;
 if(typeof oldEndG==='function'&&!oldEndG.__rautWrapped){
  const wrapped=function(w,reason){
   const table=curT&&curT.isRautMatch?curT:null;
+  if(table&&table.serverBacked)return;
   if(table&&w===0){
    if(Number(table.rautPhase||0)===0){table.rautPhase=1;table.tSec=5;table.rSec=60;const a=table.p1;table.p1=table.p2;table.p2=a;myCol=table.p1==='me'?1:table.p2==='me'?2:myCol;vSide=myCol;oldEndG.call(this,0,reason+' Переход к Молнии со сменой цвета.');startMatch();return;}
    if(Number(table.rautPhase||0)===1){table.rautPhase=2;table.tSec=0;table.rSec=90;table.rautClock={white:90,black:60};oldEndG.call(this,0,reason+' Переход к Армагеддону: Белые 90с, Чёрные 60с.');startMatch();const st=ensureTableState(table);tms={t1:0,r1:90,t2:0,r2:60};st.tms={...tms};updBars();saveActiveTableState();return;}
@@ -12479,7 +12491,11 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       cCol:Number(settings.color)||1,bTheme:String(settings.theme||'th-classic'),
       p1:localPlayer(row.player1_id),p2:localPlayer(row.player2_id),
       sp:Array.isArray(row.spectators)?row.spectators.map(localPlayer).filter(Boolean):[],
-      challengerId:row.challenger_id||null,state:mappedState
+      challengerId:row.challenger_id||null,state:mappedState,
+      isRautMatch:Boolean(settings.raut_id),
+      rautId:settings.raut_id?String(settings.raut_id):null,
+      rautMatchId:settings.raut_match_id?String(settings.raut_match_id):null,
+      rautPhase:Number(settings.raut_phase)||0
     };
   }
   async function withServerMoveHistory(row){
@@ -13317,6 +13333,16 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   window.joinTable=function(rl){
     if(curT&&curT.serverBacked)return serverJoin(rl);
     return localJoinTable.apply(this,arguments);
+  };
+  window.galmaEnterRautServerTable=async function(tableId){
+    const {data,error}=await sb.from('galma_tables').select('*').eq('id',tableId).single();
+    if(error)throw error;
+    const target=mapServerTable(data);
+    if(!target.isRautMatch)throw new Error('The server table is not linked to a club raut.');
+    const index=tbls.findIndex(t=>t.serverBacked&&String(t.id)===String(target.id));
+    if(index>=0)tbls[index]=target;else tbls.unshift(target);
+    curT=target;
+    return serverJoin('player');
   };
   window.sitAtCurrentTable=function(){
     if(curT&&curT.serverBacked)return serverJoin('player');
