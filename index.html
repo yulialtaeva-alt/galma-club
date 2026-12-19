@@ -12008,8 +12008,9 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
 
   const localSaveP = window.saveP;
   window.saveP = async function () {
-    const previousAvatar = { avaT:me.avaT, avaV:me.avaV, tAva:me.tAva };
+    const previousProfile = me ? JSON.parse(JSON.stringify(me)) : null;
     const selectedAvatar = dAva ? { ...dAva } : null;
+    const selectedTheme = dTheme;
     const passwordInput = $('ePass');
     const newPassword = passwordInput ? passwordInput.value : '';
     if (newPassword && newPassword.length < 6)
@@ -12023,11 +12024,14 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if (me && me.id && !isGuest) {
       const profileSaved = await syncCurrentProfile();
       if (profileSaved === false) {
-        me.avaT = previousAvatar.avaT; me.avaV = previousAvatar.avaV; me.tAva = previousAvatar.tAva;
-        if (selectedAvatar) dAva = selectedAvatar;
+        // Keep the editor draft, but never leave a half-saved profile locally
+        // when the server rejected the profile update.
+        if (previousProfile) Object.assign(me, previousProfile);
+        dAva = selectedAvatar;
+        dTheme = selectedTheme;
         saveM(); p1();
         if (passwordInput) passwordInput.value = newPassword;
-        return;
+        return false;
       }
     }
     if (newPassword) {
