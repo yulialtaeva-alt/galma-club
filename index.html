@@ -11070,7 +11070,7 @@ window.galmaRautOpen=async function(id,matchId){
 };
 let rautAutoOpening=false;
 function maybeAutoOpenReadyMatch(){
- if(rautAutoOpening||isGuest||!me?.id||gameLive)return false;
+ if(rautAutoOpening||isGuest||!me?.id||(gameLive&&role==='player'))return false;
  const active=activeRautIds();
  for(const id of active){
   const r=read().find(x=>x.id===id);
@@ -11080,9 +11080,6 @@ function maybeAutoOpenReadyMatch(){
   if(lastForPlayer&&lastForPlayer.winner&&String(lastForPlayer.winner)!==currentId()){setActiveRaut(id,false);continue;}
   const match=(r.rounds||[]).flat().find(m=>m.status==='ready'&&!m.winner&&m.b&&(String(m.a)===currentId()||String(m.b)===currentId()));
   if(!match)continue;
-  const gameView=document.getElementById('vGame');
-  const alreadyInThisRaut=Boolean(curT?.isRautMatch&&String(curT.rautId)===String(id));
-  if(gameView&&!gameView.classList.contains('hidden')&&!alreadyInThisRaut)continue;
   rautAutoOpening=true;
   Promise.resolve(window.galmaRautOpen(id,match.id)).catch(error=>console.warn('Raut automatic start failed:',error)).finally(()=>{rautAutoOpening=false;});
   return true;
