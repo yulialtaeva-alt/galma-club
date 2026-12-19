@@ -3983,7 +3983,7 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
       <div class="gazette-editor-layout">
         <section class="gazette-editor-controls-panel">
           <h2 class="gazette-editor-section-title">Левая колонка · фотография</h2>
-          <label for="gzPhotoFile">Главная фотография выпуска · заменяет фото и в баннере, и в статье</label>
+          <label for="gzPhotoFile">Фотография баннера · появляется у всех сразу после загрузки</label>
           <input id="gzPhotoFile" type="file" accept="image/*">
           <label for="gzRepositoryPhoto">Или выбрать изображение из репозитория</label>
           <select id="gzRepositoryPhoto"><option value="">Загрузить список изображений…</option></select>
@@ -8087,8 +8087,11 @@ initEmojiPickers();
         if(error)throw error;
         const {data:publicData}=client.storage.from('galma-gazette').getPublicUrl(path);
         if(!publicData?.publicUrl)throw new Error('Не удалось получить адрес загруженного изображения.');
-        draft.photo=publicData.publicUrl;draft.photoRemoved=false;draft.articlePhoto=publicData.publicUrl;draft.articlePhotoRemoved=false;updatePreview();
-        if(status)status.textContent='Фотография сохранена на сервере: '+width+' × '+height+' px, WebP, '+Math.round(blob.size/1024)+' КБ.';
+        const published=clean(serverGazetteIssue||defaults);
+        published.photo=publicData.publicUrl;published.photoRemoved=false;
+        await publishGazetteToServer(published);
+        draft.photo=publicData.publicUrl;draft.photoRemoved=false;updatePreview();
+        if(status)status.textContent='Фотография баннера опубликована и уже доступна всем. Фото полного выпуска не изменено.';
       }catch(error){if(status)status.textContent='Не удалось загрузить фотографию: '+(error.message||'ошибка хранилища');console.warn('Gazette image upload failed:',error);}
     });
     document.querySelectorAll('#mGazetteEdit .gazette-mode-tab').forEach(tab=>tab.addEventListener('click',()=>{
