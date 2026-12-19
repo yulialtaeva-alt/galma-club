@@ -10899,7 +10899,9 @@ function getPerson(id){return id==='me'||String(id)===String(me&&me.id||'')?me:(
 function rating(id){const p=getPerson(id);return Number(p?.rat?.total?.r)||Number(p?.rat?.m3x3?.r)||0}
 function nick(id){return getPerson(id)?.nick||String(id)}
 function avatar(id){const p=getPerson(id);try{return p?avaH(p):'♟'}catch(e){return'♟'}}
-function seedUpcoming(){
+function seedUpcoming(){return;}
+/* legacy local schedule disabled: Saturday schedule is server-owned. */
+function legacySeedUpcomingDisabled(){
  if(serverRows)return;
  const now=mskNow(),today=dateKey(now),days=[];
  for(let i=0;i<35;i++){const d=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+i));if(d.getUTCDay()===6)days.push(dateKey(d));}
@@ -10921,10 +10923,7 @@ function seedUpcoming(){
  }));
  if(changed)save(rows);
 }
-function announce(text){
- try{if(typeof window.galmaClubAnnounce==='function')window.galmaClubAnnounce('morty',text,'announcement');}catch(e){}
- try{if(typeof window.galmaLeagueGazette==='function')window.galmaLeagueGazette(text);}catch(e){}
-}
+function announce(text){ /* Server publishes one Ari announcement only when the Saturday evening actually starts. */ }
 function statusText(r){
  const now=Date.now(),start=atMsk(r.date,r.time),open=start-7200000;
  if(r.status==='complete')return'Завершён';
@@ -11006,8 +11005,13 @@ function render(){
  const rows=read().filter(r=>r.status!=='archived').sort((a,b)=>atMsk(a.date,a.time)-atMsk(b.date,b.time)).slice(0,12);
  host.innerHTML=rows.map(r=>{
   const start=atMsk(r.date,r.time),open=start-7200000,now=Date.now(),joined=(r.participants||[]),registered=joined.includes(currentId()),joinWindow=now>=open&&now<start&&['registration','scheduled'].includes(r.status),canJoin=!isGuest&&joinWindow;
-  const matchCards=(r.rounds||[]).map((round,i)=>'<div class="raut-muted" style="margin-top:8px"><b>Круг '+(i+1)+'</b></div>'+round.map(m=>'<div class="raut-match">'+personChip(m.a)+(m.b?' <span style="color:#c9ad7a">vs</span> '+personChip(m.b):'')+'<div class="raut-muted">'+esc(m.note||m.status||'Ожидание')+(m.winner?' · Проход: '+esc(nick(m.winner)):'')+'</div>'+(m.status==='checkin'&&(m.a===currentId()||m.b===currentId())?'<button class="sec raut-action" onclick="galmaRautCheckin(\''+r.id+'\',\''+m.id+'\')">Я на месте</button>':'')+(m.status==='checkin'&&(m.a==='me'||m.b==='me')&&(m.present||[]).includes('me')&&!((m.present||[]).includes(m.a==='me'?m.b:m.a))?'<div class="raut-muted">✓ Ваше место закреплено. Можете смотреть другие столы — когда соперник отметится, появится приглашение вернуться.</div>':'')+(m.status==='checkin'&&m.b?'<button class="sec" onclick="galmaRautOpen(\''+r.id+'\',\''+m.id+'\')">Открыть игровой стол</button>':'')+'</div>').join('')).join('');
-  return '<section class="raut-slot"><div class="raut-slot-head"><div><b>🏛 '+esc(r.label)+'</b><div class="raut-muted">'+esc(r.date)+' · '+esc(r.time)+' МСК · '+esc(r.mode==='m3x3'?'Квадрат 3×3':r.mode==='m3x4'?'Прямоугольник 3×4':'Треугольник')+'</div></div><b style="color:#f3c677">'+esc(statusText(r))+'</b></div><div class="raut-muted">Регистрация: '+new Date(open).toLocaleTimeString('ru-RU',{timeZone:'Europe/Moscow',hour:'2-digit',minute:'2-digit'})+'–'+esc(r.time)+' МСК · Кворум 6 игроков</div><div class="raut-avatars">'+(joined.map(personChip).join('')||'')+'</div><div class="raut-muted">Участников: '+joined.length+' / минимум 6</div>'+'<div class="raut-reg-actions"><button class="sec raut-action" '+(canJoin?'':'disabled')+' onclick="galmaRautJoin(\''+r.id+'\')">'+(registered?'✓ Вы записаны · отменить':joinWindow?(isGuest?'Войдите для записи':'✍️ Записаться на раут'):now<open?'Запись откроется в '+new Date(open).toLocaleTimeString('ru-RU',{timeZone:'Europe/Moscow',hour:'2-digit',minute:'2-digit'})+' МСК':'Регистрация закрыта')+'</button></div>'+(r.status==='cancelled'?'<div class="raut-warning">'+esc(r.cancelReason||'Раут отменён')+'</div>':'')+(r.status==='bracket'||r.status==='complete'?matchCards:'')+(r.status==='complete'?'<div class="raut-panel"><b>🏆 Призёры</b><div class="raut-avatars">'+(r.podium||[]).map((id,i)=>'<span class="raut-player">'+['🥇','🥈','🥉'][i]+' '+esc(nick(id))+'</span>').join('')+'</div></div>':'')+'</section>';
+  const matchCards=(r.rounds||[]).map((round,i)=>'<div class="raut-muted" style="margin-top:8px"><b>Круг '+(i+1)+'</b></div>'+round.map(m=>{
+   const mine=String(m.a)===currentId()||String(m.b)===currentId();
+   const state=m.status==='ready'?'Матч открыт':m.status==='waiting'?'Ожидается завершение предыдущего матча':m.status==='bye'?'Автопроход по рейтингу':m.status==='complete'?'Матч завершён':(m.note||m.status||'');
+   const action=m.status==='ready'&&mine?'<button class="sec" onclick="galmaRautOpen(\''+r.id+'\',\''+m.id+'\')">Играть следующий матч</button>':'';
+   return '<div class="raut-match">'+personChip(m.a)+(m.b?' <span style="color:#c9ad7a">vs</span> '+personChip(m.b):'')+'<div class="raut-muted">'+esc(m.note||state)+(m.winner?' · Победитель: '+esc(nick(m.winner)):'')+'</div>'+action+'</div>';
+  }).join('')).join('');
+  return '<section class="raut-slot"><div class="raut-slot-head"><div><b>🏛 '+esc(r.label)+'</b><div class="raut-muted">'+esc(r.date)+' · '+esc(r.time)+' МСК · '+esc(r.mode==='m3x3'?'Квадрат 3×3':r.mode==='m3x4'?'Прямоугольник 3×4':'Треугольник')+'</div></div><b style="color:#f3c677">'+esc(statusText(r))+'</b></div><div class="raut-muted">Регистрация: '+new Date(open).toLocaleTimeString('ru-RU',{timeZone:'Europe/Moscow',hour:'2-digit',minute:'2-digit'})+'–'+esc(r.time)+' МСК · Кворум 6 игроков</div><div class="raut-avatars">'+(joined.map(personChip).join('')||'')+'</div><div class="raut-muted">Участников: '+joined.length+' / минимум 6</div>'+'<div class="raut-reg-actions"><button class="sec raut-action" '+(canJoin?'':'disabled')+' onclick="galmaRautJoin(\''+r.id+'\')">'+(registered?'✓ Вы записаны · отменить':joinWindow?(isGuest?'Войдите для записи':'✍️ Записаться на раут'):now<open?'Запись откроется в '+new Date(open).toLocaleTimeString('ru-RU',{timeZone:'Europe/Moscow',hour:'2-digit',minute:'2-digit'})+' МСК':'Регистрация закрыта')+'</button></div>'+(r.status==='cancelled'?'<div class="raut-warning">'+esc(r.cancelReason||'Раут отменён')+'</div>':'')+(r.status==='live'||r.status==='bracket'||r.status==='complete'?matchCards:'')+(r.status==='complete'?'<div class="raut-panel"><b>🏆 Призёры</b><div class="raut-avatars">'+(r.podium||[]).map((id,i)=>'<span class="raut-player">'+['🥇','🥈','🥉'][i]+' '+esc(nick(id))+'</span>').join('')+'</div></div>':'')+'</section>';
  }).join('')||'<div class="raut-muted">Ближайшие субботние рауты появятся здесь.</div>';
  const note=document.getElementById('rautLocalNotice');if(note)note.textContent='';
 }
@@ -11025,12 +11029,12 @@ window.galmaRautJoin=async function(id){
   pop('Регистрация на раут',friendly,true);console.warn('Galma raut join failed:',error);
  }
 };
-window.galmaRautCheckin=function(id,matchId){const rows=read(),r=rows.find(x=>x.id===id),m=r?.rounds?.[r.roundIndex]?.find(x=>x.id===matchId),pid=currentId();if(!r||r.status!=='bracket'||!m||m.status!=='checkin'||m.winner||!m.b||(m.a!==pid&&m.b!==pid)||Date.now()>Number(m.checkinDeadline))return;m.present=m.present||[];if(!m.present.includes(pid))m.present.push(pid);save(rows);render();};
+window.galmaRautCheckin=function(){return false;};
 
 window.galmaRautOpen=function(id,matchId){
- const r=read().find(x=>x.id===id),m=r?.rounds?.flat().find(x=>x.id===matchId);if(!r||!m||!m.b)return;m.present=m.present||[];
+ const r=read().find(x=>x.id===id),m=r?.rounds?.flat().find(x=>x.id===matchId);
+ if(!r||!m||m.status!=='ready'||!m.b||(String(m.a)!==currentId()&&String(m.b)!==currentId()))return;
  const localA=String(m.a)===currentId()?'me':m.a,localB=String(m.b)===currentId()?'me':m.b;
- if((localA==='me'||localB==='me')&&!m.present.includes(currentId()))m.present.push(currentId());save(read().map(x=>x.id===r.id?r:x));
  const table={id:'raut_'+id+'_'+matchId,owner:'me',n:'🏛 Раут · '+r.label,m:r.mode,tSec:10,rSec:120,homeLim:40,swap:false,min:0,cCol:1,p1:localA,p2:localB,sp:[],state:null,isRautMatch:true,rautId:id,rautMatchId:matchId,rautPhase:0,rautClock:{white:120,black:120}};
  tbls=tbls.filter(t=>t.id!==table.id);tbls.push(table);curT=table;myCol=table.p1==='me'?1:table.p2==='me'?2:1;vSide=myCol;role='spectator';joinTable(table.p1==='me'||table.p2==='me'?'player':'spectator');
 };
@@ -11042,7 +11046,7 @@ function inject(){
  const root=document.getElementById('tabTour');if(!root)return;
  root.innerHTML='<header class="raut-page-head"><div class="raut-page-kicker">GALMA CLUB PRIVÉ</div><h3>Клубные турниры</h3><p>Соревнования, рауты и большие клубные встречи</p></header><div class="raut-switch"><button id="rautTabSat" class="active" onclick="galmaRautTab(&quot;sat&quot;)">🏛 Клубные рауты · суббота</button><button id="rautTabBig" class="hidden" style="display:none" aria-hidden="true" tabindex="-1" onclick="galmaRautTab(&quot;big&quot;)">🏆 Большие турниры</button></div><div id="rautSaturdayPane"></div><div id="rautBigPane" class="hidden"><section class="club-coming-soon club-big-coming"><div class="club-coming-kicker">GALMA CLUB PRIVÉ · БОЛЬШАЯ ИГРА</div><div class="club-coming-emblem">✦</div><h3>Большие турниры</h3><div class="club-coming-rule"></div><p class="club-coming-lead">Для партий, которым тесно в обычном расписании.</p><p>Многодневные состязания по игровым форматам и лигам, а затем общий финальный «Микс». Направление готовится к отдельному запуску.</p><div class="club-coming-foot">ДАТЫ И ПРАВИЛА БУДУТ ОБЪЯВЛЕНЫ ОТДЕЛЬНО</div></section></div><div id="rautLocalNotice" class="raut-muted"></div>';
  const pane=document.getElementById('rautSaturdayPane');
- if(pane){pane.insertAdjacentHTML('afterbegin','<section class="raut-panel"><b>🏛 Субботние клубные рауты</b><div class="raut-muted">Три формата · олимпийская сетка · общий зачёт и награды.</div><button type="button" class="raut-rules-toggle" onclick="galmaRautToggleRules()"><img class="galma-ui-icon" src="galma_club_book.webp" alt=""> Регламент раутов · открыть</button><div id="rautRulesBody" class="raut-rules-body" hidden><h4>1. Расписание</h4><p>18:00 — Квадрат 3×3 · 19:00 — Прямоугольник 3×4 · 20:00 — Треугольник (время московское).</p><h4>2. Запись и кворум</h4><p>Регистрация открывается за 2 часа до старта. Минимум — 6 участников. До открытия кнопка записи видна, но неактивна; после записи можно отменить участие до начала раута.</p><h4>3. Сетка и явка</h4><p>Олимпийская сетка строится по рейтингу. На явку даётся 3 минуты. Игроки отмечаются кнопкой «Я на месте»; после отметки открывается игровой стол.</p><h4>4. Неявка</h4><p>Если явился только один игрок — ему присуждается техническая победа. Если не явились оба, проход определяется по рейтингу среди выбывших участников текущего круга.</p><h4>5. Ничья и решающая партия</h4><p>Последовательность разрешения ничьей: Блиц → Молния → Армагеддон. Армагеддон — решающая стадия, если предыдущие этапы не определили победителя.</p><h4>6. Итоги и награды</h4><p>Фиксируются места с 1-го по 3-е, медали накапливаются в профиле. Анонсы и итоги публикуются в Galma Gazette, дата раута отмечается в Galma Express.</p><div class="raut-muted">Расписание и регистрация общие серверные. Синхронизация сетки, отметок явки и результатов будет подключена следующим этапом.</div></div></section>');}
+ if(pane){pane.insertAdjacentHTML('afterbegin','<section class="raut-panel"><b>🏛 Субботние клубные рауты</b><div class="raut-muted">Три формата · олимпийская сетка · общий зачёт и награды.</div><button type="button" class="raut-rules-toggle" onclick="galmaRautToggleRules()"><img class="galma-ui-icon" src="galma_club_book.webp" alt=""> Регламент раутов · открыть</button><div id="rautRulesBody" class="raut-rules-body" hidden><h4>1. Расписание</h4><p>18:00 — Квадрат 3×3 · 19:00 — Прямоугольник 3×4 · 20:00 — Треугольник (время московское).</p><h4>2. Запись и кворум</h4><p>Регистрация открывается за 2 часа до старта. Минимум — 6 участников. До открытия кнопка записи видна, но неактивна; после записи можно отменить участие до начала раута.</p><h4>3. Сетка и ход раута</h4><p>Олимпийская сетка строится по рейтингу. Следующий матч становится доступен сразу, как только оба его участника завершили свои предыдущие матчи. Не нужно отмечаться, ждать соперника или досматривать другие столы.</p><h4>4. Ничья и решающая партия</h4><p>Последовательность разрешения ничьей: Блиц → Молния → Армагеддон. Армагеддон — решающая стадия, если предыдущие этапы не определили победителя.</p><h4>5. Итоги и награды</h4><p>Фиксируются места с 1-го по 3-е, медали накапливаются в профиле. Анонсы и итоги публикуются в Galma Gazette, дата раута отмечается в Galma Express.</p><div class="raut-muted">Расписание и регистрация общие серверные. Сетка и результаты матчей сохраняются на сервере. Следующий матч открывается автоматически после завершения обоих предыдущих матчей в паре.</div></div></section>');}
  render();
 }
 window.galmaRautToggleRules=function(){const body=document.getElementById('rautRulesBody');if(!body)return;body.hidden=!body.hidden;const btn=document.querySelector('.raut-rules-toggle');if(btn)btn.innerHTML='<img class="galma-ui-icon" src="galma_club_book.webp" alt=""> Регламент раутов · '+(body.hidden?'открыть':'свернуть');};
@@ -11063,8 +11067,14 @@ if(typeof oldEndG==='function'&&!oldEndG.__rautWrapped){
  };
  wrapped.__rautWrapped=true;window.endG=wrapped;
 }
-window.galmaRautMatchFinished=function(id,matchId,winner){
- const rows=read(),r=rows.find(x=>x.id===id);if(!r)return;const m=r.rounds?.[r.roundIndex]?.find(x=>x.id===matchId);if(!m||m.winner)return;m.winner=winner;m.status='complete';m.note='Победитель матча: '+nick(winner);advanceByes(r);save(rows);render();
+window.galmaRautMatchFinished=async function(id,matchId,winner){
+ const sb=window.galmaSupabase;if(!sb)return;
+ const winnerId=String(winner)==='me'?currentId():String(winner);
+ try{
+  const {error}=await sb.rpc('galma_raut_record_result',{p_raut_id:id,p_match_id:matchId,p_winner:winnerId});
+  if(error&&!String(error.message||'').includes('MATCH_ALREADY_RECORDED'))throw error;
+  await refreshServerRauts(true);render();
+ }catch(error){console.warn('Raut result was not saved:',error);pop('Раут','Не удалось сохранить результат матча на сервере. Повторите обновление.',true);}
 };
 const oldRecordLeague=window.recordLeagueRatedGame;
 if(typeof oldRecordLeague==='function'&&!oldRecordLeague.__rautGuard){const guarded=function(p,mode,opponent,won){if(curT?.isRautMatch===true)return;return oldRecordLeague.apply(this,arguments)};guarded.__rautGuard=true;window.recordLeagueRatedGame=guarded;}
@@ -11109,6 +11119,8 @@ if(window.galmaSupabase?.auth?.onAuthStateChange)window.galmaSupabase.auth.onAut
 <script>
 (function(){
  'use strict';
+ return; // Check-in/seat-alert flow removed: matches unlock from server results.
+
  const KEY='galma_club_rauts_v1';
  let active=null,dismissed='';
  const byId=id=>document.getElementById(id);
