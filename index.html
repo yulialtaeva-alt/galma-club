@@ -5412,6 +5412,19 @@ async function removeContact(id){
 function isOwnProfileCard(){return Boolean(cur&&me&&(cur===me||String(cur.id)==='me'||String(cur.id)===String(me.id)));}
 function openCard(id){cur=findP(id)||me;dAva=null;dTheme=null;const own=isOwnProfileCard();$('cHeader').innerText=own?'Мой профиль':'Карточка игрока';$('tb5').classList.toggle('hidden',!own||isGuest);show('mCard');setTab(1)}
 function openProfilePM(pid,nick){const targetId=String(pid||cur?.id||'');const targetNick=nick||cur?.nick||'Игрок';if(!targetId||targetId==='me')return pop('Личный чат','Нельзя открыть переписку с самим собой.',false);hide('mCard');openPM(targetId,targetNick);}
+async function loadClubRautRecords(){
+ const host=$('clubRecordsIntro'),client=window.galmaSupabase;if(!host||!client)return;
+ let block=document.getElementById('clubRautRecords');
+ if(!block){block=document.createElement('section');block.id='clubRautRecords';block.className='galma-record-card';host.appendChild(block);}
+ block.innerHTML='<div class="galma-record-head"><b>🏛 Общий зачёт раутов</b><span>Загрузка…</span></div>';
+ try{
+  const {data,error}=await client.from('galma_raut_points_totals').select('player_id,nickname,total_points,podium_awards').order('total_points',{ascending:false}).order('podium_awards',{ascending:false}).limit(10);
+  if(error)throw error;
+  if(!host.isConnected)return;
+  const rows=Array.isArray(data)?data:[];
+  block.innerHTML='<div class="galma-record-head"><b>🏛 Общий зачёт раутов</b><span>ТОП-10 · сервер</span></div>'+(rows.length?rows.map((x,i)=>'<div style="display:flex;align-items:center;gap:8px;padding:7px 2px;border-bottom:1px solid rgba(211,166,91,.15)"><b style="width:24px;color:#c9a76b">'+(i+1)+'.</b><button type="button" class="sec" style="flex:1;text-align:left;padding:6px 8px" onclick="openCard(\''+escChat(x.player_id)+'\')">'+escChat(x.nickname||'Участник клуба')+'</button><b style="color:#f3c677">'+(Number(x.total_points)||0)+' очк.</b></div>').join(''):'<div class="galma-record-awards">Первый завершённый раут откроет общий зачёт.</div>');
+ }catch(error){block.innerHTML='<div class="galma-record-head"><b>🏛 Общий зачёт раутов</b><span>Сервер временно недоступен</span></div>';}
+}
 function openClubRecords(){
  const data=ensureGalmaRecords(),gambit=(()=>{try{const champions=JSON.parse(localStorage.getItem('galma_gambit_champions_v1')||'{}'),rows=JSON.parse(localStorage.getItem('galma_gambit_club_records_v1')||'[]'),last=Array.isArray(rows)&&rows.length?rows[rows.length-1]:null;if(last)return {playerId:last.playerId||'morty',nick:last.nick||'Морти',value:Number(last.streak||champions.streak||5),unit:'сезонов подряд',date:last.date||galmaRecordDate(last.at),at:Number(last.at)||Date.now()};return data.club.gambit;}catch(e){return data.club.gambit;}})();
  $('clubRecordsTitle').innerHTML='<img class="galma-ui-icon" src="galma_star.webp" alt=""> Рекорды клуба';
@@ -5424,6 +5437,7 @@ function openClubRecords(){
  galmaClubRecordCard('⚔️','Гроза тронов',data.club.thrones,'Первый выигранный защитный матч ещё впереди')+
  galmaClubRecordCard('✦','Повелитель Золотого гамбита',gambit,'Первый чемпионский рекорд ещё впереди');
  show('mClubRecords');
+ loadClubRautRecords();
 }
 function openPersonalRecords(id){
   const p=findP(id)||(id==='me'?me:null);
