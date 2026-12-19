@@ -5433,6 +5433,7 @@ function setAchievementTab(which){const map={champ:'achievementChamp',tour:'achi
 function setPersonalTab(which){const map={settings:'personalSettings',contacts:'personalContacts',games:'personalGames',chats:'personalChats'};Object.entries(map).forEach(([key,id])=>{const el=$(id);if(el)el.classList.toggle('hidden',key!==which)});const buttons=$('personalTabs')?.querySelectorAll('button')||[];buttons.forEach((b,i)=>b.classList.toggle('active',['settings','contacts','games','chats'][i]===which));if(which==='contacts')p5();if(which==='games')renderMyRecords();if(which==='chats')renderPersonalChats()}
 const CLUB_GIFTS_KEY='galma_club_gifts_draft_v2';
 let publishedClubGifts=[];
+let serverClubGifts=[];
 function normalizeGiftPlayer(nick){return String(nick||'').trim().toLocaleLowerCase('ru-RU');}
 async function showMademWelcomeOnce(){
   if(isGuest||!me||!me.id||!isMademNick(me.nick)||!window.galmaSupabase)return;
@@ -5521,29 +5522,40 @@ async function showGrosWelcomeOnce(){
     console.warn('Private welcome could not be loaded:',error);
   }
 }
-function readClubGifts(){let draft=[];try{const value=JSON.parse(localStorage.getItem(CLUB_GIFTS_KEY)||'null');if(Array.isArray(value))draft=value;}catch(e){}const merged=new Map();[...publishedClubGifts,...draft].forEach((g,i)=>{if(!g)return;const id=String(g.id||g.playerKey+'-'+g.title+'-'+i);merged.set(id,g);});return [...merged.values()];}
+function readClubGifts(){let draft=[];try{const value=JSON.parse(localStorage.getItem(CLUB_GIFTS_KEY)||'null');if(Array.isArray(value))draft=value;}catch(e){}const merged=new Map();[...publishedClubGifts,...draft,...serverClubGifts].forEach((g,i)=>{if(!g)return;const id=String(g.id||g.playerKey+'-'+g.title+'-'+i);merged.set(id,g);});return [...merged.values()];}
 function canManageClubGifts(){return !isGuest&&typeof me!=='undefined'&&me&&typeof isReservedAdminNick==='function'&&isReservedAdminNick(me.nick);}
 function giftIcon(kind){return ({'Доска':'♟','Шашки':'💎','Оформление':'✦','Знак':'🏅','Памятный':'🎁'})[kind]||'🎁';}
 function downloadClubJson(filename,data){const blob=new Blob([JSON.stringify(data,null,2)+'\n'],{type:'application/json;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 function exportClubGifts(){if(!canManageClubGifts())return;downloadClubJson('club_gifts.json',{version:1,gifts:readClubGifts()});pop('Реестр подготовлен','Замени club_gifts.json в GitHub этим файлом, чтобы подарки увидели все.',false);}
-function issueClubGift(){
+async function issueClubGift(){
   if(!canManageClubGifts())return;
   const title=$('clubGiftTitle')?.value.trim()||'',reason=$('clubGiftReason')?.value.trim()||'',from=$('clubGiftFrom')?.value||'Клуб Гальма',kind=$('clubGiftKind')?.value||'Памятный';
   if(!title||!reason)return pop('Не хватает данных','Укажи название подарка и повод вручения.',true);
-  const now=Date.now(),items=readClubGifts();
-  items.push({id:'gift-'+now.toString(36),playerKey:normalizeGiftPlayer(cur.nick),playerNick:String(cur.nick||''),title,reason,from,kind,date:new Date(now).toLocaleDateString('ru-RU'),ts:now,issuedBy:String(me.nick||'')});
-  try{localStorage.setItem(CLUB_GIFTS_KEY,JSON.stringify(items));}catch(e){return pop('Не удалось сохранить','Хранилище браузера недоступно или заполнено.',true);}
-  $('clubGiftTitle').value='';$('clubGiftReason').value='';renderPlayerGifts();
-  pop('Подарок добавлен в черновик','Он пока виден на устройстве редактора. Экспортируй реестр и обнови club_gifts.json, чтобы его увидели все.',false);
+  const client=window.galmaSupabase;if(!client||!me||!me.id||isGuest)return pop('Нет серверной сессии','Войди в редакторский аккаунт, чтобы вручить подарок.',true);
+  const now=Date.now(),gift={id:'gift-'+now.toString(36),playerKey:normalizeGiftPlayer(cur.nick),playerNick:String(cur.nick||''),title,reason,from,kind,date:new Date(now).toLocaleDateString('ru-RU'),ts:now,issuedBy:String(me.nick||'')};
+  try{
+    const {data,error}=await client.from('galma_player_card_gifts').insert({player_key:gift.playerKey,player_nickname:gift.playerNick,gift,created_by:me.id}).select('id').single();
+    if(error)throw error;if(!data||!data.id)throw new Error('Сервер не подтвердил вручение подарка.');
+    $('clubGiftTitle').value='';$('clubGiftReason').value='';await loadServerClubGifts(gift.playerKey);renderPlayerGifts(true);
+    pop('Подарок вручён','Запись сохранена на сервере и появится в карточке игрока на всех устройствах.',false);
+  }catch(error){console.error('Player card gift save failed:',error);pop('Не удалось вручить подарок',String(error&&error.message||'Ошибка сервера'),true);}
 }
-function renderPlayerGifts(){
+async function loadServerClubGifts(playerKey){
+  const client=window.galmaSupabase;if(!client||!playerKey)return false;
+  const {data,error}=await client.from('galma_player_card_gifts').select('id,player_key,player_nickname,gift,created_at').eq('player_key',playerKey).order('created_at',{ascending:false}).limit(100);
+  if(error)throw error;
+  serverClubGifts=(data||[]).map(row=>({...row.gift,id:String(row.id),playerKey:row.player_key,playerNick:row.player_nickname,ts:Date.parse(row.created_at)||Number(row.gift&&row.gift.ts)||Date.now()}));
+  return true;
+}
+function renderPlayerGifts(skipServerLoad=false){
   const host=$('giftsBox');if(!host||!cur)return;
   const key=normalizeGiftPlayer(cur.nick),gifts=readClubGifts().filter(g=>normalizeGiftPlayer(g.playerKey||g.playerNick)===key).sort((a,b)=>(Number(b.ts)||0)-(Number(a.ts)||0));
   const rows=gifts.length?gifts.map(g=>{if(g.compact)return '<div style="display:flex;gap:8px;align-items:center;padding:8px 2px;border-bottom:1px solid rgba(212,175,55,.15)"><span style="font-size:17px">'+giftIcon(g.kind)+'</span><b style="font-size:12px;color:#f3c677">'+escChat(g.title||'Подарок')+'</b></div>';const giftImage=g.image==='board-madem-preview.webp'?'<img src="board-madem-preview.webp" alt="Личная доска МАДЕМ" loading="lazy" style="display:block;width:min(100%,190px);height:auto;max-height:210px;object-fit:contain;margin-top:7px;border:1px solid rgba(212,175,55,.5);border-radius:8px">':'';const previews=Array.isArray(g.previewImages)?g.previewImages.filter(src=>/^assets\/[\w .()\-А-Яа-яЁё]+\.webp$/.test(src)).slice(0,4).map(src=>'<img src="'+escChat(encodeURI(src))+'" alt="Аватар львёнка" loading="lazy" style="width:52px;height:64px;object-fit:contain;background:#100b08;border:1px solid rgba(212,175,55,.35);border-radius:7px">').join(''):'';const previewGrid=previews?'<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:7px">'+previews+'</div>':'';return '<div style="display:flex;gap:8px;align-items:flex-start;padding:8px 2px;border-bottom:1px solid rgba(212,175,55,.15)"><span style="font-size:17px;line-height:1.2">'+giftIcon(g.kind)+'</span><div style="min-width:0;flex:1"><b style="font-size:12px;color:#f3c677">'+escChat(g.title||'Подарок')+'</b><div style="font-size:11px;color:#e6d5bd;line-height:1.45;margin-top:2px">'+escChat(g.reason||'')+'</div>'+giftImage+previewGrid+'<div style="font-size:10px;color:#bda98d;margin-top:3px">'+escChat(g.from||'Клуб Гальма')+' · '+escChat(g.date||'')+'</div></div></div>';}).join(''):'<div style="font-size:11px;color:#bda98d;padding:5px 0">Пока без подарков — возможно, первый ещё впереди.</div>';
   const admin=canManageClubGifts();
   let adminForm='';
-  if(admin)adminForm='<details style="margin-top:8px;border-top:1px solid rgba(212,175,55,.15);padding-top:8px"><summary style="font-size:10px;color:#d7bd8c;cursor:pointer">＋ Вручить подарок игроку</summary><div style="padding-top:8px"><label class="fld-lbl">От кого</label><select id="clubGiftFrom"><option>Клуб Гальма</option><option>Ари</option><option>Морти</option><option>Ари и Морти</option></select><label class="fld-lbl">Вид подарка</label><select id="clubGiftKind"><option>Памятный</option><option>Доска</option><option>Шашки</option><option>Оформление</option><option>Знак</option><option>Другое</option></select><label class="fld-lbl">Название</label><input id="clubGiftTitle" maxlength="100" placeholder="Например: Персональная доска"><label class="fld-lbl">Повод</label><textarea id="clubGiftReason" rows="2" maxlength="500" placeholder="Например: в знак благодарности за наставничество"></textarea><button type="button" style="width:100%" onclick="issueClubGift()">Добавить подарок</button><button type="button" class="sec" style="width:100%;margin-top:6px" onclick="exportClubGifts()">Экспортировать общий реестр</button><div style="font-size:10px;color:#bda98d;line-height:1.45;margin-top:6px">После экспорта замени файл club_gifts.json в репозитории — тогда запись появится у всех игроков.</div></div></details>';
+  if(admin)adminForm='<details style="margin-top:8px;border-top:1px solid rgba(212,175,55,.15);padding-top:8px"><summary style="font-size:10px;color:#d7bd8c;cursor:pointer">＋ Вручить подарок игроку</summary><div style="padding-top:8px"><label class="fld-lbl">От кого</label><select id="clubGiftFrom"><option>Клуб Гальма</option><option>Ари</option><option>Морти</option><option>Ари и Морти</option></select><label class="fld-lbl">Вид подарка</label><select id="clubGiftKind"><option>Памятный</option><option>Доска</option><option>Шашки</option><option>Оформление</option><option>Знак</option><option>Другое</option></select><label class="fld-lbl">Название</label><input id="clubGiftTitle" maxlength="100" placeholder="Например: Персональная доска"><label class="fld-lbl">Повод</label><textarea id="clubGiftReason" rows="2" maxlength="500" placeholder="Например: в знак благодарности за наставничество"></textarea><button type="button" style="width:100%" onclick="issueClubGift()">Добавить подарок</button><div style="font-size:10px;color:#bda98d;line-height:1.45;margin-top:6px">Подарок сразу сохраняется в клубном архиве и доступен на всех устройствах.</div></div></details>';
   host.innerHTML='<div style="padding:9px 11px;border:1px solid rgba(212,175,55,.24);border-radius:9px;background:rgba(12,9,7,.42)"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><b style="font-size:12px;color:#f3c677">🎁 Подарки</b><span style="font-size:10px;color:#bda98d">'+(gifts.length?gifts.length+' · вручено':'')+'</span></div>'+rows+adminForm+'</div>';
+  if(!skipServerLoad&&window.galmaSupabase){loadServerClubGifts(key).then(()=>{if(cur&&normalizeGiftPlayer(cur.nick)===key&&$('mCard')&&!$('mCard').classList.contains('hidden'))renderPlayerGifts(true);}).catch(error=>console.warn('Player card gifts load failed:',error));}
 }
 fetch('./club_gifts.json?v=1',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>{if(data&&Array.isArray(data.gifts))publishedClubGifts=data.gifts;if(!localStorage.getItem(CLUB_GIFTS_KEY)&&$('mCard')&&!$('mCard').classList.contains('hidden'))renderPlayerGifts();}).catch(()=>{});
 function setSub(k,n){sub=k;if(n===2)p2();if(n===3)p3();if(n===4)p4()}
