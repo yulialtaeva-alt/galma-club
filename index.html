@@ -4317,8 +4317,8 @@ function recordLeagueProgress(p,oldRating,newRating,mode){
   if(l.promotion)milestones.push({key:l.promotion.key,rating:l.promotion.rating,name:l.promotion.name,icon:'✦',league:l.name,kind:'promotion'});
  });
  milestones.sort((a,b)=>a.rating-b.rating);
- milestones.forEach(m=>{if(now>=m.rating&&!h.awards[m.key]){h.awards[m.key]=true;if(p.id==='me')p.pendingLeagueAwards.push({key:mode+'_'+m.key,mode,rating:m.rating,league:m.league,name:m.name,icon:m.icon,kind:m.kind});}});
- if(p.id==='me')saveM();
+ milestones.forEach(m=>{if(now>=m.rating&&!h.awards[m.key]){h.awards[m.key]=true;if(p===me||(me&&p.id&&String(p.id)===String(me.id)))p.pendingLeagueAwards.push({key:mode+'_'+m.key,mode,rating:m.rating,league:m.league,name:m.name,icon:m.icon,kind:m.kind});}});
+ if(p===me||(me&&p.id&&String(p.id)===String(me.id)))saveM();
 }
 function leagueProfileSummary(p){
  return GALMA_LEAGUE_MODES.map(mode=>{
