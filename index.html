@@ -4504,9 +4504,7 @@ function normalizeLobbyMessage(m){
  return {messageId:String(m.messageId??m.mid??('lobby-'+createdAt+'-'+Math.random().toString(36).slice(2,8))),channel:'lobby',authorId,authorName,text,createdAt,expiresAt:null,mentions:Array.isArray(m.mentions)?m.mentions.map(String):[],kind:String(m.kind||'message'),replyToId:m.replyToId?String(m.replyToId):null,reactions:m.reactions&&typeof m.reactions==='object'?m.reactions:{},pinnedAt:Number(m.pinnedAt)||null,...(image?{img:image}:{}),id:authorId,s:authorName,t:text,ts:createdAt};
 }
 function loadLobbyMessages(){
- const withoutMortyWelcome=rows=>rows.map(normalizeLobbyMessage).filter(m=>m&&m.messageId!=='galma-welcome');
- try{const saved=JSON.parse(localStorage.getItem(GALMA_LOBBY_CHAT_KEY)||'null');if(Array.isArray(saved))return withoutMortyWelcome(saved);}catch(e){}
- try{const legacy=JSON.parse(localStorage.getItem('galma_lobby_chat_daily')||'null');if(legacy&&Array.isArray(legacy.messages))return withoutMortyWelcome(legacy.messages);}catch(e){}
+ // История общего чата загружается только с сервера. Локальный кеш не является источником сообщений.
  return [];
 }
 let lMsgs=loadLobbyMessages();
@@ -4605,6 +4603,11 @@ function renderLobbyTypingIndicator(){
 window.galmaReceiveClubChatEvent=function(event){
  if(!event)return;
  const type=String(event.type||event.event||''),data=event.payload&&typeof event.payload==='object'?event.payload:event;
+ if(type==='chat.snapshot'){
+  const rows=Array.isArray(data.messages)?data.messages:[];
+  lMsgs=rows.map(normalizeLobbyMessage).filter(item=>item&&item.messageId!=='galma-welcome');
+  saveLobbyMessages();drawLobbyMessages();return;
+ }
  if(type==='message.deleted'){
   const id=String(data.messageId||data.id||'');
   if(id){lMsgs=lMsgs.filter(item=>String(item.messageId)!==id);delete lobbyServerReactions[id];if(lobbyPinnedMessageId===id)lobbyPinnedMessageId=null;const state=lobbyInteractionState();if(state.pinnedMessageId===id){state.pinnedMessageId=null;saveLobbyInteractionState(state);}saveLobbyMessages();drawLobbyMessages();}
@@ -11921,10 +11924,12 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       await sb.realtime.setAuth(token);
       const channel = sb.channel('galma-lobby-chat');
       galmaLobbyChannel = channel; galmaLobbyUid = uid;
+      let historyLoading=false;
+      const pendingHistoryMessages=[];
       channel
         .on('postgres_changes', {event:'INSERT',schema:'public',table:'galma_lobby_messages'}, payload => {
           const message = mapGalmaLobbyRow(payload && payload.new);
-          if (message) emitGalmaLobbyEvent(message);
+          if(message){if(historyLoading)pendingHistoryMessages.push(message);else emitGalmaLobbyEvent(message);}
         })
         .on('postgres_changes', {event:'DELETE',schema:'public',table:'galma_lobby_messages'}, payload => {
           const oldRow=payload&&payload.old;
@@ -11956,15 +11961,16 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
           if (galmaLobbyChannel !== channel) return;
           if (status !== 'SUBSCRIBED') { galmaLobbyReady = false; return; }
           galmaLobbyReady = true;
+          historyLoading=true;
           try {
             const {data,error} = await sb.from('galma_lobby_messages')
               .select('id,author_id,message,kind,mentions,reply_to_id,metadata,created_at')
               .order('created_at',{ascending:false}).limit(200);
             if (error) throw error;
-            (data || []).reverse().forEach(row => {
-              const message = mapGalmaLobbyRow(row);
-              if (message) emitGalmaLobbyEvent(message);
-            });
+            const history=(data||[]).slice().reverse().map(mapGalmaLobbyRow).filter(Boolean);
+            emitGalmaLobbyEvent({type:'chat.snapshot',payload:{messages:history}});
+            historyLoading=false;
+            pendingHistoryMessages.splice(0).forEach(message=>emitGalmaLobbyEvent(message));
             const ids=(data||[]).map(row=>String(row.id||'')).filter(Boolean);
             let reactionRows=[];
             if(ids.length){
@@ -11979,6 +11985,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
               emitGalmaLobbyEvent({type:'pin.snapshot',payload:{row:pin||null}});
             } catch(pinError) { console.warn('Galma lounge pin state could not be loaded:',pinError); }
           } catch (error) {
+            historyLoading=false;
+            pendingHistoryMessages.splice(0).forEach(message=>emitGalmaLobbyEvent(message));
             console.warn('Galma lounge history could not be loaded:', error);
           }
         });
