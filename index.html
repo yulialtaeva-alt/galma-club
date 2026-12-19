@@ -6456,28 +6456,39 @@ window.addEventListener('pointerdown',unlockMoveAudio,{passive:true});
 window.addEventListener('touchstart',unlockMoveAudio,{passive:true});
 function playMoveSound(delaySec = 0){
   if(!soundEnabled)return;
-  const play=()=>{
-    if(!soundEnabled)return;
-    if(!audioCtx||audioCtx.state==='closed')return;
-    const ac=audioCtx,buffer=moveAudioBuffer;
-    if(!buffer){initMoveAudio().then(buf=>{if(buf&&soundEnabled)playMoveSound(delaySec)});return;}
+  const fallback=ac=>{
+    if(!soundEnabled||!ac||ac!==audioCtx||ac.state==='closed')return;
     const schedule=()=>{
       if(!soundEnabled||ac!==audioCtx||ac.state!=='running')return;
       try{
-        const src=ac.createBufferSource();src.buffer=buffer;
-        const gain=ac.createGain(),startAt=ac.currentTime+Math.max(0,delaySec);
-        gain.gain.setValueAtTime(1.45,startAt);
-        gain.gain.setValueAtTime(1.45,startAt+0.24);
-        gain.gain.linearRampToValueAtTime(0.001,startAt+0.36);
-        src.connect(gain);gain.connect(ac.destination);
-        src.onended=()=>{try{src.disconnect();gain.disconnect();}catch(e){}};
-        src.start(startAt,0);src.stop(startAt+0.37);
+        const osc=ac.createOscillator(),gain=ac.createGain(),startAt=ac.currentTime+Math.max(0,delaySec);
+        osc.type='triangle';osc.frequency.setValueAtTime(560,startAt);osc.frequency.exponentialRampToValueAtTime(245,startAt+0.13);
+        gain.gain.setValueAtTime(0.0001,startAt);gain.gain.exponentialRampToValueAtTime(0.16,startAt+0.008);gain.gain.exponentialRampToValueAtTime(0.0001,startAt+0.15);
+        osc.connect(gain);gain.connect(ac.destination);osc.onended=()=>{try{osc.disconnect();gain.disconnect()}catch(e){}};
+        osc.start(startAt);osc.stop(startAt+0.16);
       }catch(e){}
     };
     if(ac.state==='suspended')ac.resume().then(schedule).catch(()=>{});else schedule();
   };
-  if(!audioCtx||!moveAudioBuffer){initMoveAudio().then(buf=>{if(buf&&soundEnabled)playMoveSound(delaySec)});return;}
-  play();
+  if(!audioCtx||audioCtx.state==='closed'){
+    initMoveAudio().then(buf=>{if(!soundEnabled)return;if(buf)playMoveSound(delaySec);else fallback(audioCtx)});
+    return;
+  }
+  if(!moveAudioBuffer){initMoveAudio();fallback(audioCtx);return;}
+  const ac=audioCtx,buffer=moveAudioBuffer;
+  const schedule=()=>{
+    if(!soundEnabled||ac!==audioCtx||ac.state!=='running')return;
+    try{
+      const src=ac.createBufferSource();src.buffer=buffer;
+      const gain=ac.createGain(),startAt=ac.currentTime+Math.max(0,delaySec);
+      gain.gain.setValueAtTime(1.45,startAt);gain.gain.setValueAtTime(1.45,startAt+0.24);
+      gain.gain.linearRampToValueAtTime(0.001,startAt+0.36);
+      src.connect(gain);gain.connect(ac.destination);
+      src.onended=()=>{try{src.disconnect();gain.disconnect()}catch(e){}};
+      src.start(startAt,0);src.stop(startAt+0.37);
+    }catch(e){fallback(ac)}
+  };
+  if(ac.state==='suspended')ac.resume().then(schedule).catch(()=>fallback(ac));else schedule();
 }
 let gambitBonusAudioBuffer=null,gambitBonusAudioLoading=false,gambitBonusAudioPending=0;
 const gambitCelebrationAudioBuffers={record:null,award:null},gambitCelebrationAudioLoading={record:false,award:false};
