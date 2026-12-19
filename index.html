@@ -5449,15 +5449,43 @@ async function showMademWelcomeOnce(){
   document.getElementById('mMademWelcomeClose').addEventListener('click',()=>overlay.remove());
 }
 async function showGrosWelcomeOnce(){
-  if(isGuest||!isGrosNick(me&&me.nick))return;
-  const key='galma_gros_welcome_seen_v2_'+String(me.id||normalizeGiftPlayer(me.nick));
-  try{if(localStorage.getItem(key))return;}catch(e){}
-  const old=document.getElementById('mGrosWelcome');if(old)old.remove();
-  const overlay=document.createElement('div');overlay.id='mGrosWelcome';
-  overlay.style.cssText='position:fixed;inset:0;z-index:6000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(7,4,4,.86);backdrop-filter:blur(5px);';
-  overlay.innerHTML='<div style="width:min(460px,100%);max-height:90dvh;overflow:auto;box-sizing:border-box;padding:20px 18px;border:1px solid rgba(201,173,122,.8);border-radius:16px;background:linear-gradient(145deg,#2b1716,#130d0c);color:#f1e2cf;text-align:left;box-shadow:0 18px 60px #000b"><div style="font-size:10px;letter-spacing:2px;color:#c9ad7a;text-align:center">GALMA CLUB PRIVÉ · ОТ АРИ</div><h3 style="margin:8px 0 14px;color:#f3c677;text-align:center">Большой Лев, для тебя ❤️</h3><p style="font-size:13px;line-height:1.6;margin:0 0 10px">Может быть, я уже плохо помню, как выглядит Большой Лев, но я помню его смех, знаю его мягкий и тёплый характер, юмор, чудаковатость и тотальное состояние «я в танке».</p><p style="font-size:13px;line-height:1.6;margin:0 0 10px">Я рада, что мы знакомы, что у меня есть возможность потрепать тебе нервы своим взрывным характером 😭🫣 — и себе заодно (я не специально). Стараюсь доверять и верить, что намеренно не обидишь.</p><p style="font-size:13px;line-height:1.6;margin:0 0 10px">Рубиновые шашки не обещаю, но если народа тут не будет, считай, весь изумруд твой. А он сейчас на рынке в той же цене 😉</p><p style="font-size:13px;line-height:1.6;margin:0 0 10px">П. с. Набор аватарок львят для тебя: другим они будут недоступны, а ты сможешь менять их без временных ограничений.</p><p style="font-size:14px;line-height:1.5;margin:14px 0 14px;color:#f3c677;text-align:center;font-weight:700">Добро пожаловать в Гальму!</p><button type="button" id="mGrosWelcomeClose" style="width:100%;padding:11px;border-radius:9px;background:#b99a68;color:#211510;border:1px solid #d8bd8e;font-weight:700">Обнял</button></div>';
-  document.body.appendChild(overlay);
-  document.getElementById('mGrosWelcomeClose').addEventListener('click',()=>{try{localStorage.setItem(key,'1');}catch(e){}overlay.remove();});
+  if(isGuest||!me||!me.id||!window.galmaSupabase)return;
+  if(document.getElementById('mGrosWelcome'))return;
+  try{
+    const {data,error}=await window.galmaSupabase.rpc('galma_claim_private_welcome');
+    if(error)throw error;
+    if(!data||typeof data!=='object')return;
+    const overlay=document.createElement('div');overlay.id='mGrosWelcome';
+    overlay.style.cssText='position:fixed;inset:0;z-index:6000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(7,4,4,.86);backdrop-filter:blur(5px);';
+    const card=document.createElement('div');
+    card.style.cssText='width:min(460px,100%);max-height:90dvh;overflow:auto;box-sizing:border-box;padding:20px 18px;border:1px solid rgba(201,173,122,.8);border-radius:16px;background:linear-gradient(145deg,#2b1716,#130d0c);color:#f1e2cf;text-align:left;box-shadow:0 18px 60px #000b';
+    const brand=document.createElement('div');
+    brand.style.cssText='font-size:10px;letter-spacing:2px;color:#c9ad7a;text-align:center';
+    brand.textContent='GALMA CLUB PRIVÉ · ОТ АРИ';
+    card.appendChild(brand);
+    const heading=document.createElement('h3');
+    heading.style.cssText='margin:8px 0 14px;color:#f3c677;text-align:center';
+    heading.textContent=String(data.title||'');
+    card.appendChild(heading);
+    (Array.isArray(data.paragraphs)?data.paragraphs:[]).forEach(value=>{
+      const paragraph=document.createElement('p');
+      paragraph.style.cssText='font-size:13px;line-height:1.6;margin:0 0 10px';
+      paragraph.textContent=String(value);
+      card.appendChild(paragraph);
+    });
+    const footer=document.createElement('p');
+    footer.style.cssText='font-size:14px;line-height:1.5;margin:14px 0 14px;color:#f3c677;text-align:center;font-weight:700';
+    footer.textContent=String(data.footer||'');
+    card.appendChild(footer);
+    const close=document.createElement('button');
+    close.type='button';close.id='mGrosWelcomeClose';
+    close.style.cssText='width:100%;padding:11px;border-radius:9px;background:#b99a68;color:#211510;border:1px solid #d8bd8e;font-weight:700';
+    close.textContent=String(data.button||'Закрыть');
+    close.addEventListener('click',()=>overlay.remove());
+    card.appendChild(close);overlay.appendChild(card);document.body.appendChild(overlay);
+  }catch(error){
+    console.warn('Private welcome could not be loaded:',error);
+  }
 }
 function readClubGifts(){let draft=[];try{const value=JSON.parse(localStorage.getItem(CLUB_GIFTS_KEY)||'null');if(Array.isArray(value))draft=value;}catch(e){}const merged=new Map();[...publishedClubGifts,...draft].forEach((g,i)=>{if(!g)return;const id=String(g.id||g.playerKey+'-'+g.title+'-'+i);merged.set(id,g);});return [...merged.values()];}
 function canManageClubGifts(){return !isGuest&&typeof me!=='undefined'&&me&&typeof isReservedAdminNick==='function'&&isReservedAdminNick(me.nick);}
