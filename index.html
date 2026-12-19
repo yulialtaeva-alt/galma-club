@@ -6744,21 +6744,30 @@ function galmaBotMoves(board,side){
 function galmaBotApply(board,m){const next=board.map(row=>row.slice());next[m.to.r][m.to.c]=next[m.from.r][m.from.c];next[m.from.r][m.from.c]=0;return next;}
 function galmaBotEvaluate(board){
  const h=homes('m3x4'),pHome=new Set(h.p1S),bHome=new Set(h.p2S),pTarget=new Set(h.p1T),bTarget=new Set(h.p2T);
- let pIn=0,bIn=0,pDone=0,bDone=0,gateBlock=0,pExit=0,pTrapped=0,bExit=0;
- const gates=new Set(['4,0','4,1','4,2','4,3','5,4','6,4','7,4']);
+ let pIn=0,bIn=0,pDone=0,bDone=0,pTrapped=0,pMobile=0,pExitMoves=0,bExitMoves=0,gateBlock=0,homePerimeter=0;
+ const perimeter=new Set();
+ for(const key of pHome){const [r,c]=key.split(',').map(Number);for(const [dr,dc] of GALMA_BOT_DIRS){const nr=r+dr,nc=c+dc,k=nr+','+nc;if(nr>=0&&nr<8&&nc>=0&&nc<8&&!pHome.has(k))perimeter.add(k);}}
  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
   const v=board[r][c],key=r+','+c;
   if(v===1){if(pHome.has(key))pIn++;if(pTarget.has(key))pDone++;}
-  if(v===2){if(bHome.has(key))bIn++;if(bTarget.has(key))bDone++;if(gates.has(key))gateBlock++;}
+  if(v===2){if(bHome.has(key))bIn++;if(bTarget.has(key))bDone++;if(perimeter.has(key))homePerimeter++;if(['4,0','4,1','4,2','4,3','5,4','6,4','7,4'].includes(key))gateBlock++;}
  }
  for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(board[r][c]===1&&pHome.has(r+','+c)){
-  let exits=0;for(const [dr,dc] of GALMA_BOT_DIRS){const nr=r+dr,nc=c+dc,jr=r+2*dr,jc=c+2*dc;if(nr>=0&&nr<8&&nc>=0&&nc<8&&board[nr][nc]===0&&!pHome.has(nr+','+nc))exits++;if(jr>=0&&jr<8&&jc>=0&&jc<8&&board[nr]?.[nc]!==0&&board[jr][jc]===0&&!pHome.has(jr+','+jc))exits++;}
-  if(exits)pExit++;else pTrapped++;
+  let exits=0;
+  for(const [dr,dc] of GALMA_BOT_DIRS){
+   const nr=r+dr,nc=c+dc,jr=r+2*dr,jc=c+2*dc;
+   if(nr>=0&&nr<8&&nc>=0&&nc<8&&board[nr][nc]===0&&!pHome.has(nr+','+nc))exits++;
+   if(jr>=0&&jr<8&&jc>=0&&jc<8&&board[nr]?.[nc]!==0&&board[jr][jc]===0&&!pHome.has(jr+','+jc))exits++;
+  }
+  pExitMoves+=exits;if(exits)pMobile++;else pTrapped++;
  }
  for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(board[r][c]===2&&bHome.has(r+','+c)){
-  for(const [dr,dc] of GALMA_BOT_DIRS){const nr=r+dr,nc=c+dc,jr=r+2*dr,jc=c+2*dc;if(nr>=0&&nr<8&&nc>=0&&nc<8&&board[nr][nc]===0&&!bHome.has(nr+','+nc))bExit++;if(jr>=0&&jr<8&&jc>=0&&jc<8&&board[nr]?.[nc]!==0&&board[jr][jc]===0&&!bHome.has(jr+','+jc))bExit++;}
+  for(const [dr,dc] of GALMA_BOT_DIRS){const nr=r+dr,nc=c+dc,jr=r+2*dr,jc=c+2*dc;if(nr>=0&&nr<8&&nc>=0&&nc<8&&board[nr][nc]===0&&!bHome.has(nr+','+nc))bExitMoves++;if(jr>=0&&jr<8&&jc>=0&&jc<8&&board[nr]?.[nc]!==0&&board[jr][jc]===0&&!bHome.has(jr+','+jc))bExitMoves++;}
  }
- return pIn*190-bIn*230+pTrapped*115-pExit*95+bDone*260-pDone*280+gateBlock*42+bExit*22;
+ // Главная цель Стража — держать белые шашки в исходном доме.
+ // Свой выход и собственный финиш важны, но заметно уступают блокаде соперника.
+ return pIn*330+pTrapped*260-pMobile*135-pExitMoves*48+homePerimeter*105+gateBlock*65
+  -bIn*85+bExitMoves*18+bDone*115-pDone*205;
 }
 function galmaBotMovesFrom(board,side,r,c){
  const result=[],seen=new Set([r+','+c]),dest=new Set();
@@ -6772,13 +6781,13 @@ function galmaBotCandidates(board,side,limit){
  return moves.slice(0,limit);
 }
 function chooseHomeBlockerMove(){
- const roots=galmaBotCandidates(brd,2,8);if(!roots.length)return null;
+ const roots=galmaBotCandidates(brd,2,10);if(!roots.length)return null;
  let best=null,bestScore=-Infinity;
  for(const root of roots){
-  const replies=galmaBotCandidates(root.board,1,6);let worst=Infinity;
+  const replies=galmaBotCandidates(root.board,1,7);let worst=Infinity;
   if(!replies.length)worst=galmaBotEvaluate(root.board);
   for(const reply of replies){
-   const counters=galmaBotCandidates(reply.board,2,4);
+   const counters=galmaBotCandidates(reply.board,2,5);
    const score=counters.length?galmaBotEvaluate(counters[0].board):galmaBotEvaluate(reply.board);
    if(score<worst)worst=score;
   }
