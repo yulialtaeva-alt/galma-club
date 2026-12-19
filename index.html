@@ -13337,6 +13337,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     return localJoinTable.apply(this,arguments);
   };
   window.galmaEnterRautServerTable=async function(tableId){
+    await refreshServerHall();
     const {data,error}=await sb.from('galma_tables').select('*').eq('id',tableId).single();
     if(error)throw error;
     const target=mapServerTable(data);
