@@ -11863,6 +11863,22 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if (typeof showGrosWelcomeOnce === 'function') window.setTimeout(() => showGrosWelcomeOnce(), 350);
   }
 
+  const GALMA_DEFAULT_AVATAR_POOL=["03_fox_femme_fedora (╤ä╨╛╨╜ ╤â╨┤╨░╨╗╨╡╨╜)-Photoroom_cropped.webp","04_meerkat_surprised (╤ä╨╛╨╜ ╤â╨┤╨░╨╗╨╡╨╜)-Photoroom_cropped.webp","05_fox_lady_wine (╤ä╨╛╨╜ ╤â╨┤╨░╨╗╨╡╨╜)-Photoroom_cropped.webp","09_hippo_queen (╤ä╨╛╨╜ ╤â╨┤╨░╨╗╨╡╨╜)-Photoroom_cropped.webp","10_chameleon_monocle (╤ä╨╛╨╜ ╤â╨┤╨░╨╗╨╡╨╜)-Photoroom_cropped.webp","IMG_2371-2-_╤ä╨╛╨╜-╤â╨┤╨░╨╗╨╡╨╜_-Photoroom_cropped.webp","IMG_2371-3-_╤ä╨╛╨╜-╤â╨┤╨░╨╗╨╡╨╜_-Photoroom_cropped.webp","IMG_2371-_╤ä╨╛╨╜-╤â╨┤╨░╨╗╨╡╨╜_-Photoroom_cropped.webp","IMG_2434 (фон удален).webp","IMG_2434 2 (фон удален).webp","IMG_2434 3 (фон удален).webp","IMG_2457-Photoroom.webp","IMG_2458-Photoroom-Photoroom.webp","IMG_2459-Photoroom.webp","IMG_2460-Photoroom-Photoroom.webp","IMG_2461-Photoroom.webp","IMG_2462-Photoroom-Photoroom-Photoroom-Photoroom.webp","IMG_2463-Photoroom.webp","IMG_2465-_фон-удален_.webp","IMG_2466-_фон-удален_.webp","IMG_2521 (фон удален).webp","IMG_2522 (фон удален).webp","IMG_2523 (фон удален).webp","IMG_2524 (фон удален).webp","IMG_2525 (фон удален) (фон удален) (фон удален).webp","IMG_2526 (фон удален) (фон удален).webp","IMG_2527 (фон удален).webp","IMG_2528 (фон удален).webp","IMG_2529 (фон удален) (фон удален).webp","IMG_2530 (фон удален).webp","character_02 (фон удален)-cropped-compressed.webp","character_09 (фон удален)-cropped-compressed.webp","character_10 (фон удален)-compressed-cropped.webp","character_04 (фон удален)-compressed-cropped.webp","character_05 (фон удален)-cropped-compressed.webp","character_06 (фон удален)-compressed-cropped.webp","character_08 (фон удален)-compressed-cropped.webp","character_01 (фон удален)-cropped-compressed.webp","character_07 (фон удален)-compressed-cropped.webp","character_03 (фон удален)-compressed-cropped-compressed-337x464.webp"];
+  async function chooseRareFirstAvatar(){
+    const pool=GALMA_DEFAULT_AVATAR_POOL.filter(file=>typeof file==='string'&&file.endsWith('.webp'));
+    if(!pool.length)return '03_fox_femme_fedora (╤ä╨╛╨╜ ╤â╨┤╨░╨╗╨╡╨╜)-Photoroom_cropped.webp';
+    try{
+      const {data,error}=await sb.from('profiles').select('avatar_value').eq('avatar_type','i').in('avatar_value',pool);
+      if(!error){
+        const counts=new Map(pool.map(file=>[file,0]));
+        (data||[]).forEach(row=>{const file=String(row.avatar_value||'');if(counts.has(file))counts.set(file,counts.get(file)+1);});
+        const min=Math.min(...counts.values()),rarest=pool.filter(file=>counts.get(file)===min);
+        return rarest[Math.floor(Math.random()*rarest.length)];
+      }
+    }catch(error){console.warn('Galma first-avatar balancing unavailable:',error);}
+    return pool[Math.floor(Math.random()*pool.length)];
+  }
+
   const localDoAuth = window.doAuth;
   let galmaAuthRequestInFlight = false;
   window.doAuth = async function () {
@@ -11879,13 +11895,14 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const email = technicalEmail(nickname);
     try {
       if (authMode === 'reg') {
+        const firstAvatar = await chooseRareFirstAvatar();
         const { data, error } = await sb.auth.signUp({ email, password });
         if (error) throw error;
         const user = data && data.user;
         if (!user) throw new Error('Supabase не вернул пользователя. Проверьте настройки Auth.');
         const profile = {
           id:user.id, nickname, display_name:displayName || nickname,
-          avatar_type:'i', avatar_value:'03_fox_femme_fedora (╤ä╨╛╨╜ ╤â╨┤╨░╨╗╨╡╨╜)-Photoroom_cropped.webp'
+          avatar_type:'i', avatar_value:firstAvatar
         };
         const { error: profileError } = await sb.from('profiles').insert(profile);
         if (profileError) throw profileError;
