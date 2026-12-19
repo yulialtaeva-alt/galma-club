@@ -10863,14 +10863,40 @@ const pad=n=>String(n).padStart(2,'0'),esc=v=>String(v??'').replace(/[&<>"']/g,c
 const mskNow=()=>new Date(Date.now()+3*3600000);
 const dateKey=d=>d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate());
 const atMsk=(key,time)=>{const [y,m,d]=key.split('-').map(Number),[h,min]=time.split(':').map(Number);return Date.UTC(y,m-1,d,h-3,min);};
-const read=()=>{try{const x=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(x)?x:[]}catch(e){return[]}};
+let serverRows=null,serverRefreshAt=0,serverRefreshBusy=false,serverRefreshPromise=null;
+const read=()=>serverRows||(()=>{try{const x=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(x)?x:[]}catch(e){return[]}})();
 const save=a=>{try{localStorage.setItem(KEY,JSON.stringify(a));return true}catch(e){return false}};
-const currentId=()=>'me';
-function getPerson(id){return id==='me'?me:(typeof findP==='function'?findP(id):null)}
+const currentId=()=>String(me&&me.id||'me');
+async function refreshServerRauts(force){
+ const sb=window.galmaSupabase;
+ if(!sb||serverRefreshBusy||(!force&&Date.now()-serverRefreshAt<10000))return serverRefreshPromise;
+ serverRefreshBusy=true;
+ serverRefreshPromise=(async()=>{
+  try{
+   const ensured=await sb.rpc('galma_raut_ensure_schedule');
+   if(ensured.error)throw ensured.error;
+   const loaded=await sb.from('galma_club_rauts').select('id,event_date,start_time,mode,label,status,participant_ids,rounds,round_index,podium,cancel_reason,created_at,started_at,completed_at').neq('status','archived').order('event_date').order('start_time').limit(40);
+   if(loaded.error)throw loaded.error;
+   serverRows=(loaded.data||[]).map(x=>({
+    id:x.id,date:String(x.event_date),time:x.start_time,mode:x.mode,label:x.label,status:x.status,
+    participants:Array.isArray(x.participant_ids)?x.participant_ids.map(String):[],
+    rounds:Array.isArray(x.rounds)?x.rounds:[],roundIndex:Number(x.round_index)||0,
+    podium:Array.isArray(x.podium)?x.podium.map(String):[],cancelReason:x.cancel_reason||'',
+    createdAt:Date.parse(x.created_at)||Date.now(),startedAt:Date.parse(x.started_at)||0,completedAt:Date.parse(x.completed_at)||0,
+    __server:true
+   }));
+   serverRefreshAt=Date.now();return serverRows;
+  }catch(error){console.warn('Galma raut server sync failed:',error);return null;}
+  finally{serverRefreshBusy=false;serverRefreshPromise=null;}
+ })();
+ return serverRefreshPromise;
+}
+function getPerson(id){return id==='me'||String(id)===String(me&&me.id||'')?me:(typeof findP==='function'?findP(id):null)}
 function rating(id){const p=getPerson(id);return Number(p?.rat?.total?.r)||Number(p?.rat?.m3x3?.r)||0}
 function nick(id){return getPerson(id)?.nick||String(id)}
 function avatar(id){const p=getPerson(id);try{return p?avaH(p):'♟'}catch(e){return'♟'}}
 function seedUpcoming(){
+ if(serverRows)return;
  const now=mskNow(),today=dateKey(now),days=[];
  for(let i=0;i<35;i++){const d=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+i));if(d.getUTCDay()===6)days.push(dateKey(d));}
  const rows=read();let changed=false;
@@ -10907,6 +10933,7 @@ function statusText(r){
 }
 function fmt(ms){const sec=Math.max(0,Math.floor(ms/1000)),d=Math.floor(sec/86400),h=Math.floor(sec%86400/3600),m=Math.floor(sec%3600/60),s=sec%60;return(d?d+'д ':'')+pad(h)+':'+pad(m)+':'+pad(s)}
 function updateStatus(){
+ if(serverRows)return;
  const rows=read(),now=Date.now();let changed=false;
  rows.forEach(r=>{
   if(['complete','cancelled','bracket','live'].includes(r.status))return;
@@ -10980,15 +11007,31 @@ function render(){
  }).join('')||'<div class="raut-muted">Ближайшие субботние рауты появятся здесь.</div>';
  const note=document.getElementById('rautLocalNotice');if(note)note.textContent='';
 }
-window.galmaRautJoin=function(id){const rows=read(),r=rows.find(x=>x.id===id);if(!r||isGuest||!['scheduled','registration'].includes(r.status))return;const start=atMsk(r.date,r.time);if(Date.now()<start-7200000||Date.now()>=start)return pop('Регистрация','Запись доступна за 2 часа до старта.',true);r.participants=r.participants||[];const pid=currentId();if(r.participants.includes(pid))r.participants=r.participants.filter(x=>x!==pid);else r.participants.push(pid);r.status='registration';save(rows);render();};
+window.galmaRautJoin=async function(id){
+ if(isGuest)return;
+ const sb=window.galmaSupabase;
+ if(!sb)return pop('Рауты','Сервер раутов пока недоступен. Попробуйте обновить страницу.',true);
+ try{
+  const {data,error}=await sb.rpc('galma_raut_toggle_join',{p_raut_id:id});
+  if(error)throw error;
+  await refreshServerRauts(true);render();
+ }catch(error){
+  const msg=String(error&&error.message||'');
+  const friendly=msg.includes('REGISTRATION_CLOSED')?'Регистрация уже закрыта.':msg.includes('RAUT_NOT_OPEN')?'Этот раут больше не принимает участников.':msg.includes('RAUT_NOT_FOUND')?'Раут не найден.':'Не удалось изменить запись. Попробуйте ещё раз.';
+  pop('Регистрация на раут',friendly,true);console.warn('Galma raut join failed:',error);
+ }
+};
 window.galmaRautCheckin=function(id,matchId){const rows=read(),r=rows.find(x=>x.id===id),m=r?.rounds?.[r.roundIndex]?.find(x=>x.id===matchId),pid=currentId();if(!r||r.status!=='bracket'||!m||m.status!=='checkin'||m.winner||!m.b||(m.a!==pid&&m.b!==pid)||Date.now()>Number(m.checkinDeadline))return;m.present=m.present||[];if(!m.present.includes(pid))m.present.push(pid);save(rows);render();};
 
 window.galmaRautOpen=function(id,matchId){
- const r=read().find(x=>x.id===id),m=r?.rounds?.flat().find(x=>x.id===matchId);if(!r||!m||!m.b)return;m.present=m.present||[];if((m.a==='me'||m.b==='me')&&!m.present.includes('me'))m.present.push('me');save(read().map(x=>x.id===r.id?r:x));
- const table={id:'raut_'+id+'_'+matchId,owner:'me',n:'🏛 Раут · '+r.label,m:r.mode,tSec:10,rSec:120,homeLim:40,swap:false,min:0,cCol:1,p1:m.a,p2:m.b,sp:[],state:null,isRautMatch:true,rautId:id,rautMatchId:matchId,rautPhase:0,rautClock:{white:120,black:120}};
+ const r=read().find(x=>x.id===id),m=r?.rounds?.flat().find(x=>x.id===matchId);if(!r||!m||!m.b)return;m.present=m.present||[];
+ const localA=String(m.a)===currentId()?'me':m.a,localB=String(m.b)===currentId()?'me':m.b;
+ if((localA==='me'||localB==='me')&&!m.present.includes(currentId()))m.present.push(currentId());save(read().map(x=>x.id===r.id?r:x));
+ const table={id:'raut_'+id+'_'+matchId,owner:'me',n:'🏛 Раут · '+r.label,m:r.mode,tSec:10,rSec:120,homeLim:40,swap:false,min:0,cCol:1,p1:localA,p2:localB,sp:[],state:null,isRautMatch:true,rautId:id,rautMatchId:matchId,rautPhase:0,rautClock:{white:120,black:120}};
  tbls=tbls.filter(t=>t.id!==table.id);tbls.push(table);curT=table;myCol=table.p1==='me'?1:table.p2==='me'?2:1;vSide=myCol;role='spectator';joinTable(table.p1==='me'||table.p2==='me'?'player':'spectator');
 };
-function tick(){
+async function tick(){
+ await refreshServerRauts(false);
  seedUpcoming();updateStatus();const rows=read();rows.forEach(r=>{if(r.status==='bracket')resolveNoShows(r)});render();
 }
 function inject(){
@@ -11026,7 +11069,8 @@ if(typeof oldP4==='function'&&!oldP4.__rautAwards){const p4wrap=function(){oldP4
 const oldP8=window.p8;
 if(typeof oldP8==='function'&&!oldP8.__rautAwards){const p8wrap=function(){oldP8.apply(this,arguments);const host=document.getElementById('profileRecordsContent');if(!host||!cur)return;const a=cur.rauts||{},t=a.total||{};host.insertAdjacentHTML('beforeend','<section class="galma-record-card"><div class="galma-record-head"><b>🏛 Награды Клубных раутов</b><span>Всего наград</span></div><div class="raut-medals"><div class="raut-medal">🥇<b>'+(Number(t.a)||0)+'</b><small>1 места</small></div><div class="raut-medal">🥈<b>'+(Number(t.b)||0)+'</b><small>2 места</small></div><div class="raut-medal">🥉<b>'+(Number(t.c)||0)+'</b><small>3 места</small></div></div></section>');};p8wrap.__rautAwards=true;window.p8=p8wrap;}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{inject();tick();},{once:true});else{inject();tick();}
-setInterval(tick,15000);window.addEventListener('focus',tick);
+setInterval(tick,15000);window.addEventListener('focus',()=>tick());
+if(window.galmaSupabase?.auth?.onAuthStateChange)window.galmaSupabase.auth.onAuthStateChange(()=>{serverRows=null;serverRefreshAt=0;tick();});
 })();
 </script>
 
