@@ -5396,7 +5396,19 @@ function drawTop(){
     : '<div class="top20-empty">Рейтинг пока формируется.</div>';
 }
 function addContact(id){if(id==null||String(id)==='')return;if(me.contacts.some(cid=>String(cid)===String(id)))return pop('Контакты','Игрок уже в контактах.',false);if(me.contacts.length>=10)return pop('Лимит контактов','У вас уже 10 игроков в контактах. Удалите одного из списка контактов, чтобы добавить нового.',true);me.contacts.push(String(id));saveM();p1();drawHall();if(typeof window.openLabPeekHall==='function'&&$('mPeek')&&!$('mPeek').classList.contains('hidden'))window.openLabPeekHall();pop('Готово','Игрок добавлен в контакты.',false)}
-function removeContact(id){me.contacts=me.contacts.filter(x=>x!==id);saveM();p5();drawHall();pop('Контакты','Игрок удалён из контактов.',false)}
+async function removeContact(id){
+ const current=Array.isArray(me.contacts)?me.contacts.map(String):[],key=String(id),next=current.filter(x=>x!==key);
+ if(next.length===current.length)return;
+ if(!me||!me.id||isGuest)return pop('Контакты','Для изменения контактов войдите в аккаунт.',true);
+ try{
+  await saveServerContacts(next);
+  me.contacts=next;saveM();p5();drawHall();
+  pop('Контакты','Игрок удалён из контактов и сохранён на сервере.',false);
+ }catch(error){
+  console.error('Galma contact removal failed:',error);
+  pop('Не удалось изменить контакты',String(error&&error.message||'Сервер не подтвердил удаление.'),true);
+ }
+}
 function isOwnProfileCard(){return Boolean(cur&&me&&(cur===me||String(cur.id)==='me'||String(cur.id)===String(me.id)));}
 function openCard(id){cur=findP(id)||me;dAva=null;dTheme=null;const own=isOwnProfileCard();$('cHeader').innerText=own?'Мой профиль':'Карточка игрока';$('tb5').classList.toggle('hidden',!own||isGuest);show('mCard');setTab(1)}
 function openProfilePM(pid,nick){const targetId=String(pid||cur?.id||'');const targetNick=nick||cur?.nick||'Игрок';if(!targetId||targetId==='me')return pop('Личный чат','Нельзя открыть переписку с самим собой.',false);hide('mCard');openPM(targetId,targetNick);}
