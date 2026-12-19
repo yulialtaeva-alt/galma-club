@@ -12781,7 +12781,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         if(active){
           const row=syncedRows.find(x=>String(x.id)===String(active.serverId));
           if(row)enterServerTable(row,(active.p1==='me'||active.p2==='me')?'player':'spectator');
-        }else if(curT){
+        }else if(curT&&curT.serverBacked){
           // The server has closed the expired post-game table. Dismiss its unconfirmed
           // result window and stop waiting for a confirmation that can no longer arrive.
           if(curT.serverBacked&&curT.serverStatus==='postgame'){
