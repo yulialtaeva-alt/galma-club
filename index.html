@@ -8113,21 +8113,25 @@ initEmojiPickers();
       if(!client)throw new Error('Supabase client did not initialize.');
       // Wait until Supabase has restored the browser session before reading
       // the live issue; otherwise the first read can run before login is ready.
+      // Subscribe to authentication changes BEFORE the first Gazette request.
+      // If the first read happens while the browser is still restoring/signing in,
+      // a later SIGNED_IN event must trigger a fresh read without requiring a click.
+      if(client.auth&&typeof client.auth.onAuthStateChange==='function'&&!window.galmaGazetteAuthRefreshBound){
+        window.galmaGazetteAuthRefreshBound=true;
+        client.auth.onAuthStateChange((event)=>{
+          if(event==='SIGNED_IN'||event==='TOKEN_REFRESHED'){
+            setTimeout(()=>refreshGazetteFromServer(true).catch(error=>console.warn('Galma Gazette post-login refresh failed:',error)),250);
+          }
+        });
+      }
       if(client.auth&&typeof client.auth.getSession==='function'){
-        try{await client.auth.getSession();}catch(sessionError){console.warn('Galma Gazette session restore check failed:',sessionError);}
+        try{
+          const sessionResult=await client.auth.getSession();
+          console.info('[Galma Gazette] Supabase session ready:',Boolean(sessionResult&&sessionResult.data&&sessionResult.data.session));
+        }catch(sessionError){console.warn('[Galma Gazette] Session restore check failed:',sessionError);}
       }
       await refreshGazetteFromServer(true);
       connectGazetteRealtime();
-      if(client.auth&&typeof client.auth.onAuthStateChange==='function'){
-        if(!window.galmaGazetteAuthRefreshBound){
-          window.galmaGazetteAuthRefreshBound=true;
-          client.auth.onAuthStateChange((event)=>{
-            if(event==='SIGNED_IN'||event==='TOKEN_REFRESHED'){
-              setTimeout(()=>refreshGazetteFromServer(true).catch(error=>console.warn('Galma Gazette post-login refresh failed:',error)),250);
-            }
-          });
-        }
-      }
       return serverGazetteIssue;
     };
     const recover=async()=>{
