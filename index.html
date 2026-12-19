@@ -11253,6 +11253,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       nick: profile.nickname || '',
       name: profile.display_name || profile.nickname || '',
       city: profile.city || '',
+      sex: profile.sex || '',
+      year: profile.birth_year == null ? '' : String(profile.birth_year),
       avaT: profile.avatar_type || 'e',
       avaV: profile.avatar_value || '👑',
       tAva: profile.avatar_changed_at ? Date.parse(profile.avatar_changed_at) || 0 : 0,
@@ -11290,6 +11292,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       avatar_type: me.avaT || 'e',
       avatar_value: me.avaV || '👑',
       city: me.city || '',
+      sex: me.sex || null,
+      birth_year: me.year ? Number(me.year) : null,
       hide_stats: Boolean(me.hide),
       contacts: Array.isArray(me.contacts) ? me.contacts : []
     }).eq('id', me.id).select('avatar_changed_at').single();
