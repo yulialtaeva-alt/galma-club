@@ -6979,7 +6979,7 @@ function endG(w,rsn){
   const formatLabel={m3x3:'3×3',m3x4:'3×4',tri:'Треугольник'}[curT.m]||curT.m;
   const opponentIdForResult=curT.p1==='me'?curT.p2:curT.p1;
   const opponentForResult=opponentIdForResult?findP(opponentIdForResult):null;
-  if(role==='player'&&curT.isRautMatch!==true&&!curT.serverBacked){
+  if(role==='player'&&curT.isBotPractice!==true&&curT.isRautMatch!==true&&!curT.serverBacked){
     // Server-backed matches receive authoritative Elo updates from Supabase.
     const totalPlayed=Number(totalStats.w||0)+Number(totalStats.l||0)+Number(totalStats.d||0);
     const totalK=leagueK||(totalPlayed<20?32:20);
@@ -7038,6 +7038,8 @@ function endG(w,rsn){
     ratingLine=`<div class="galma-result-rating"><div class="galma-result-kicker">ИЗМЕНЕНИЕ РЕЙТИНГА · ${formatLabel}</div>${myRatingLine}${oppRatingLine}${antiCheatBlocked?'<div class="galma-result-note">🛡️ Рейтинг формата не изменён: '+escChat(antiCheatReason)+'.</div>':''}${mentorWinner&&!antiCheatBlocked?'<div class="galma-result-note">Наставнический зачёт учтён.</div>':''}</div>`;
   }else if(curT.isRautMatch===true){
     ratingLine='<div class="galma-result-note">Клубный раут: рейтинговые очки не начисляются.</div>';
+  }else if(curT.isBotPractice===true){
+    ratingLine='<div class="galma-result-note">Тренировочная партия: рейтинг, статистика и клубные рекорды не меняются.</div>';
   }
   const winnerId=w===0?null:(w===1?curT.p1:curT.p2);
   const loserId=w===0?null:(w===1?curT.p2:curT.p1);
