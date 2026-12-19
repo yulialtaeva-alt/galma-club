@@ -3983,7 +3983,7 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
       <div class="gazette-editor-layout">
         <section class="gazette-editor-controls-panel">
           <h2 class="gazette-editor-section-title">Левая колонка · фотография</h2>
-          <label for="gzPhotoFile">Фотография баннера · появляется у всех сразу после загрузки</label>
+          <label for="gzPhotoFile">Главная фотография выпуска · заменяет фото и в баннере, и в статье</label>
           <input id="gzPhotoFile" type="file" accept="image/*">
           <label for="gzRepositoryPhoto">Или выбрать изображение из репозитория</label>
           <select id="gzRepositoryPhoto"><option value="">Загрузить список изображений…</option></select>
@@ -8061,23 +8061,10 @@ initEmojiPickers();
       const status=document.getElementById('gzPublishStatus');if(status)status.textContent='Изображение из репозитория вставлено в статью.';
     });
     const repoUse=document.getElementById('gzUseRepositoryPhoto');
-    if(repoUse)repoUse.addEventListener('click',async()=>{
-      const selectedUrl=repoSelect&&repoSelect.value;if(!selectedUrl||!draft)return;
-      const status=document.getElementById('gzRepositoryPhotoStatus');
-      const client=window.galmaSupabase;
-      if(!client||!me||!me.id||isGuest){if(status)status.textContent='Для публикации фотографии войди в редакцию.';return;}
-      if(status)status.textContent='Публикуем новую фотографию баннера…';
-      try{
-        const url=new URL(selectedUrl,location.href);url.searchParams.set('galma_v',Date.now().toString());
-        const published=clean(serverGazetteIssue||defaults);
-        published.photo=url.href;published.photoRemoved=false;
-        await publishGazetteToServer(published);
-        draft.photo=url.href;draft.photoRemoved=false;updatePreview();
-        if(status)status.textContent='Фотография баннера опубликована и обновится у посетителей без перезагрузки. Фото полного выпуска не изменено.';
-      }catch(error){
-        if(status)status.textContent='Не удалось опубликовать фотографию: '+(error.message||'ошибка сервера');
-        console.warn('Gazette repository banner publish failed:',error);
-      }
+    if(repoUse)repoUse.addEventListener('click',()=>{
+      const url=repoSelect&&repoSelect.value;if(!url||!draft)return;
+      draft.photo=url;draft.photoRemoved=false;draft.articlePhoto=url;draft.articlePhotoRemoved=false;updatePreview();
+      const status=document.getElementById('gzRepositoryPhotoStatus');if(status)status.textContent='Изображение выбрано. Опубликуйте выпуск, чтобы сохранить его для всех.';
     });
     const upload=document.getElementById('gzPhotoFile');if(upload)upload.addEventListener('change',async ev=>{
       const file=ev.target.files&&ev.target.files[0];if(!file)return;if(!draft)draft=load();
@@ -8100,11 +8087,8 @@ initEmojiPickers();
         if(error)throw error;
         const {data:publicData}=client.storage.from('galma-gazette').getPublicUrl(path);
         if(!publicData?.publicUrl)throw new Error('Не удалось получить адрес загруженного изображения.');
-        const published=clean(serverGazetteIssue||defaults);
-        published.photo=publicData.publicUrl;published.photoRemoved=false;
-        await publishGazetteToServer(published);
-        draft.photo=publicData.publicUrl;draft.photoRemoved=false;updatePreview();
-        if(status)status.textContent='Фотография баннера опубликована и уже доступна всем. Фото полного выпуска не изменено.';
+        draft.photo=publicData.publicUrl;draft.photoRemoved=false;draft.articlePhoto=publicData.publicUrl;draft.articlePhotoRemoved=false;updatePreview();
+        if(status)status.textContent='Фотография сохранена на сервере: '+width+' × '+height+' px, WebP, '+Math.round(blob.size/1024)+' КБ.';
       }catch(error){if(status)status.textContent='Не удалось загрузить фотографию: '+(error.message||'ошибка хранилища');console.warn('Gazette image upload failed:',error);}
     });
     document.querySelectorAll('#mGazetteEdit .gazette-mode-tab').forEach(tab=>tab.addEventListener('click',()=>{
