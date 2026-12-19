@@ -7490,14 +7490,26 @@ initEmojiPickers();
    const splash = document.getElementById('splashScreen');
    if(!banner || !restore || !club || !splash) return;
 
-   // Show the newspaper when the hall actually becomes available after login.
-   // Do not start the auto-collapse timer while the login screen is still active.
+   // Do not reveal an empty first-load banner. The server issue is rendered
+   // asynchronously; wait until its actual cover image has loaded and decoded.
    const revealWhenReady=()=>{
      if(!hallAndSplashReady())return;
+     const content=document.getElementById('gazetteBannerContent');
+     const image=content&&content.querySelector('.gazette-modern-photo img');
+     if(!image || !image.complete || !image.naturalWidth)return;
      banner.classList.remove('gazette-hidden');
      restore.style.display='none';
      startGazetteTimerWhenReady();
    };
+   const content=document.getElementById('gazetteBannerContent');
+   if(content){
+     content.addEventListener('load',revealWhenReady,true);
+     content.addEventListener('error',revealWhenReady,true);
+     if(window.MutationObserver){
+       const contentObserver=new MutationObserver(revealWhenReady);
+       contentObserver.observe(content,{childList:true,subtree:true});
+     }
+   }
    revealWhenReady();
 
    if(window.MutationObserver){
