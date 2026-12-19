@@ -11024,7 +11024,7 @@ function render(){
   const matchCards=(r.rounds||[]).map((round,i)=>'<div class="raut-muted" style="margin-top:8px"><b>Круг '+(i+1)+'</b></div>'+round.map(m=>{
    const mine=String(m.a)===currentId()||String(m.b)===currentId();
    const state=m.status==='ready'?'Матч открыт':m.status==='waiting'?'Ожидается завершение предыдущего матча':m.status==='bye'?'Автопроход по рейтингу':m.status==='complete'?'Матч завершён':(m.note||m.status||'');
-   const action=m.status==='ready'&&mine?'<div class="raut-muted" style="color:#c9ad7a;margin-top:5px">Следующая партия откроется автоматически, когда оба игрока завершат предыдущие матчи.</div>':'';
+   const action=m.status==='ready'&&mine?'<div class="raut-muted" style="color:#c9ad7a;margin-top:5px">Партия запускается автоматически. Ждать другие столы не нужно.</div>':'';
    return '<div class="raut-match">'+personChip(m.a)+(m.b?' <span style="color:#c9ad7a">vs</span> '+personChip(m.b):'')+'<div class="raut-muted">'+esc(m.note||state)+(m.winner?' · Победитель: '+esc(nick(m.winner)):'')+'</div>'+action+'</div>';
   }).join('')).join('');
   return '<section class="raut-slot"><div class="raut-slot-head"><div><b>🏛 '+esc(r.label)+'</b><div class="raut-muted">'+esc(r.date)+' · '+esc(r.time)+' МСК · '+esc(r.mode==='m3x3'?'Квадрат 3×3':r.mode==='m3x4'?'Прямоугольник 3×4':'Треугольник')+'</div></div><b style="color:#f3c677">'+esc(statusText(r))+'</b></div><div class="raut-muted">Регистрация: '+new Date(open).toLocaleTimeString('ru-RU',{timeZone:'Europe/Moscow',hour:'2-digit',minute:'2-digit'})+'–'+esc(r.time)+' МСК · Кворум 6 игроков</div><div class="raut-avatars">'+(joined.map(personChip).join('')||'')+'</div><div class="raut-muted">Участников: '+joined.length+' / минимум 6</div>'+'<div class="raut-reg-actions"><button class="sec raut-action" '+(canJoin?'':'disabled')+' onclick="galmaRautJoin(\''+r.id+'\')">'+(registered?'✓ Вы записаны · отменить':joinWindow?(isGuest?'Войдите для записи':'✍️ Записаться на раут'):now<open?'Запись откроется в '+new Date(open).toLocaleTimeString('ru-RU',{timeZone:'Europe/Moscow',hour:'2-digit',minute:'2-digit'})+' МСК':'Регистрация закрыта')+'</button></div>'+(r.status==='cancelled'?'<div class="raut-warning">'+esc(r.cancelReason||'Раут отменён')+'</div>':'')+(r.status==='live'||r.status==='bracket'||r.status==='complete'?matchCards:'')+(r.status==='complete'?'<div class="raut-panel"><b>🏆 Призёры</b><div class="raut-avatars">'+(r.podium||[]).map((id,i)=>'<span class="raut-player">'+['🥇','🥈','🥉'][i]+' '+esc(nick(id))+'</span>').join('')+'</div></div>':'')+'</section>';
@@ -11076,6 +11076,8 @@ function maybeAutoOpenReadyMatch(){
   const r=read().find(x=>x.id===id);
   if(!r||r.status==='complete'||r.status==='cancelled'){setActiveRaut(id,false);continue;}
   if(r.status!=='live')continue;
+  const lastForPlayer=(r.rounds||[]).slice().reverse().flat().find(m=>String(m.a||'')===currentId()||String(m.b||'')===currentId()||String(m.winner||'')===currentId());
+  if(lastForPlayer&&lastForPlayer.winner&&String(lastForPlayer.winner)!==currentId()){setActiveRaut(id,false);continue;}
   const match=(r.rounds||[]).flat().find(m=>m.status==='ready'&&!m.winner&&m.b&&(String(m.a)===currentId()||String(m.b)===currentId()));
   if(!match)continue;
   const gameView=document.getElementById('vGame');
