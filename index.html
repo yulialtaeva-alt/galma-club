@@ -10878,7 +10878,7 @@ const pad=n=>String(n).padStart(2,'0'),esc=v=>String(v??'').replace(/[&<>"']/g,c
 const mskNow=()=>new Date(Date.now()+3*3600000);
 const dateKey=d=>d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate());
 const atMsk=(key,time)=>{const [y,m,d]=key.split('-').map(Number),[h,min]=time.split(':').map(Number);return Date.UTC(y,m-1,d,h-3,min);};
-let serverRows=null,serverRefreshAt=0,serverRefreshBusy=false,serverRefreshPromise=null;
+let serverRows=null,serverRefreshAt=0,serverRefreshBusy=false,serverRefreshPromise=null,serverScheduleEnsureAt=0;
 const read=()=>serverRows||(()=>{try{const x=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(x)?x:[]}catch(e){return[]}})();
 const save=a=>{try{localStorage.setItem(KEY,JSON.stringify(a));return true}catch(e){return false}};
 const currentId=()=>String(me&&me.id||'me');
@@ -10890,9 +10890,10 @@ async function refreshServerRauts(force){
   try{
    const sessionResult=await sb.auth.getSession();
    if(sessionResult.error)throw sessionResult.error;
-   if(sessionResult.data?.session?.user?.id){
+   if(sessionResult.data?.session?.user?.id&&Date.now()-serverScheduleEnsureAt>=15000){
     const ensured=await sb.rpc('galma_raut_ensure_schedule');
     if(ensured.error)throw ensured.error;
+    serverScheduleEnsureAt=Date.now();
    }
    const loaded=await sb.from('galma_club_rauts').select('id,event_date,start_time,mode,label,status,participant_ids,rounds,round_index,podium,cancel_reason,created_at,started_at,completed_at').neq('status','archived').order('event_date').order('start_time').limit(40);
    if(loaded.error)throw loaded.error;
@@ -11136,7 +11137,7 @@ const oldP8=window.p8;
 if(typeof oldP8==='function'&&!oldP8.__rautAwards){const p8wrap=function(){oldP8.apply(this,arguments);const host=document.getElementById('profileRecordsContent');if(!host||!cur)return;const a=cur.rauts||{},t=a.total||{};host.insertAdjacentHTML('beforeend','<section class="galma-record-card"><div class="galma-record-head"><b>🏛 Награды Клубных раутов</b><span>Всего наград</span></div><div class="raut-medals"><div class="raut-medal">🥇<b>'+(Number(t.a)||0)+'</b><small>1 места</small></div><div class="raut-medal">🥈<b>'+(Number(t.b)||0)+'</b><small>2 места</small></div><div class="raut-medal">🥉<b>'+(Number(t.c)||0)+'</b><small>3 места</small></div></div></section>');};p8wrap.__rautAwards=true;window.p8=p8wrap;}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{inject();tick();},{once:true});else{inject();tick();}
 setInterval(tick,3000);window.addEventListener('focus',()=>tick());
-if(window.galmaSupabase?.auth?.onAuthStateChange)window.galmaSupabase.auth.onAuthStateChange(()=>{serverRows=null;serverRefreshAt=0;tick();});
+if(window.galmaSupabase?.auth?.onAuthStateChange)window.galmaSupabase.auth.onAuthStateChange(()=>{serverRows=null;serverRefreshAt=0;serverScheduleEnsureAt=0;tick();});
 })();
 </script>
 
