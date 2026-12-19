@@ -6021,7 +6021,7 @@ function joinTable(rl){
   if(waitingTableExpired(target,priorWaitDeadline,Date.now())){
     expireWaitingTable(target.id);return;
   }
-  const wasWaiting=Boolean(priorWaitDeadline>Date.now()&&!(target.p1&&target.p2));
+  const wasWaiting=Boolean(target.isBotPractice!==true&&priorWaitDeadline>Date.now()&&!(target.p1&&target.p2));
   clearInterval(iv);iv=null;stopOpponentWait();stopPostGameClock();stopMatchReplyClock();matchInvitePending=false;hide('mPrev');
   if(rl==='player'){
     removeProfileFromOtherPlaces('me',target.id);
@@ -6957,7 +6957,7 @@ function endG(w,rsn){
   const totalStats=me.rat.total,formatStats=Reflect.get(me.rat,curT.m)||{r:50,w:0,l:0,d:0};
   const old=playerRating(me),oldFormat=Math.round(Number.isFinite(Number(formatStats.r))?Number(formatStats.r):50),ratingOpponentId=curT.p1==='me'?curT.p2:curT.p1,ratingOpponent=ratingOpponentId?findP(ratingOpponentId):null,ratingOpponentValue=ratingOpponent?playerRating(ratingOpponent):50;
   const finishedAt=Date.now(),gameStartedAt=Number(curT.state?.gameStartedAt)||0,gameDurationMs=gameStartedAt?Math.max(0,finishedAt-gameStartedAt):0,gameMoveCount=Array.isArray(moveHistory)?moveHistory.length:0;
-  const pairGuardEligible=curT.isRautMatch!==true&&gameMoveCount>=8&&gameStartedAt>0&&gameDurationMs>=45000;
+  const pairGuardEligible=curT.isBotPractice!==true&&curT.isRautMatch!==true&&gameMoveCount>=8&&gameStartedAt>0&&gameDurationMs>=45000;
   let pairGameNumber=0,pairGuardAvailable=true;
   try{
     const key='galma_rated_pair_daily_v1',day=new Date(finishedAt).toLocaleDateString('en-CA');
