@@ -11085,7 +11085,8 @@ async function refreshServerRauts(force){
     createdAt:Date.parse(x.created_at)||Date.now(),startedAt:Date.parse(x.started_at)||0,completedAt:Date.parse(x.completed_at)||0,
     __server:true
    }));
-   const pointTotals=await sb.from('galma_raut_points_totals').select('player_id,nickname,total_points,podium_awards,games_awarded,square_points,rectangle_points,triangle_points').order('total_points',{ascending:false}).limit(20);\n   if(!pointTotals.error)serverPointRows=pointTotals.data||[];\n   serverRows.forEach(row=>{if(row.status==='live'&&row.participants.includes(currentId()))setActiveRaut(row.id,true)});
+   const pointTotals=await sb.from('galma_raut_points_totals').select('player_id,nickname,total_points,podium_awards,games_awarded,square_points,rectangle_points,triangle_points').order('total_points',{ascending:false}).limit(20);
+   if(!pointTotals.error)serverPointRows=pointTotals.data||[];\n   serverRows.forEach(row=>{if(row.status==='live'&&row.participants.includes(currentId()))setActiveRaut(row.id,true)});
    serverRefreshAt=Date.now();return serverRows;
   }catch(error){console.warn('Galma raut server sync failed:',error);return null;}
   finally{serverRefreshBusy=false;serverRefreshPromise=null;}
