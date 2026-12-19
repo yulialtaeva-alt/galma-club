@@ -5918,7 +5918,7 @@ async function sendPM(){
   const cutoff=Date.now()-30*86400000,now=Date.now();const recent=list.filter(m=>m&&Number(m.ts)>=cutoff);recent.push({messageId:'pm-'+now+'-'+Math.random().toString(36).slice(2,8),authorId:String(me.id||'me'),recipientId:String(pmPeerId),s:me.nick,t:v.slice(0,500),ts:now,createdAt:now,expiresAt:now+30*86400000});Reflect.set(me.pm,pmPeerId,recent);$('pmIn').value='';saveM();
   openPM(pmPeerId,$('pmH').innerText.replace('Чат: ',''));
 }
-function saveM(){if(!isGuest){try{localStorage.setItem('g_full3',JSON.stringify(me));}catch(e){console.warn('Player profile storage unavailable',e);}}updateHdr()}
+function saveM(){if(!isGuest){try{localStorage.setItem('g_full3',JSON.stringify(me));}catch(e){console.warn('Player profile storage unavailable',e);}if(typeof window.galmaQueueAchievementSync==='function')window.galmaQueueAchievementSync();}updateHdr()}
 function minimizePM(){hide('mPM');if($('pmEnvelopeWrap'))$('pmEnvelopeWrap').classList.remove('hidden');}
 function restorePendingPM(){const p=window._galmaPendingPM;if(p){window._galmaPendingPM=null;openPM(p.id,p.nick);}else if(pmPeerId)openPM(pmPeerId,$('pmH').innerText.replace('Чат: ',''));}
 function closePMEnvelope(){window._galmaPendingPM=null;const w=$('pmEnvelopeWrap');if(w)w.classList.add('hidden');}
@@ -11271,6 +11271,68 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     });
   }
 
+  function galmaMergeAchievementObject(serverValue, localValue) {
+    const server = serverValue && typeof serverValue === 'object' && !Array.isArray(serverValue) ? serverValue : {};
+    const local = localValue && typeof localValue === 'object' && !Array.isArray(localValue) ? localValue : {};
+    const merged = {...local, ...server};
+    ['ch'].forEach(key => {
+      const a = local[key] && typeof local[key] === 'object' ? local[key] : {};
+      const b = server[key] && typeof server[key] === 'object' ? server[key] : {};
+      merged[key] = {...a, ...b};
+      Object.keys(a).forEach(mode => {
+        if (Array.isArray(a[mode]) || Array.isArray(b[mode])) {
+          const rows = [...(Array.isArray(a[mode]) ? a[mode] : []), ...(Array.isArray(b[mode]) ? b[mode] : [])];
+          const seen = new Set();
+          merged[key][mode] = rows.filter(row => { const id = JSON.stringify(row); if (seen.has(id)) return false; seen.add(id); return true; });
+        }
+      });
+    });
+    ['tr','rauts'].forEach(key => {
+      const a = local[key] && typeof local[key] === 'object' ? local[key] : {};
+      const b = server[key] && typeof server[key] === 'object' ? server[key] : {};
+      const combine = (x,y) => {
+        if (typeof x === 'number' || typeof y === 'number') return Math.max(Number(x)||0, Number(y)||0);
+        if (!x || typeof x !== 'object' || Array.isArray(x)) return y ?? x;
+        if (!y || typeof y !== 'object' || Array.isArray(y)) return x;
+        const out = {...x}; Object.keys(y).forEach(k => out[k] = combine(x[k],y[k])); return out;
+      };
+      merged[key] = combine(a,b);
+    });
+    const lhA = local.leagueHistoryByMode || {}, lhB = server.leagueHistoryByMode || {};
+    merged.leagueHistoryByMode = {...lhA,...lhB};
+    Object.keys(lhA).forEach(mode => {
+      const a=lhA[mode]||{}, b=lhB[mode]||{};
+      merged.leagueHistoryByMode[mode]={...a,...b,maxRating:Math.max(Number(a.maxRating)||0,Number(b.maxRating)||0),highestLeagueRank:Math.min(Number(a.highestLeagueRank)||3,Number(b.highestLeagueRank)||3),awards:{...(a.awards||{}),...(b.awards||{})}};
+    });
+    merged.pendingLeagueAwards = [...(Array.isArray(local.pendingLeagueAwards)?local.pendingLeagueAwards:[]),...(Array.isArray(server.pendingLeagueAwards)?server.pendingLeagueAwards:[])].filter((x,i,a)=>a.findIndex(y=>y&&x&&y.key===x.key)===i);
+    merged.personalRecords = {...(local.personalRecords||{}),...(server.personalRecords||{})};
+    return merged;
+  }
+  function galmaLocalAchievementSnapshot(userId) {
+    let local = {};
+    try {
+      const raw = JSON.parse(localStorage.getItem('g_full3') || 'null');
+      if (raw && String(raw.id) === String(userId)) local = raw;
+    } catch (e) {}
+    const achievements = galmaMergeAchievementObject({}, local);
+    try {
+      const records = JSON.parse(localStorage.getItem('galma_records_stats_v1') || 'null');
+      if (records && records.players) achievements.personalRecords = {...(achievements.personalRecords||{}), ...(records.players[String(userId)]||{})};
+    } catch (e) {}
+    return achievements;
+  }
+  function galmaAchievementPayload(player) {
+    const out = {
+      ch: player.ch || {total:[],m3x3:[],m3x4:[],tri:[]},
+      tr: player.tr || {},
+      rauts: player.rauts || {},
+      leagueHistoryByMode: player.leagueHistoryByMode || {},
+      pendingLeagueAwards: Array.isArray(player.pendingLeagueAwards) ? player.pendingLeagueAwards : [],
+      personalRecords: player.personalRecords || {}
+    };
+    return out;
+  }
+
   function profileToPlayer(profile, ratingRows) {
     const p = {
       id: profile.id,
@@ -11289,6 +11351,13 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       lastSeenAt: profile.last_seen_at ? Date.parse(profile.last_seen_at) || 0 : 0,
       lastSeen: Date.now()
     };
+    const achievements = profile.achievements && typeof profile.achievements === 'object' ? profile.achievements : {};
+    p.ch = achievements.ch && typeof achievements.ch === 'object' ? achievements.ch : {total:[],m3x3:[],m3x4:[],tri:[]};
+    p.tr = achievements.tr && typeof achievements.tr === 'object' ? achievements.tr : {total:{a:0,b:0,c:0},m3x3:{a:0,b:0,c:0},m3x4:{a:0,b:0,c:0},tri:{a:0,b:0,c:0}};
+    p.rauts = achievements.rauts && typeof achievements.rauts === 'object' ? achievements.rauts : {};
+    p.leagueHistoryByMode = achievements.leagueHistoryByMode && typeof achievements.leagueHistoryByMode === 'object' ? achievements.leagueHistoryByMode : {};
+    p.pendingLeagueAwards = Array.isArray(achievements.pendingLeagueAwards) ? achievements.pendingLeagueAwards : [];
+    p.personalRecords = achievements.personalRecords && typeof achievements.personalRecords === 'object' ? achievements.personalRecords : {};
     p.rat = emptyStats();
     applyRatingRows(p, ratingRows);
     return p;
@@ -11302,6 +11371,12 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if (profileResult.error) throw profileResult.error;
     if (ratingsResult.error) throw ratingsResult.error;
     const player = profileToPlayer(profileResult.data, ratingsResult.data || []);
+    const serverAchievements = profileResult.data.achievements && typeof profileResult.data.achievements === 'object' ? profileResult.data.achievements : {};
+    const localAchievements = galmaLocalAchievementSnapshot(userId);
+    const hasServerAchievements = Object.keys(serverAchievements).some(key => serverAchievements[key] != null && (typeof serverAchievements[key] !== 'object' || Object.keys(serverAchievements[key]).length));
+    const mergedAchievements = galmaMergeAchievementObject(serverAchievements, localAchievements);
+    Object.assign(player, {ch:mergedAchievements.ch||player.ch,tr:mergedAchievements.tr||player.tr,rauts:mergedAchievements.rauts||player.rauts,leagueHistoryByMode:mergedAchievements.leagueHistoryByMode||player.leagueHistoryByMode,pendingLeagueAwards:mergedAchievements.pendingLeagueAwards||player.pendingLeagueAwards,personalRecords:mergedAchievements.personalRecords||player.personalRecords});
+    if (!hasServerAchievements && Object.keys(localAchievements).length) player.__needsAchievementSync = true;
     if (typeof ensureRatingStats === 'function') ensureRatingStats(player);
     if (typeof GALMA_LEAGUE_MODES !== 'undefined' && typeof ensureLeagueHistory === 'function')
       GALMA_LEAGUE_MODES.forEach(mode => ensureLeagueHistory(player, mode));
@@ -11319,7 +11394,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       sex: me.sex || null,
       birth_year: me.year ? Number(me.year) : null,
       hide_stats: Boolean(me.hide),
-      contacts: Array.isArray(me.contacts) ? me.contacts : []
+      contacts: Array.isArray(me.contacts) ? me.contacts : [],
+      achievements: galmaAchievementPayload(me)
     }).eq('id', me.id).select('avatar_changed_at').single();
     if (error) {
       window.galmaLastProfileSyncError = error.message || 'Неизвестная ошибка Supabase';
@@ -11333,8 +11409,21 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       return false;
     }
     if (data && data.avatar_changed_at) me.tAva = Date.parse(data.avatar_changed_at) || me.tAva || 0;
+    me.__needsAchievementSync = false;
     return true;
   }
+  let galmaAchievementSyncTimer = null, galmaAchievementSyncBusy = false;
+  window.galmaQueueAchievementSync = function(){
+    if (isGuest || !me || !me.id || !window.galmaSupabase) return;
+    clearTimeout(galmaAchievementSyncTimer);
+    galmaAchievementSyncTimer = setTimeout(async()=>{
+      if (galmaAchievementSyncBusy || isGuest || !me || !me.id) return;
+      galmaAchievementSyncBusy = true;
+      try { const ok = await syncCurrentProfile(); if (!ok) console.warn('Galma achievement sync was not confirmed by server.'); }
+      catch(error){ console.warn('Galma achievement sync failed:', error && error.message || error); }
+      finally { galmaAchievementSyncBusy = false; }
+    }, 1400);
+  };
 
   // Persist friend/contact changes on the authenticated profile, not only in this browser's localStorage.
   async function saveServerContacts(nextContacts) {
@@ -11927,6 +12016,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     startGalmaPresenceHeartbeat();
     if (typeof markProfileActive === 'function') markProfileActive(me);
     if (typeof saveM === 'function') saveM();
+    if (player.__needsAchievementSync && typeof window.galmaQueueAchievementSync === 'function') window.galmaQueueAchievementSync();
     hide('vAuth');
     // A local table snapshot may have been restored before the authenticated
     // profile finished loading. Do not leave that old view visible beneath
