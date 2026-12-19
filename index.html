@@ -7725,18 +7725,24 @@ initEmojiPickers();
     </article>`;
   }
   let gazettePreloadedPhotoUrl='';
-  let gazettePhotoPreloader=null;
+  let gazettePhotoPreloadLink=null;
   function preloadGazetteBannerPhoto(issue){
     const data=clean(issue);
     if(data.photoRemoved||!data.photo)return;
     const url=data.photo;
     if(url===gazettePreloadedPhotoUrl)return;
-    const image=new Image();
-    image.fetchPriority='high';
-    image.decoding='async';
-    image.src=url;
+    // Promote the actual published banner image to an early, high-priority
+    // browser request as soon as the server issue is received.
+    if(!gazettePhotoPreloadLink){
+      gazettePhotoPreloadLink=document.createElement('link');
+      gazettePhotoPreloadLink.rel='preload';
+      gazettePhotoPreloadLink.as='image';
+      gazettePhotoPreloadLink.fetchPriority='high';
+      gazettePhotoPreloadLink.id='galma-gazette-photo-preload';
+      document.head.appendChild(gazettePhotoPreloadLink);
+    }
+    gazettePhotoPreloadLink.href=url;
     gazettePreloadedPhotoUrl=url;
-    gazettePhotoPreloader=image;
   }
   function markup(d,readMode){
     const photo=d.photoRemoved?'':`<div class="gazette-modern-photo"><img src="${esc(d.photo)}" alt="Иллюстрация выпуска" loading="eager" fetchpriority="high" decoding="async" style="transform:scale(${d.photoScale})" onerror="this.closest('.gazette-modern-photo')?.remove()"></div>`;
