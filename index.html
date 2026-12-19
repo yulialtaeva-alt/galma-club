@@ -6752,12 +6752,11 @@ function galmaBotEvaluate(board){
   if(v===2){if(bHome.has(key))bIn++;if(bTarget.has(key))bDone++;if(gates.has(key))gateBlock++;}
  }
  for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(board[r][c]===1&&pHome.has(r+','+c)){
-  const ms=galmaBotMovesFrom(board,1,r,c);let exits=0;
-  for(const m of ms)if(!pHome.has(m.to.r+','+m.to.c))exits++;
+  let exits=0;for(const [dr,dc] of GALMA_BOT_DIRS){const nr=r+dr,nc=c+dc,jr=r+2*dr,jc=c+2*dc;if(nr>=0&&nr<8&&nc>=0&&nc<8&&board[nr][nc]===0&&!pHome.has(nr+','+nc))exits++;if(jr>=0&&jr<8&&jc>=0&&jc<8&&board[nr]?.[nc]!==0&&board[jr][jc]===0&&!pHome.has(jr+','+jc))exits++;}
   if(exits)pExit++;else pTrapped++;
  }
  for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(board[r][c]===2&&bHome.has(r+','+c)){
-  const ms=galmaBotMovesFrom(board,2,r,c);if(ms.some(m=>!bHome.has(m.to.r+','+m.to.c)))bExit++;
+  for(const [dr,dc] of GALMA_BOT_DIRS){const nr=r+dr,nc=c+dc,jr=r+2*dr,jc=c+2*dc;if(nr>=0&&nr<8&&nc>=0&&nc<8&&board[nr][nc]===0&&!bHome.has(nr+','+nc))bExit++;if(jr>=0&&jr<8&&jc>=0&&jc<8&&board[nr]?.[nc]!==0&&board[jr][jc]===0&&!bHome.has(jr+','+jc))bExit++;}
  }
  return pIn*190-bIn*230+pTrapped*115-pExit*95+bDone*260-pDone*280+gateBlock*42+bExit*22;
 }
@@ -6773,13 +6772,13 @@ function galmaBotCandidates(board,side,limit){
  return moves.slice(0,limit);
 }
 function chooseHomeBlockerMove(){
- const roots=galmaBotCandidates(brd,2,12);if(!roots.length)return null;
+ const roots=galmaBotCandidates(brd,2,8);if(!roots.length)return null;
  let best=null,bestScore=-Infinity;
  for(const root of roots){
-  const replies=galmaBotCandidates(root.board,1,8);let worst=Infinity;
+  const replies=galmaBotCandidates(root.board,1,6);let worst=Infinity;
   if(!replies.length)worst=galmaBotEvaluate(root.board);
   for(const reply of replies){
-   const counters=galmaBotCandidates(reply.board,2,6);
+   const counters=galmaBotCandidates(reply.board,2,4);
    const score=counters.length?galmaBotEvaluate(counters[0].board):galmaBotEvaluate(reply.board);
    if(score<worst)worst=score;
   }
