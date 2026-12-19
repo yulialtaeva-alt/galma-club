@@ -6744,13 +6744,19 @@ function galmaBotMoves(board,side){
 function galmaBotApply(board,m){const next=board.map(row=>row.slice());next[m.to.r][m.to.c]=next[m.from.r][m.from.c];next[m.from.r][m.from.c]=0;return next;}
 function galmaBotEvaluate(board){
  const h=homes('m3x4'),pHome=new Set(h.p1S),bHome=new Set(h.p2S),pTarget=new Set(h.p1T),bTarget=new Set(h.p2T);
- let pIn=0,bIn=0,pDone=0,bDone=0,pTrapped=0,pMobile=0,pExitMoves=0,bExitMoves=0,gateBlock=0,homePerimeter=0;
+ let pIn=0,bIn=0,pDone=0,bDone=0,pTrapped=0,pMobile=0,pExitMoves=0,bExitMoves=0,gateControl=0,bDistance=0;
  const perimeter=new Set();
  for(const key of pHome){const [r,c]=key.split(',').map(Number);for(const [dr,dc] of GALMA_BOT_DIRS){const nr=r+dr,nc=c+dc,k=nr+','+nc;if(nr>=0&&nr<8&&nc>=0&&nc<8&&!pHome.has(k))perimeter.add(k);}}
  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
   const v=board[r][c],key=r+','+c;
   if(v===1){if(pHome.has(key))pIn++;if(pTarget.has(key))pDone++;}
-  if(v===2){if(bHome.has(key))bIn++;if(bTarget.has(key))bDone++;if(perimeter.has(key))homePerimeter++;if(['4,0','4,1','4,2','4,3','5,4','6,4','7,4'].includes(key))gateBlock++;}
+  if(v===2){
+   if(bHome.has(key))bIn++;
+   if(bTarget.has(key))bDone++;
+   if(perimeter.has(key))gateControl++;
+   let d=99;for(const gate of perimeter){const [gr,gc]=gate.split(',').map(Number);d=Math.min(d,Math.abs(r-gr)+Math.abs(c-gc));}
+   bDistance+=d;
+  }
  }
  for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(board[r][c]===1&&pHome.has(r+','+c)){
   let exits=0;
@@ -6764,10 +6770,11 @@ function galmaBotEvaluate(board){
  for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(board[r][c]===2&&bHome.has(r+','+c)){
   for(const [dr,dc] of GALMA_BOT_DIRS){const nr=r+dr,nc=c+dc,jr=r+2*dr,jc=c+2*dc;if(nr>=0&&nr<8&&nc>=0&&nc<8&&board[nr][nc]===0&&!bHome.has(nr+','+nc))bExitMoves++;if(jr>=0&&jr<8&&jc>=0&&jc<8&&board[nr]?.[nc]!==0&&board[jr][jc]===0&&!bHome.has(jr+','+jc))bExitMoves++;}
  }
- // Главная цель Стража — держать белые шашки в исходном доме.
- // Свой выход и собственный финиш важны, но заметно уступают блокаде соперника.
- return pIn*330+pTrapped*260-pMobile*135-pExitMoves*48+homePerimeter*105+gateBlock*65
-  -bIn*85+bExitMoves*18+bDone*115-pDone*205;
+ // Страж обязан выходить из собственного дома: блокада соперника не строится из угла.
+ // После выхода он стремится занять реальные клетки периметра чужого дома и закрыть выходы.
+ return pIn*250+pTrapped*310-pMobile*170-pExitMoves*95
+  +bIn*520+bDistance*24-bExitMoves*35-gateControl*-210
+  -bDone*95+pDone*-220;
 }
 function galmaBotMovesFrom(board,side,r,c){
  const result=[],seen=new Set([r+','+c]),dest=new Set();
@@ -6780,18 +6787,25 @@ function galmaBotCandidates(board,side,limit){
  moves.sort((a,b)=>(side===2?galmaBotEvaluate(b.board)-galmaBotEvaluate(a.board):galmaBotEvaluate(a.board)-galmaBotEvaluate(b.board)));
  return moves.slice(0,limit);
 }
+function galmaBotSearch(board,side,depth,alpha,beta){
+ if(depth<=0)return galmaBotEvaluate(board);
+ const limit=depth>=3?6:(depth===2?4:3),candidates=galmaBotCandidates(board,side,limit);
+ if(!candidates.length)return galmaBotEvaluate(board);
+ if(side===2){
+  let best=-Infinity;
+  for(const item of candidates){best=Math.max(best,galmaBotSearch(item.board,1,depth-1,alpha,beta));alpha=Math.max(alpha,best);if(beta<=alpha)break;}
+  return best;
+ }
+ let best=Infinity;
+ for(const item of candidates){best=Math.min(best,galmaBotSearch(item.board,2,depth-1,alpha,beta));beta=Math.min(beta,best);if(beta<=alpha)break;}
+ return best;
+}
 function chooseHomeBlockerMove(){
- const roots=galmaBotCandidates(brd,2,10);if(!roots.length)return null;
+ const roots=galmaBotCandidates(brd,2,8);if(!roots.length)return null;
  let best=null,bestScore=-Infinity;
  for(const root of roots){
-  const replies=galmaBotCandidates(root.board,1,7);let worst=Infinity;
-  if(!replies.length)worst=galmaBotEvaluate(root.board);
-  for(const reply of replies){
-   const counters=galmaBotCandidates(reply.board,2,5);
-   const score=counters.length?galmaBotEvaluate(counters[0].board):galmaBotEvaluate(reply.board);
-   if(score<worst)worst=score;
-  }
-  if(worst>bestScore){bestScore=worst;best=root.m;}
+  const score=galmaBotSearch(root.board,1,3,-Infinity,Infinity);
+  if(score>bestScore){bestScore=score;best=root.m;}
  }
  if(best&&isRepeatedMove(2,best.from,best.to)){
   const alternative=roots.find(x=>!isRepeatedMove(2,x.m.from,x.m.to));if(alternative)best=alternative.m;
