@@ -5448,13 +5448,27 @@ async function showMademWelcomeOnce(){
   document.body.appendChild(overlay);
   document.getElementById('mMademWelcomeClose').addEventListener('click',()=>overlay.remove());
 }
+function captureGrosInviteToken(){
+  try{
+    const params=new URLSearchParams(window.location.search);
+    const token=params.get('gros_invite');
+    if(!token)return;
+    localStorage.setItem('galma_gros_invite_token',token);
+    params.delete('gros_invite');
+    const query=params.toString();
+    history.replaceState(history.state,'',window.location.pathname+(query?'?'+query:'')+window.location.hash);
+  }catch(error){console.warn('Gros invitation link could not be stored:',error);}
+}
+captureGrosInviteToken();
 async function showGrosWelcomeOnce(){
   if(isGuest||!me||!me.id||!window.galmaSupabase)return;
   if(document.getElementById('mGrosWelcome'))return;
   try{
-    const {data,error}=await window.galmaSupabase.rpc('galma_claim_private_welcome');
+    const inviteToken=localStorage.getItem('galma_gros_invite_token')||null;
+    const {data,error}=await window.galmaSupabase.rpc('galma_claim_private_welcome',{p_invite_token:inviteToken});
     if(error)throw error;
     if(!data||typeof data!=='object')return;
+    if(inviteToken)localStorage.removeItem('galma_gros_invite_token');
     const overlay=document.createElement('div');overlay.id='mGrosWelcome';
     overlay.style.cssText='position:fixed;inset:0;z-index:6000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(7,4,4,.86);backdrop-filter:blur(5px);';
     const card=document.createElement('div');
