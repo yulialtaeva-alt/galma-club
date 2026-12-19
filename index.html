@@ -9105,7 +9105,7 @@ const labActivityHost=$('vLab');if(labActivityHost){['pointerdown','keydown','sc
   }
   return [];
  }
- function labScheduleMoveSounds(pathLength){if(typeof initMoveAudio!=='function')return;initMoveAudio().then(()=>{const stepMs=310,holdMs=65,leadMs=60,soundLeadMs=350;for(let i=1;i<=pathLength;i++){const landMs=leadMs+i*stepMs+(i-1)*holdMs-soundLeadMs;playMoveSound(Math.max(0,landMs)/1000)}})}
+ function labScheduleMoveSounds(pathLength){if(typeof initMoveAudio!=='function'||!pathLength)return;initMoveAudio().then(()=>{playMoveSound(0);for(let i=1;i<pathLength;i++)playMoveSound(i*0.375)})}
  function labCancelMoveAnimation(){
   const anim=labActiveMoveAnimation,ghost=labActiveMoveGhost;
   labActiveMoveAnimation=null;labActiveMoveGhost=null;labMoveAnimating=false;
@@ -9123,10 +9123,10 @@ const labActivityHost=$('vLab');if(labActivityHost){['pointerdown','keydown','sc
   labRecordAction(side,from,to,beforeBoard);
   state.moves=(Number(state.moves)||0)+1;
   state.hints=[];selected=null;
+  labScheduleMoveSounds(path.length);
   saveCurrent();
   resetIdle();
   render();
-  labScheduleMoveSounds(path.length);
  }
 
  window.labTap=function(r,c){if(!state||role==='spectator'||labMoveAnimating)return;const v=state.board[r][c];if(selected){const [sr,sc]=selected.split(',').map(Number);if(sr===r&&sc===c){selected=null;state.hints=[]}else if(!v&&state.hints.includes(r+','+c)){const path=labMovePath(state.board,sr,sc,r,c);if(path.length){labAnimateMove([sr,sc],path);return}}else if(v){selected=r+','+c;state.hints=labLegalMoves(state.board,r,c)}else{selected=null;state.hints=[]}}else if(v){selected=r+','+c;state.hints=labLegalMoves(state.board,r,c)}updateLabSelection();resetIdle()};
