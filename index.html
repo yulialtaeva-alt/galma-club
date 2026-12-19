@@ -8119,8 +8119,11 @@ initEmojiPickers();
       if(client.auth&&typeof client.auth.onAuthStateChange==='function'&&!window.galmaGazetteAuthRefreshBound){
         window.galmaGazetteAuthRefreshBound=true;
         client.auth.onAuthStateChange((event)=>{
-          if(event==='SIGNED_IN'||event==='TOKEN_REFRESHED'){
-            setTimeout(()=>refreshGazetteFromServer(true).catch(error=>console.warn('Galma Gazette post-login refresh failed:',error)),250);
+          // INITIAL_SESSION is the first authoritative signal that Supabase
+          // has restored the browser session on a cold page load. The first
+          // Gazette read can race that restoration, so refresh on this event too.
+          if(event==='INITIAL_SESSION'||event==='SIGNED_IN'||event==='TOKEN_REFRESHED'){
+            setTimeout(()=>refreshGazetteFromServer(true).catch(error=>console.warn('Galma Gazette auth-ready refresh failed:',error)),250);
           }
         });
       }
