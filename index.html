@@ -5383,14 +5383,17 @@ function openPrev(id){
 function drawTop(){
   $('topSubTabs').innerHTML='';
   const all=(isGuest?bots:new Array(me,...bots)).filter(p=>!p.hide).sort((a,b)=>playerRating(b)-playerRating(a)).slice(0,20);
-  $('top20Grid').innerHTML=all.map((p,i)=>{
+  const rows=all.map((p,i)=>{
     const rV=playerRating(p),g=publicRatingStyle(p,'total').c,place=i<3?' top20-place-'+(i+1):'';
     const rank=i<3?'<span class="top20-podium-medal" aria-label="Место '+(i+1)+'">'+['I','II','III'][i]+'</span>':String(i+1).padStart(2,'0');
     const contact=me.contacts.includes(p.id)?'<img class="top20-contact-mark" src="contact_icon.webp.webp" alt="В контактах" title="В контактах">':'';
     const label=i===0?'Лидер клуба':i===1?'Вице-лидер':i===2?'Третье место':'Участник рейтинга';
     const add=p.id!=='me'?'<button class="sec" aria-label="Добавить в контакты" title="Добавить в контакты" onclick="addContact(\''+p.id+'\')"><img src="contact_icon.webp.webp" alt=""></button>':'';
     return '<div class="top-grid top20-row'+place+'"><div class="top20-rank">'+rank+'</div><div class="top20-avatar ava-md '+g+'" onclick="openCard(\''+p.id+'\')" role="button" tabindex="0" aria-label="Открыть профиль '+escChat(p.nick)+'" style="cursor:pointer">'+avaH(p)+'</div><div class="top20-player"><b>'+escChat(p.nick)+contact+'</b><span>'+label+'</span></div><b class="top20-rating">'+rV+'</b><div class="top20-actions"><button class="sec" aria-label="Профиль" title="Профиль" onclick="openCard(\''+p.id+'\')"><img src="galma_info.webp" alt=""></button>'+add+'</div></div>';
-  }).join('')||'<div class="top20-empty">Рейтинг пока формируется.</div>';
+  });
+  $('top20Grid').innerHTML=rows.length
+    ? '<div id="top20Podium">'+rows.slice(0,3).join('')+'</div><div id="top20List">'+rows.slice(3).join('')+'</div>'
+    : '<div class="top20-empty">Рейтинг пока формируется.</div>';
 }
 function addContact(id){if(id==null||String(id)==='')return;if(me.contacts.some(cid=>String(cid)===String(id)))return pop('Контакты','Игрок уже в контактах.',false);if(me.contacts.length>=10)return pop('Лимит контактов','У вас уже 10 игроков в контактах. Удалите одного из списка контактов, чтобы добавить нового.',true);me.contacts.push(String(id));saveM();p1();drawHall();if(typeof window.openLabPeekHall==='function'&&$('mPeek')&&!$('mPeek').classList.contains('hidden'))window.openLabPeekHall();pop('Готово','Игрок добавлен в контакты.',false)}
 function removeContact(id){me.contacts=me.contacts.filter(x=>x!==id);saveM();p5();drawHall();pop('Контакты','Игрок удалён из контактов.',false)}
@@ -16978,5 +16981,109 @@ html,body{
   #mCard .galma-profile-tabs>.tab-btn{padding:7px 9px!important;font-size:12px!important}
   #mCard .galma-rating-results{gap:4px}
   #mCard .galma-rating-results>div{padding:7px 2px}
+}
+</style>
+
+<style id="galma-top20-new-year-layout">
+/* ТОП-20: separate podium and ranking list; festive evergreen, cranberry and champagne palette. */
+#mTop .top20-window{
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(190,151,91,.16),transparent 42%),
+    radial-gradient(ellipse at 100% 100%,rgba(92,24,43,.2),transparent 48%),
+    linear-gradient(155deg,#102b23 0%,#091b17 58%,#160e14 100%)!important;
+  border-color:#c5a36b!important;
+}
+#mTop .top20-head{border-bottom-color:rgba(210,184,132,.35)!important}
+#mTop .top20-kicker{color:#d0b77f!important}
+#mTop .top20-subtitle{color:#c7c5ad!important}
+#top20Grid{
+  display:block!important;flex:1 1 auto!important;min-height:0!important;
+  max-height:none!important;overflow-y:auto!important;overflow-x:hidden!important;
+  padding:12px 2px 18px!important;overscroll-behavior:contain!important;
+}
+#top20Podium{
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  align-items:end!important;gap:8px!important;margin:0 0 16px!important;
+  padding:4px 0 13px!important;border-bottom:1px solid rgba(206,177,122,.32)!important;
+}
+#top20Podium .top20-row{
+  position:relative!important;isolation:isolate!important;display:flex!important;
+  flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;
+  gap:6px!important;min-width:0!important;height:auto!important;margin:0!important;
+  padding:10px 4px 9px!important;overflow:hidden!important;
+  border:1px solid rgba(177,190,157,.38)!important;border-radius:12px 12px 7px 7px!important;
+  background:linear-gradient(180deg,rgba(30,75,59,.96),rgba(9,34,27,.99))!important;
+  box-shadow:inset 0 1px rgba(245,231,195,.12),0 6px 15px rgba(0,0,0,.32)!important;
+}
+#top20Podium .top20-place-1{
+  min-height:205px!important;border-color:rgba(226,195,132,.9)!important;
+  background:radial-gradient(ellipse at 50% 0%,rgba(205,166,96,.24),transparent 66%),linear-gradient(180deg,#315a43,#102b22 78%)!important;
+  box-shadow:inset 0 0 0 1px rgba(242,218,165,.13),0 0 18px rgba(194,157,91,.14),0 7px 18px #0007!important;
+}
+#top20Podium .top20-place-2{min-height:180px!important;border-color:rgba(194,202,185,.68)!important;background:linear-gradient(180deg,#35483e,#13251f 85%)!important}
+#top20Podium .top20-place-3{min-height:170px!important;border-color:rgba(184,130,105,.72)!important;background:linear-gradient(180deg,#59323a,#24151d 85%)!important}
+#top20Podium .top20-rank{height:28px!important;min-width:0!important;display:flex!important;align-items:center!important;justify-content:center!important}
+#top20Podium .top20-podium-medal{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  width:29px!important;height:29px!important;border-radius:50%!important;
+  border:1px solid #c9b17c!important;color:#f5e5c4!important;
+  background:radial-gradient(circle at 35% 25%,#8d9a79,#294336 78%)!important;
+  font:600 13px Georgia,serif!important;box-shadow:0 0 9px rgba(220,194,139,.18)!important;
+}
+#top20Podium .top20-place-1 .top20-podium-medal{width:35px!important;height:35px!important;border-color:#e4c98e!important;background:radial-gradient(circle at 35% 25%,#d0ad68,#65502e 78%)!important;color:#fff0ca!important}
+#top20Podium .top20-avatar{width:54px!important;height:54px!important;min-width:54px!important;margin:0 auto!important}
+#top20Podium .top20-place-1 .top20-avatar{width:64px!important;height:64px!important;min-width:64px!important;border:1px solid #d9bd7d!important;box-shadow:0 0 13px rgba(224,190,119,.2)!important}
+#top20Podium .top20-player{width:100%!important;min-width:0!important;display:flex!important;flex-direction:column!important;align-items:center!important;text-align:center!important;gap:3px!important}
+#top20Podium .top20-player>b{max-width:100%!important;font-size:11px!important;line-height:1.2!important;color:#f1e4c8!important;white-space:normal!important;overflow-wrap:anywhere!important}
+#top20Podium .top20-place-1 .top20-player>b{font-size:13px!important;color:#ffedc5!important}
+#top20Podium .top20-player>span{font-size:8px!important;line-height:1.25!important;color:#c5cbb4!important;white-space:normal!important}
+#top20Podium .top20-rating{font:600 14px Georgia,serif!important;color:#f4dfb6!important;line-height:1.1!important}
+#top20Podium .top20-place-1 .top20-rating{font-size:18px!important;color:#ffe9b7!important}
+#top20Podium .top20-actions{position:static!important;display:flex!important;justify-content:center!important;gap:5px!important;margin-top:auto!important;padding-top:3px!important}
+#top20Podium .top20-actions button{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  width:27px!important;height:27px!important;min-width:27px!important;padding:4px!important;
+  border:1px solid rgba(213,190,139,.38)!important;border-radius:7px!important;
+  background:rgba(7,22,18,.72)!important;
+}
+#top20Podium .top20-actions button img{display:block!important;width:16px!important;height:16px!important;object-fit:contain!important}
+#top20List{display:flex!important;flex-direction:column!important;gap:7px!important}
+#top20List .top20-row{
+  position:relative!important;display:grid!important;
+  grid-template-columns:28px 46px minmax(0,1fr) auto 58px!important;
+  align-items:center!important;gap:8px!important;min-width:0!important;min-height:68px!important;
+  margin:0!important;padding:8px 9px!important;overflow:hidden!important;
+  border:1px solid rgba(172,190,164,.22)!important;border-left:2px solid rgba(184,146,91,.65)!important;
+  border-radius:9px!important;background:linear-gradient(100deg,rgba(28,66,51,.7),rgba(15,29,25,.94) 58%,rgba(36,18,27,.88))!important;
+  box-shadow:inset 0 1px rgba(245,231,195,.05)!important;
+}
+#top20List .top20-rank{font:600 13px Georgia,serif!important;color:#d4bd8c!important;text-align:center!important}
+#top20List .top20-avatar{width:44px!important;height:44px!important;min-width:44px!important}
+#top20List .top20-player{display:flex!important;flex-direction:column!important;align-items:flex-start!important;text-align:left!important;min-width:0!important;gap:3px!important}
+#top20List .top20-player>b{max-width:100%!important;font-size:12px!important;color:#f0e2c6!important;white-space:normal!important;overflow-wrap:anywhere!important}
+#top20List .top20-player>span{font-size:9px!important;color:#b9c3ad!important}
+#top20List .top20-rating{font:600 13px Georgia,serif!important;color:#f0dcb3!important;white-space:nowrap!important}
+#top20List .top20-actions{position:static!important;display:flex!important;justify-content:flex-end!important;gap:4px!important}
+#top20List .top20-actions button{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  width:26px!important;height:26px!important;min-width:26px!important;padding:4px!important;
+  border:1px solid rgba(205,178,127,.3)!important;border-radius:7px!important;
+  background:rgba(8,25,20,.78)!important;
+}
+#top20List .top20-actions button img{display:block!important;width:16px!important;height:16px!important;object-fit:contain!important}
+#top20Grid .top20-contact-mark{width:14px!important;height:14px!important;vertical-align:-2px!important}
+@media(max-width:380px){
+  #top20Podium{gap:5px!important}
+  #top20Podium .top20-row{padding:8px 3px 8px!important}
+  #top20Podium .top20-place-1{min-height:190px!important}
+  #top20Podium .top20-place-2{min-height:168px!important}
+  #top20Podium .top20-place-3{min-height:158px!important}
+  #top20Podium .top20-avatar{width:47px!important;height:47px!important;min-width:47px!important}
+  #top20Podium .top20-place-1 .top20-avatar{width:56px!important;height:56px!important;min-width:56px!important}
+  #top20Podium .top20-player>b{font-size:10px!important}
+  #top20List .top20-row{grid-template-columns:24px 42px minmax(0,1fr) auto 52px!important;gap:6px!important;padding:7px 6px!important}
+  #top20List .top20-avatar{width:40px!important;height:40px!important;min-width:40px!important}
+  #top20List .top20-actions button{width:23px!important;height:23px!important;min-width:23px!important}
+  #top20List .top20-actions button img{width:14px!important;height:14px!important}
 }
 </style>
