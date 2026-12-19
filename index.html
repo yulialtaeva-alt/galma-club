@@ -3322,7 +3322,7 @@ body, #mainWrap {
 #presetGrid .preset-item{outline:2px solid transparent;outline-offset:2px;transition:outline-color .12s ease,filter .12s ease}
 #presetGrid .preset-item.selected{outline-color:#f3c677;filter:brightness(1.08);box-shadow:0 0 0 2px rgba(243,198,119,.24),0 4px 14px #000b}
 #presetGrid .preset-item img{display:block}
-#presetGrid .gros-avatar-divider{grid-column:1/-1;height:1px;margin:8px 2px 8px;background:linear-gradient(90deg,transparent,rgba(201,164,103,.62),transparent)}
+#presetGrid .gros-avatar-heading{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin:7px 2px 3px;padding:9px 4px 7px;border-top:1px solid rgba(201,164,103,.52);color:#d8b879;font:10px Georgia,serif;letter-spacing:.13em;text-align:center}#presetGrid .gros-avatar-heading:after,#presetGrid .gros-avatar-heading:before{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(201,164,103,.5))}#presetGrid .gros-avatar-heading:after{background:linear-gradient(90deg,rgba(201,164,103,.5),transparent)}#presetGrid .gros-avatar-divider{grid-column:1/-1;height:1px;margin:8px 2px 8px;background:linear-gradient(90deg,transparent,rgba(201,164,103,.62),transparent)}
 </style>
 
 
@@ -5525,13 +5525,16 @@ function openBoardsModal(){
 }
 function openAvatarBank(){
  const bank=$('mAvatarBank'),grid=$('presetGrid');if(!bank||!grid)return;
- grid.querySelectorAll('.gros-avatar-divider').forEach(el=>el.remove());
+ grid.querySelectorAll('.gros-avatar-divider,.gros-avatar-heading').forEach(el=>el.remove());
  if(isGrosNick(me&&me.nick)){
   const present=new Set(Array.from(grid.querySelectorAll('.preset-item')).map(el=>el.dataset.file));
   GROS_LION_AVATARS.forEach((file,index)=>{if(present.has(file))return;const button=document.createElement('button');button.type='button';button.className='preset-item preset-portrait';button.dataset.file=file;button.setAttribute('aria-label','Выбрать аватар львёнка');button.onclick=()=>selectPresetAvatar(file,button);const img=document.createElement('img');img.loading=index<8?'eager':'lazy';img.decoding='async';img.src=encodeURI('assets/'+file);img.alt='';button.appendChild(img);grid.appendChild(button);});
   const lions=Array.from(grid.querySelectorAll('.preset-item')).filter(el=>GROS_LION_AVATARS.includes(el.dataset.file));
   lions.reverse().forEach(el=>grid.prepend(el));
-  const lastLion=lions[lions.length-1];
+  const firstLion=lions[lions.length-1];
+  const lastLion=lions[0];
+  const heading=document.createElement('div');heading.className='gros-avatar-heading';heading.textContent='ЛИЧНАЯ КОЛЛЕКЦИЯ БОЛЬШОГО ЛЬВА';
+  if(firstLion)grid.insertBefore(heading,firstLion);else grid.prepend(heading);
   const divider=document.createElement('div');divider.className='gros-avatar-divider';divider.setAttribute('aria-hidden','true');
   if(lastLion)lastLion.after(divider);
  }else{
