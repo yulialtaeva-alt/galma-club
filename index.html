@@ -9061,7 +9061,7 @@ const labActivityHost=$('vLab');if(labActivityHost){['pointerdown','keydown','sc
   const moveState=state,beforeBoard=labCloneBoard(state.board),fromCell=$('labBoard').querySelector('.cell[data-r="'+from[0]+'"][data-c="'+from[1]+'"]'),piece=fromCell&&fromCell.querySelector('.p-img,.p-fb'),cells=[[from[0],from[1]],...path].map(([r,c])=>$('labBoard').querySelector('.cell[data-r="'+r+'"][data-c="'+c+'"]'));
   const stepMs=310,holdMs=65,leadMs=60,total=path.length*stepMs+Math.max(0,path.length-1)*holdMs;
   const commit=()=>{
-    if(state!==moveState)return;
+    if(state!==moveState){piece&&(piece.style.visibility='');return;}
     const board=state.board,val=board[from[0]][from[1]],to=path[path.length-1];
     if(!val||board[to[0]][to[1]]!==0){render();return;}
     board[from[0]][from[1]]=0;board[to[0]][to[1]]=val;
@@ -9075,10 +9075,10 @@ const labActivityHost=$('vLab');if(labActivityHost){['pointerdown','keydown','sc
     const frames=[{transform:'translate3d(0,0,0)'}];labScheduleMoveSounds(path.length);
     for(let i=1;i<cells.length;i++){const b=cells[i].getBoundingClientRect(),dx=b.left+b.width/2-(base.left+base.width/2),dy=b.top+b.height/2-(base.top+base.height/2),offset=(i*310+(i-1)*65)/total;frames.push({transform:'translate3d('+dx+'px,'+dy+'px,0)',offset});if(i<path.length)frames.push({transform:'translate3d('+dx+'px,'+dy+'px,0)',offset:(i*310+i*65)/total})}
     labMoveAnimating=true;let settled=false;
-    const restore=()=>{if(settled)return false;settled=true;labMoveAnimating=false;piece.style.visibility='';ghost.remove();return true;};
+    const restore=()=>{if(settled)return false;settled=true;labMoveAnimating=false;ghost.remove();return true;};
     const anim=ghost.animate(frames,{duration:total,easing:'linear',fill:'forwards'});
     anim.onfinish=()=>{if(!restore())return;commit();};
-    anim.oncancel=()=>{if(!restore())return;if(state===moveState)render();};
+    anim.oncancel=()=>{if(!restore())return;if(state===moveState)render();else piece.style.visibility='';};
     return;
   }
   labScheduleMoveSounds(path.length);commit();
