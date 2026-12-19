@@ -9117,46 +9117,16 @@ const labActivityHost=$('vLab');if(labActivityHost){['pointerdown','keydown','sc
   const board=state.board,side=Number(board[from[0]]&&board[from[0]][from[1]]);
   const to=path[path.length-1];
   if(![1,2].includes(side)||!to||!board[to[0]]||board[to[0]][to[1]]!==0)return;
-  const host=$('labBoard');
-  const cells=host?[[from[0],from[1]],...path].map(([r,c])=>host.querySelector('.cell[data-r="'+r+'"][data-c="'+c+'"]')):[];
-  const piece=cells[0]&&cells[0].querySelector('.p-img,.p-fb');
-  let ghost=null,frames=[];
-  if(piece&&cells.length===path.length+1&&cells.every(Boolean)&&piece.animate){
-   const a=piece.getBoundingClientRect(),base=cells[0].getBoundingClientRect();
-   ghost=piece.cloneNode(true);
-   ghost.classList.remove('p-img','p-fb','gambit-white-piece');
-   ghost.className='moving-piece-ghost';
-   Object.assign(ghost.style,{position:'fixed',left:a.left+'px',top:a.top+'px',width:a.width+'px',height:a.height+'px',minWidth:a.width+'px',minHeight:a.height+'px',maxWidth:a.width+'px',maxHeight:a.height+'px',zIndex:'99999',pointerEvents:'none',objectFit:'contain',transform:'none'});
-   document.body.appendChild(ghost);
-   frames=[{transform:'translate3d(0,0,0)'}];
-   for(let i=1;i<cells.length;i++){
-    const b=cells[i].getBoundingClientRect(),dx=b.left+b.width/2-(base.left+base.width/2),dy=b.top+b.height/2-(base.top+base.height/2);
-    const offset=(i*310+(i-1)*65)/(path.length*310+Math.max(0,path.length-1)*65);
-    frames.push({transform:'translate3d('+dx+'px,'+dy+'px,0)',offset});
-    if(i<path.length)frames.push({transform:'translate3d('+dx+'px,'+dy+'px,0)',offset:(i*310+i*65)/(path.length*310+Math.max(0,path.length-1)*65)});
-   }
-  }
   const beforeBoard=labCloneBoard(board);
   board[from[0]][from[1]]=0;
   board[to[0]][to[1]]=side;
   labRecordAction(side,from,to,beforeBoard);
   state.moves=(Number(state.moves)||0)+1;
   state.hints=[];selected=null;
+  saveCurrent();
+  resetIdle();
+  render();
   labScheduleMoveSounds(path.length);
-  if(ghost){
-   labMoveAnimating=true;
-   saveCurrent();resetIdle();render();
-   const duration=path.length*310+Math.max(0,path.length-1)*65;
-   let settled=false;
-   const finish=()=>{if(settled)return;settled=true;labMoveAnimating=false;if(ghost)ghost.remove();if(state)render()};
-   try{
-    const anim=ghost.animate(frames,{duration,easing:'linear',fill:'forwards'});
-    anim.onfinish=finish;
-    anim.oncancel=finish;
-   }catch(e){finish()}
-  }else{
-   saveCurrent();resetIdle();render();
-  }
  }
 
  window.labTap=function(r,c){if(!state||role==='spectator'||labMoveAnimating)return;const v=state.board[r][c];if(selected){const [sr,sc]=selected.split(',').map(Number);if(sr===r&&sc===c){selected=null;state.hints=[]}else if(!v&&state.hints.includes(r+','+c)){const path=labMovePath(state.board,sr,sc,r,c);if(path.length){labAnimateMove([sr,sc],path);return}}else if(v){selected=r+','+c;state.hints=labLegalMoves(state.board,r,c)}else{selected=null;state.hints=[]}}else if(v){selected=r+','+c;state.hints=labLegalMoves(state.board,r,c)}updateLabSelection();resetIdle()};
