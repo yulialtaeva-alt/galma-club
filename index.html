@@ -7474,6 +7474,12 @@ initEmojiPickers();
       try{
         const body=latest?.body;
         serverGazetteIssue=body?clean(typeof body==='string'?JSON.parse(body):body):clean(defaults);
+       // Experimental preview: replace the stale cover URL from the published row
+       // with the newer cover already uploaded to the public Gazette storage bucket.
+       if(serverGazetteIssue.photo==='https://raw.githubusercontent.com/yulialtaeva-alt/galma-club/main/IMG_2721.webp'){
+         serverGazetteIssue.photo='https://xglxikkyjmbtyctybvfq.supabase.co/storage/v1/object/public/galma-gazette/covers/a8f60528-510a-46cf-8d90-14aaa3c3ecce/1797599241943.webp';
+         serverGazetteIssue.articlePhoto=serverGazetteIssue.photo;
+       }
       }catch(parseError){
         console.error('Galma Gazette saved issue could not be parsed:',parseError);
         serverGazetteIssue=clean(defaults);
