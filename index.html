@@ -8127,6 +8127,17 @@ initEmojiPickers();
           }
         });
       }
+      // Galma's own profile restoration completes after Supabase auth.
+      // On a cold visit the first Gazette read may run before the club profile
+      // is ready, so perform one authoritative refresh when that profile lands.
+      if(!window.galmaGazetteProfileRefreshBound){
+        window.galmaGazetteProfileRefreshBound=true;
+        const refreshAfterProfileReady=()=>{
+          setTimeout(()=>refreshGazetteFromServer(true).catch(error=>console.warn('Galma Gazette profile-ready refresh failed:',error)),300);
+        };
+        window.addEventListener('galma-profile-ready',refreshAfterProfileReady);
+        if(window.galmaProfileReady)refreshAfterProfileReady();
+      }
       if(client.auth&&typeof client.auth.getSession==='function'){
         try{
           const sessionResult=await client.auth.getSession();
