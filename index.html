@@ -11418,7 +11418,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if (isGuest || !me || !me.id || !window.galmaSupabase) return;
     clearTimeout(galmaAchievementSyncTimer);
     galmaAchievementSyncTimer = setTimeout(async()=>{
-      if (galmaAchievementSyncBusy || isGuest || !me || !me.id) return;
+      if (isGuest || !me || !me.id) return;
+      if (galmaAchievementSyncBusy) { galmaAchievementSyncTimer = setTimeout(()=>window.galmaQueueAchievementSync(),800); return; }
       galmaAchievementSyncBusy = true;
       try { const ok = await syncCurrentProfile(); if (!ok) console.warn('Galma achievement sync was not confirmed by server.'); }
       catch(error){ console.warn('Galma achievement sync failed:', error && error.message || error); }
