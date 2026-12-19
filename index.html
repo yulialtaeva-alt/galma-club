@@ -8111,17 +8111,8 @@ initEmojiPickers();
         client=window.galmaSupabase;
       }
       if(!client)throw new Error('Supabase client did not initialize.');
-      // Match the earlier startup order: finish the initial session check
-      // before the first public Gazette read. Keep the current single SIGNED_IN
-      // refresh only; do not reintroduce TOKEN_REFRESHED refreshes.
-      if(client.auth&&typeof client.auth.getSession==='function'){
-        try{
-          const sessionResult=await client.auth.getSession();
-          console.info('[Galma Gazette] Supabase session ready:',Boolean(sessionResult&&sessionResult.data&&sessionResult.data.session));
-        }catch(sessionError){console.warn('[Galma Gazette] Session restore check failed:',sessionError);}
-      }
-      await refreshGazetteFromServer(true);
-      connectGazetteRealtime();
+      // Register the sign-in listener before the initial session check so
+      // an auth transition during startup cannot be missed.
       if(client.auth&&typeof client.auth.onAuthStateChange==='function'&&!window.galmaGazetteAuthRefreshBound){
         window.galmaGazetteAuthRefreshBound=true;
         client.auth.onAuthStateChange((event)=>{
@@ -8130,6 +8121,14 @@ initEmojiPickers();
           }
         });
       }
+      if(client.auth&&typeof client.auth.getSession==='function'){
+        try{
+          const sessionResult=await client.auth.getSession();
+          console.info('[Galma Gazette] Supabase session ready:',Boolean(sessionResult&&sessionResult.data&&sessionResult.data.session));
+        }catch(sessionError){console.warn('[Galma Gazette] Session restore check failed:',sessionError);}
+      }
+      await refreshGazetteFromServer(true);
+      connectGazetteRealtime();
       return serverGazetteIssue;
     };
     const recover=async()=>{
