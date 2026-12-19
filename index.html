@@ -8610,12 +8610,9 @@ initEmojiPickers();
  }
  function startLabInvitePolling(){if(labInvitePollTimer||!window.galmaSupabase)return;labPollInvites();labInvitePollTimer=setInterval(labPollInvites,2500)}
  function save(){try{localStorage.setItem(KEY,JSON.stringify(tables))}catch(e){}}
- function labDiag(stage,detail=''){
-  if(!/([?&])obsdebug=1(?:&|$)/.test(window.location.search))return;
-  let panel=document.getElementById('galmaObsDiag');
-  if(!panel){panel=document.createElement('div');panel.id='galmaObsDiag';panel.style.cssText='position:fixed;z-index:99999;left:8px;right:8px;bottom:8px;max-height:34vh;overflow:auto;padding:10px 12px;border:1px solid rgba(220,174,104,.8);border-radius:8px;background:rgba(25,8,13,.96);color:#f3dfbd;font:12px/1.45 -apple-system,BlinkMacSystemFont,sans-serif;white-space:pre-wrap;pointer-events:none;box-shadow:0 3px 18px #0008';document.body.appendChild(panel)}
-  const line=new Date().toLocaleTimeString()+' · '+stage+(detail?' — '+detail:'');
-  const lines=(panel.textContent||'').split('\n').filter(Boolean);lines.push(line);panel.textContent=lines.slice(-9).join('\n');
+ function labDiag(){
+  const panel=document.getElementById('galmaObsDiag');
+  if(panel)panel.remove();
  }
 
  function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -12410,7 +12407,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       if(typeof hide==='function'){hide('vClub');hide('vGame');hide('vLab');hide('mCard');}
       if(typeof show==='function')show('vAuth');
       if(typeof setAuthMode==='function')setAuthMode('log');
-      if(typeof pop==='function')pop('Сессия завершена','Вход в этот аккаунт выполнен на другом устройстве. Здесь можно войти снова.',false);
+      // Не показываем посетителю техническое системное уведомление о завершении сессии.
     }catch(error){console.warn('Galma active-session check failed:',error);}
   }
   let liveRatingRefreshBusy=false,activeStateRefreshBusy=false,visibleRatingsRefreshBusy=false,lastVisibleRatingsRefresh=0,rosterHydrationVersion=0,visibleRatingRefreshVersion=0,matchRatingRefreshVersion=0;
