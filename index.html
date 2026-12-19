@@ -9067,8 +9067,43 @@ const labActivityHost=$('vLab');if(labActivityHost){['pointerdown','keydown','sc
  window.changeLabMode=function(mode){if(!state||role==='spectator'||!['m3x3','m3x4','tri'].includes(mode))return;state.mode=mode;state.board=homeBoard(mode);state.moves=0;state.plyCounts={1:0,2:0};replay=null;selected=null;saveCurrent();render();drawHall()};
  window.labInitial=function(){if(!state||role==='spectator')return;labStopReplay();replay=null;state.board=homeBoard(state.mode);state.moves=0;state.plyCounts={1:0,2:0};selected=null;resetIdle();render()};
  window.labClear=function(){if(!state||role==='spectator')return;labStopReplay();replay=null;state.board=Array.from({length:8},()=>Array(8).fill(0));state.moves=0;state.plyCounts={1:0,2:0};selected=null;resetIdle();render()};
- function labLegalMoves(board,r0,c0){const res=new Set(),dirs=[[-1,0],[1,0],[0,-1],[0,1]],seen=new Set([r0+','+c0]),queue=[[r0,c0]];for(const [dr,dc] of dirs){const r=r0+dr,c=c0+dc;if(r>=0&&r<8&&c>=0&&c<8&&board[r][c]===0)res.add(r+','+c)}for(let qi=0;qi<queue.length;qi++){const [r,c]=queue[qi];for(const [dr,dc] of dirs){const mr=r+dr,mc=c+dc,jr=r+2*dr,jc=c+2*dc,key=jr+','+jc;if(jr<0||jr>=8||jc<0||jc>=8||board[mr][mc]===0||board[jr][jc]!==0||seen.has(key))continue;seen.add(key);res.add(key);queue.push([jr,jc])}}return Array.from(res)}
- function labMovePath(board,r0,c0,tr,tc){if(Math.abs(r0-tr)+Math.abs(c0-tc)===1)return [[tr,tc]];const dirs=[[-1,0],[1,0],[0,-1],[0,1]],queue=[[r0,c0]],prev=new Map(),seen=new Set([r0+','+c0]);for(let qi=0;qi<queue.length;qi++){const [r,c]=queue[qi];for(const [dr,dc] of dirs){const mr=r+dr,mc=c+dc,jr=r+2*dr,jc=c+2*dc,key=jr+','+jc;if(jr<0||jr>=8||jc<0||jc>=8||board[mr][mc]===0||board[jr][jc]!==0||seen.has(key))continue;seen.add(key);prev.set(key,r+','+c);queue.push([jr,jc]);if(jr===tr&&jc===tc){const path=[];let cur=key;while(cur!==r0+','+c0){const [pr,pc]=cur.split(',').map(Number);path.unshift([pr,pc]);cur=prev.get(cur);if(!cur)return []}return path}}}return []}
+ function labLegalMoves(board,r0,c0){
+  const res=new Set(),dirs=[[-1,0],[1,0],[0,-1],[0,1]],seen=new Set([r0+','+c0]),queue=[[r0,c0]];
+  if(!labValidBoard(board)||r0<0||r0>7||c0<0||c0>7||![1,2].includes(Number(board[r0][c0])))return [];
+  for(const [dr,dc] of dirs){const r=r0+dr,c=c0+dc;if(r>=0&&r<8&&c>=0&&c<8&&board[r][c]===0)res.add(r+','+c)}
+  for(let qi=0;qi<queue.length;qi++){
+   const [r,c]=queue[qi];
+   for(const [dr,dc] of dirs){
+    const mr=r+dr,mc=c+dc,jr=r+2*dr,jc=c+2*dc;
+    if(mr<0||mr>=8||mc<0||mc>=8||jr<0||jr>=8||jc<0||jc>=8)continue;
+    const key=jr+','+jc;
+    if(board[mr][mc]===0||board[jr][jc]!==0||seen.has(key))continue;
+    seen.add(key);res.add(key);queue.push([jr,jc]);
+   }
+  }
+  return Array.from(res);
+ }
+ function labMovePath(board,r0,c0,tr,tc){
+  if(!labValidBoard(board)||r0<0||r0>7||c0<0||c0>7||tr<0||tr>7||tc<0||tc>7||board[tr][tc]!==0)return [];
+  if(Math.abs(r0-tr)+Math.abs(c0-tc)===1)return [[tr,tc]];
+  const dirs=[[-1,0],[1,0],[0,-1],[0,1]],queue=[[r0,c0]],prev=new Map(),seen=new Set([r0+','+c0]);
+  for(let qi=0;qi<queue.length;qi++){
+   const [r,c]=queue[qi];
+   for(const [dr,dc] of dirs){
+    const mr=r+dr,mc=c+dc,jr=r+2*dr,jc=c+2*dc;
+    if(mr<0||mr>=8||mc<0||mc>=8||jr<0||jr>=8||jc<0||jc>=8)continue;
+    const key=jr+','+jc;
+    if(board[mr][mc]===0||board[jr][jc]!==0||seen.has(key))continue;
+    seen.add(key);prev.set(key,r+','+c);queue.push([jr,jc]);
+    if(jr===tr&&jc===tc){
+     const path=[];let cur=key;
+     while(cur!==r0+','+c0){const [pr,pc]=cur.split(',').map(Number);path.unshift([pr,pc]);cur=prev.get(cur);if(!cur)return []}
+     return path;
+    }
+   }
+  }
+  return [];
+ }
  function labScheduleMoveSounds(pathLength){if(typeof initMoveAudio!=='function')return;initMoveAudio().then(()=>{const stepMs=310,holdMs=65,leadMs=60,soundLeadMs=350;for(let i=1;i<=pathLength;i++){const landMs=leadMs+i*stepMs+(i-1)*holdMs-soundLeadMs;playMoveSound(Math.max(0,landMs)/1000)}})}
  function labCancelMoveAnimation(){
   const anim=labActiveMoveAnimation,ghost=labActiveMoveGhost;
@@ -9077,37 +9112,17 @@ const labActivityHost=$('vLab');if(labActivityHost){['pointerdown','keydown','sc
   if(ghost)ghost.remove();
  }
  function labAnimateMove(from,path){
-  const moveState=state,beforeBoard=labCloneBoard(state.board),fromCell=$('labBoard').querySelector('.cell[data-r="'+from[0]+'"][data-c="'+from[1]+'"]'),piece=fromCell&&fromCell.querySelector('.p-img,.p-fb'),cells=[[from[0],from[1]],...path].map(([r,c])=>$('labBoard').querySelector('.cell[data-r="'+r+'"][data-c="'+c+'"]'));
-  const stepMs=310,holdMs=65,total=path.length*stepMs+Math.max(0,path.length-1)*holdMs;
-  const commit=()=>{
-    if(state!==moveState)return;
-    const board=state.board,val=board[from[0]][from[1]],to=path[path.length-1];
-    if(!val||board[to[0]][to[1]]!==0){render();return;}
-    board[from[0]][from[1]]=0;board[to[0]][to[1]]=val;
-    labRecordAction(val,from,to,beforeBoard);state.moves=(Number(state.moves)||0)+1;state.hints=[];selected=null;
-    saveCurrent();resetIdle();render();
-  };
-  if(piece&&cells.every(Boolean)&&piece.animate){
-    const a=piece.getBoundingClientRect(),base=cells[0].getBoundingClientRect(),ghost=piece.cloneNode(true),host=$('vLab');
-    Object.assign(ghost.style,{position:'fixed',left:a.left+'px',top:a.top+'px',width:a.width+'px',height:a.height+'px',margin:'0',zIndex:'99999',pointerEvents:'none',objectFit:'contain',transform:'none'});
-    ghost.classList.remove('p-img','p-fb','gambit-white-piece');ghost.className='moving-piece-ghost';
-    ghost.style.setProperty('width',a.width+'px','important');ghost.style.setProperty('height',a.height+'px','important');ghost.style.setProperty('min-width',a.width+'px','important');ghost.style.setProperty('min-height',a.height+'px','important');ghost.style.setProperty('max-width',a.width+'px','important');ghost.style.setProperty('max-height',a.height+'px','important');
-    (host||document.body).appendChild(ghost);
-    const frames=[{transform:'translate3d(0,0,0)'}];labScheduleMoveSounds(path.length);
-    for(let i=1;i<cells.length;i++){
-      const b=cells[i].getBoundingClientRect(),dx=b.left+b.width/2-(base.left+base.width/2),dy=b.top+b.height/2-(base.top+base.height/2),offset=(i*stepMs+(i-1)*holdMs)/total;
-      frames.push({transform:'translate3d('+dx+'px,'+dy+'px,0)',offset});
-      if(i<path.length)frames.push({transform:'translate3d('+dx+'px,'+dy+'px,0)',offset:(i*stepMs+i*holdMs)/total});
-    }
-    labMoveAnimating=true;let settled=false;
-    const restore=()=>{if(settled)return false;settled=true;labMoveAnimating=false;labActiveMoveAnimation=null;labActiveMoveGhost=null;return true;};
-    const anim=ghost.animate(frames,{duration:total,easing:'linear',fill:'forwards'});
-    labActiveMoveAnimation=anim;labActiveMoveGhost=ghost;
-    anim.onfinish=()=>{if(!restore())return;commit();ghost.remove();};
-    anim.oncancel=()=>{if(!restore())return;ghost.remove();if(state===moveState)render();};
-    return;
-  }
-  labScheduleMoveSounds(path.length);commit();
+  if(!state||!Array.isArray(path)||!path.length)return;
+  const board=state.board,side=Number(board[from[0]]&&board[from[0]][from[1]]);
+  const to=path[path.length-1];
+  if(![1,2].includes(side)||!to||!board[to[0]]||board[to[0]][to[1]]!==0)return;
+  const beforeBoard=labCloneBoard(board);
+  board[from[0]][from[1]]=0;
+  board[to[0]][to[1]]=side;
+  labRecordAction(side,from,to,beforeBoard);
+  state.moves=(Number(state.moves)||0)+1;
+  state.hints=[];selected=null;
+  saveCurrent();resetIdle();render();
  }
  window.labTap=function(r,c){if(!state||role==='spectator'||labMoveAnimating)return;const v=state.board[r][c];if(selected){const [sr,sc]=selected.split(',').map(Number);if(sr===r&&sc===c){selected=null;state.hints=[]}else if(!v&&state.hints.includes(r+','+c)){const path=labMovePath(state.board,sr,sc,r,c);if(path.length){labAnimateMove([sr,sc],path);return}}else if(v){selected=r+','+c;state.hints=labLegalMoves(state.board,r,c)}else{selected=null;state.hints=[]}}else if(v){selected=r+','+c;state.hints=labLegalMoves(state.board,r,c)}saveCurrent();updateLabSelection()};
  function labCloneBoard(b){return b.map(row=>row.slice())}
