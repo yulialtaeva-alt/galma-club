@@ -4134,7 +4134,7 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
 <div id="mTop" class="modal-bg hidden"><div class="modal-win top20-window"><div class="modal-head top20-head"><div><div class="top20-kicker">GALMA CLUB PRIVÉ</div><h3 style="margin:0"><img class="galma-ui-icon" src="nav_top.webp" alt=""> ТОП-20 КЛУБА</h3><div class="top20-subtitle">Двадцать сильнейших игроков клуба</div></div><button class="close-x" onclick="hide('mTop')" aria-label="Закрыть">✕</button></div><div class="sub-tabs" id="topSubTabs"></div><div id="top20Grid" class="modal-scroll"></div></div></div>
 
 <div id="mCreate" class="modal-bg hidden"><div class="modal-win" style="height:auto"><div class="modal-head"><h3 style="margin:0">Создать стол</h3><button class="close-x" onclick="hide('mCreate')">✕</button></div>
-<div class="galma-create-type"><label class="fld-lbl" for="crGameType">Режим</label><select id="crGameType" onchange="syncCreateGameType()"><option value="match">⚔️ Партия</option><option value="observatory">🔭 Обсерватория</option><option value="gambit">✦ Золотой гамбит</option></select><div id="crGambitIntro" class="hidden"><p>Индивидуальное испытание на рекорд. Белые шашки — неподвижные преграды, изумрудные — ваши.</p><button type="button" style="width:100%;margin-top:8px" onclick="startGoldGambit()">✦ Начать испытание</button></div></div><label class="fld-lbl">Режим расстановки фишек</label>
+<div class="galma-create-type"><label class="fld-lbl" for="crGameType">Режим</label><select id="crGameType" class="galma-create-type-native" onchange="syncCreateGameType()" aria-label="Тип игрового режима"><option value="match">Партия</option><option value="observatory">Обсерватория</option><option value="gambit">Золотой гамбит</option></select><div class="galma-mode-choices" role="group" aria-label="Выбор режима"><button type="button" class="galma-mode-choice active" data-mode="match" aria-pressed="true" onclick="galmaSetCreateType('match')"><img src="icon_table.webp" alt=""><span><b>Партия</b><small>Обычная игра за столом</small></span></button><button type="button" class="galma-mode-choice" data-mode="observatory" aria-pressed="false" onclick="galmaSetCreateType('observatory')"><img src="IMG_2315.webp" alt=""><span><b>Обсерватория</b><small>Свободная расстановка и разбор позиций</small></span></button><button type="button" class="galma-mode-choice" data-mode="gambit" aria-pressed="false" onclick="galmaSetCreateType('gambit')"><img src="galma_star.webp" alt=""><span><b>Золотой гамбит</b><small>Индивидуальное испытание</small></span></button></div><div id="crGambitIntro" class="hidden"><p>Индивидуальное испытание на рекорд. Белые шашки — неподвижные преграды, изумрудные — ваши.</p><button type="button" style="width:100%;margin-top:8px" onclick="startGoldGambit()">✦ Начать испытание</button></div></div><label class="fld-lbl">Режим расстановки фишек</label>
 <select id="crMode"><option value="m3x3">Квадрат 3×3 (9 фишек)</option><option value="m3x4">Прямоугольник 3×4 (12 фишек)</option><option value="tri">Треугольник (10 фишек)</option></select>
 <label class="fld-lbl">Контроль времени (на ход + на всю партию)</label>
 <select id="crTime"><option value="5|1">Молния: 5с на ход + 1м</option><option value="10|2" selected>Блиц: 10с на ход + 2м</option><option value="15|3">Рапид: 15с на ход + 3м</option><option value="20|5">Классика: 20с на ход + 5м</option></select>
@@ -4146,7 +4146,7 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
 
 <div id="mPrev" class="modal-bg hidden"><div class="modal-win" style="height:auto"><div class="modal-head"><h3 id="prTitle" style="margin:0">Стол</h3><button class="close-x" onclick="hide('mPrev')">✕</button></div>
 <div id="prBody" style="font-size:13px;line-height:1.6;margin-bottom:8px"></div>
-<button class="sec" style="width:100%;margin-bottom:8px" onclick="show('mConv')"><img class="galma-ui-icon" src="galma_telescope_book.webp" alt=""> Конвенции стола</button>
+<button class="sec" style="width:100%;margin-bottom:8px" onclick="show('mConv')"><img class="galma-ui-icon" src="galma_info.webp" alt=""> Конвенции стола</button>
 <div style="display:flex;gap:8px"><button id="btnSit" style="flex:1" onclick="joinPreviewTable('player')">Сесть играть</button><button class="sec" style="flex:1" onclick="joinPreviewTable('spectator')">Зритель <img class="galma-ui-icon" src="galma_eye.webp" alt=""></button></div></div></div>
 
 <div id="mBoards" class="modal-bg hidden" style="z-index:1120"><div class="modal-win" style="height:auto">
@@ -5383,7 +5383,14 @@ function openPrev(id){
 function drawTop(){
   $('topSubTabs').innerHTML='';
   const all=(isGuest?bots:new Array(me,...bots)).filter(p=>!p.hide).sort((a,b)=>playerRating(b)-playerRating(a)).slice(0,20);
-  $('top20Grid').innerHTML=all.map((p,i)=>{const rV=playerRating(p),g=publicRatingStyle(p,'total').c;return `<div class="top-grid top20-row"><div class="top20-rank">${i===0?'👑':i===1?'🥈':i===2?'🥉':String(i+1).padStart(2,'0')}</div><div class="top20-avatar ava-md ${g}" onclick="openCard('${p.id}')" role="button" tabindex="0" aria-label="Открыть профиль ${escChat(p.nick)}" style="cursor:pointer">${avaH(p)}</div><div class="top20-player"><b>${escChat(p.nick)}${me.contacts.includes(p.id)?'<span class="contact-mark" title="В контактах">♟</span>':''}</b><span>${i===0?'Лидер клуба':i===1?'Вице-лидер':i===2?'Третье место':'Участник рейтинга'}</span></div><b class="top20-rating">${rV}</b><div class="top20-actions"><button class="sec" aria-label="Профиль" onclick="openCard('${p.id}')">🪪</button>${p.id!=='me'? ` <button class="sec" aria-label="Добавить в контакты" onclick="addContact('${p.id}')">➕</button>`:''}</div></div>`}).join('')||'<div class="top20-empty">Рейтинг пока формируется.</div>';
+  $('top20Grid').innerHTML=all.map((p,i)=>{
+    const rV=playerRating(p),g=publicRatingStyle(p,'total').c,place=i<3?' top20-place-'+(i+1):'';
+    const rank=i<3?'<span class="top20-podium-medal" aria-label="Место '+(i+1)+'">'+['I','II','III'][i]+'</span>':String(i+1).padStart(2,'0');
+    const contact=me.contacts.includes(p.id)?'<span class="contact-mark" title="В контактах">♟</span>':'';
+    const label=i===0?'Лидер клуба':i===1?'Вице-лидер':i===2?'Третье место':'Участник рейтинга';
+    const add=p.id!=='me'?'<button class="sec" aria-label="Добавить в контакты" title="Добавить в контакты" onclick="addContact(\''+p.id+'\')"><img src="contact_icon.webp.webp" alt=""></button>':'';
+    return '<div class="top-grid top20-row'+place+'"><div class="top20-rank">'+rank+'</div><div class="top20-avatar ava-md '+g+'" onclick="openCard(\''+p.id+'\')" role="button" tabindex="0" aria-label="Открыть профиль '+escChat(p.nick)+'" style="cursor:pointer">'+avaH(p)+'</div><div class="top20-player"><b>'+escChat(p.nick)+contact+'</b><span>'+label+'</span></div><b class="top20-rating">'+rV+'</b><div class="top20-actions"><button class="sec" aria-label="Профиль" title="Профиль" onclick="openCard(\''+p.id+'\')"><img src="galma_info.webp" alt=""></button>'+add+'</div></div>';
+  }).join('')||'<div class="top20-empty">Рейтинг пока формируется.</div>';
 }
 function addContact(id){if(id==null||String(id)==='')return;if(me.contacts.some(cid=>String(cid)===String(id)))return pop('Контакты','Игрок уже в контактах.',false);if(me.contacts.length>=10)return pop('Лимит контактов','У вас уже 10 игроков в контактах. Удалите одного из списка контактов, чтобы добавить нового.',true);me.contacts.push(String(id));saveM();p1();drawHall();if(typeof window.openLabPeekHall==='function'&&$('mPeek')&&!$('mPeek').classList.contains('hidden'))window.openLabPeekHall();pop('Готово','Игрок добавлен в контакты.',false)}
 function removeContact(id){me.contacts=me.contacts.filter(x=>x!==id);saveM();p5();drawHall();pop('Контакты','Игрок удалён из контактов.',false)}
@@ -9285,7 +9292,8 @@ window.openGambitCardInfo=function(id){
  body.innerHTML='<div style="display:flex;align-items:center;gap:14px;padding:6px 0 14px"><div class="ava-big '+ring+'" '+(real?'role="button" tabindex="0" onclick="openGambitPlayerProfile(\''+safe(id)+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openGambitPlayerProfile(\''+safe(id)+'\')}" style="cursor:pointer;margin-left:10px"':'style="margin-left:10px"')+'>'+avatar+'</div><div style="min-width:0;flex:1"><b style="font-size:17px;color:#f3c677">'+safe(p&&p.nick||'Участник клуба')+'</b><div style="font-size:11px;color:#d1bfa7;margin-top:4px">'+(p&&typeof displayRating==='function'?displayRating(p):'')+'</div></div></div><div style="border-top:1px solid rgba(212,175,55,.22);padding-top:11px;font-size:13px;line-height:1.65;color:#e3d1b6"><b style="color:#f3c677">Об этом столе</b><p style="margin:6px 0">Участник самостоятельно решает задачу и получает зачёт по результату этапа.</p><p style="margin:6px 0"><b style="color:#e8c98e">Посадка не предусмотрена.</b> Это не обычная партия на двоих: присоединиться к игре за столом нельзя.</p><p style="margin:6px 0;color:#bda98d">'+safe(status)+'</p></div>';
  show('mGambitCardInfo');
 };
-window.syncCreateGameType=()=>{const v=$('crGameType')?.value,g=$('crGambitIntro');if(g)g.classList.toggle('hidden',v!=='gambit');document.querySelectorAll('#mCreate .modal-win > label,#mCreate .modal-win > select:not(#crGameType),#mCreate .modal-win > input,#mCreate .modal-win > button[onclick="createTable()"]').forEach(x=>x.classList.toggle('hidden',v==='gambit'))};
+window.galmaSetCreateType=function(v){const select=$('crGameType');if(!select)return;select.value=v;window.syncCreateGameType();};
+window.syncCreateGameType=()=>{const v=$('crGameType')?.value,g=$('crGambitIntro');if(g)g.classList.toggle('hidden',v!=='gambit');document.querySelectorAll('#mCreate .galma-mode-choice').forEach(b=>{const active=b.dataset.mode===v;b.classList.toggle('active',active);b.setAttribute('aria-pressed',active?'true':'false')});document.querySelectorAll('#mCreate .modal-win > label,#mCreate .modal-win > select:not(#crGameType),#mCreate .modal-win > input,#mCreate .modal-win > button[onclick="createTable()"]').forEach(x=>x.classList.toggle('hidden',v==='gambit'))};
 const oldOpen=window.openCreate;
 function syncCreateHallHint(){
   const modal=$('mCreate')?.querySelector('.modal-win');if(!modal)return;
@@ -16700,6 +16708,33 @@ html,body{
 #galmaGazetteBanner.gazette-hidden{
   transition:opacity .75s cubic-bezier(.22,1,.36,1),transform .75s cubic-bezier(.22,1,.36,1),max-height .75s cubic-bezier(.22,1,.36,1),margin .75s cubic-bezier(.22,1,.36,1)!important;
 }
+</style>
+
+<style id="galma-create-mode-icons-and-top20-podium-v1">
+#mCreate .galma-create-type-native{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;clip:rect(0 0 0 0)!important;overflow:hidden!important}
+#mCreate .galma-mode-choices{display:grid;gap:7px;margin:7px 0 11px}
+#mCreate .galma-mode-choice{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:12px!important;width:100%!important;min-height:58px!important;padding:8px 12px!important;text-align:left!important;border:1px solid rgba(190,145,103,.34)!important;border-radius:9px!important;background:linear-gradient(120deg,rgba(48,24,29,.72),rgba(13,9,10,.9))!important;color:#e9d8c2!important;box-shadow:inset 0 1px rgba(255,230,190,.04)!important}
+#mCreate .galma-mode-choice>img{display:block!important;width:38px!important;height:38px!important;flex:0 0 38px!important;object-fit:contain!important;filter:drop-shadow(0 2px 3px #0008)}
+#mCreate .galma-mode-choice>span{display:flex;flex-direction:column;gap:3px;min-width:0}
+#mCreate .galma-mode-choice b{font:600 14px Forum,Georgia,serif!important;color:#ead5b6!important}
+#mCreate .galma-mode-choice small{font:10px/1.35 system-ui,sans-serif!important;color:#bba58e!important}
+#mCreate .galma-mode-choice.active{border-color:rgba(224,184,119,.9)!important;background:linear-gradient(110deg,rgba(104,43,57,.72),rgba(35,17,23,.96))!important;box-shadow:inset 3px 0 #d7b477,0 0 13px rgba(190,145,103,.12)!important}
+#mCreate .galma-mode-choice.active b{color:#f4dfba!important}
+#top20Grid .top20-row{position:relative!important;overflow:hidden!important;min-height:72px!important;padding:9px 8px!important;border:1px solid rgba(190,145,103,.2)!important;border-radius:9px!important;background:linear-gradient(105deg,rgba(40,23,24,.72),rgba(12,9,10,.94))!important;margin:0 0 6px!important}
+#top20Grid .top20-rank{display:flex!important;align-items:center!important;justify-content:center!important;min-width:28px!important}
+#top20Grid .top20-podium-medal{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;font:600 12px Forum,Georgia,serif;letter-spacing:.02em;color:#ead6b6;border:1px solid rgba(190,145,103,.52);background:radial-gradient(circle at 35% 25%,rgba(255,255,255,.14),rgba(45,24,26,.94) 72%);box-shadow:inset 0 1px rgba(255,255,255,.13),0 2px 7px #0008}
+#top20Grid .top20-place-1{min-height:86px!important;border:1px solid rgba(229,190,119,.9)!important;background:radial-gradient(ellipse at 4% 50%,rgba(166,111,50,.28),transparent 58%),linear-gradient(105deg,rgba(91,39,48,.78),rgba(20,11,13,.96))!important;box-shadow:inset 0 0 0 1px rgba(229,190,119,.12),0 4px 15px rgba(0,0,0,.28)!important}
+#top20Grid .top20-place-1 .top20-podium-medal{width:36px;height:36px;border:1px solid #e4c17e;color:#ffe7b5;background:radial-gradient(circle at 35% 25%,#9b7041,#3d2022 76%);font-size:14px;box-shadow:0 0 12px rgba(219,171,94,.26),inset 0 1px rgba(255,255,255,.25)}
+#top20Grid .top20-place-1 .top20-player>b{font-size:14px!important;color:#ffe2ae!important}
+#top20Grid .top20-place-1 .top20-rating{font-size:16px!important;color:#ffe4b5!important}
+#top20Grid .top20-place-2{border-color:rgba(190,190,184,.56)!important;background:linear-gradient(105deg,rgba(67,62,58,.42),rgba(17,13,14,.95))!important}
+#top20Grid .top20-place-2 .top20-podium-medal{border-color:#bcbab4;color:#f0ece4;background:radial-gradient(circle at 35% 25%,#77736f,#302b2b 76%)}
+#top20Grid .top20-place-3{border-color:rgba(174,116,78,.58)!important;background:linear-gradient(105deg,rgba(91,53,38,.38),rgba(17,12,12,.95))!important}
+#top20Grid .top20-place-3 .top20-podium-medal{border-color:#b27a53;color:#f1c39d;background:radial-gradient(circle at 35% 25%,#8d573c,#35201b 76%)}
+#top20Grid .top20-actions button{display:flex!important;align-items:center!important;justify-content:center!important;width:30px!important;height:30px!important;min-width:30px!important;padding:4px!important;border-radius:7px!important}
+#top20Grid .top20-actions button img{display:block;width:19px;height:19px;object-fit:contain}
+#top20Grid .top20-player>span{font-size:9px!important;letter-spacing:.025em}
+@media(max-width:420px){#top20Grid .top20-place-1{min-height:82px!important}#top20Grid .top20-actions button{width:28px!important;height:28px!important;min-width:28px!important}#top20Grid .top20-actions button img{width:17px;height:17px}}
 </style>
 </body>
 </html>
