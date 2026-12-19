@@ -7817,12 +7817,25 @@ initEmojiPickers();
   }
   function articleMarkup(d){
     const photo=d.articlePhotoRemoved?'':`<img class="gazette-reading-photo" src="${esc(d.articlePhoto)}" alt="Главная фотография выпуска" loading="eager" onerror="this.style.display='none'">`;
+    const todayMsk=new Date(Date.now()+3*3600000).toISOString().slice(0,10);
+    const saturdayRows=serverGazetteEvents.map(row=>{let meta=row.metadata||{};if(typeof meta==='string'){try{meta=JSON.parse(meta)}catch(e){meta={}}}return {row,meta}}).filter(x=>x.meta.event==='saturday_game_evening'&&String(x.meta.date||'')>=todayMsk).sort((a,b)=>String(a.meta.date).localeCompare(String(b.meta.date)));
+    const nextSaturday=saturdayRows[0];
+    const hasEditorialNotice=/субботн.{0,35}игров.{0,35}вечер/i.test(String(d.articleText||''));
+    const eventSection=nextSaturday&&!hasEditorialNotice?`<section class="gazette-saturday-event" style="margin:28px 0;padding:20px 22px;border:1px solid rgba(173,137,91,.5);border-left:3px solid #8e3c45;background:linear-gradient(135deg,rgba(54,24,29,.09),rgba(173,137,91,.06))">
+      <div class="gazette-reading-rubric">GALMA CLUB PRIVÉ · КЛУБНОЕ СОБЫТИЕ</div>
+      <h3 style="margin:8px 0 5px">Субботний игровой вечер</h3>
+      <p><b>${esc(String(nextSaturday.meta.date).split('-').reverse().join('.'))} · московское время</b></p>
+      <p>Три формата в один вечер:</p>
+      <p>18:00 — Квадрат 3×3<br>19:00 — Прямоугольник 3×4<br>20:00 — Треугольник</p>
+      <p>Запись на каждый формат открывается за два часа до начала. Для проведения раута необходимо не менее шести участников.</p>
+    </section>`:'';
     return `<article class="gazette-reading-article">
       <div class="gazette-reading-rubric">${esc(d.rubric)}</div>
       <div class="gazette-reading-date">${esc(d.date)}</div>
       ${photo}
       <h2 style="font-family:${gazetteFont(d.titleFont)}">${esc(d.headline)}</h2><h3 style="font-family:${gazetteFont(d.titleFont)}">${esc(d.subtitle)}</h3>
       ${renderGazettePages(d.articleText).replace(/<p>/g,`<p style="font-family:${gazetteFont(d.bodyFont)}">`)}
+      ${eventSection}
     </article>`;
   }
   let gazettePreloadedPhotoUrl='';
