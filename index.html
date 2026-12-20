@@ -5055,7 +5055,7 @@ function doAuth(){
   if(isNewRegistration){me.tNick=0;me.tAva=0;localStorage.setItem('g_profileCooldownV2','1');}
   me.nick=n;if(nm)me.name=nm;else if(!me.name)me.name=n;
   if(authMode==='reg')me.password=ps;
-  markProfileActive(me);saveM();if(isNewRegistration){beginGalmaWelcomeTransition(()=>{hide('vAuth');show('vClub');drawHall();showMademWelcomeOnce();showGrosWelcomeOnce();showMidnightWelcomeOnce();showCloakGiftWelcomeOnce();});return;}hide('vAuth');show('vClub');drawHall();showMademWelcomeOnce();showGrosWelcomeOnce();showMidnightWelcomeOnce();
+  markProfileActive(me);saveM();if(isNewRegistration){beginGalmaWelcomeTransition(()=>{hide('vAuth');show('vClub');drawHall();showMademWelcomeOnce();showGrosWelcomeOnce();showMidnightWelcomeOnce();showCloakGiftWelcomeOnce();});return;}hide('vAuth');show('vClub');drawHall();showMademWelcomeOnce();showGrosWelcomeOnce();showMidnightWelcomeOnce();showCloakGiftWelcomeOnce();
 }
 function showGuestRules(){show('mGuestRules')}
 function enterGuest(){
@@ -6033,11 +6033,17 @@ async function toggleInvisibilityCloak(enabled){
 async function showCloakGiftWelcomeOnce(){
  if(isGuest||!me||!me.id||!hasCloakGiftAccess(me)||!window.galmaSupabase||document.getElementById('mCloakGiftWelcome'))return;
  try{
-  const {data,error}=await window.galmaSupabase.from('profiles').update({invisibility_welcome_seen:true}).eq('id',me.id).eq('invisibility_welcome_seen',false).select('id').maybeSingle();
-  if(error)throw error;if(!data)return;
-  const overlay=document.createElement('div');overlay.id='mCloakGiftWelcome';overlay.style.cssText='position:fixed;inset:0;z-index:6100;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(7,4,4,.88);backdrop-filter:blur(5px)';
+  const {data,error}=await window.galmaSupabase.rpc('galma_claim_cloak_anastasia_welcome');
+  if(error)throw error;if(!data||typeof data!=='object')return;
+  const overlay=document.createElement('div');overlay.id='mCloakGiftWelcome';
+  overlay.style.cssText='position:fixed;inset:0;z-index:6100;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(7,4,4,.88);backdrop-filter:blur(5px)';
   const card=document.createElement('div');card.style.cssText='width:min(440px,100%);max-height:90dvh;overflow:auto;box-sizing:border-box;padding:24px 20px;border:1px solid rgba(201,173,122,.8);border-radius:16px;background:radial-gradient(ellipse at 50% 0%,rgba(111,49,59,.32),transparent 60%),linear-gradient(145deg,#2b1716,#130d0c);color:#f1e2cf;text-align:center;box-shadow:0 18px 60px #000b';
-  card.innerHTML='<div style="font:11px Georgia,serif;letter-spacing:.2em;color:#c9ad7a">GALMA CLUB PRIVÉ · ОСОБЫЙ ПОДАРОК</div><div style="font-size:48px;margin:18px 0 8px">♧</div><h2 style="margin:0 0 14px;color:#f3c677;font:27px Georgia,serif;font-weight:400">Плащ-невидимка</h2><p style="font:14px/1.8 Georgia,serif;color:#e8d7bd">Теперь у тебя есть маленькая клубная тайна. Надень плащ в настройках своего профиля — и ты сможешь незаметно наблюдать за партиями. Тебя не увидят ни игроки, ни зрители. Исключение знают только Ари и Морти: обладатели особого доступа.</p><p style="font:13px/1.8 Georgia,serif;color:#c9ad7a">Если создашь обычный стол или сядешь играть, плащ снимется. В Обсерватории он может остаться даже во время особого эксперимента.</p><button type="button" style="width:100%;margin-top:10px" onclick="document.getElementById(\'mCloakGiftWelcome\')?.remove();openCard(\'me\');setTab(5)">Забрать подарок</button>';
+  const brand=document.createElement('div');brand.style.cssText='font:11px Georgia,serif;letter-spacing:.2em;color:#c9ad7a';brand.textContent='GALMA CLUB PRIVÉ · ОСОБЫЙ ПОДАРОК';card.appendChild(brand);
+  const emblem=document.createElement('div');emblem.style.cssText='font-size:48px;margin:18px 0 8px';emblem.textContent='♧';card.appendChild(emblem);
+  const heading=document.createElement('h2');heading.style.cssText='margin:0 0 14px;color:#f3c677;font:27px Georgia,serif;font-weight:400';heading.textContent=String(data.title||'Плащ-невидимка');card.appendChild(heading);
+  (Array.isArray(data.paragraphs)?data.paragraphs:[]).forEach(value=>{const p=document.createElement('p');p.style.cssText='font:14px/1.8 Georgia,serif;color:#e8d7bd;margin:0 0 12px';p.textContent=String(value);card.appendChild(p);});
+  const footer=document.createElement('p');footer.style.cssText='font:14px/1.7 Georgia,serif;color:#c9ad7a;margin:15px 0 8px';footer.textContent=String(data.footer||'Добро пожаловать в Galma, гальмистка!');card.appendChild(footer);
+  const button=document.createElement('button');button.type='button';button.style.cssText='width:100%;margin-top:10px';button.textContent=String(data.button||'Забрать подарок');button.addEventListener('click',()=>{overlay.remove();openCard('me');setTab(5);});card.appendChild(button);
   overlay.appendChild(card);document.body.appendChild(overlay);
  }catch(error){console.warn('Galma cloak gift welcome was not shown:',error);}
 }
