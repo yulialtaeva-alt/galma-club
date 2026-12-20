@@ -6878,19 +6878,17 @@ async function loadHomeBlockerLearning(){
  }
 }
 function homeBlockerMoveScore(board,root){
- // Для обычного хода оцениваем лучшие ответы соперника без второго вложенного слоя.
- // Старый расчёт строил ещё и контрходы для каждого ответа, многократно
- // сортируя полные списки ходов и надолго занимая главный поток браузера.
- const replies=galmaBotCandidates(root.board,1,2);let worst=Infinity;
- if(!replies.length)return galmaBotEvaluate(root.board);
+ const replies=galmaBotCandidates(root.board,1,3);let worst=Infinity;
+ if(!replies.length)worst=galmaBotEvaluate(root.board);
  for(const reply of replies){
-  const score=galmaBotEvaluate(reply.board);
+  const counters=galmaBotCandidates(reply.board,2,2);
+  const score=counters.length?galmaBotEvaluate(counters[0].board):galmaBotEvaluate(reply.board);
   if(score<worst)worst=score;
  }
  return worst;
 }
 function chooseHomeBlockerMove(){
-  const roots=galmaBotCandidates(brd,2,4);if(!roots.length)return null;
+  const roots=galmaBotCandidates(brd,2,8);if(!roots.length)return null;
   const recent=moveHistory.filter(x=>x.side===2).slice(-4);
   // Пока белые не заперты в исходном доме, Страж избегает бессмысленных повторов.
   // После полного запора повторные ходы разрешены: они могут удерживать блокаду.
@@ -7118,7 +7116,12 @@ async function flushHomeBlockerReplayQueue(){
     moves:item.moves,result_reason:item.reason
    });
    if(error)throw error;
-  }catch(error){console.error('Не удалось отправить партию Стража в архив обучения:',error);}
+  }catch(error){
+   console.error('Не удалось отправить партию Стража в архив обучения:',error);
+   const replay={initial_board:item.initial,moves:item.moves,outcome:item.outcome};
+   const train=()=>trainHomeBlockerReplay(replay,'local_'+item.started+'_'+item.ended+'_'+item.moves.length);
+   if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(train,{timeout:10000});else setTimeout(train,2500);
+  }
  }
  // Общие записи анализируются только после выхода игрока из стола.
  // Результат обучения сохраняется в локальной памяти и будет доступен в следующей партии.
