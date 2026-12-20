@@ -7016,8 +7016,8 @@ function homeBlockerBehaviorPressure(board){
  const h=homes('m3x4'),pHome=new Set(h.p1S),laneCounts=new Map();
  const humanMoves=moveHistory.filter(x=>x&&x.side===1).slice(-10);
  for(const item of humanMoves){
-  const to=String(item.to||'');
-  if(to&&!pHome.has(to))laneCounts.set(to,(laneCounts.get(to)||0)+1);
+  const from=String(item.from||''),to=String(item.to||'');
+  if(pHome.has(from)&&to&&!pHome.has(to))laneCounts.set(to,(laneCounts.get(to)||0)+1);
  }
  if(!laneCounts.size)return 0;
  let pressure=0;
