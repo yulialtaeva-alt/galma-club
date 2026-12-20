@@ -17915,3 +17915,42 @@ html,body{
 #galmaGazetteBanner .gazette-modern-photo::before,#galmaGazetteBanner .gazette-modern-photo::after{content:none!important;display:none!important;}
 #galmaGazetteBanner .gazette-modern-photo img{border:0!important;outline:0!important;box-shadow:none!important;}
 </style>
+
+
+<style id="galma-auth-screen-isolation-v2">
+/* Пока открыта авторизация, игровые экраны физически не участвуют в отображении. */
+#vAuth:not(.hidden)~#vClub,
+#vAuth:not(.hidden)~#vGame{display:none!important;visibility:hidden!important;pointer-events:none!important}
+#mainWrap:has(>#vAuth:not(.hidden)){position:relative!important;min-height:100dvh!important}
+#vAuth:not(.hidden){
+ position:fixed!important;inset:0!important;z-index:99999!important;
+ display:flex!important;flex-direction:column!important;justify-content:center!important;
+ width:100vw!important;max-width:none!important;min-height:100dvh!important;height:100dvh!important;
+ box-sizing:border-box!important;margin:0!important;padding:24px max(16px,env(safe-area-inset-left)) 24px max(16px,env(safe-area-inset-right))!important;
+ overflow:auto!important;border:0!important;border-radius:0!important;
+ background:radial-gradient(ellipse at 50% 22%,rgba(61,36,24,.98),rgba(12,8,6,.995) 68%)!important;
+ box-shadow:none!important;isolation:isolate!important
+}
+#vAuth:not(.hidden)>*{width:min(100%,430px)!important;margin-left:auto!important;margin-right:auto!important}
+</style>
+<style id="galma-gazette-no-flash-frame-v2">
+/* Убираем внешний прямоугольник баннера и рамку/фон фотоконтейнера. */
+#galmaGazetteBanner{
+ border:0!important;outline:0!important;border-radius:0!important;
+ box-shadow:none!important;background:transparent!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ padding:0!important;overflow:visible!important
+}
+#galmaGazetteBanner .gazette-paper,
+#galmaGazetteBanner #gazetteBannerContent,
+#galmaGazetteBanner .gazette-modern-layout{
+ border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important
+}
+#galmaGazetteBanner .gazette-modern-photo,
+#galmaGazetteBanner .gazette-modern-photo img{
+ border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;border-radius:0!important
+}
+#galmaGazetteBanner .gazette-modern-photo{overflow:hidden!important}
+#galmaGazetteBanner:not(:has(.gazette-modern-layout)){visibility:hidden!important}
+#galmaGazetteBanner:has(.gazette-modern-layout){visibility:visible!important}
+</style>
