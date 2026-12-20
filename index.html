@@ -7089,7 +7089,9 @@ function writeGameArchive(list){
   try{localStorage.setItem(GAME_ARCHIVE_KEY,JSON.stringify(cleanGameArchive(list)))}catch(e){}
 }
 function saveCompletedGameArchive(w,winnerId,winner){
-  if(!curT||curT.goldGambit||curT.gameType==='gambit'||curT.m==='gambit')return;
+  // Тренировки с Клубным стражем идут только в отдельную систему обучения бота,
+  // а не в общий архив партий Обсерватории.
+  if(!curT||curT.isBotPractice===true||curT.goldGambit||curT.gameType==='gambit'||curT.m==='gambit')return;
   const now=Date.now(),p1Id=curT.p1==='me'?me.id:curT.p1,p2Id=curT.p2==='me'?me.id:curT.p2;
   const p1=curT.p1==='me'?me:findP(curT.p1),p2=curT.p2==='me'?me:findP(curT.p2);
   const resultText=w===0?'Ничья':('Победа '+(winner&&winner.nick||(w===1?p1&&p1.nick:p2&&p2.nick)||('стороны '+w)));
@@ -9027,7 +9029,11 @@ initEmojiPickers();
  async function labRecoverOwnerRoom(){
   const sb=window.galmaSupabase;if(!sb||!me||!me.id||isGuest)return;
   let saved=null;try{saved=JSON.parse(sessionStorage.getItem('galma_active_session')||'null')}catch(e){}
-  if(!saved||!saved.recoverOwnerRoom)return;
+  // Авторизация может завершиться после первичного восстановления локального снимка:
+  // профильный загрузчик переводит интерфейс в зал, но исходный экран lab остаётся
+  // в sessionStorage. В таком случае тоже возвращаем владельца в его активную комнату.
+  const shouldRecover=Boolean(saved&&(saved.recoverOwnerRoom||(saved.screen==='lab'&&saved.tableId)));
+  if(!shouldRecover)return;
   try{
    const {data,error}=await sb.from('galma_observatory_rooms').select('id').eq('owner_id',me.id).eq('status','active').order('last_activity_at',{ascending:false}).limit(1).maybeSingle();
    if(error)throw error;
