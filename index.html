@@ -7293,8 +7293,19 @@ function endG(w,rsn){
   const totalStats=me.rat.total,formatStats=Reflect.get(me.rat,curT.m)||{r:50,w:0,l:0,d:0};
   const old=playerRating(me),oldFormat=Math.round(Number.isFinite(Number(formatStats.r))?Number(formatStats.r):50),ratingOpponentId=curT.p1==='me'?curT.p2:curT.p1,ratingOpponent=ratingOpponentId?findP(ratingOpponentId):null,ratingOpponentValue=ratingOpponent?playerRating(ratingOpponent):50;
   const finishedAt=Date.now(),gameStartedAt=Number(curT.state?.gameStartedAt)||0,gameDurationMs=gameStartedAt?Math.max(0,finishedAt-gameStartedAt):0,gameMoveCount=Array.isArray(moveHistory)?moveHistory.length:0;
-  const pairGuardEligible=curT.isBotPractice!==true&&curT.isRautMatch!==true&&gameMoveCount>=8&&gameStartedAt>0&&gameDurationMs>=45000;
-  let pairGameNumber=0,pairGuardAvailable=true;
+  const pairGuardEligible=curT.isBotPractice!==true&&curT.isRautMatch!==true&&gameStartedAt>0&&gameDurationMs>=45000;
+  let pairGameNumber=0,pairGuardAvailable=true,shortGameBlocked=false,shortGameGuardAvailable=true;
+  if(curT.serverBacked!==true&&curT.isBotPractice!==true&&curT.isRautMatch!==true&&gameMoveCount<20){
+    try{
+      const key='galma_short_games_5d_v1',history=JSON.parse(localStorage.getItem(key)||'[]');
+      const ids=[String(curT.p1==='me'?me.id:curT.p1),String(curT.p2==='me'?me.id:curT.p2)];
+      const recent=(Array.isArray(history)?history:[]).filter(x=>x&&Number(x.at)>finishedAt-5*86400000&&ids.some(id=>id===String(x.p1)||id===String(x.p2)));
+      shortGameBlocked=recent.length>=2;
+      const next=(Array.isArray(history)?history:[]).filter(x=>x&&Number(x.at)>finishedAt-30*86400000);
+      next.push({p1:ids[0],p2:ids[1],at:finishedAt});
+      localStorage.setItem(key,JSON.stringify(next.slice(-5000)));
+    }catch(shortGameGuardError){shortGameGuardAvailable=false;console.warn('Five-day short-game guard unavailable',shortGameGuardError);}
+  }
   try{
     const key='galma_rated_pair_daily_v1',day=new Date(finishedAt).toLocaleDateString('en-CA');
     const a=JSON.parse(localStorage.getItem(key)||'[]');
@@ -7307,7 +7318,7 @@ function endG(w,rsn){
       localStorage.setItem(key,JSON.stringify(next.slice(-5000)));
     }
   }catch(pairLimitError){pairGuardAvailable=false;console.warn('Daily rated-pair guard unavailable',pairLimitError);}
-  const antiCheatReason=curT.isBotPractice===true?'Тренировочная партия против бота':curT.isRautMatch===true?'Клубный раут — партия вне рейтинговой системы':gameMoveCount<8?'Партия короче 8 ходов':!gameStartedAt?'Не удалось подтвердить время начала партии':gameDurationMs<45000?'Партия быстрее 45 секунд':!pairGuardAvailable?'Не удалось проверить дневной лимит рейтинговых партий':pairGameNumber>3?'Четвёртая и последующая партия за сутки против одного соперника':'';
+  const antiCheatReason=curT.isBotPractice===true?'Тренировочная партия против бота':curT.isRautMatch===true?'Клубный раут — партия вне рейтинговой системы':shortGameBlocked?'Третья и последующая партия короче 20 ходов за 5 дней':!shortGameGuardAvailable?'Не удалось проверить пятидневный лимит коротких партий':!gameStartedAt?'Не удалось подтвердить время начала партии':gameDurationMs<45000?'Партия быстрее 45 секунд':!pairGuardAvailable?'Не удалось проверить дневной лимит рейтинговых партий':pairGameNumber>3?'Четвёртая и последующая партия за сутки против одного соперника':'';
   const antiCheatBlocked=Boolean(antiCheatReason),leagueK=curT.isLeagueMatch===true?40:null;
   const mentorWinner=Boolean(ratingOpponent&&Math.abs(old-ratingOpponentValue)>400&&w!==0&&((w===myCol&&old>ratingOpponentValue)||(w!==myCol&&ratingOpponentValue>old)));
   let ratingLine='';
