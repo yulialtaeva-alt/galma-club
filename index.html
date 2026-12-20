@@ -14496,7 +14496,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     note.style.cssText='display:block!important;visibility:visible!important;margin-top:14px;padding-top:10px;border-top:1px solid rgba(212,175,55,.35);font-size:16px;color:#f3c677';
     if(matchRecord&&matchRecord.status==='completed'&&matchRecord.rated===false){
       const reason=String(matchRecord.rating_deltas&&matchRecord.rating_deltas.reason||'');
-      note.innerHTML='<div style="font-size:12px;letter-spacing:1px;text-transform:uppercase;margin-bottom:5px">Партия без рейтинга</div>'+(reason==='too_few_moves'?'У этой пары уже были две партии короче 20 ходов за последние 5 дней. Следующие короткие партии в этом периоде не меняют рейтинг.':'Рейтинг в этой партии не изменён.');
+      note.innerHTML='<div style="font-size:12px;letter-spacing:1px;text-transform:uppercase;margin-bottom:5px">Партия без рейтинга</div>'+(reason==='too_few_moves'?'Один из игроков уже сыграл две партии короче 20 ходов за последние 5 дней. Его третья и последующие короткие партии в этом периоде не меняют рейтинг.':'Рейтинг в этой партии не изменён.');
       return;
     }
     note.innerHTML='<div style="font-size:12px;letter-spacing:1px;text-transform:uppercase;margin-bottom:5px">Рейтинг · '+escChat(GALMA_LEAGUE_MODE_NAMES[mode]||mode)+'</div>'+line(ids.p1)+line(ids.p2);
@@ -14643,7 +14643,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const loserHtml=loserPlayer?'<div style="display:flex;align-items:center;justify-content:center;gap:8px;margin:8px 0;opacity:.65;filter:grayscale(1)"><div class="ava-sm" onclick="openCard(\''+loserPlayer.id+'\')" style="width:54px;height:54px;font-size:24px;cursor:pointer">'+avaH(loserPlayer)+'</div><span onclick="openCard(\''+loserPlayer.id+'\')" style="cursor:pointer">'+escChat(loserPlayer.nick)+'</span></div>':'';
     if($('resT'))$('resT').innerText=winner===0?'Ничья':'Победа '+(winnerPlayer?winnerPlayer.nick:(winner===1?'Белых ⚪':'Черных 🟢'));
     const spectator=role==='spectator';
-    const shortGameWarning=Number(state.move_count)<20?'<div class="galma-short-game-warning" role="note">⚠️ В обычном зале первые две партии короче 20 ходов с тем же соперником за 5 дней могут учитываться в рейтинге. Третья и последующие в этом периоде проходят без рейтинга.</div>':'';
+    const shortGameWarning=Number(state.move_count)<20?'<div class="galma-short-game-warning" role="note">⚠️ У каждого игрока первые две партии короче 20 ходов за 5 дней могут учитываться в рейтинге. Третья и последующие короткие партии этого игрока в этом периоде проходят без рейтинга — независимо от соперника.</div>':'';
     const details='<div style="margin-bottom:8px;font-weight:700">'+escChat(text)+'</div>'+serverMatchScoreHtml(row)+shortGameWarning;
     const resultActions=(spectator||reason==='resignation'?'':'<button type="button" id="serverRematchBtn" onclick="requestMatchInvite()" style="width:100%;margin-top:12px">'+(winner===0?'Ещё':won?'Ещё':'Реванш')+'</button>');
     if($('resB'))$('resB').innerHTML=voiceHtml+drawHtml+winnerHtml+loserHtml+details+resultActions;
