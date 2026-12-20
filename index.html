@@ -6996,90 +6996,47 @@ function scheduleHomeBlockerNightlyLearning(){
   if(gameLive){scheduleHomeBlockerNightlyLearning();return;}
   homeBlockerNightlyRunning=true;
   try{
+   // Клиент лишь отправляет завершённые партии в серверную очередь.
+   // Анализ ходов и обновление общей модели выполняет pg_cron на сервере.
    await flushHomeBlockerReplayQueue();
+   const sb=window.galmaSupabase;
    let pending=[];try{pending=JSON.parse(localStorage.getItem('galma_home_blocker_pending_local_v1')||'[]')}catch(e){}
-   if(Array.isArray(pending)&&pending.length){
-    let index=0;
-    await new Promise(resolve=>{
-     const batch=()=>{
-      if(gameLive){resolve();return;}
-      const end=Math.min(pending.length,index+1);
-      for(;index<end;index++){const row=pending[index];trainHomeBlockerReplay(row,row.id||('local_pending_'+index));}
-      if(index<pending.length){if(typeof requestIdleCallback==='function')requestIdleCallback(batch,{timeout:1500});else setTimeout(batch,250);}
-      else resolve();
-     };batch();
-    });
-    if(!gameLive)localStorage.removeItem('galma_home_blocker_pending_local_v1');
+   if(sb&&me&&me.id&&Array.isArray(pending)&&pending.length){
+    const remaining=[];
+    for(const row of pending){
+     try{
+      const {error}=await sb.from('galma_home_blocker_replays').insert({user_id:me.id,bot_key:'galma_home_blocker_3x4',bot_nick:'Клубный страж',mode:'m3x4',outcome:row.outcome,move_count:Array.isArray(row.moves)?row.moves.length:0,started_at:new Date(Number(row.started)||Date.now()).toISOString(),ended_at:new Date(Number(row.ended)||Date.now()).toISOString(),initial_board:row.initial_board,final_board:row.final_board||row.initial_board,moves:Array.isArray(row.moves)?row.moves:[],result_reason:'offline_queue'});
+      if(error)throw error;
+     }catch(error){remaining.push(row);console.warn('Не удалось передать отложенную партию Стража на сервер:',error);}
+    }
+    localStorage.setItem('galma_home_blocker_pending_local_v1',JSON.stringify(remaining.slice(-200)));
    }
-   if(!gameLive&&window.galmaSupabase&&me&&me.id){homeBlockerLearningLoaded=false;await loadHomeBlockerLearning();}
-  }catch(error){console.warn('Ночная профилактика Стража отложена:',error);}
+   if(!gameLive&&sb){homeBlockerLearningLoaded=false;await loadHomeBlockerLearning();}
+  }catch(error){console.warn('Ночная синхронизация Стража отложена:',error);}
   finally{homeBlockerNightlyRunning=false;scheduleHomeBlockerNightlyLearning();}
  },Math.max(1000,next.getTime()-now.getTime()));
 }
 async function loadHomeBlockerLearning(){
  if(homeBlockerLearningLoaded)return true;
- loadHomeBlockerLearningLocal();const sb=window.galmaSupabase,userId=me&&me.id;if(!sb||!userId)return false;
+ loadHomeBlockerLearningLocal();
+ const sb=window.galmaSupabase;
+ if(!sb)return false;
  homeBlockerLearningLoaded=true;
- const trainRowsInBatches=(rows,mapper,onDone)=>{
-  const list=Array.isArray(rows)?rows:[];let index=0,learned=0;
-  return new Promise(resolve=>{
-   const batch=()=>{
-    if(gameLive){setTimeout(batch,10000);return;}
-    const stop=Math.min(list.length,index+3);
-    for(;index<stop;index++){const row=list[index];learned+=mapper(row);}
-    if(index<list.length){if(typeof requestIdleCallback==='function')requestIdleCallback(batch,{timeout:900});else setTimeout(batch,60);}
-    else{if(onDone)onDone(learned);resolve(learned);}
-   };
-   batch();
-  });
- };
  try{
-  const {data:sharedRows,error}=await sb.from('galma_home_blocker_training_feed')
-   .select('source_replay_id,initial_board,moves,outcome').order('created_at',{ascending:false}).limit(120);
+  const {data,error}=await sb.from('galma_home_blocker_strategy_memory').select('action_key,samples,regret_sum,weight_sum').order('samples',{ascending:false}).limit(5000);
   if(error)throw error;
-  let personalRows=[];
-  try{
-   const {data:ownRows,error:ownError}=await sb.from('galma_home_blocker_replays')
-    .select('id,initial_board,moves,outcome').eq('user_id',userId).eq('bot_key','galma_home_blocker_3x4').order('ended_at',{ascending:false}).limit(120);
-   if(ownError)throw ownError;
-   personalRows=Array.isArray(ownRows)?ownRows:[];
-  }catch(ownError){console.warn('Личный архив Стража пока недоступен; использую общую память:',ownError);}
-  const trainingRowsById=new Map();
-  (sharedRows||[]).forEach(row=>{const id=String(row.source_replay_id||'');if(id)trainingRowsById.set(id,{...row,source_replay_id:id});});
-  personalRows.forEach(row=>{const id=String(row.id||'');if(id)trainingRowsById.set(id,{...row,source_replay_id:id});});
-  const trainingRows=Array.from(trainingRowsById.values());
-  const usableGames=trainingRows.filter(row=>Array.isArray(row.moves)&&row.moves.length>0).length;
-  const recordedMoves=trainingRows.reduce((sum,row)=>sum+(Array.isArray(row.moves)?row.moves.length:0),0);
-  const learnedMoves=await trainRowsInBatches(trainingRows,row=>trainHomeBlockerReplay({...row,id:String(row.source_replay_id)},String(row.source_replay_id),false),learned=>{
-   if(learned)console.info('Клубный страж учёл партии клуба и личного архива:',learned,'ходов; сохранено ситуаций:',Object.keys(homeBlockerLearning.actions).length);
-  });
-  await syncHomeBlockerSharedLearning(sb,personalRows);
-  homeBlockerTrainingStatus={source:'club+personal+shared-model',feedRows:(sharedRows||[]).length,personalRows:personalRows.length,usableGames,recordedMoves,learnedMoves,positions:Object.keys(homeBlockerLearning.actions).length,sharedPositions:Object.keys(homeBlockerSharedLearning).length};
-  if(curT&&curT.isBotPractice===true)pop('Память Стража',`Общая база: ${(sharedRows||[]).length} партий; твой архив: ${personalRows.length}. Обработано: ${trainingRows.length} партий и ${recordedMoves} ходов. Общая память клуба: ${homeBlockerTrainingStatus.sharedPositions} ситуаций.`,false);
+  const shared={};
+  (Array.isArray(data)?data:[]).forEach(row=>{const key=String(row.action_key||''),weight=Math.max(0,Number(row.weight_sum)||0);if(key&&weight>0)shared[key]={samples:Number(row.samples)||0,regret:Math.max(0,Math.min(1,(Number(row.regret_sum)||0)/weight)),weight};});
+  homeBlockerSharedLearning=shared;
+  homeBlockerTrainingStatus={source:'server-nightly-model',positions:Object.keys(shared).length};
+  console.info('Страж загрузил готовую серверную ночную модель:',Object.keys(shared).length,'ситуаций');
   return true;
- }catch(sharedError){
-  console.warn('Общая память пока недоступна; пробую личный архив:',sharedError);
-  try{
-   const {data,error}=await sb.from('galma_home_blocker_replays').select('id,initial_board,moves,outcome').eq('user_id',userId).eq('bot_key','galma_home_blocker_3x4').order('ended_at',{ascending:false}).limit(40);if(error)throw error;
-   const learnedMoves=await trainRowsInBatches(data,row=>trainHomeBlockerReplay(row,row.id,false),learned=>{if(learned)console.info('Клубный страж учёл личные партии:',learned,'ходов');});
-   await syncHomeBlockerSharedLearning(sb,data);
-   homeBlockerTrainingStatus={source:'personal',feedRows:data.length,usableGames:data.filter(row=>Array.isArray(row.moves)&&row.moves.length>0).length,recordedMoves:data.reduce((sum,row)=>sum+(Array.isArray(row.moves)?row.moves.length:0),0),learnedMoves,positions:Object.keys(homeBlockerLearning.actions).length};
-   if(curT&&curT.isBotPractice===true)pop('Память Стража',`Обработано личных партий: ${data.length}. В памяти: ${homeBlockerTrainingStatus.positions} ситуаций; новых обучающих ходов: ${learnedMoves}.`,false);
-   return true;
-  }catch(error){homeBlockerLearningLoaded=false;console.warn('Не удалось загрузить партии для обучения Стража Дома; используется локальная память:',error);return false;}
- }
+ }catch(error){homeBlockerLearningLoaded=false;console.warn('Серверная память Стража пока недоступна; используется сохранённая локальная:',error);return false;}
 }
 function homeBlockerMoveScore(board,root){
- // Просматриваем не только самый очевидный ответ человека: сильный игрок выберет
- // лучший из нескольких выходов. Страж отвечает на каждый из них своим лучшим продолжением.
- const replies=galmaBotCandidates(root.board,1,4);let worst=Infinity;
- if(!replies.length)worst=galmaBotEvaluate(root.board);
- for(const reply of replies){
-  const counters=galmaBotCandidates(reply.board,2,2);
-  const score=counters.length?galmaBotEvaluate(counters[0].board):galmaBotEvaluate(reply.board);
-  if(score<worst)worst=score;
- }
- return worst;
+ // Во время партии только быстрая оценка уже готового хода.
+ // Многоходовый анализ выполняется ночным серверным заданием, не в интерфейсе игрока.
+ return galmaBotEvaluate(root.board);
 }
 function homeBlockerBehaviorPressure(board){
  // Подмечаем повторяющиеся выходы человека из дома и усиливаем контроль именно этих ворот.
@@ -7138,8 +7095,7 @@ function scheduleHomeBlockerMove(){
     const stillCurrent=()=>generation===galmaHomeBotGeneration&&curT&&curT.id===tableId&&gameLive&&turn===2&&!moveBusy;
     if(!stillCurrent())return;
     try{
-      // Перед первым ходом ждём завершения фоновой загрузки памяти, чтобы не играть на пустой модели.
-      if(homeBlockerLearningPromise&&typeof homeBlockerLearningPromise.then==='function')await homeBlockerLearningPromise;
+      // Выбор хода не зависит от фоновой загрузки или обучения: страница остаётся отзывчивой.
       if(!stillCurrent())return;
       const choice=chooseHomeBlockerMove();
       if(!stillCurrent())return;
@@ -9753,7 +9709,17 @@ const labActivityHost=$('vLab');if(labActivityHost){['pointerdown','keydown','sc
    else if(archiveFilter==='all')list=list.concat(saved);
    if(archiveModeFilter!=='all')list=list.filter(g=>normalizeArchiveMode(g.mode)===archiveModeFilter);
    if(q)list=list.filter(g=>((g.title||g.resultText||'')+' '+(g.p1Nick||'')+' '+(g.p2Nick||'')).toLowerCase().includes(q));
-   const archiveTime=g=>{const raw=g&&(g.ts??g.timestamp??g.ended_at??g.created_at??g.dateStr);if(typeof raw==='number'||(typeof raw==='string'&&/^\\d+(?:\\.\\d+)?$/.test(raw))){const n=Number(raw);return Number.isFinite(n)?(n>0&&n<1000000000000?n*1000:n):0;}const parsed=Date.parse(raw||'');return Number.isFinite(parsed)?parsed:0;};
+   const archiveTime=g=>{
+    if(!g)return 0;
+    for(const raw of [g.ended_at,g.ts,g.timestamp,g.created_at,g.updated_at,g.date]){
+     if(typeof raw==='number'||(typeof raw==='string'&&/^\\d+(?:\\.\\d+)?$/.test(raw))){const n=Number(raw);if(Number.isFinite(n)&&n>0)return n<1000000000000?n*1000:n;}
+     if(raw){const parsed=Date.parse(raw);if(Number.isFinite(parsed))return parsed;}
+    }
+    const label=String(g.dateStr||'').trim();
+    const ru=label.match(/^(\\d{1,2})[.\\/](\\d{1,2})[.\\/](\\d{4})(?:[, ]+([0-2]?\\d):([0-5]\\d)(?::([0-5]\\d))?)?/);
+    if(ru)return new Date(Number(ru[3]),Number(ru[2])-1,Number(ru[1]),Number(ru[4]||0),Number(ru[5]||0),Number(ru[6]||0)).getTime()||0;
+    return 0;
+   };
    if(day!=='all'){if(day==='today'||day==='yesterday')list=list.filter(g=>new Date(archiveTime(g)).toDateString()===(day==='today'?today:yesterday));else{const offset=Number(day.slice(4));const target=new Date(now.getFullYear(),now.getMonth(),now.getDate()-offset).toDateString();list=list.filter(g=>new Date(archiveTime(g)).toDateString()===target)}}
    list.sort((a,b)=>archiveTime(b)-archiveTime(a));
    host.innerHTML=list.length?list.map(g=>{const id=String(g.id).replace(/[^a-zA-Z0-9_-]/g,'');return '<div style="display:flex;align-items:stretch;gap:6px;margin-bottom:6px"><button type="button" class="lab-archive-item" data-archive-id="'+id+'" style="flex:1;min-width:0;margin:0"><span><b>'+esc(g.p1Nick||'Игрок 1')+' — '+esc(g.p2Nick||'Игрок 2')+'</b><small>'+esc(g.dateStr||new Date(g.ts).toLocaleString('ru-RU'))+' · '+esc(g.category||'Мои записи')+' · '+archiveModeLabel(g.mode)+' · '+(Number(g.moveCount)|| (Array.isArray(g.moves)?g.moves.length:0))+' ходов · '+esc(g.title||g.resultText||'Запись партии')+'</small></span><span>›</span></button>'+(g.category==='hall'?'<button type="button" class="sec" data-save-archive-id="'+id+'" style="white-space:nowrap;font-size:10px;padding:6px">⭐ В мои записи</button>':'')+'</div>'}).join(''):'<div style="padding:16px;text-align:center;color:#c9ad7a">Подходящих партий не найдено</div>';
