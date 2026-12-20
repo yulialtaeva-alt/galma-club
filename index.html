@@ -7354,7 +7354,7 @@ function endG(w,rsn){
       localStorage.setItem(key,JSON.stringify(next.slice(-5000)));
     }
   }catch(pairLimitError){pairGuardAvailable=false;console.warn('Daily rated-pair guard unavailable',pairLimitError);}
-  const antiCheatReason=curT.isBotPractice===true?'Тренировочная партия против бота':curT.isRautMatch===true?'Клубный раут — партия вне рейтинговой системы':shortGameBlocked?'Третья и последующая партия короче 20 ходов за 5 дней':!shortGameGuardAvailable?'Не удалось проверить пятидневный лимит коротких партий':!gameStartedAt?'Не удалось подтвердить время начала партии':gameDurationMs<45000?'Партия быстрее 45 секунд':!pairGuardAvailable?'Не удалось проверить дневной лимит рейтинговых партий':pairGameNumber>3?'Четвёртая и последующая партия за сутки против одного соперника':'';
+  const antiCheatReason=curT.isBotPractice===true?'Тренировочная партия против бота':curT.isRautMatch===true?'Клубный раут — партия вне рейтинговой системы':!gameStartedAt?'Не удалось подтвердить время начала партии':gameDurationMs<45000?'Партия быстрее 45 секунд':!pairGuardAvailable?'Не удалось проверить дневной лимит рейтинговых партий':pairGameNumber>3?'Четвёртая и последующая партия за сутки против одного соперника':'';
   const antiCheatBlocked=Boolean(antiCheatReason),leagueK=curT.isLeagueMatch===true?40:null;
   const mentorWinner=Boolean(ratingOpponent&&Math.abs(old-ratingOpponentValue)>400&&w!==0&&((w===myCol&&old>ratingOpponentValue)||(w!==myCol&&ratingOpponentValue>old)));
   let ratingLine='';
@@ -9821,7 +9821,8 @@ if(labNeedsOwnerRecovery&&window.galmaProfileReady)labRecoverOwnerRoom();
 @media(max-width:420px){.galma-admin-panel-grid{grid-template-columns:1fr}.galma-gambit-board{gap:2px;padding:4px}}
 </style>
 <div id="mAdminDoor" class="modal-bg hidden" style="z-index:1900"><div class="modal-win" style="height:auto;max-width:360px"><div class="modal-head"><h3 style="margin:0">🚪 Штаб злых гениев</h3><button class="close-x" onclick="hide('mAdminDoor')">✕</button></div><div class="modal-scroll"><p style="margin:0 0 12px;padding:12px;border:1px solid rgba(214,177,105,.28);border-radius:10px;background:rgba(0,0,0,.24);font-size:12px;line-height:1.65;color:#f0d6a8;font-style:italic;text-align:center">— Что будем делать сегодня, Ари?<br>— То же, что и вчера, Морти. Попытаемся захватить мир.</p><p style="font-size:12px;color:#d8c4a5">Дверь открывается только Ари и Морти.</p><label class="fld-lbl" for="adminDoorPassword">Пароль администратора</label><input id="adminDoorPassword" type="password" placeholder="Введите пароль"><div id="adminDoorError" style="font-size:11px;color:#e69b9b;min-height:18px"></div><button type="button" style="width:100%" onclick="unlockAdminDoor()">Открыть дверь</button></div></div></div>
-<div id="mAdminPanel" class="hq-screen hidden"><div class="galma-hq-page"><div class="galma-hq-header"><h3 style="margin:0">✦ Штаб злых гениев</h3><button class="close-x" onclick="closeAdminDoor()">✕</button></div><div class="galma-hq-content"><div class="galma-admin-panel-grid galma-hq-doors"><button type="button" onclick="openGazetteEditor()">🚪 Редакция Galma Gazette</button><button type="button" onclick="show('mExpressSchedule')">🗓 Календарь событий</button><button type="button" onclick="openClubLegends()">✦ Легенды клуба</button><button type="button" onclick="openGambitAdmin()">♟ Мастерская Золотого гамбита</button></div></div></div></div>
+<div id="mAdminPanel" class="hq-screen hidden"><div class="galma-hq-page"><div class="galma-hq-header"><h3 style="margin:0">✦ Штаб злых гениев</h3><button class="close-x" onclick="closeAdminDoor()">✕</button></div><div class="galma-hq-content"><div class="galma-admin-panel-grid galma-hq-doors"><button type="button" onclick="openGazetteEditor()">🚪 Редакция Galma Gazette</button><button type="button" onclick="show('mExpressSchedule')">🗓 Календарь событий</button><button type="button" onclick="openClubLegends()">✦ Легенды клуба</button><button type="button" onclick="openGambitAdmin()">♟ Мастерская Золотого гамбита</button><button type="button" onclick="openShortGameReviews()">⚑ Накрутчики</button></div></div></div></div>
+<div id="mAdminShortGames" class="hq-screen hidden"><div class="galma-hq-page"><div class="galma-hq-header"><h3 style="margin:0">⚑ Подозрительные игроки</h3><button class="close-x" onclick="closeShortGameReviews()">← Назад</button></div><div id="shortGameReviewContent" class="galma-hq-content modal-scroll"><div class="galma-admin-muted">Загрузка списка…</div></div></div></div>
 <div id="mAdminGambit" class="hq-screen hidden"><div class="galma-hq-page"><div class="galma-hq-header"><h3 style="margin:0">✦ Золотой гамбит · штабной пульт</h3><button class="close-x" onclick="closeAdminGambitPanel()">← Назад</button></div><div id="mAdminGambitContent" class="galma-hq-content modal-scroll"><div class="galma-admin-section"><h4>Текущий этап</h4><div id="gambitAdminCurrent" class="galma-admin-muted"></div></div><div class="galma-admin-section"><h4>Победитель этапа</h4><div id="gambitAdminWinner" class="galma-admin-muted">Победитель пока не определён.</div><button class="sec" style="width:100%;margin-top:7px" onclick="showGambitWinnerMoves()">Просмотреть ходы победителя</button><button class="sec" style="width:100%;margin-top:7px" onclick="createGambitGazetteDraft()">Создать черновик новости Gazette</button><div id="gambitAdminMoves" class="galma-admin-section hidden"></div></div></div></div></div>
 
 <div id="mGambitRules" class="modal-bg hidden lab-guide" style="z-index:3010"><div class="lab-guide-card" style="width:min(100%,440px)"><div class="lab-guide-kicker">ЗОЛОТОЙ ГАМБИТ · ОБУЧЕНИЕ</div><div class="lab-guide-progress" id="gambitRulesProgress">ШАГ 1 ИЗ 5</div><h3 id="gambitRulesTitle">Цель испытания</h3><p id="gambitRulesText" class="lab-guide-steptext">Перегоните все изумрудные шашки в противоположный дом.</p><div class="lab-guide-controls"><button type="button" class="sec" id="gambitRulesPrev" onclick="gambitRulesMove(-1)" hidden>← Назад</button><button type="button" id="gambitRulesNext" onclick="gambitRulesMove(1)">Далее →</button><button type="button" class="sec" onclick="closeGambitRules()">Закрыть</button></div></div></div>
@@ -14551,12 +14552,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     let note=box.querySelector('.galma-server-result-note');
     if(!note){note=document.createElement('div');note.className='galma-result-note galma-server-result-note';box.appendChild(note);}
     note.style.cssText='display:block!important;visibility:visible!important;margin-top:14px;padding-top:10px;border-top:1px solid rgba(212,175,55,.35);font-size:16px;color:#f3c677';
-    if(matchRecord&&matchRecord.status==='completed'&&matchRecord.rated===false){
-      const reason=String(matchRecord.rating_deltas&&matchRecord.rating_deltas.reason||'');
-      note.innerHTML='<div style="font-size:12px;letter-spacing:1px;text-transform:uppercase;margin-bottom:5px">Партия без рейтинга</div>'+(reason==='too_few_moves'?'Один из игроков уже сыграл две партии короче 20 ходов за последние 5 дней. Его третья и последующие короткие партии в этом периоде не меняют рейтинг.':'Рейтинг в этой партии не изменён.');
-      return;
-    }
-    note.innerHTML='<div style="font-size:12px;letter-spacing:1px;text-transform:uppercase;margin-bottom:5px">Рейтинг · '+escChat(GALMA_LEAGUE_MODE_NAMES[mode]||mode)+'</div>'+line(ids.p1)+line(ids.p2);
+        note.innerHTML='<div style="font-size:12px;letter-spacing:1px;text-transform:uppercase;margin-bottom:5px">Рейтинг · '+escChat(GALMA_LEAGUE_MODE_NAMES[mode]||mode)+'</div>'+line(ids.p1)+line(ids.p2);
   }
   function stopServerResultPolling(){
     if(serverResultPoll){clearInterval(serverResultPoll);serverResultPoll=null;}
@@ -14646,6 +14642,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     let state=row.state||{},result=state.result||{},winner=Number(result.winner_side)||0;
     const matchId=String(state.match_id||'');
     if(!matchId)return;
+    try{await hydrateServerHallRoster([row]);}catch(error){console.warn('Galma result player profiles unavailable:',error);}
     // Match series are recorded by the database trigger when the game enters postgame.
     shownPostgameMatchId=matchId;
     applyServerMatchSeries(row);
@@ -14700,8 +14697,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const loserHtml=loserPlayer?'<div style="display:flex;align-items:center;justify-content:center;gap:8px;margin:8px 0;opacity:.65;filter:grayscale(1)"><div class="ava-sm" onclick="openCard(\''+loserPlayer.id+'\')" style="width:54px;height:54px;font-size:24px;cursor:pointer">'+avaH(loserPlayer)+'</div><span onclick="openCard(\''+loserPlayer.id+'\')" style="cursor:pointer">'+escChat(loserPlayer.nick)+'</span></div>':'';
     if($('resT'))$('resT').innerText=winner===0?'Ничья':'Победа '+(winnerPlayer?winnerPlayer.nick:(winner===1?'Белых ⚪':'Черных 🟢'));
     const spectator=role==='spectator';
-    const shortGameWarning=Number(state.move_count)<20?'<div class="galma-short-game-warning" role="note">⚠️ У каждого игрока первые две партии короче 20 ходов за 5 дней могут учитываться в рейтинге. Третья и последующие короткие партии этого игрока в этом периоде проходят без рейтинга — независимо от соперника.</div>':'';
-    const details='<div style="margin-bottom:8px;font-weight:700">'+escChat(text)+'</div>'+serverMatchScoreHtml(row)+shortGameWarning;
+    const details='<div style="margin-bottom:8px;font-weight:700">'+escChat(text)+'</div>'+serverMatchScoreHtml(row);
     const resultActions=(spectator||reason==='resignation'?'':'<button type="button" id="serverRematchBtn" onclick="requestMatchInvite()" style="width:100%;margin-top:12px">'+(winner===0?'Ещё':won?'Ещё':'Реванш')+'</button>');
     if($('resB'))$('resB').innerHTML=voiceHtml+drawHtml+winnerHtml+loserHtml+details+resultActions;
     serverResultModalDismissed=false;
@@ -18010,6 +18006,64 @@ html,body{
 .pm-envelope-unread-count.hidden{display:none!important}
 </style>
 
+
+<script id="galma-short-game-review-hq">
+(function(){
+ 'use strict';
+ const sb=window.galmaSupabase;
+ const statusNames={new:'Ожидает проверки',reviewed:'Проверено',cleared:'Подозрение снято'};
+ function canReview(){return typeof window.galmaCanAccessHQ==='function'&&window.galmaCanAccessHQ();}
+ window.openShortGameReviews=async function(){
+  if(!canReview())return false;
+  ['mAdminPanel','mAdminGambit','mAdminDoor'].forEach(id=>{const el=document.getElementById(id);if(el)el.classList.add('hidden');});
+  const panel=document.getElementById('mAdminShortGames');if(panel)panel.classList.remove('hidden');
+  await loadShortGameReviews();return true;
+ };
+ window.closeShortGameReviews=function(){
+  const panel=document.getElementById('mAdminShortGames');if(panel)panel.classList.add('hidden');
+  if(canReview()){const hq=document.getElementById('mAdminPanel');if(hq)hq.classList.remove('hidden');}
+ };
+ async function loadShortGameReviews(){
+  const host=document.getElementById('shortGameReviewContent');if(!host)return;
+  if(!canReview()){host.innerHTML='<div class="galma-admin-muted">Доступ закрыт.</div>';return;}
+  if(!sb){host.innerHTML='<div class="galma-admin-muted">Нет подключения к серверу.</div>';return;}
+  host.innerHTML='<div class="galma-admin-muted">Загружаем список…</div>';
+  try{
+   const {data,error}=await sb.from('galma_suspicious_players').select('*').order('last_flagged_at',{ascending:false});
+   if(error)throw error;
+   const rows=data||[];
+   if(!rows.length){host.innerHTML='<div class="galma-admin-section"><h4>Пока чисто</h4><div class="galma-admin-muted">Подозрительных серий коротких партий пока нет.</div></div>';return;}
+   const ids=rows.map(row=>String(row.player_id));
+   const profilesResult=await sb.from('profiles').select('id,nickname,display_name').in('id',ids);
+   if(profilesResult.error)throw profilesResult.error;
+   const profiles=new Map((profilesResult.data||[]).map(profile=>[String(profile.id),profile]));
+   host.innerHTML='<div class="galma-admin-muted" style="margin-bottom:10px">Список для ручной проверки. Автоматических санкций нет.</div>'+rows.map(row=>{
+    const profile=profiles.get(String(row.player_id))||{},nick=profile.nickname||profile.display_name||'Игрок';
+    const count=Math.max(0,Number(row.short_match_count)||0),status=String(row.review_status||'new');
+    const date=row.last_flagged_at?new Date(row.last_flagged_at).toLocaleString('ru-RU'):'—';
+    const action=status==='new'
+      ?'<button type="button" class="sec" onclick="setShortGameReviewStatus(\''+row.player_id+'\',\'reviewed\')">Отметить проверенным</button>'
+      :status==='reviewed'
+       ?'<button type="button" class="sec" onclick="setShortGameReviewStatus(\''+row.player_id+'\',\'cleared\')">Снять подозрение</button>'
+       :'<button type="button" class="sec" onclick="setShortGameReviewStatus(\''+row.player_id+'\',\'new\')">Вернуть в проверку</button>';
+    return '<section class="galma-admin-section" style="margin-bottom:9px"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><b style="color:#f3c677">'+escChat(nick)+'</b><span class="galma-admin-muted">'+escChat(statusNames[status]||status)+'</span></div><div class="galma-admin-muted" style="margin:7px 0">Коротких партий в отмеченных сериях: <b>'+count+'</b><br>Последний случай: '+escChat(date)+'</div>'+action+'</section>';
+   }).join('');
+  }catch(error){
+   console.error('Galma short-game review list failed:',error);
+   host.innerHTML='<div class="galma-admin-section"><div class="galma-admin-muted">Не удалось загрузить список. '+escChat(error&&error.message||'Ошибка сервера')+'</div><button type="button" class="sec" onclick="loadShortGameReviewsAgain()">Повторить</button></div>';
+  }
+ }
+ window.loadShortGameReviewsAgain=loadShortGameReviews;
+ window.setShortGameReviewStatus=async function(playerId,status){
+  if(!canReview()||!['new','reviewed','cleared'].includes(status))return false;
+  try{
+   const {error}=await sb.from('galma_suspicious_players').update({review_status:status,updated_at:new Date().toISOString()}).eq('player_id',String(playerId));
+   if(error)throw error;
+   await loadShortGameReviews();return true;
+  }catch(error){console.error('Galma review status update failed:',error);alert('Не удалось сохранить отметку проверки.');return false;}
+ };
+})();
+</script>
 </body>
 </html>
 
