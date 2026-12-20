@@ -4950,22 +4950,35 @@ function toggleMenu(s){
 
 (function initSplash(){
   const img=new Image();let done=false;
-  const splash=$('splashScreen');
   const chime=new Audio('loading-chime.ogg');
   chime.preload='auto';chime.volume=0.55;
   let chimeStarted=false;
+  const removeGestureFallback=()=>{
+    document.removeEventListener('pointerdown',playChime,true);
+    document.removeEventListener('touchstart',playChime,true);
+    document.removeEventListener('keydown',playChime,true);
+  };
   const playChime=()=>{
     if(chimeStarted)return;
-    chimeStarted=true;
+    chime.currentTime=0;
     const attempt=chime.play();
-    if(attempt&&typeof attempt.catch==='function')attempt.catch(()=>{chimeStarted=false;});
+    if(attempt&&typeof attempt.then==='function'){
+      attempt.then(()=>{
+        chimeStarted=true;
+        removeGestureFallback();
+      }).catch(()=>{});
+    }else{
+      chimeStarted=true;
+      removeGestureFallback();
+    }
   };
-  if(splash){
-    const attempt=chime.play();
-    if(attempt&&typeof attempt.catch==='function')attempt.catch(()=>{
-      splash.addEventListener('click',playChime,{once:true});
-    });
-  }
+  document.addEventListener('pointerdown',playChime,true);
+  document.addEventListener('touchstart',playChime,true);
+  document.addEventListener('keydown',playChime,true);
+  chime.play().then(()=>{
+    chimeStarted=true;
+    removeGestureFallback();
+  }).catch(()=>{});
   const finish=()=>{if(done)return;done=true;if($('splashBar'))$('splashBar').style.width='100%';setTimeout(()=>{if($('splashScreen'))$('splashScreen').style.display='none'},2000)};
   img.onload=finish;img.onerror=finish;img.src='splash.webp';
   setTimeout(finish,3500);
