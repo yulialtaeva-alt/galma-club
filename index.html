@@ -6592,10 +6592,13 @@ function animateMovePath(path,index=0,token=moveToken,serverManaged=false){
   if(token!==moveToken)return;
   if(!sel||!path||!path.length){moveBusy=false;return;}
   const from={r:sel.r,c:sel.c},to={r:path[path.length-1][0],c:path[path.length-1][1]};
-  const fromCell=document.querySelector(`.cell[data-r="${from.r}"][data-c="${from.c}"]`);
+  // Resolve squares only inside the active regular-game board. The document may
+  // also contain hidden Observatory/replay boards with the same cell coordinates.
+  const boardGrid=$('bGrid');
+  const fromCell=boardGrid?.querySelector(`.cell[data-r="${from.r}"][data-c="${from.c}"]`);
   const piece=fromCell?.querySelector('.p-img,.p-fb');
   const points=[from,...path.map(([r,c])=>({r,c}))];
-  const cells=points.map(p=>document.querySelector(`.cell[data-r="${p.r}"][data-c="${p.c}"]`));
+  const cells=points.map(p=>boardGrid?.querySelector(`.cell[data-r="${p.r}"][data-c="${p.c}"]`));
   if(!piece||cells.some(x=>!x)){
     const stepMs=310,holdMs=65,soundLeadMs=350;
     for(let i=1;i<=path.length;i++){const landMs=i*stepMs+(i-1)*holdMs-soundLeadMs;playMoveSound(Math.max(0,landMs)/1000);}
@@ -13517,7 +13520,10 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       const path=Array.isArray(move&&move.path)?move.path:[];
       if(from.length!==2||!from.every(Number.isFinite)||!path.length){resolve(false);return;}
       const points=[{r:from[0],c:from[1]},...path.map(point=>({r:Number(point[0]),c:Number(point[1])}))];
-      const cells=points.map(point=>document.querySelector(`.cell[data-r="${point.r}"][data-c="${point.c}"]`));
+      // Scope lookup to the active hall board: hidden Observatory/replay boards
+      // can contain identical coordinates earlier in the document.
+      const boardGrid=$('bGrid');
+      const cells=points.map(point=>boardGrid?.querySelector(`.cell[data-r="${point.r}"][data-c="${point.c}"]`));
       const piece=cells[0]?.querySelector('.p-img,.p-fb');
       if(!piece||cells.some(cell=>!cell)){resolve(false);return;}
       const start=piece.getBoundingClientRect();
