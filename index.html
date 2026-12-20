@@ -8017,12 +8017,25 @@ initEmojiPickers();
       console.error('Galma Gazette render error',error);
     }
   }
+  let gazetteHallRefreshPromise=null;
   window.galmaRenderGazetteBanner=function(){
-    // The hall is a client-side view: repaint its cached/server issue every time
-    // it becomes visible, so the first SPA entry never depends on a page reload.
+    // Paint instantly from local data, then always reconcile with the server's
+    // latest published issue on hall entry. The cache is only a placeholder;
+    // it must never remain the final source of truth after navigation.
     render();
-    const image=document.querySelector('#gazetteBannerContent .gazette-modern-photo img');
-    if(image){image.loading='eager';image.fetchPriority='high';if(!image.complete)image.decode?.().catch(()=>{});}
+    const promoteImage=()=>{
+      const image=document.querySelector('#gazetteBannerContent .gazette-modern-photo img');
+      if(image){image.loading='eager';image.fetchPriority='high';if(!image.complete)image.decode?.().catch(()=>{});}
+    };
+    promoteImage();
+    if(!window.galmaSupabase)return;
+    if(gazetteHallRefreshPromise)return;
+    gazetteHallRefreshPromise=refreshGazetteFromServer(true).then(()=>{
+      render();
+      promoteImage();
+    }).catch(error=>{
+      console.warn('[Galma Gazette] Could not refresh the banner on hall entry:',error);
+    }).finally(()=>{gazetteHallRefreshPromise=null;});
   };
   window.galmaRefreshGazette=function(){return refreshGazetteFromServer(true).catch(error=>{console.warn('Gazette server refresh failed:',error);return null;});};
   window.openGazetteReading=async function(){
