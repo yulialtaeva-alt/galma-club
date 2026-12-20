@@ -4812,7 +4812,7 @@ function isSoloBotMatch(t){if(!t)return false;const sides=[t.p1,t.p2];return sid
 
 function saveRegularTableSession(){
   if(!curT||!curT.id)return;
-  try{sessionStorage.setItem('galma_active_regular_table_v1',JSON.stringify({table:curT,role,myCol,vSide}));}catch(e){}
+  try{sessionStorage.setItem('galma_active_regular_table_v1',JSON.stringify({table:curT,role,myCol,vSide,userId:me&&me.id?String(me.id):null}));}catch(e){}
 }
 function clearRegularTableSession(){
   try{sessionStorage.removeItem('galma_active_regular_table_v1');}catch(e){}
@@ -7780,6 +7780,22 @@ initEmojiPickers();
   else if(!gameLive&&curT.p1&&curT.p2)startPostGameClock();
   saveRegularTableSession();
 })();
+function restoreHomeBotAfterProfileReady(){
+  let saved=null;try{saved=JSON.parse(sessionStorage.getItem('galma_active_regular_table_v1')||'null')}catch(e){}
+  if(!saved||!saved.table||saved.table.isBotPractice!==true||!me||!me.id)return;
+  if(saved.userId&&String(saved.userId)!==String(me.id))return;
+  const table=tbls.find(t=>String(t.id)===String(saved.table.id))||saved.table;
+  Object.assign(table,saved.table);
+  table.p1='me';table.p2=GALMA_HOME_BLOCKER_BOT.id;
+  table.sp=(table.sp||[]).filter(x=>x!=='me');
+  if(!tbls.includes(table))tbls.push(table);
+  curT=table;activeTableId=table.id;role='player';myCol=1;vSide=1;
+  loadTableState(curT);
+  hide('vClub');show('vGame');drawTChat();drawBoard();updRole();updBars();
+  if(gameLive){resumeGameClock();if(turn===2)scheduleHomeBlockerMove();}
+  saveRegularTableSession();
+}
+window.addEventListener('galma-profile-ready',()=>setTimeout(restoreHomeBotAfterProfileReady,250));
 
 /* Gazette runtime restored below from the calibrated editor implementation. */
 /* Stage53 core revision candidate: league-free, table lifecycle invariants enforced. */</script>
@@ -12631,6 +12647,16 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     }));
   };
   async function enterServerPlayer(player) {
+    const previousProfileId=me&&me.id?String(me.id):null;
+    const nextProfileId=player&&player.id?String(player.id):null;
+    if(previousProfileId&&nextProfileId&&previousProfileId!==nextProfileId){
+      // Локальная тренировка со Стражем принадлежит прежнему профилю на этом устройстве.
+      // Не переносим её посадку и позицию в аккаунт, который вошёл следом.
+      try{sessionStorage.removeItem('galma_active_regular_table_v1');sessionStorage.removeItem('galma_active_session')}catch(e){}
+      const oldBotTable=tbls.find(t=>t&&t.isBotPractice===true);
+      if(oldBotTable){oldBotTable.p1=null;oldBotTable.p2=GALMA_HOME_BLOCKER_BOT.id;oldBotTable.sp=(oldBotTable.sp||[]).filter(x=>x!=='me');oldBotTable.state=null;if(typeof save==='function')save()}
+      if(curT&&curT.isBotPractice===true){curT=null;activeTableId=null;gameLive=false;moveBusy=false;cancelMoveAnimation()}
+    }
     me = player;
     cur = me;
     isGuest = false;
