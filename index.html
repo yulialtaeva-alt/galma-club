@@ -8007,7 +8007,7 @@ initEmojiPickers();
       const d=clean(load());
       if(banner&&!skipBanner){
         const bannerSource=serverGazetteIssue||cachedGazetteIssue;
-        const bannerData=bannerSource?clean(bannerSource):{...d,photoRemoved:true};
+        const bannerData=bannerSource?clean(bannerSource):clean(d);
         banner.innerHTML=markup(bannerData,false);applyGazetteCalibration(banner,bannerData);
       }
       const canEdit=typeof isGuest!=='undefined'&&!isGuest&&typeof me!=='undefined'&&typeof isReservedAdminNick==='function'&&isReservedAdminNick(me.nick);
