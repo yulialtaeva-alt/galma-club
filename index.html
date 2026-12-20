@@ -6888,7 +6888,7 @@ function saveHomeBlockerLearning(){try{localStorage.setItem(homeBlockerLearningS
 function loadHomeBlockerLearningLocal(){homeBlockerLearning={version:GALMA_HOME_LEARNING_VERSION,actions:{},processed:[]};try{const raw=JSON.parse(localStorage.getItem(homeBlockerLearningStorageKey())||'null');if(raw&&raw.version===GALMA_HOME_LEARNING_VERSION&&raw.actions&&typeof raw.actions==='object')homeBlockerLearning={version:GALMA_HOME_LEARNING_VERSION,actions:raw.actions,processed:Array.isArray(raw.processed)?raw.processed.slice(-6000):[]};}catch(e){console.warn('Локальная память обучения Стража Дома повреждена:',e);}}
 function trainHomeBlockerReplay(replay,sourceId,sharedOnly=false){
  if(!replay||!Array.isArray(replay.initial_board)||replay.initial_board.length!==8||!Array.isArray(replay.moves))return 0;
- const replayId=String(sourceId||''),alreadyProcessed=Boolean(replayId&&homeBlockerLearning.processed.includes(replayId));if(alreadyProcessed&&!sharedOnly)return 0;
+ const replayId=String(sourceId||''),alreadyProcessed=Boolean(replayId&&homeBlockerLearning.processed.includes(replayId));
  let board=replay.initial_board.map(row=>Array.isArray(row)?row.slice(0,8):[]);
  if(board.some(row=>row.length!==8||row.some(v=>![0,1,2].includes(v))))return 0;
  // outcome описан со стороны человека: win означает, что проиграл бот.
@@ -6980,18 +6980,18 @@ async function loadHomeBlockerLearning(){
   const trainingRows=Array.from(trainingRowsById.values());
   const usableGames=trainingRows.filter(row=>Array.isArray(row.moves)&&row.moves.length>0).length;
   const recordedMoves=trainingRows.reduce((sum,row)=>sum+(Array.isArray(row.moves)?row.moves.length:0),0);
-  const learnedMoves=await trainRowsInBatches(trainingRows,row=>trainHomeBlockerReplay({...row,id:String(row.source_replay_id)},String(row.source_replay_id),true),learned=>{
+  const learnedMoves=await trainRowsInBatches(trainingRows,row=>trainHomeBlockerReplay({...row,id:String(row.source_replay_id)},String(row.source_replay_id),false),learned=>{
    if(learned)console.info('Клубный страж учёл партии клуба и личного архива:',learned,'ходов; сохранено ситуаций:',Object.keys(homeBlockerLearning.actions).length);
   });
   await syncHomeBlockerSharedLearning(sb,trainingRows);
   homeBlockerTrainingStatus={source:'club+personal+shared-model',feedRows:(sharedRows||[]).length,personalRows:personalRows.length,usableGames,recordedMoves,learnedMoves,positions:Object.keys(homeBlockerLearning.actions).length,sharedPositions:Object.keys(homeBlockerSharedLearning).length};
-  if(curT&&curT.isBotPractice===true)pop('Память Стража',`Общая база: ${(sharedRows||[]).length} партий; твой архив: ${personalRows.length}. Всего обработано: ${trainingRows.length} партий и ${recordedMoves} ходов. Память: ${homeBlockerTrainingStatus.positions} ситуаций; новых обучающих ходов: ${learnedMoves}.`,false);
+  if(curT&&curT.isBotPractice===true)pop('Память Стража',`Общая база: ${(sharedRows||[]).length} партий; твой архив: ${personalRows.length}. Обработано: ${trainingRows.length} партий и ${recordedMoves} ходов. Общая память клуба: ${homeBlockerTrainingStatus.sharedPositions} ситуаций.`,false);
   return true;
  }catch(sharedError){
   console.warn('Общая память пока недоступна; пробую личный архив:',sharedError);
   try{
    const {data,error}=await sb.from('galma_home_blocker_replays').select('id,initial_board,moves,outcome').eq('user_id',userId).eq('bot_key','galma_home_blocker_3x4').order('ended_at',{ascending:false}).limit(40);if(error)throw error;
-   const learnedMoves=await trainRowsInBatches(data,row=>trainHomeBlockerReplay(row,row.id,true),learned=>{if(learned)console.info('Клубный страж учёл личные партии:',learned,'ходов');});
+   const learnedMoves=await trainRowsInBatches(data,row=>trainHomeBlockerReplay(row,row.id,false),learned=>{if(learned)console.info('Клубный страж учёл личные партии:',learned,'ходов');});
    await syncHomeBlockerSharedLearning(sb,data);
    homeBlockerTrainingStatus={source:'personal',feedRows:data.length,usableGames:data.filter(row=>Array.isArray(row.moves)&&row.moves.length>0).length,recordedMoves:data.reduce((sum,row)=>sum+(Array.isArray(row.moves)?row.moves.length:0),0),learnedMoves,positions:Object.keys(homeBlockerLearning.actions).length};
    if(curT&&curT.isBotPractice===true)pop('Память Стража',`Обработано личных партий: ${data.length}. В памяти: ${homeBlockerTrainingStatus.positions} ситуаций; новых обучающих ходов: ${learnedMoves}.`,false);
