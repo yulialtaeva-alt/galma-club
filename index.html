@@ -6893,8 +6893,8 @@ function trainHomeBlockerReplay(replay,sourceId,sharedOnly=false){
  if(board.some(row=>row.length!==8||row.some(v=>![0,1,2].includes(v))))return 0;
  // outcome описан со стороны человека: win означает, что проиграл бот.
  const outcomeWeight=replay.outcome==='win'?1:(replay.outcome==='draw'?.65:.25);let learned=0;
- for(const raw of replay.moves){
-  const side=Number(raw&&raw.side),from=String(raw&&raw.from||''),to=String(raw&&raw.to||''),coord=/^([0-7]),([0-7])$/;
+ for(let moveIndex=0;moveIndex<replay.moves.length;moveIndex++){
+  const raw=replay.moves[moveIndex],side=Number(raw&&raw.side),from=String(raw&&raw.from||''),to=String(raw&&raw.to||''),coord=/^([0-7]),([0-7])$/;
   const fm=from.match(coord),tm=to.match(coord);if(![1,2].includes(side)||!fm||!tm)continue;
   const move={from:{r:Number(fm[1]),c:Number(fm[2])},to:{r:Number(tm[1]),c:Number(tm[2])}};
   if(side===2){
@@ -6902,7 +6902,10 @@ function trainHomeBlockerReplay(replay,sourceId,sharedOnly=false){
    if(chosen){
     let best=-Infinity,chosenScore=-Infinity;
     for(const candidate of roots){const score=homeBlockerMoveScore(board,candidate);if(score>best)best=score;if(candidate===chosen)chosenScore=score;}
-    const regret=Math.max(0,Math.min(1,(best-chosenScore)/500)),key=homeBlockerActionKey(board,move);
+    const searchRegret=Math.max(0,Math.min(1,(best-chosenScore)/500));
+    const progress=0.65+0.35*(moveIndex/Math.max(1,replay.moves.length-1));
+    const resultRegret=replay.outcome==='win'?0.24:(replay.outcome==='draw'?0.08:0);
+    const regret=Math.max(0,Math.min(1,searchRegret*0.7+resultRegret*progress*0.3)),key=homeBlockerActionKey(board,move);
     if(replayId){if(!homeBlockerSharedPending[replayId])homeBlockerSharedPending[replayId]=[];homeBlockerSharedPending[replayId].push({action_key:key,regret,weight:outcomeWeight});}
     if(!sharedOnly&&!alreadyProcessed){
      const entry=homeBlockerLearning.actions[key]||{weight:0,regret:0};
