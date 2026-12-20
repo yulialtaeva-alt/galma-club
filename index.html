@@ -7896,6 +7896,18 @@ initEmojiPickers();
   try{saved=JSON.parse(sessionStorage.getItem('galma_active_regular_table_v1')||'null');labSession=JSON.parse(sessionStorage.getItem('galma_active_session')||'null')}catch(e){}
   if(!saved||!saved.table||!saved.table.id||(labSession&&labSession.screen==='lab'&&labSession.tableId))return;
   const snap=saved.table,id=snap.id;
+  // A local bot-practice snapshot belongs to exactly one signed-in profile.
+  // Wait for profile readiness before restoring it; never expose the previous profile's game.
+  if(snap.isBotPractice===true){
+    if(!me||!me.id)return;
+    if(!saved.userId||String(saved.userId)!==String(me.id)){
+      try{sessionStorage.removeItem('galma_active_regular_table_v1')}catch(e){}
+      return;
+    }
+  }else if(saved.userId&&me&&me.id&&String(saved.userId)!==String(me.id)){
+    try{sessionStorage.removeItem('galma_active_regular_table_v1')}catch(e){}
+    return;
+  }
   // Server-backed seats are restored only from the authoritative galma_tables row.
   // A stale browser snapshot must never put this account into a phantom hall/table state.
   if(snap.serverBacked||snap.serverId){try{sessionStorage.removeItem('galma_active_regular_table_v1')}catch(e){}return;}
@@ -7936,7 +7948,10 @@ initEmojiPickers();
 function restoreHomeBotAfterProfileReady(){
   let saved=null;try{saved=JSON.parse(sessionStorage.getItem('galma_active_regular_table_v1')||'null')}catch(e){}
   if(!saved||!saved.table||saved.table.isBotPractice!==true||!me||!me.id)return;
-  if(saved.userId&&String(saved.userId)!==String(me.id))return;
+  if(!saved.userId||String(saved.userId)!==String(me.id)){
+    try{sessionStorage.removeItem('galma_active_regular_table_v1')}catch(e){}
+    return;
+  }
   const table=tbls.find(t=>String(t.id)===String(saved.table.id))||saved.table;
   Object.assign(table,saved.table);
   table.p1='me';table.p2=GALMA_HOME_BLOCKER_BOT.id;
