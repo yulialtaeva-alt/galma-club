@@ -5308,7 +5308,7 @@ async function deleteLobbyMessage(messageId){
  const id=String(messageId||''),target=lMsgs.find(item=>String(item.messageId)===id);
  if(!target){pop('Не удалось удалить сообщение','Сообщение уже исчезло из текущего списка. Обновите гостиную.',true);return;}
  if(!canDeleteLobbyMessages(target)){pop('Удаление недоступно','У этого профиля нет права удалять это сообщение.',true);return;}
- if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{12}$/i.test(id)){
+ if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)){
   pop('Не удалось удалить сообщение','У сообщения нет корректного серверного идентификатора.',true);return;
  }
  try{
