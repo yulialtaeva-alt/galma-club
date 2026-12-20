@@ -9347,16 +9347,48 @@ const labActivityHost=$('vLab');if(labActivityHost){['pointerdown','keydown','sc
   const board=state.board,side=Number(board[from[0]]&&board[from[0]][from[1]]);
   const to=path[path.length-1];
   if(![1,2].includes(side)||!to||!board[to[0]]||board[to[0]][to[1]]!==0)return;
-  const beforeBoard=labCloneBoard(board);
-  board[from[0]][from[1]]=0;
-  board[to[0]][to[1]]=side;
-  labRecordAction(side,from,to,beforeBoard);
-  state.moves=(Number(state.moves)||0)+1;
-  state.hints=[];selected=null;
-  labScheduleMoveSounds(path.length);
-  saveCurrent();
-  resetIdle();
-  render();
+  const host=$('labBoard'),sourceCell=host&&host.querySelector('.cell[data-r="'+from[0]+'"][data-c="'+from[1]+'"]');
+  const piece=sourceCell&&sourceCell.querySelector('.p-img,.p-fb');
+  const points=[from,...path],cells=points.map(point=>host&&host.querySelector('.cell[data-r="'+point[0]+'"][data-c="'+point[1]+'"]'));
+  if(!piece||cells.some(cell=>!cell))return;
+  const start=piece.getBoundingClientRect(),originX=start.left+start.width/2,originY=start.top+start.height/2;
+  const offsets=cells.map(cell=>{const rect=cell.getBoundingClientRect();return{x:rect.left+rect.width/2-originX,y:rect.top+rect.height/2-originY}});
+  const ghost=piece.cloneNode(true);ghost.removeAttribute('id');ghost.className='lab-moving-piece-ghost';
+  Object.assign(ghost.style,{position:'fixed',left:start.left+'px',top:start.top+'px',width:start.width+'px',height:start.height+'px',minWidth:start.width+'px',minHeight:start.height+'px',maxWidth:start.width+'px',maxHeight:start.height+'px',margin:'0',zIndex:'99999',pointerEvents:'none',transform:'translate3d(0,0,0)',willChange:'transform',visibility:'visible',objectFit:'contain',filter:getComputedStyle(piece).filter,borderRadius:getComputedStyle(piece).borderRadius});
+  document.body.appendChild(ghost);void ghost.offsetWidth;
+  piece.style.visibility='hidden';
+  const beforeBoard=labCloneBoard(board),stepMs=310,holdMs=65,timers=[];
+  let cancelled=false,index=0;
+  labMoveAnimating=true;labActiveMoveGhost=ghost;
+  labActiveMoveAnimation={cancel(){cancelled=true;timers.forEach(clearTimeout)}};
+  labScheduleMoveSounds(path.length);resetIdle();
+  const cleanup=()=>{
+    if(piece&&piece.isConnected)piece.style.visibility='';
+    if(ghost&&ghost.isConnected)ghost.remove();
+    if(labActiveMoveGhost===ghost)labActiveMoveGhost=null;
+    labActiveMoveAnimation=null;labMoveAnimating=false;
+  };
+  const finish=()=>{
+    if(cancelled)return;
+    cleanup();
+    board[from[0]][from[1]]=0;board[to[0]][to[1]]=side;
+    labRecordAction(side,from,to,beforeBoard);
+    state.moves=(Number(state.moves)||0)+1;
+    state.hints=[];selected=null;
+    saveCurrent();render();
+  };
+  const advance=()=>{
+    if(cancelled)return;
+    index++;
+    ghost.style.transition='transform '+stepMs+'ms cubic-bezier(.16,.84,.32,1)';
+    ghost.style.transform='translate3d('+offsets[index].x+'px,'+offsets[index].y+'px,0)';
+    timers.push(setTimeout(()=>{
+      if(cancelled)return;
+      if(index<path.length)timers.push(setTimeout(advance,holdMs));
+      else finish();
+    },stepMs));
+  };
+  requestAnimationFrame(()=>requestAnimationFrame(advance));
  }
 
  window.labTap=function(r,c){if(!state||role==='spectator'||labMoveAnimating)return;const v=state.board[r][c];if(selected){const [sr,sc]=selected.split(',').map(Number);if(sr===r&&sc===c){selected=null;state.hints=[]}else if(!v&&state.hints.includes(r+','+c)){const path=labMovePath(state.board,sr,sc,r,c);if(path.length){labAnimateMove([sr,sc],path);return}}else if(v){selected=r+','+c;state.hints=labLegalMoves(state.board,r,c)}else{selected=null;state.hints=[]}}else if(v){selected=r+','+c;state.hints=labLegalMoves(state.board,r,c)}updateLabSelection();resetIdle()};
