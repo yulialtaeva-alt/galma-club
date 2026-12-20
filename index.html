@@ -12460,9 +12460,11 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const message=mapGalmaPrivateRow(row);if(!message)return;
     galmaPrivateHandlers.forEach(fn=>{try{fn(message);}catch(error){console.warn('Galma private message handler failed:',error);}});
     const isOpen=Boolean($('mPM')&&!$('mPM').classList.contains('hidden'));
+    const incoming=message.recipientId===galmaPrivateUid&&message.senderId!==galmaPrivateUid;
+    if(incoming)playGalmaUiSound('message');
     if(message.peerId===String(pmPeerId||'')&&isOpen){
       if(window.galmaPrivateChatOpen)window.galmaPrivateChatOpen(message.peerId,message.peerNick,{quiet:true});
-    }else if(message.recipientId===galmaPrivateUid){
+    }else if(incoming){
       window.notifyPrivateMessage(message.senderId,message.peerNick);
     }
   }
