@@ -6908,11 +6908,11 @@ function galmaBotEvaluate(board){
   const exits=galmaBotMovesFrom(board,2,r,c).filter(move=>!bHome.has(move.to.r+','+move.to.c));
   bExitMoves+=exits.length;if(exits.length)bMobile++;else bTrapped++;
  }
- // Баланс: сначала собственный выход и продвижение, затем давление на чужие ворота.
- // Периметры обоих домов считаются отдельно: это ключевые клетки для ранней блокады.
- return pIn*260+pTrapped*245-pMobile*145-pExitMoves*52+homePerimeter*112
-  -bIn*285+bExitMoves*14+bMobile*28-bTrapped*175+botHomePerimeter*105-botGateBlocked*125
-  +bDone*300-pDone*330-bDistance*112;
+ // Приоритет Стража — атаковать: задерживать выход соперника, сжимать его маршруты
+ // и занимать клетки у ворот. Но собственные выходы и продвижение остаются обязательной частью плана.
+ return pIn*340+pTrapped*360-pMobile*205-pExitMoves*82+homePerimeter*155
+  -bIn*250+bExitMoves*48+bMobile*62-bTrapped*250+botHomePerimeter*92-botGateBlocked*185
+  +bDone*315-pDone*345-bDistance*118;
 }
 function galmaBotMovesFrom(board,side,r,c){
  const result=[],seen=new Set([r+','+c]),dest=new Set();
@@ -7067,7 +7067,7 @@ function homeBlockerMoveScore(board,root){
 function homeBlockerBehaviorPressure(board){
  // Подмечаем повторяющиеся выходы человека из дома и усиливаем контроль именно этих ворот.
  const h=homes('m3x4'),pHome=new Set(h.p1S),laneCounts=new Map();
- const humanMoves=moveHistory.filter(x=>x&&x.side===1).slice(-24);
+ const humanMoves=moveHistory.filter(x=>x&&x.side===1).slice(-10);
  for(const item of humanMoves){
   const from=String(item.from||''),to=String(item.to||'');
   if(pHome.has(from)&&to&&!pHome.has(to))laneCounts.set(to,(laneCounts.get(to)||0)+1);
@@ -7078,10 +7078,10 @@ function homeBlockerBehaviorPressure(board){
   const exits=galmaBotMovesFrom(board,1,r,c).filter(m=>!pHome.has(m.to.r+','+m.to.c));
   for(const move of exits){
    const count=laneCounts.get(move.to.r+','+move.to.c)||0;
-   if(count)pressure+=Math.min(4,count)*42;
+   if(count)pressure+=Math.min(4,count)*65;
   }
  }
- return Math.min(120,pressure);
+ return Math.min(180,pressure);
 }
 function chooseHomeBlockerMove(){
   const roots=galmaBotCandidates(brd,2,10);if(!roots.length)return null;
