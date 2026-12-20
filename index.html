@@ -14627,7 +14627,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const loserHtml=loserPlayer?'<div style="display:flex;align-items:center;justify-content:center;gap:8px;margin:8px 0;opacity:.65;filter:grayscale(1)"><div class="ava-sm" onclick="openCard(\''+loserPlayer.id+'\')" style="width:54px;height:54px;font-size:24px;cursor:pointer">'+avaH(loserPlayer)+'</div><span onclick="openCard(\''+loserPlayer.id+'\')" style="cursor:pointer">'+escChat(loserPlayer.nick)+'</span></div>':'';
     if($('resT'))$('resT').innerText=winner===0?'Ничья':'Победа '+(winnerPlayer?winnerPlayer.nick:(winner===1?'Белых ⚪':'Черных 🟢'));
     const spectator=role==='spectator';
-    const shortGameWarning=Number(state.move_count)<20?'<div class="galma-short-game-warning" role="note">⚠️ Партия короче 20 ходов не учитывается в рейтинге. Если такие партии повторятся подряд три раза, система отметит это как возможную накрутку баллов и передаст на дополнительную проверку.</div>':'';\n    const details='<div style="margin-bottom:8px;font-weight:700">'+escChat(text)+'</div>'+serverMatchScoreHtml(row)+shortGameWarning;
+    const shortGameWarning=Number(state.move_count)<20?'<div class="galma-short-game-warning" role="note">⚠️ Партия короче 20 ходов не учитывается в рейтинге. Если такие партии повторятся подряд три раза, система отметит это как возможную накрутку баллов и передаст на дополнительную проверку.</div>':'';
+    const details='<div style="margin-bottom:8px;font-weight:700">'+escChat(text)+'</div>'+serverMatchScoreHtml(row)+shortGameWarning;
     const resultActions=(spectator||reason==='resignation'?'':'<button type="button" id="serverRematchBtn" onclick="requestMatchInvite()" style="width:100%;margin-top:12px">'+(winner===0?'Ещё':won?'Ещё':'Реванш')+'</button>');
     if($('resB'))$('resB').innerHTML=voiceHtml+drawHtml+winnerHtml+loserHtml+details+resultActions;
     serverResultModalDismissed=false;
