@@ -7000,7 +7000,9 @@ async function loadHomeBlockerLearning(){
  }
 }
 function homeBlockerMoveScore(board,root){
- const replies=galmaBotCandidates(root.board,1,3);let worst=Infinity;
+ // Просматриваем не только самый очевидный ответ человека: сильный игрок выберет
+ // лучший из нескольких выходов. Страж отвечает на каждый из них своим лучшим продолжением.
+ const replies=galmaBotCandidates(root.board,1,4);let worst=Infinity;
  if(!replies.length)worst=galmaBotEvaluate(root.board);
  for(const reply of replies){
   const counters=galmaBotCandidates(reply.board,2,2);
@@ -7008,6 +7010,25 @@ function homeBlockerMoveScore(board,root){
   if(score<worst)worst=score;
  }
  return worst;
+}
+function homeBlockerBehaviorPressure(board){
+ // Подмечаем повторяющиеся выходы человека из дома и усиливаем контроль именно этих ворот.
+ const h=homes('m3x4'),pHome=new Set(h.p1S),laneCounts=new Map();
+ const humanMoves=moveHistory.filter(x=>x&&x.side===1).slice(-10);
+ for(const item of humanMoves){
+  const to=String(item.to||'');
+  if(to&&!pHome.has(to))laneCounts.set(to,(laneCounts.get(to)||0)+1);
+ }
+ if(!laneCounts.size)return 0;
+ let pressure=0;
+ for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(board[r][c]===1&&pHome.has(r+','+c)){
+  const exits=galmaBotMovesFrom(board,1,r,c).filter(m=>!pHome.has(m.to.r+','+m.to.c));
+  for(const move of exits){
+   const count=laneCounts.get(move.to.r+','+move.to.c)||0;
+   if(count)pressure+=Math.min(3,count)*24;
+  }
+ }
+ return Math.min(120,pressure);
 }
 function chooseHomeBlockerMove(){
   const roots=galmaBotCandidates(brd,2,8);if(!roots.length)return null;
@@ -7029,7 +7050,7 @@ function chooseHomeBlockerMove(){
    const sameRecent=recent.some(x=>x.from+'>'+x.to===moveKey);
    const reversesRecent=recent.some(x=>x.from+'>'+x.to===reverseKey);
    const loopPenalty=blockadeHeld?0:((sameRecent?1800:0)+(reversesRecent?1250:0));
-   const adjustedScore=homeBlockerMoveScore(brd,root)-homeBlockerLearnedPenalty(brd,move)-loopPenalty;
+   const adjustedScore=homeBlockerMoveScore(brd,root)-homeBlockerLearnedPenalty(brd,move)-homeBlockerBehaviorPressure(root.board)-loopPenalty;
    if(adjustedScore>bestScore){bestScore=adjustedScore;best=move;}
   }
   if(!blockadeHeld&&best&&isRepeatedMove(2,best.from,best.to)){
