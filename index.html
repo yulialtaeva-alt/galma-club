@@ -5122,7 +5122,9 @@ function syncHallContactRows(){
 }
 function ensureHomeBlockerTable(){
  const id=GALMA_HOME_BLOCKER_BOT.id;
- if(!tbls.some(t=>String(t.id)===id))tbls.push({id,owner:id,n:'Страж Дома · 3×4',m:'m3x4',tSec:10,rSec:120,homeLim:80,swap:true,min:0,cCol:1,bTheme:'th-classic',p1:null,p2:id,sp:[],state:null,isBotPractice:true});
+ let table=tbls.find(t=>String(t.id)===id);
+ if(!table){table={id,owner:id,n:'Страж Дома · 3×4',m:'m3x4',tSec:10,rSec:120,homeLim:80,swap:true,min:0,cCol:1,bTheme:'th-classic',p1:null,p2:id,sp:[],state:null,isBotPractice:true};tbls.push(table);}
+ else{table.homeLim=80;table.isBotPractice=true;}
 }
 function drawHall(){
   ensureHomeBlockerTable();
