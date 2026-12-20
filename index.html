@@ -6817,10 +6817,23 @@ function trainHomeBlockerReplay(replay,sourceId){
 function homeBlockerLearnedPenalty(board,move){const entry=homeBlockerLearning.actions[homeBlockerActionKey(board,move)];if(!entry)return 0;const weight=Math.max(0,Number(entry.weight)||0),regret=Math.max(0,Math.min(1,Number(entry.regret)||0));return Math.min(90,regret*120*(weight/(weight+1.5)));}
 async function loadHomeBlockerLearning(){
  loadHomeBlockerLearningLocal();const sb=window.galmaSupabase,userId=me&&me.id;if(!sb||!userId)return false;
- try{const {data,error}=await sb.from('galma_home_blocker_replays').select('id,initial_board,moves,outcome').eq('user_id',userId).eq('bot_key','galma_home_blocker_3x4').order('ended_at',{ascending:false}).limit(100);if(error)throw error;
-  let learned=0;(Array.isArray(data)?data:[]).reverse().forEach(row=>{learned+=trainHomeBlockerReplay(row,row.id);});
-  if(learned)console.info('Страж Дома учёл новые партии:',learned,'ходов; сохранено ситуаций:',Object.keys(homeBlockerLearning.actions).length);return true;
- }catch(error){console.warn('Не удалось загрузить партии для обучения Стража Дома; используется локальная память:',error);return false;}
+ try{
+  // Основной источник — общая серверная выборка реплеев всех участников клуба.
+  // RPC возвращает только игровые данные, без профилей и user_id.
+  let {data,error}=await sb.rpc('galma_home_blocker_shared_learning');
+  if(error)throw error;
+  const rows=Array.isArray(data)?data:[];
+  let learned=0;rows.slice().reverse().forEach(row=>{learned+=trainHomeBlockerReplay(row,row.id);});
+  if(learned)console.info('Страж Дома учёл общие партии клуба:',learned,'ходов; сохранено ситуаций:',Object.keys(homeBlockerLearning.actions).length);
+  return true;
+ }catch(sharedError){
+  console.warn('Общая память пока недоступна; пробую загрузить личный архив:',sharedError);
+  try{
+   const {data,error}=await sb.from('galma_home_blocker_replays').select('id,initial_board,moves,outcome').eq('user_id',userId).eq('bot_key','galma_home_blocker_3x4').order('ended_at',{ascending:false}).limit(100);if(error)throw error;
+   let learned=0;(Array.isArray(data)?data:[]).reverse().forEach(row=>{learned+=trainHomeBlockerReplay(row,row.id);});
+   if(learned)console.info('Страж Дома учёл личные партии:',learned,'ходов');return true;
+  }catch(error){console.warn('Не удалось загрузить партии для обучения Стража Дома; используется локальная память:',error);return false;}
+ }
 }
 
 function chooseHomeBlockerMove(){
