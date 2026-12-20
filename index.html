@@ -4594,11 +4594,12 @@ window.galmaReceiveClubMessage=function(message){
  const normalized=normalizeLobbyMessage(message);if(!normalized)return;
  if(lMsgs.some(x=>x.messageId===normalized.messageId))return;
  if(!normalized.mentions.length)normalized.mentions=extractLobbyMentionIds(normalized.text);
- lMsgs.push(normalized);saveLobbyMessages();drawLobbyMessages();drawHall();
  const myId=String(me&&me.id||'me'),myNick=String(me&&me.nick||'').toLocaleLowerCase('ru-RU');
- if(String(normalized.authorId||'')!==myId){
-  const mentioned=normalized.mentions.includes(myId)||(myNick&&normalized.text.toLocaleLowerCase('ru-RU').includes('@'+myNick));
-  if(mentioned)playGalmaUiSound('mention');
+ const incoming=String(normalized.authorId||'')!==myId;
+ const mentioned=incoming&&(normalized.mentions.includes(myId)||(myNick&&normalized.text.toLocaleLowerCase('ru-RU').includes('@'+myNick)));
+ if(mentioned)playGalmaUiSound('mention');
+ lMsgs.push(normalized);saveLobbyMessages();drawLobbyMessages();drawHall();
+ if(incoming){
   updateLobbyUnreadBadge();
   if(mentioned)showLobbyMentionNotification(normalized);
  }
@@ -7589,11 +7590,12 @@ function appendServerTableMessage(row,notify=true){
  const id=String(row.id);if(galmaServerTableMessages.some(item=>String(item.id||'')===id))return;
  const player=findP(row.author_id),mentions=Array.isArray(row.mentions)?row.mentions.map(String):[],authorId=String(row.author_id||'');
  galmaServerTableMessages.push({id,authorId,s:player&&player.nick||'Игрок',t:String(row.message||''),h:Boolean(row.spectators_only),mentions,at:Date.parse(row.created_at||'')||Date.now()});
- galmaServerTableMessages=galmaServerTableMessages.slice(-200);drawTChat();
+ galmaServerTableMessages=galmaServerTableMessages.slice(-200);
  if(notify&&authorId!==String(me&&me.id||'')){
   const mentioned=mentions.includes(String(me&&me.id||''));playGalmaUiSound(mentioned?'mention':'message');
   if(mentioned)showTableMentionNotification(player&&player.nick||'Игрок',row.message||'');
  }
+ drawTChat();
 }
 function showTableMentionNotification(sender,message){
  let toast=$('tableMentionToast');
