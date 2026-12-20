@@ -6008,6 +6008,13 @@ function joinTable(rl){
   initMoveAudio();
   if(!curT)return;
   const target=curT;
+  // Страж Дома всегда занимает верхнюю сторону (чёрные, p2),
+  // человек — нижнюю (белые, p1), независимо от сохранённой старой посадки.
+  if(target.isBotPractice===true&&rl==='player'){
+    target.p1='me';
+    target.p2=GALMA_HOME_BLOCKER_BOT.id;
+    myCol=1;
+  }
   // Validate every refusal condition before stopping clocks, closing dialogs,
   // or moving the user's seat. A failed join must leave the previous state intact.
   if(gameLive&&activeTableId&&activeTableId!==target.id&&role==='player')return pop('Партия ещё идёт','Сначала завершите текущую партию или выйдите из неё.',true);
@@ -6031,7 +6038,7 @@ function joinTable(rl){
     removeProfileFromOtherPlaces('me',target.id);
     target.sp=target.sp||[];if(!target.sp.includes('me'))target.sp.push('me');
   }
-  role=rl;vSide=role==='spectator'?target.cCol:myCol;activeTableId=target.id;
+  role=rl;vSide=target.isBotPractice===true?1:(role==='spectator'?target.cCol:myCol);activeTableId=target.id;
   hide('vClub');$('mainWrap').classList.remove('hall-wide');show('vGame');applyBoardTheme();
   if(target.p1&&target.p2){
     st.waitPausedRemaining=wasWaiting?Math.max(0,priorWaitDeadline-Date.now()):0;
@@ -6056,8 +6063,12 @@ function sitAtCurrentTable(){
   }
   st.waitPausedRemaining=wasWaiting?Math.max(0,priorWaitDeadline-Date.now()):0;
   removeProfileFromOtherPlaces('me',target.id);
-  myCol=target.p1?2:1;if(myCol===1)target.p1='me';else target.p2='me';
-  target.sp=(target.sp||[]).filter(x=>x!=='me');role='player';vSide=myCol;activeTableId=target.id;
+  if(target.isBotPractice===true){
+    target.p1='me';target.p2=GALMA_HOME_BLOCKER_BOT.id;myCol=1;
+  }else{
+    myCol=target.p1?2:1;if(myCol===1)target.p1='me';else target.p2='me';
+  }
+  target.sp=(target.sp||[]).filter(x=>x!=='me');role='player';vSide=target.isBotPractice===true?1:myCol;activeTableId=target.id;
   if(target.p1&&target.p2){st.waitDeadline=0;waitOpponentDeadline=0;st.board=boardForTable(target);st.turn=1;st.m1=0;st.m2=0;st.tms={t1:target.tSec,r1:target.rSec,t2:target.tSec,r2:target.rSec};}
   else{st.waitDeadline=Date.now()+300000;waitOpponentDeadline=st.waitDeadline;st.gameLive=false;}
   loadTableState(target);if(target.p1&&target.p2&&wasWaiting){st.waitDeadline=priorWaitDeadline;waitOpponentDeadline=priorWaitDeadline;}drawBoard();updRole();
