@@ -6792,7 +6792,8 @@ function trainHomeBlockerReplay(replay,sourceId){
  const replayId=String(sourceId||'');if(replayId&&homeBlockerLearning.processed.includes(replayId))return 0;
  let board=replay.initial_board.map(row=>Array.isArray(row)?row.slice(0,8):[]);
  if(board.some(row=>row.length!==8||row.some(v=>![0,1,2].includes(v))))return 0;
- const outcomeWeight=replay.outcome==='win'?1:(replay.outcome==='draw'?.7:.35);let learned=0;
+ // Проигрыш усиливает сигнал о слабом ходе; победа не обнуляет локальные ошибки, но влияет мягче.
+ const outcomeWeight=replay.outcome==='loss'?1:(replay.outcome==='draw'?.65:.25);let learned=0;
  for(const raw of replay.moves){
   const side=Number(raw&&raw.side),from=String(raw&&raw.from||''),to=String(raw&&raw.to||''),coord=/^([0-7]),([0-7])$/;
   const fm=from.match(coord),tm=to.match(coord);if(![1,2].includes(side)||!fm||!tm)continue;
