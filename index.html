@@ -5500,10 +5500,15 @@ function drawTop(){
     ? '<div id="top20Podium">'+rows.slice(0,3).join('')+'</div><div id="top20List">'+rows.slice(3).join('')+'</div>'
     : '<div class="top20-empty">Рейтинг пока формируется.</div>';
 }
-async function openTop(){
-  await loadRegisteredPlayers();
-  drawTop();
+function openTop(){
+  // Открываем рейтинг сразу: сетевые запросы не должны блокировать само окно.
   show('mTop');
+  drawTop();
+  if(me&&me.id&&!isGuest){
+    loadRegisteredPlayers().then(()=>{
+      if($('mTop')&&!$('mTop').classList.contains('hidden'))drawTop();
+    }).catch(error=>console.warn('Galma Top 20 refresh failed:',error));
+  }
 }
 function addContact(id){if(id==null||String(id)==='')return;if(me.contacts.some(cid=>String(cid)===String(id)))return pop('Контакты','Игрок уже в контактах.',false);if(me.contacts.length>=10)return pop('Лимит контактов','У вас уже 10 игроков в контактах. Удалите одного из списка контактов, чтобы добавить нового.',true);me.contacts.push(String(id));saveM();p1();drawHall();if(typeof window.openLabPeekHall==='function'&&$('mPeek')&&!$('mPeek').classList.contains('hidden'))window.openLabPeekHall();pop('Готово','Игрок добавлен в контакты.',false)}
 async function removeContact(id){
