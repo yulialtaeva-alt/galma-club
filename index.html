@@ -6670,9 +6670,10 @@ function animateMovePath(path,index=0,token=moveToken,serverManaged=false){
   /* Schedule impact audio substantially ahead of landing; animation timing remains unchanged. */
   for(let i=1;i<=path.length;i++){const landMs=leadMs+i*stepMs+(i-1)*holdMs-soundLeadMs;playMoveSound(Math.max(0,landMs)/1000);}
   const offsets=cells.map(cell=>{const rect=cell.getBoundingClientRect();return{x:rect.left+rect.width/2-(base.left+base.width/2),y:rect.top+rect.height/2-(base.top+base.height/2)};});
-  let finished=false,anim=null,frameId=0;
+  let finished=false,anim=null,frameId=0,stepTimer=0;
   const cleanup=()=>{
     if(frameId){cancelAnimationFrame(frameId);frameId=0;}
+    if(stepTimer){clearTimeout(stepTimer);stepTimer=0;}
     if(moveAnim===anim)moveAnim=null;
     if(moveGhost===ghost)moveGhost=null;
     if(moveHiddenPiece===piece)moveHiddenPiece=null;
@@ -6694,23 +6695,28 @@ function animateMovePath(path,index=0,token=moveToken,serverManaged=false){
      const clockState=ensureTableState(curT);clockState.clockUpdatedAt=Date.now();
      sel=null;hints=[];moveBusy=false;checkEnd();drawBoard();saveActiveTableState();
   };
-  const started=performance.now(),segmentMs=stepMs+holdMs;
-  const paint=now=>{
+  // Let WebKit's compositor interpolate each leg. On older iPad Safari,
+  // per-frame JS transforms can be coalesced and appear to jump to the endpoint.
+  const moveStep=stepIndex=>{
     if(finished)return;
     if(token!==moveToken){cleanup();return;}
-    const elapsed=Math.min(totalMs,Math.max(0,now-started));
-    const segment=Math.min(path.length-1,Math.floor(elapsed/segmentMs));
-    const within=elapsed>=totalMs?1:Math.min(1,Math.max(0,(elapsed-segment*segmentMs)/stepMs));
-    const eased=1-Math.pow(1-within,3),a=offsets[segment],b=offsets[segment+1];
-    ghost.style.transform='translate3d('+(a.x+(b.x-a.x)*eased)+'px,'+(a.y+(b.y-a.y)*eased)+'px,0) scale('+(serverManaged?1:1.035)+')';
-    if(elapsed>=totalMs){commit();return;}
-    frameId=requestAnimationFrame(paint);
+    if(stepIndex>=path.length){commit();return;}
+    const point=offsets[stepIndex+1];
+    ghost.style.transition='transform '+stepMs+'ms cubic-bezier(.22,.61,.36,1)';
+    ghost.style.transform='translate3d('+point.x+'px,'+point.y+'px,0) scale('+(serverManaged?1:1.035)+')';
+    stepTimer=setTimeout(()=>{
+      stepTimer=0;
+      if(finished)return;
+      if(stepIndex+1>=path.length){commit();return;}
+      stepTimer=setTimeout(()=>{stepTimer=0;moveStep(stepIndex+1);},holdMs);
+    },stepMs);
   };
   anim={cancel(){
     if(finished)return;finished=true;cleanup();
   }};
   moveAnim=anim;
-  frameId=requestAnimationFrame(paint);
+  // Give the fixed sprite a painted start frame before the first CSS transition.
+  stepTimer=setTimeout(()=>{stepTimer=0;moveStep(0);},24);
 }
 function mirrorMove(move){
   if(!move||typeof move.from!=='string'||typeof move.to!=='string')return null;
