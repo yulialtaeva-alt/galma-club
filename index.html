@@ -6590,7 +6590,10 @@ function animateMovePath(path,index=0,token=moveToken,serverManaged=false){
   ghost.style.zIndex='99999';ghost.style.pointerEvents='none';ghost.style.transform='translate3d(0,0,0)';
   ghost.style.willChange='transform';ghost.style.visibility='visible';ghost.style.objectFit='contain';
   ghost.style.filter=getComputedStyle(piece).filter;ghost.style.borderRadius=getComputedStyle(piece).borderRadius;
-  document.body.appendChild(ghost);moveGhost=ghost;piece.style.visibility='hidden';moveHiddenPiece=piece;
+  document.body.appendChild(ghost);
+  // Flush the fixed sprite's first layout before starting WAAPI; iPad Safari can otherwise skip to the last frame.
+  void ghost.offsetWidth;
+  moveGhost=ghost;piece.style.visibility='hidden';moveHiddenPiece=piece;
   const frames=[{transform:'translate3d(0,0,0) scale(1)',offset:0}];
   const stepMs=310,holdMs=65,leadMs=60,soundLeadMs=350,totalMs=path.length*stepMs+Math.max(0,path.length-1)*holdMs;
   /* Schedule impact audio substantially ahead of landing; animation timing remains unchanged. */
@@ -7806,9 +7809,10 @@ initEmojiPickers();
  function hallAndSplashReady(){
    const club = document.getElementById('vClub');
    const splash = document.getElementById('splashScreen');
-   return !!(club && splash &&
-     !club.classList.contains('hidden') &&
-     splash.style.display === 'none');
+   if(!club || club.classList.contains('hidden')) return false;
+   if(!splash) return true;
+   // iPad Safari may leave the inline display value empty while CSS already hides the splash.
+   return splash.classList.contains('hidden') || getComputedStyle(splash).display === 'none';
  }
 
  function startGazetteTimerWhenReady(){
@@ -12139,7 +12143,12 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const authorId = String(row.author_id || '');
     const profile = typeof findP === 'function' ? findP(authorId) : null;
     const metadata = row.metadata && typeof row.metadata === 'object' ? row.metadata : {};
-    const authorName = String(metadata.systemAuthor || (profile && profile.nick) || galmaLobbyAuthorNames.get(authorId) || (String(me && me.id || '') === authorId ? me.nick : 'Игрок'));
+    const cachedServerName = galmaLobbyAuthorNames.get(authorId);
+    const profileName = String(profile && profile.nick || '');
+    const authorName = String(metadata.systemAuthor ||
+      (cachedServerName && cachedServerName !== 'Игрок' ? cachedServerName : '') ||
+      (profileName && profileName !== 'Игрок' ? profileName : '') ||
+      (String(me && me.id || '') === authorId ? me.nick : '') || 'Игрок');
     if(authorName && authorName!=='Игрок')galmaLobbyAuthorNames.set(authorId,authorName);
     return {
       messageId: String(row.id),
@@ -13409,6 +13418,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       const ghost=piece.cloneNode(true);ghost.removeAttribute('id');ghost.className='moving-piece-ghost';
       Object.assign(ghost.style,{position:'fixed',left:start.left+'px',top:start.top+'px',width:start.width+'px',height:start.height+'px',minWidth:start.width+'px',minHeight:start.height+'px',maxWidth:start.width+'px',maxHeight:start.height+'px',margin:'0',zIndex:'99999',pointerEvents:'none',transform:'translate3d(0,0,0)',willChange:'transform',visibility:'visible',objectFit:'contain',filter:getComputedStyle(piece).filter,borderRadius:getComputedStyle(piece).borderRadius});
       document.body.appendChild(ghost);
+      // Flush the first composited frame before RAF starts on iPad Safari.
+      void ghost.offsetWidth;
       // Keep the source square hidden until the authoritative board is repainted.
       // Restoring it here can flash the checker back on its old square on iOS Safari.
       piece.style.visibility='hidden';
