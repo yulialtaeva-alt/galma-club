@@ -9729,12 +9729,19 @@ const labActivityHost=$('vLab');if(labActivityHost){['pointerdown','keydown','sc
    const archiveTime=g=>{
     if(!g)return 0;
     for(const raw of [g.ended_at,g.ts,g.timestamp,g.created_at,g.updated_at,g.date]){
-     if(typeof raw==='number'||(typeof raw==='string'&&/^\\d+(?:\\.\\d+)?$/.test(raw))){const n=Number(raw);if(Number.isFinite(n)&&n>0)return n<1000000000000?n*1000:n;}
+     if(typeof raw==='number'||(typeof raw==='string'&&raw.trim()!==''&&Number.isFinite(Number(raw)))){
+      const n=Number(raw);if(Number.isFinite(n)&&n>0)return n<1000000000000?n*1000:n;
+     }
      if(raw){const parsed=Date.parse(raw);if(Number.isFinite(parsed))return parsed;}
     }
     const label=String(g.dateStr||'').trim();
-    const ru=label.match(/^(\\d{1,2})[.\\/](\\d{1,2})[.\\/](\\d{4})(?:[, ]+([0-2]?\\d):([0-5]\\d)(?::([0-5]\\d))?)?/);
-    if(ru)return new Date(Number(ru[3]),Number(ru[2])-1,Number(ru[1]),Number(ru[4]||0),Number(ru[5]||0),Number(ru[6]||0)).getTime()||0;
+    const datePart=label.split(/[ ,]+/)[0]||'';
+    const parts=datePart.split(/[.\\/]/).map(Number);
+    if(parts.length===3&&parts[2]>1900&&parts[1]>=1&&parts[1]<=12&&parts[0]>=1&&parts[0]<=31){
+     const timePart=label.split(/[ ,]+/).find(x=>x.includes(':'))||'00:00:00';
+     const time=timePart.split(':').map(Number);
+     return new Date(parts[2],parts[1]-1,parts[0],time[0]||0,time[1]||0,time[2]||0).getTime()||0;
+    }
     return 0;
    };
    if(day!=='all'){if(day==='today'||day==='yesterday')list=list.filter(g=>new Date(archiveTime(g)).toDateString()===(day==='today'?today:yesterday));else{const offset=Number(day.slice(4));const target=new Date(now.getFullYear(),now.getMonth(),now.getDate()-offset).toDateString();list=list.filter(g=>new Date(archiveTime(g)).toDateString()===target)}}
