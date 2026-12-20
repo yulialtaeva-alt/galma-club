@@ -5349,7 +5349,7 @@ function canDeleteLobbyMessages(message){
 }
 function canPinLobbyMessages(){
  const nick=String(me&&me.nick||'').trim().toLocaleLowerCase('ru-RU');
- return Boolean(me&&!isGuest&&(me.role==='admin'||(typeof isReservedAdminNick==='function'&&isReservedAdminNick(me.nick))||nick==='полночный бред'||nick==='тт'));
+ return Boolean(me&&!isGuest&&(me.role==='admin'||(typeof isReservedAdminNick==='function'&&isReservedAdminNick(me.nick))||nick==='полночный бред'||nick==='тт'||nick==='tt'));
 }
 async function deleteLobbyMessage(messageId){
  const id=String(messageId||''),target=lMsgs.find(item=>String(item.messageId)===id);
@@ -5395,7 +5395,7 @@ function drawLobbyMessages(){
  const messageById=new Map(lMsgs.map(m=>[m.messageId,m]));
  const mentionCandidates=lobbyMentionCandidates(),canPin=canPinLobbyMessages();
  log.innerHTML=filtered.map(x=>{
-  const p=(x.authorId&&findP(x.authorId))||(x.id&&findP(x.id))||null,resolvedName=String((p&&p.nick&&p.nick!=='Игрок'?p.nick:'')||(x.authorName&&x.authorName!=='Игрок'?x.authorName:'')||(p&&p.nick)||x.authorName||x.s||'Игрок').trim(),authorId=String(x.id||x.authorId||'').toLowerCase(),authorName=resolvedName.toLocaleLowerCase('ru-RU'),isAri=authorId==='ari'||authorName==='ари',isMorty=authorId==='morty'||authorName==='морти',nickKey=resolvedName.toLocaleLowerCase('ru-RU'),isNamedPrivileged=nickKey==='тт'||nickKey==='полночный бред',isAdminAuthor=Boolean(p&&(p.role==='admin'||p.isAdmin===true||p.admin===true))||(typeof isReservedAdminNick==='function'&&isReservedAdminNick(p&&p.nick||x.s)),featured=isAri||isMorty||isNamedPrivileged||isAdminAuthor,ring=p?publicRatingStyle(p,'total').c:'ring-yellow';
+  const p=(x.authorId&&findP(x.authorId))||(x.id&&findP(x.id))||null,resolvedName=String((p&&p.nick&&p.nick!=='Игрок'?p.nick:'')||(x.authorName&&x.authorName!=='Игрок'?x.authorName:'')||(p&&p.nick)||x.authorName||x.s||'Игрок').trim(),authorId=String(x.id||x.authorId||'').toLowerCase(),authorName=resolvedName.toLocaleLowerCase('ru-RU'),isAri=authorId==='ari'||authorName==='ари',isMorty=authorId==='morty'||authorName==='морти',nickKey=resolvedName.toLocaleLowerCase('ru-RU'),isNamedPrivileged=nickKey==='тт'||nickKey==='tt'||nickKey==='полночный бред',isAdminAuthor=Boolean(p&&(p.role==='admin'||p.isAdmin===true||p.admin===true))||(typeof isReservedAdminNick==='function'&&isReservedAdminNick(p&&p.nick||x.s)),featured=isAri||isMorty||isNamedPrivileged||isAdminAuthor,ring=p?publicRatingStyle(p,'total').c:'ring-yellow';
   const voice=isAri?' chat-row-ari':isMorty?' chat-row-morty':(isNamedPrivileged?' chat-row-privileged':(isAdminAuthor?' chat-row-admin':'')),stamp=Number(x.ts)?'<small class="chat-row-time">'+new Date(Number(x.ts)).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+'</small>':'';
   const nickPalette=['#e6b56f','#b8c98d','#c69bd4','#83c5c8','#e59a9a','#9db7e5','#d7b18c','#b6a4d8','#9fc6a8','#d4c17e'];let nickHash=0;for(const ch of String(x.id||x.authorId||resolvedName))nickHash=(nickHash*31+ch.charCodeAt(0))>>>0;const nickColor=isAri?'#dca39b':isMorty?'#d8b979':(isNamedPrivileged||isAdminAuthor?'#f0c77f':nickPalette[nickHash%nickPalette.length]);
   const reply=x.replyToId?messageById.get(x.replyToId):null,replyHTML=reply?'<div class="lobby-reply-quote">↳ '+escChat(reply.authorName)+': '+escChat(reply.text.slice(0,130))+'</div>':'';
