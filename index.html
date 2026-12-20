@@ -13960,9 +13960,9 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       ?escChat(opponent.nick)+' предлагает начать партию. У вас есть <b id="matchReplyCountdown">20</b> секунд на ответ.'
       :'Ожидаем ответа '+escChat(opponent.nick)+'. <b id="matchReplyCountdown">20</b>';
     $('matchAcceptBtn').innerText=direction==='incoming'?'Принять вызов':'Ожидание ответа';
-    $('matchDeclineBtn').innerText=direction==='incoming'?'Отказаться':'Вызов отправлен';
+    $('matchDeclineBtn').innerText=direction==='incoming'?'Отказаться':'Отменить вызов';
     $('matchAcceptBtn').disabled=direction!=='incoming';
-    $('matchDeclineBtn').disabled=direction!=='incoming';
+    $('matchDeclineBtn').disabled=false;
     show('mMatchReply');
     if(serverChallengeTimer)clearInterval(serverChallengeTimer);
     serverChallengeDeadline=Date.parse(row.challenge_expires_at||'')||Date.now()+20000;
@@ -14146,7 +14146,9 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   };
   window.answerMatchInvite=async function(accepted){
     if(!curT||!curT.serverBacked)return localAnswerMatchInvite.apply(this,arguments);
-    if(!matchInvitePending||matchInviteDirection!=='incoming')return;
+    if(!matchInvitePending)return;
+    if(matchInviteDirection==='outgoing'&&!accepted){await window.quitT();return;}
+    if(matchInviteDirection!=='incoming')return;
     const acceptButton=$('matchAcceptBtn'),declineButton=$('matchDeclineBtn');
     if(acceptButton)acceptButton.disabled=true;
     if(declineButton)declineButton.disabled=true;
