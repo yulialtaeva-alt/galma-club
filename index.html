@@ -6270,7 +6270,7 @@ function startMatch(){
   matchRecorded=false;st.matchRecorded=false;
   ensureTableState(curT).gameStartedAt=Date.now();
   if(!matchP1Id&&curT.p1)matchP1Id=curT.p1;if(!matchP2Id&&curT.p2)matchP2Id=curT.p2;
-  brd=boardForTable(curT);homeBlockerInitialBoard=curT.isBotPractice===true?brd.map(row=>row.slice()):null;homeBlockerStartedAt=curT.isBotPractice===true?Date.now():0;if(curT.isBotPractice===true){loadHomeBlockerLearningLocal();homeBlockerLearningPromise=Promise.resolve(false);}else{homeBlockerLearningPromise=Promise.resolve(false);}turn=1;m1=0;m2=0;sel=null;hints=[];drawCooldown=null;moveHistory=[];st.drawCooldown=null;st.moveHistory=[];st.reactionUsed={};tms={t1:curT.tSec,r1:curT.rSec,t2:curT.tSec,r2:curT.rSec};gameLive=true;
+  brd=boardForTable(curT);homeBlockerInitialBoard=curT.isBotPractice===true?brd.map(row=>row.slice()):null;homeBlockerStartedAt=curT.isBotPractice===true?Date.now():0;if(curT.isBotPractice===true){if(!homeBlockerLearningLoaded)homeBlockerLearningPromise=loadHomeBlockerLearning();}else{homeBlockerLearningPromise=Promise.resolve(false);}turn=1;m1=0;m2=0;sel=null;hints=[];drawCooldown=null;moveHistory=[];st.drawCooldown=null;st.moveHistory=[];st.reactionUsed={};tms={t1:curT.tSec,r1:curT.rSec,t2:curT.tSec,r2:curT.rSec};gameLive=true;
   tMsgs.push({s:'Система',t:'Партия началась! (Демонстрационный режим: ходы выполняются в этом окне.)'});
   updRole();drawTChat();drawBoard();resumeGameClock();saveActiveTableState();
   scheduleHomeBlockerMove();
@@ -7004,12 +7004,14 @@ function scheduleHomeBlockerMove(){
   if(!curT||curT.isBotPractice!==true||!gameLive||role!=='player'||turn!==2||moveBusy)return;
   if(galmaHomeBotTimer)clearTimeout(galmaHomeBotTimer);
   const tableId=curT.id,generation=++galmaHomeBotGeneration;
-  galmaHomeBotTimer=setTimeout(()=>{
+  galmaHomeBotTimer=setTimeout(async()=>{
     galmaHomeBotTimer=null;
     const stillCurrent=()=>generation===galmaHomeBotGeneration&&curT&&curT.id===tableId&&gameLive&&turn===2&&!moveBusy;
     if(!stillCurrent())return;
     try{
-      // Обучение загружается в фоне и не блокирует ход даже при медленном сервере.
+      // Перед первым ходом ждём завершения фоновой загрузки памяти, чтобы не играть на пустой модели.
+      if(homeBlockerLearningPromise&&typeof homeBlockerLearningPromise.then==='function')await homeBlockerLearningPromise;
+      if(!stillCurrent())return;
       const choice=chooseHomeBlockerMove();
       if(!stillCurrent())return;
       if(!choice){endG(1,'Клубный страж не нашёл допустимого хода.');return;}
@@ -7212,7 +7214,7 @@ async function flushHomeBlockerReplayQueue(){
  // Общие записи анализируются только после выхода игрока из стола.
  // Результат обучения сохраняется в локальной памяти и будет доступен в следующей партии.
  homeBlockerLearningLoaded=false;
- void loadHomeBlockerLearning();
+ homeBlockerLearningPromise=loadHomeBlockerLearning();
 }
 function endG(w,rsn){
   // Защита от некорректного кода результата: допустимы только ничья или победа стороны 1/2.
@@ -7635,10 +7637,13 @@ async function connectServerTableRealtime(table){
   galmaTableRealtimeId=tableId;
   const channel=sb.channel('galma-table:'+tableId,{config:{private:true,broadcast:{self:false,ack:true}}});
   galmaTableRealtimeChannel=channel;
-  let knownSpectators=new Set((Array.isArray(table.sp)?table.sp:[]).map(p=>String(p&&p.id||p||'')).filter(Boolean));
+  let knownSpectators=new Set((Array.isArray(table.sp)?table.sp:[]).map(p=>String(p&&p.id||p||'')).filter(Boolean)),knownTablePlayers=new Set();
   try{
-   const {data:presenceRow,error:presenceError}=await sb.from('galma_tables').select('spectators').eq('id',tableId).maybeSingle();
-   if(!presenceError&&presenceRow&&Array.isArray(presenceRow.spectators))knownSpectators=new Set(presenceRow.spectators.map(String));
+   const {data:presenceRow,error:presenceError}=await sb.from('galma_tables').select('player1_id,player2_id,spectators').eq('id',tableId).maybeSingle();
+   if(!presenceError&&presenceRow){
+    if(Array.isArray(presenceRow.spectators))knownSpectators=new Set(presenceRow.spectators.map(String));
+    knownTablePlayers=new Set([presenceRow.player1_id,presenceRow.player2_id].map(String).filter(id=>id&&id!=='null'&&id!==String(me&&me.id||'')));
+   }
   }catch(e){}
   const connected=await new Promise(resolve=>{
    let settled=false;
@@ -7652,10 +7657,12 @@ async function connectServerTableRealtime(table){
    },12000);
    channel
     .on('postgres_changes',{event:'UPDATE',schema:'public',table:'galma_tables',filter:'id=eq.'+tableId},payload=>{
-     const next=payload&&payload.new&&Array.isArray(payload.new.spectators)?payload.new.spectators.map(String):[];
+     const row=payload&&payload.new||{};
+     const next=Array.isArray(row.spectators)?row.spectators.map(String):[];
      const current=new Set(next);
-     if(next.some(id=>id!==String(me&&me.id||'')&&!knownSpectators.has(id)))playGalmaUiSound('join');
-     knownSpectators=current;
+     const nextPlayers=[row.player1_id,row.player2_id].map(String).filter(id=>id&&id!=='null'&&id!==String(me&&me.id||''));
+     if(next.some(id=>id!==String(me&&me.id||'')&&!knownSpectators.has(id))||nextPlayers.some(id=>!knownTablePlayers.has(id)))playGalmaUiSound('join');
+     knownSpectators=current;knownTablePlayers=new Set(nextPlayers);
     })
     .on('postgres_changes',{event:'INSERT',schema:'public',table:'galma_table_messages',filter:'table_id=eq.'+tableId},payload=>{
      appendServerTableMessage(payload&&payload.new);
@@ -7840,7 +7847,7 @@ initEmojiPickers();
   loadTableState(curT);
   // Подтягиваем общие партии и анализируем их в свободные интервалы,
   // чтобы новый игрок получил накопленный опыт до своей следующей партии.
-  if(curT.isBotPractice===true)void loadHomeBlockerLearning();
+  if(curT.isBotPractice===true)homeBlockerLearningPromise=loadHomeBlockerLearning();
   $('mainWrap').classList.remove('hall-wide');
   hide('vClub');show('vGame');
   drawTChat();drawBoard();updRole();updBars();
