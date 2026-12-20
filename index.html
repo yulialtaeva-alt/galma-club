@@ -6928,16 +6928,27 @@ async function loadHomeBlockerLearning(){
   });
  };
  try{
-  const {data,error}=await sb.from('galma_home_blocker_training_feed')
+  const {data:sharedRows,error}=await sb.from('galma_home_blocker_training_feed')
    .select('source_replay_id,initial_board,moves,outcome').order('created_at',{ascending:false}).limit(120);
   if(error)throw error;
-  const usableGames=(data||[]).filter(row=>Array.isArray(row.moves)&&row.moves.length>0).length;
-  const recordedMoves=(data||[]).reduce((sum,row)=>sum+(Array.isArray(row.moves)?row.moves.length:0),0);
-  const learnedMoves=await trainRowsInBatches(data,row=>trainHomeBlockerReplay({...row,id:String(row.source_replay_id)},String(row.source_replay_id)),learned=>{
-   if(learned)console.info('Клубный страж учёл общие партии клуба:',learned,'ходов; сохранено ситуаций:',Object.keys(homeBlockerLearning.actions).length);
+  let personalRows=[];
+  try{
+   const {data:ownRows,error:ownError}=await sb.from('galma_home_blocker_replays')
+    .select('id,initial_board,moves,outcome').eq('user_id',userId).eq('bot_key','galma_home_blocker_3x4').order('ended_at',{ascending:false}).limit(120);
+   if(ownError)throw ownError;
+   personalRows=Array.isArray(ownRows)?ownRows:[];
+  }catch(ownError){console.warn('Личный архив Стража пока недоступен; использую общую память:',ownError);}
+  const trainingRowsById=new Map();
+  (sharedRows||[]).forEach(row=>{const id=String(row.source_replay_id||'');if(id)trainingRowsById.set(id,{...row,source_replay_id:id});});
+  personalRows.forEach(row=>{const id=String(row.id||'');if(id)trainingRowsById.set(id,{...row,source_replay_id:id});});
+  const trainingRows=Array.from(trainingRowsById.values());
+  const usableGames=trainingRows.filter(row=>Array.isArray(row.moves)&&row.moves.length>0).length;
+  const recordedMoves=trainingRows.reduce((sum,row)=>sum+(Array.isArray(row.moves)?row.moves.length:0),0);
+  const learnedMoves=await trainRowsInBatches(trainingRows,row=>trainHomeBlockerReplay({...row,id:String(row.source_replay_id)},String(row.source_replay_id)),learned=>{
+   if(learned)console.info('Клубный страж учёл партии клуба и личного архива:',learned,'ходов; сохранено ситуаций:',Object.keys(homeBlockerLearning.actions).length);
   });
-  homeBlockerTrainingStatus={source:'club',feedRows:data.length,usableGames,recordedMoves,learnedMoves,positions:Object.keys(homeBlockerLearning.actions).length};
-  if(curT&&curT.isBotPractice===true)pop('Память Стража',`В общей базе: ${data.length} партий, ${usableGames} с ходами. В этой памяти: ${homeBlockerTrainingStatus.positions} ситуаций; новых обучающих ходов при загрузке: ${learnedMoves}.`,false);
+  homeBlockerTrainingStatus={source:'club+personal',feedRows:(sharedRows||[]).length,personalRows:personalRows.length,usableGames,recordedMoves,learnedMoves,positions:Object.keys(homeBlockerLearning.actions).length};
+  if(curT&&curT.isBotPractice===true)pop('Память Стража',`Общая база: ${(sharedRows||[]).length} партий; твой архив: ${personalRows.length}. Всего обработано: ${trainingRows.length} партий и ${recordedMoves} ходов. Память: ${homeBlockerTrainingStatus.positions} ситуаций; новых обучающих ходов: ${learnedMoves}.`,false);
   return true;
  }catch(sharedError){
   console.warn('Общая память пока недоступна; пробую личный архив:',sharedError);
