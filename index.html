@@ -5137,7 +5137,16 @@ function ensureHomeBlockerTable(){
  const id=GALMA_HOME_BLOCKER_BOT.id;
  let table=tbls.find(t=>String(t.id)===id);
  if(!table){table={id,owner:id,n:'Клубный страж · 3×4',m:'m3x4',tSec:10,rSec:120,homeLim:80,swap:true,min:0,cCol:1,bTheme:'th-classic',p1:null,p2:id,sp:[],state:null,isBotPractice:true};tbls.push(table);}
- else{table.homeLim=80;table.isBotPractice=true;}
+ else{
+  table.homeLim=80;table.isBotPractice=true;
+  // Do not leave a stale personal bot-game seat in the public hall.
+  // The active or resumed bot table remains untouched.
+  if(!curT||String(curT.id)!==String(id)){
+   if(table.p1==='me')table.p1=null;
+   if(table.p2==='me')table.p2=id;
+   table.sp=(table.sp||[]).filter(x=>x!=='me');
+  }
+ }
 }
 function drawHall(){
   ensureHomeBlockerTable();
@@ -11956,20 +11965,26 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     return player;
   }
 
-  async function syncCurrentProfile() {
+  async function syncCurrentProfile(options={}) {
     if (!me || !me.id || !me.role && !me.nick) return;
-    const { data, error } = await sb.from('profiles').update({
+    const profilePatch = {
       nickname: me.nick,
       display_name: me.name || me.nick,
-      avatar_type: me.avaT || 'e',
-      avatar_value: me.avaV || '👑',
       city: me.city || '',
       sex: me.sex || null,
       birth_year: me.year ? Number(me.year) : null,
       hide_stats: Boolean(me.hide),
       contacts: Array.isArray(me.contacts) ? me.contacts : [],
       achievements: galmaAchievementPayload(me)
-    }).eq('id', me.id).select('avatar_changed_at').single();
+    };
+    // Ordinary profile/achievement sync must not touch avatar columns:
+    // the database enforces a 14-day cooldown and rejects stale avatar values.
+    if (options.includeAvatar === true) {
+      profilePatch.avatar_type = me.avaT || 'e';
+      profilePatch.avatar_value = me.avaV || '👑';
+    }
+    const { data, error } = await sb.from('profiles').update(profilePatch)
+      .eq('id', me.id).select('avatar_changed_at').single();
     if (error) {
       window.galmaLastProfileSyncError = error.message || 'Неизвестная ошибка Supabase';
       console.error('Galma profile sync failed:', error);
@@ -12768,7 +12783,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       return;
     }
     if (me && me.id && !isGuest) {
-      const profileSaved = await syncCurrentProfile();
+      const profileSaved = await syncCurrentProfile({includeAvatar:Boolean(selectedAvatar)});
       if (profileSaved === false) {
         // Keep the editor draft, but never leave a half-saved profile locally
         // when the server rejected the profile update.
@@ -12811,7 +12826,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     me.avaV = selectedAvatar.avaV;
     me.tAva = now;
 
-    const profileSaved = await syncCurrentProfile();
+    const profileSaved = await syncCurrentProfile({includeAvatar:true});
     if (profileSaved === false) {
       me.avaT = previousAvatar.avaT;
       me.avaV = previousAvatar.avaV;
@@ -17557,7 +17572,10 @@ html,body{
 
 
 
-\n<style id="galma-short-game-rating-warning">\n.galma-short-game-warning{margin:10px 0 4px;padding:10px 12px;border:1px solid rgba(207,160,91,.55);border-left:3px solid #d6a45e;border-radius:7px;background:linear-gradient(110deg,rgba(75,31,20,.48),rgba(28,10,12,.72));color:#f0d4ac;font:12px/1.45 Georgia,serif;text-align:left;box-shadow:inset 0 1px rgba(255,225,180,.06)}\n</style>\n</body>
+<style id="galma-short-game-rating-warning">
+.galma-short-game-warning{margin:10px 0 4px;padding:10px 12px;border:1px solid rgba(207,160,91,.55);border-left:3px solid #d6a45e;border-radius:7px;background:linear-gradient(110deg,rgba(75,31,20,.48),rgba(28,10,12,.72));color:#f0d4ac;font:12px/1.45 Georgia,serif;text-align:left;box-shadow:inset 0 1px rgba(255,225,180,.06)}
+</style>
+</body>
 </html>
 
 <style id="galma-gazette-precise-layout-repair">
