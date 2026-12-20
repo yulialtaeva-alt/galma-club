@@ -4501,9 +4501,9 @@ function showNextLeagueReward(){
 const GALMA_LOBBY_CHAT_KEY='galma_lobby_chat_v2';
 function normalizeLobbyMessage(m){
  if(!m||typeof m!=='object')return null;
- const authorId=String(m.authorId??m.id??'unknown'),authorName=String(m.authorName??m.s??(authorId==='ari'?'Ари':authorId==='morty'?'Морти':'Игрок')),text=String(m.text??m.t??'').slice(0,500),createdAt=Number(m.createdAt??m.ts)||Date.now();
+ const authorId=String(m.authorId??m.author_id??m.sender_id??m.user_id??'unknown'),messageId=String(m.messageId??m.mid??m.id??('lobby-'+Date.now()+'-'+Math.random().toString(36).slice(2,8))),authorName=String(m.authorName??m.author_name??m.nickname??m.nick??m.s??(authorId==='ari'?'Ари':authorId==='morty'?'Морти':'Игрок')),text=String(m.text??m.t??m.message??m.content??m.body??'').slice(0,500),createdAt=Number(m.createdAt??m.ts??(m.created_at?Date.parse(m.created_at):0))||Date.now();
  const image=typeof m.img==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(m.img)&&m.img.length<=420000?m.img:null;
- return {messageId:String(m.messageId??m.mid??('lobby-'+createdAt+'-'+Math.random().toString(36).slice(2,8))),channel:'lobby',authorId,authorName,text,createdAt,expiresAt:null,mentions:Array.isArray(m.mentions)?m.mentions.map(String):[],kind:String(m.kind||'message'),replyToId:m.replyToId?String(m.replyToId):null,reactions:m.reactions&&typeof m.reactions==='object'?m.reactions:{},pinnedAt:Number(m.pinnedAt)||null,...(image?{img:image}:{}),id:authorId,s:authorName,t:text,ts:createdAt};
+ return {messageId,channel:'lobby',authorId,authorName,text,createdAt,expiresAt:null,mentions:Array.isArray(m.mentions)?m.mentions.map(String):[],kind:String(m.kind||'message'),replyToId:m.replyToId?String(m.replyToId):null,reactions:m.reactions&&typeof m.reactions==='object'?m.reactions:{},pinnedAt:Number(m.pinnedAt)||null,...(image?{img:image}:{}),id:authorId,s:authorName,t:text,ts:createdAt};
 }
 function loadLobbyMessages(){
  // История общего чата загружается только с сервера. Локальный кеш не является источником сообщений.
@@ -5289,7 +5289,7 @@ window.galmaSubmitMessageReport=async function(sourceType,messageId,contextId,au
 };
 function canDeleteLobbyMessages(message){
  if(!me||isGuest||!message)return false;
- const own=String(message.authorId||message.id||'')===String(me.id||'');
+ const own=String(message.authorId||message.author_id||message.sender_id||'')===String(me.id||'');
  const nick=String(me.nick||'').trim().toLocaleLowerCase('ru-RU');
  const ariAdmin=String(me.id||'')==='a8f60528-510a-46cf-8d90-14aaa3c3ecce'||nick==='ари'||String(me.role||'').toLowerCase()==='admin';
  return own||ariAdmin;
@@ -5301,7 +5301,7 @@ function canPinLobbyMessages(){
 async function deleteLobbyMessage(messageId){
  const target=lMsgs.find(item=>String(item.messageId)===String(messageId));if(!target||!canDeleteLobbyMessages(target))return;
  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{12}$/i.test(String(messageId)))return;
- const own=String(target.authorId||target.id||'')===String(me.id||'');
+ const own=String(target.authorId||target.author_id||target.sender_id||'')===String(me.id||'');
  if(!window.confirm(own?'Удалить своё сообщение из общего чата для всех участников?':'Удалить это сообщение из общего чата от имени администрации?'))return;
  try{await GalmaClubChatTransport.deleteMessage(messageId);}
  catch(error){console.warn('Galma lobby moderation delete failed:',error);pop('Не удалось удалить сообщение',String(error&&error.message||'Проверьте соединение и попробуйте ещё раз.'),true);}
@@ -5334,7 +5334,7 @@ function drawLobbyMessages(){
  const messageById=new Map(lMsgs.map(m=>[m.messageId,m]));
  const mentionCandidates=lobbyMentionCandidates(),canPin=canPinLobbyMessages();
  log.innerHTML=filtered.map(x=>{
-  const p=x.id?findP(x.id):null,resolvedName=String((p&&p.nick&&p.nick!=='Игрок'?p.nick:'')||(x.authorName&&x.authorName!=='Игрок'?x.authorName:'')||(p&&p.nick)||x.authorName||x.s||'Игрок').trim(),authorId=String(x.id||x.authorId||'').toLowerCase(),authorName=resolvedName.toLocaleLowerCase('ru-RU'),isAri=authorId==='ari'||authorName==='ари',isMorty=authorId==='morty'||authorName==='морти',nickKey=resolvedName.toLocaleLowerCase('ru-RU'),isNamedPrivileged=nickKey==='тт'||nickKey==='полночный бред',isAdminAuthor=Boolean(p&&(p.role==='admin'||p.isAdmin===true||p.admin===true))||(typeof isReservedAdminNick==='function'&&isReservedAdminNick(p&&p.nick||x.s)),featured=isAri||isMorty||isNamedPrivileged||isAdminAuthor,ring=p?publicRatingStyle(p,'total').c:'ring-yellow';
+  const p=(x.authorId&&findP(x.authorId))||(x.id&&findP(x.id))||null,resolvedName=String((p&&p.nick&&p.nick!=='Игрок'?p.nick:'')||(x.authorName&&x.authorName!=='Игрок'?x.authorName:'')||(p&&p.nick)||x.authorName||x.s||'Игрок').trim(),authorId=String(x.id||x.authorId||'').toLowerCase(),authorName=resolvedName.toLocaleLowerCase('ru-RU'),isAri=authorId==='ari'||authorName==='ари',isMorty=authorId==='morty'||authorName==='морти',nickKey=resolvedName.toLocaleLowerCase('ru-RU'),isNamedPrivileged=nickKey==='тт'||nickKey==='полночный бред',isAdminAuthor=Boolean(p&&(p.role==='admin'||p.isAdmin===true||p.admin===true))||(typeof isReservedAdminNick==='function'&&isReservedAdminNick(p&&p.nick||x.s)),featured=isAri||isMorty||isNamedPrivileged||isAdminAuthor,ring=p?publicRatingStyle(p,'total').c:'ring-yellow';
   const voice=isAri?' chat-row-ari':isMorty?' chat-row-morty':(isNamedPrivileged?' chat-row-privileged':(isAdminAuthor?' chat-row-admin':'')),stamp=Number(x.ts)?'<small class="chat-row-time">'+new Date(Number(x.ts)).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+'</small>':'';
   const nickPalette=['#e6b56f','#b8c98d','#c69bd4','#83c5c8','#e59a9a','#9db7e5','#d7b18c','#b6a4d8','#9fc6a8','#d4c17e'];let nickHash=0;for(const ch of String(x.id||x.authorId||resolvedName))nickHash=(nickHash*31+ch.charCodeAt(0))>>>0;const nickColor=isAri?'#dca39b':isMorty?'#d8b979':(isNamedPrivileged||isAdminAuthor?'#f0c77f':nickPalette[nickHash%nickPalette.length]);
   const reply=x.replyToId?messageById.get(x.replyToId):null,replyHTML=reply?'<div class="lobby-reply-quote">↳ '+escChat(reply.authorName)+': '+escChat(reply.text.slice(0,130))+'</div>':'';
@@ -5353,7 +5353,7 @@ function drawLobbyMessages(){
   const pinButton=canPin?'<button type="button" class="lobby-pin-action" data-chat-action="pin" data-message-id="'+escChat(x.messageId)+'">'+(pinned?'Открепить':'Закрепить')+'</button>':'';
   const deleteButton=canDeleteLobbyMessages(x)&&serverMessage?'<button type="button" class="lobby-delete-action" data-chat-action="delete" data-message-id="'+escChat(x.messageId)+'">Удалить</button>':'';
   const reportButton=String(x.authorId||x.id||'')!==String(me&&me.id||'')?'<button type="button" class="lobby-report-action" data-chat-action="report" data-message-id="'+escChat(x.messageId)+'">Пожаловаться</button>':'';
-  return '<div class="chat-row'+(featured?' chat-row-featured':'')+voice+'" data-message-id="'+escChat(x.messageId)+'"><div class="ava-xs '+ring+' chat-row-ava" '+(p?'onclick="openCard(\''+escChat(p.id)+'\')"':'')+'>'+avaH(p||{avaT:'t',avaV:authorId==='ari'?'А':authorId==='morty'?'М':'?'})+'</div><div class="chat-row-text"><b style="color:'+nickColor+'">'+escChat(resolvedName)+'</b> '+(isNamedPrivileged?'<span class="lobby-role-badge">✦ ПОЛНОЧНЫЕ ЗАМЕТКИ</span>':(isAdminAuthor?'<span class="lobby-role-badge">✦ АДМИНИСТРАЦИЯ</span>':''))+' '+stamp+'<div class="lobby-message-body">'+replyHTML+lobbyHighlight(x.t,query,mentionCandidates)+imageHTML+'</div><div class="lobby-message-actions"><button type="button" data-chat-action="reply" data-message-id="'+escChat(x.messageId)+'">↩ Ответить</button>'+reactionButton+pinButton+deleteButton+reportButton+picker+'</div><div class="lobby-reactions">'+reactions+'</div></div></div>';
+  return '<div class="chat-row'+(featured?' chat-row-featured':'')+voice+'" data-message-id="'+escChat(x.messageId)+'"><div class="ava-xs '+ring+' chat-row-ava" '+(p?'onclick="openCard(\''+escChat(p.id)+'\')"':'')+'>'+avaH(p||{avaT:'t',avaV:authorId==='ari'?'А':authorId==='morty'?'М':'?'})+'</div><div class="chat-row-text"><b style="color:'+nickColor+'">'+escChat(resolvedName)+'</b> '+(isNamedPrivileged?'<span class="lobby-role-badge">✦ ПОЛНОЧНЫЕ ЗАМЕТКИ</span>':(isAdminAuthor?'<span class="lobby-role-badge">✦ АДМИНИСТРАЦИЯ</span>':''))+' '+stamp+'<div class="lobby-message-body">'+replyHTML+lobbyHighlight(x.text??x.t??x.message??'',query,mentionCandidates)+imageHTML+'</div><div class="lobby-message-actions"><button type="button" data-chat-action="reply" data-message-id="'+escChat(x.messageId)+'">↩ Ответить</button>'+reactionButton+pinButton+deleteButton+reportButton+picker+'</div><div class="lobby-reactions">'+reactions+'</div></div></div>';
  }).join('')||'<div style="padding:16px;text-align:center;color:#bda98d;font-size:11px">'+(query?'Ничего не найдено.':'Пока сообщений нет.')+'</div>';
  const pinnedId=lobbyPinnedMessageId||state.pinnedMessageId,pinned=pinnedId&&messageById.get(pinnedId),bar=$('lobbyPinnedBar');
  if(bar){if(pinned){bar.innerHTML='<b>ЗАКРЕПЛЕНО</b> · '+escChat(pinned.authorName)+': '+escChat(pinned.text.slice(0,150));bar.classList.remove('hidden');}else{bar.classList.add('hidden');bar.innerHTML='';}}
