@@ -6548,8 +6548,17 @@ function unlockMoveAudio(){
   initMoveAudio();
   if(!audioCtx)return;
   const ac=audioCtx;
-  const warm=()=>{if(ac!==audioCtx||!ac||ac.state!=='running')return;if(!audioWarmupDone){try{const silent=ac.createBuffer(1,1,22050),src=ac.createBufferSource();src.buffer=silent;src.connect(ac.destination);src.start(0);audioWarmupDone=true;}catch(e){}}flushPendingGalmaUiSounds(ac);};
-  if(ac.state==='suspended')ac.resume().then(warm).catch(()=>{});else warm();
+  // iOS Safari: start a silent Web Audio source synchronously inside the
+  // user's gesture; doing this only after resume() may be too late to unlock audio.
+  if(!audioWarmupDone){
+    try{
+      const silent=ac.createBuffer(1,1,22050),src=ac.createBufferSource();
+      src.buffer=silent;src.connect(ac.destination);src.start(0);audioWarmupDone=true;
+      src.onended=()=>{try{src.disconnect();}catch(e){}};
+    }catch(e){}
+  }
+  const warm=()=>{if(ac!==audioCtx||!ac||ac.state!=='running')return;flushPendingGalmaUiSounds(ac);};
+  if(ac.state!=='running')ac.resume().then(warm).catch(()=>{});else warm();
 }
 window.addEventListener('pointerdown',unlockMoveAudio,{passive:true});
 window.addEventListener('touchstart',unlockMoveAudio,{passive:true});
