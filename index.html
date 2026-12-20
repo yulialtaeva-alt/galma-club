@@ -6859,17 +6859,27 @@ function homeBlockerMoveScore(board,root){
 function chooseHomeBlockerMove(){
   const roots=galmaBotCandidates(brd,2,24);if(!roots.length)return null;
   const recent=moveHistory.filter(x=>x.side===2).slice(-4);
+  // Пока белые не заперты в исходном доме, Страж избегает бессмысленных повторов.
+  // После полного запора повторные ходы разрешены: они могут удерживать блокаду.
+  const h=homes('m3x4'),whiteHome=new Set(h.p1S);
+  let whiteInside=0,whiteTrapped=0;
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(brd[r][c]===1&&whiteHome.has(r+','+c)){
+   whiteInside++;
+   const exits=galmaBotMovesFrom(brd,1,r,c).filter(m=>!whiteHome.has(m.to.r+','+m.to.c));
+   if(!exits.length)whiteTrapped++;
+  }
+  const blockadeHeld=whiteInside===whiteHome.size&&whiteTrapped===whiteInside;
   let best=null,bestScore=-Infinity;
   for(const root of roots){
    const move=root.m,moveKey=`${move.from.r},${move.from.c}>${move.to.r},${move.to.c}`;
    const reverseKey=`${move.to.r},${move.to.c}>${move.from.r},${move.from.c}`;
    const sameRecent=recent.some(x=>x.from+'>'+x.to===moveKey);
    const reversesRecent=recent.some(x=>x.from+'>'+x.to===reverseKey);
-   const loopPenalty=(sameRecent?1800:0)+(reversesRecent?1250:0);
+   const loopPenalty=blockadeHeld?0:((sameRecent?1800:0)+(reversesRecent?1250:0));
    const adjustedScore=homeBlockerMoveScore(brd,root)-homeBlockerLearnedPenalty(brd,move)-loopPenalty;
    if(adjustedScore>bestScore){bestScore=adjustedScore;best=move;}
   }
-  if(best&&isRepeatedMove(2,best.from,best.to)){
+  if(!blockadeHeld&&best&&isRepeatedMove(2,best.from,best.to)){
    const alternative=roots.find(x=>!isRepeatedMove(2,x.m.from,x.m.to));if(alternative)best=alternative.m;
   }
   return best;
