@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Гальма — Уголки с Ари и Морти — восстановленная Galma43</title>
 <link rel="apple-touch-icon" href="logo.webp">
-<link rel="preload" as="image" href="hall.webp" fetchpriority="high">
 <link rel="preload" as="image" href="novogodniy-fon-dlya-zala-portrait.webp" fetchpriority="high" media="(orientation: portrait)">
 <link rel="preload" as="image" href="novogodniy-fon-dlya-zala-landscape.webp" fetchpriority="high" media="(orientation: landscape) and (min-width: 768px)">
 <link rel="preload" as="image" href="gazette_photo.webp" fetchpriority="high">
@@ -4770,7 +4769,7 @@ function tickAllTableClocks(){
 
 let isGuest=false,authMode='reg',page=1,cur=me,sub='total',topMode='total',dAva=null,dTheme=null,curT=null,role='player',myCol=1,vSide=1,brd=new Array(),turn=1,sel=null,hints=new Array(),m1=0,m2=0,tms={t1:10,r1:120,t2:10,r2:120},iv=null,tMsgs=new Array(),fs=false,gameLive=false,pmPeerId='morty',matchScore={p1:0,p2:0,draws:0,games:0,version:2},matchP1Id=null,matchP2Id=null,matchRecorded=false,matchInvitePending=false,matchInviteDirection='outgoing',postGameInterval=null,postGameDeadline=0,postGameActionLabel='Ещё',matchReplyInterval=null,matchReplyDeadline=0,matchReplyGeneration=0,waitOpponentInterval=null,waitOpponentDeadline=0,activeTableId=null,moveBusy=false,moveToken=0,moveAnim=null,moveGhost=null,moveHiddenPiece=null,drawOfferPending=false,drawCooldown=null,moveHistory=[];let homeBlockerInitialBoard=null,homeBlockerStartedAt=0;
 let hallFreeOnly=false,hallLeagueFilter='all',hallTypeFilter='all',hallLeagueSort='high';
-const $=id=>document.getElementById(id),show=id=>{const el=$(id);if(!el)return;if(id==='vClub')document.body.classList.add('in-hall');else if(id==='vAuth'||id==='vGame')document.body.classList.remove('in-hall');el.classList.remove('hidden');},hide=id=>{const el=$(id);if(!el)return;el.classList.add('hidden');if(id==='vClub')document.body.classList.remove('in-hall');};
+const $=id=>document.getElementById(id),show=id=>{const el=$(id);if(!el)return;if(id==='vClub')document.body.classList.add('in-hall');else if(id==='vAuth'||id==='vGame')document.body.classList.remove('in-hall');el.classList.remove('hidden');if(id==='vClub'&&typeof window.galmaRenderGazetteBanner==='function')requestAnimationFrame(()=>window.galmaRenderGazetteBanner());},hide=id=>{const el=$(id);if(!el)return;el.classList.add('hidden');if(id==='vClub')document.body.classList.remove('in-hall');};
 function emptyBoard(){return Array.from({length:8},()=>Array.from({length:8},()=>0))}
 function boardForTable(t){
   const board=emptyBoard(),{p1S,p2S}=homes(t.m);
@@ -8023,6 +8022,13 @@ initEmojiPickers();
       console.error('Galma Gazette render error',error);
     }
   }
+  window.galmaRenderGazetteBanner=function(){
+    // The hall is a client-side view: repaint its cached/server issue every time
+    // it becomes visible, so the first SPA entry never depends on a page reload.
+    render();
+    const image=document.querySelector('#gazetteBannerContent .gazette-modern-photo img');
+    if(image){image.loading='eager';image.fetchPriority='high';if(!image.complete)image.decode?.().catch(()=>{});}
+  };
   window.galmaRefreshGazette=function(){return refreshGazetteFromServer(true).catch(error=>{console.warn('Gazette server refresh failed:',error);return null;});};
   window.openGazetteReading=async function(){
     try{await serverGazetteReady;await refreshGazetteFromServer(true);render();show('mGazette');}
