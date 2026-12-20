@@ -6898,17 +6898,14 @@ function galmaBotEvaluate(board){
   if(v===1){if(pHome.has(key))pIn++;if(pTarget.has(key))pDone++;}
   if(v===2){if(bHome.has(key))bIn++;if(bTarget.has(key))bDone++;if(perimeter.has(key))homePerimeter++;if(['4,0','4,1','4,2','4,3','5,4','6,4','7,4'].includes(key))gateBlock++;let nearest=99;for(const target of bTarget){const [tr,tc]=target.split(',').map(Number);nearest=Math.min(nearest,Math.abs(r-tr)+Math.abs(c-tc));}bDistance+=nearest;}
  }
+ // Считаем реальные доступные выходы, включая полные цепочки прыжков.
+ // Иначе оценка могла объявить шашку запертой, хотя multi-hop маршрут открыт.
  for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(board[r][c]===1&&pHome.has(r+','+c)){
-  let exits=0;
-  for(const [dr,dc] of GALMA_BOT_DIRS){
-   const nr=r+dr,nc=c+dc,jr=r+2*dr,jc=c+2*dc;
-   if(nr>=0&&nr<8&&nc>=0&&nc<8&&board[nr][nc]===0&&!pHome.has(nr+','+nc))exits++;
-   if(jr>=0&&jr<8&&jc>=0&&jc<8&&board[nr]?.[nc]!==0&&board[jr][jc]===0&&!pHome.has(jr+','+jc))exits++;
-  }
-  pExitMoves+=exits;if(exits)pMobile++;else pTrapped++;
+  const exits=galmaBotMovesFrom(board,1,r,c).filter(move=>!pHome.has(move.to.r+','+move.to.c));
+  pExitMoves+=exits.length;if(exits.length)pMobile++;else pTrapped++;
  }
  for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(board[r][c]===2&&bHome.has(r+','+c)){
-  for(const [dr,dc] of GALMA_BOT_DIRS){const nr=r+dr,nc=c+dc,jr=r+2*dr,jc=c+2*dc;if(nr>=0&&nr<8&&nc>=0&&nc<8&&board[nr][nc]===0&&!bHome.has(nr+','+nc))bExitMoves++;if(jr>=0&&jr<8&&jc>=0&&jc<8&&board[nr]?.[nc]!==0&&board[jr][jc]===0&&!bHome.has(jr+','+jc))bExitMoves++;}
+  bExitMoves+=galmaBotMovesFrom(board,2,r,c).filter(move=>!bHome.has(move.to.r+','+move.to.c)).length;
  }
  // Страж строит выигрышную позицию: сдерживает белых, но не жертвует
  // собственным выходом, продвижением и завершением гонки ради вечной блокады.
