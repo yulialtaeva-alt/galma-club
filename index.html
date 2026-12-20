@@ -6786,24 +6786,24 @@ function homeBlockerLearningStorageKey(){return 'galma_home_blocker_learning_v1_
 function homeBlockerHash(value){let h=2166136261;for(let i=0;i<value.length;i++){h^=value.charCodeAt(i);h=Math.imul(h,16777619);}return(h>>>0).toString(36);}
 function homeBlockerActionKey(board,move){return homeBlockerHash(board.map(row=>row.join('')).join('')+'|'+move.from.r+','+move.from.c+'>'+move.to.r+','+move.to.c);}
 function saveHomeBlockerLearning(){try{localStorage.setItem(homeBlockerLearningStorageKey(),JSON.stringify(homeBlockerLearning));return true;}catch(e){console.warn('Не удалось сохранить память обучения Стража Дома:',e);return false;}}
-function loadHomeBlockerLearningLocal(){homeBlockerLearning={version:GALMA_HOME_LEARNING_VERSION,actions:{},processed:[]};try{const raw=JSON.parse(localStorage.getItem(homeBlockerLearningStorageKey())||'null');if(raw&&raw.version===GALMA_HOME_LEARNING_VERSION&&raw.actions&&typeof raw.actions==='object')homeBlockerLearning={version:GALMA_HOME_LEARNING_VERSION,actions:raw.actions,processed:Array.isArray(raw.processed)?raw.processed.slice(-500):[]};}catch(e){console.warn('Локальная память обучения Стража Дома повреждена:',e);}}
+function loadHomeBlockerLearningLocal(){homeBlockerLearning={version:GALMA_HOME_LEARNING_VERSION,actions:{},processed:[]};try{const raw=JSON.parse(localStorage.getItem(homeBlockerLearningStorageKey())||'null');if(raw&&raw.version===GALMA_HOME_LEARNING_VERSION&&raw.actions&&typeof raw.actions==='object')homeBlockerLearning={version:GALMA_HOME_LEARNING_VERSION,actions:raw.actions,processed:Array.isArray(raw.processed)?raw.processed.slice(-6000):[]};}catch(e){console.warn('Локальная память обучения Стража Дома повреждена:',e);}}
 function trainHomeBlockerReplay(replay,sourceId){
  if(!replay||!Array.isArray(replay.initial_board)||replay.initial_board.length!==8||!Array.isArray(replay.moves))return 0;
  const replayId=String(sourceId||'');if(replayId&&homeBlockerLearning.processed.includes(replayId))return 0;
  let board=replay.initial_board.map(row=>Array.isArray(row)?row.slice(0,8):[]);
  if(board.some(row=>row.length!==8||row.some(v=>![0,1,2].includes(v))))return 0;
- // Проигрыш усиливает сигнал о слабом ходе; победа не обнуляет локальные ошибки, но влияет мягче.
- const outcomeWeight=replay.outcome==='loss'?1:(replay.outcome==='draw'?.65:.25);let learned=0;
+ // outcome описан со стороны человека: win означает, что проиграл бот.
+ const outcomeWeight=replay.outcome==='win'?1:(replay.outcome==='draw'?.65:.25);let learned=0;
  for(const raw of replay.moves){
   const side=Number(raw&&raw.side),from=String(raw&&raw.from||''),to=String(raw&&raw.to||''),coord=/^([0-7]),([0-7])$/;
   const fm=from.match(coord),tm=to.match(coord);if(![1,2].includes(side)||!fm||!tm)continue;
   const move={from:{r:Number(fm[1]),c:Number(fm[2])},to:{r:Number(tm[1]),c:Number(tm[2])}};
   if(side===2){
-   const legal=galmaBotMoves(board,2),chosen=legal.find(m=>m.from.r===move.from.r&&m.from.c===move.from.c&&m.to.r===move.to.r&&m.to.c===move.to.c);
+   const roots=galmaBotCandidates(board,2,10),chosen=roots.find(x=>x.m.from.r===move.from.r&&x.m.from.c===move.from.c&&x.m.to.r===move.to.r&&x.m.to.c===move.to.c);
    if(chosen){
     let best=-Infinity,chosenScore=-Infinity;
-    for(const candidate of legal){const score=galmaBotEvaluate(galmaBotApply(board,candidate));if(score>best)best=score;if(candidate.from.r===move.from.r&&candidate.from.c===move.from.c&&candidate.to.r===move.to.r&&candidate.to.c===move.to.c)chosenScore=score;}
-    const regret=Math.max(0,Math.min(1,(best-chosenScore)/350)),key=homeBlockerActionKey(board,move),entry=homeBlockerLearning.actions[key]||{weight:0,regret:0};
+    for(const candidate of roots){const score=homeBlockerMoveScore(board,candidate);if(score>best)best=score;if(candidate===chosen)chosenScore=score;}
+    const regret=Math.max(0,Math.min(1,(best-chosenScore)/500)),key=homeBlockerActionKey(board,move),entry=homeBlockerLearning.actions[key]||{weight:0,regret:0};
     const oldWeight=Math.max(0,Number(entry.weight)||0),oldRegret=Math.max(0,Number(entry.regret)||0);
     entry.regret=(oldRegret*oldWeight+regret*outcomeWeight)/(oldWeight+outcomeWeight);entry.weight=Math.min(20,oldWeight+outcomeWeight);
     homeBlockerLearning.actions[key]=entry;learned++;
@@ -6812,42 +6812,44 @@ function trainHomeBlockerReplay(replay,sourceId){
   const moving=board[move.from.r][move.from.c];if(moving===side&&board[move.to.r][move.to.c]===0){board[move.to.r][move.to.c]=moving;board[move.from.r][move.from.c]=0;}
  }
  if(replayId)homeBlockerLearning.processed.push(replayId);
- homeBlockerLearning.processed=homeBlockerLearning.processed.slice(-500);if(learned)saveHomeBlockerLearning();return learned;
+ homeBlockerLearning.processed=homeBlockerLearning.processed.slice(-6000);if(learned)saveHomeBlockerLearning();return learned;
 }
 function homeBlockerLearnedPenalty(board,move){const entry=homeBlockerLearning.actions[homeBlockerActionKey(board,move)];if(!entry)return 0;const weight=Math.max(0,Number(entry.weight)||0),regret=Math.max(0,Math.min(1,Number(entry.regret)||0));return Math.min(90,regret*120*(weight/(weight+1.5)));}
 async function loadHomeBlockerLearning(){
  loadHomeBlockerLearningLocal();const sb=window.galmaSupabase,userId=me&&me.id;if(!sb||!userId)return false;
  try{
-  // Основной источник — общая серверная выборка реплеев всех участников клуба.
-  // RPC возвращает только игровые данные, без профилей и user_id.
-  let {data,error}=await sb.rpc('galma_home_blocker_shared_learning');
+  const {data,error}=await sb.from('galma_home_blocker_training_feed')
+   .select('source_replay_id,initial_board,moves,outcome').order('created_at',{ascending:true}).limit(5000);
   if(error)throw error;
-  const rows=Array.isArray(data)?data:[];
-  let learned=0;rows.slice().reverse().forEach(row=>{learned+=trainHomeBlockerReplay(row,row.id);});
+  let learned=0;(Array.isArray(data)?data:[]).forEach(row=>{
+   learned+=trainHomeBlockerReplay({...row,id:String(row.source_replay_id)},String(row.source_replay_id));
+  });
   if(learned)console.info('Страж Дома учёл общие партии клуба:',learned,'ходов; сохранено ситуаций:',Object.keys(homeBlockerLearning.actions).length);
   return true;
  }catch(sharedError){
-  console.warn('Общая память пока недоступна; пробую загрузить личный архив:',sharedError);
+  console.warn('Общая память пока недоступна; пробую личный архив:',sharedError);
   try{
-   const {data,error}=await sb.from('galma_home_blocker_replays').select('id,initial_board,moves,outcome').eq('user_id',userId).eq('bot_key','galma_home_blocker_3x4').order('ended_at',{ascending:false}).limit(100);if(error)throw error;
-   let learned=0;(Array.isArray(data)?data:[]).reverse().forEach(row=>{learned+=trainHomeBlockerReplay(row,row.id);});
+   const {data,error}=await sb.from('galma_home_blocker_replays').select('id,initial_board,moves,outcome').eq('user_id',userId).eq('bot_key','galma_home_blocker_3x4').order('ended_at',{ascending:true}).limit(100);if(error)throw error;
+   let learned=0;(Array.isArray(data)?data:[]).forEach(row=>{learned+=trainHomeBlockerReplay(row,row.id);});
    if(learned)console.info('Страж Дома учёл личные партии:',learned,'ходов');return true;
   }catch(error){console.warn('Не удалось загрузить партии для обучения Стража Дома; используется локальная память:',error);return false;}
  }
 }
-
+function homeBlockerMoveScore(board,root){
+ const replies=galmaBotCandidates(root.board,1,7);let worst=Infinity;
+ if(!replies.length)worst=galmaBotEvaluate(root.board);
+ for(const reply of replies){
+  const counters=galmaBotCandidates(reply.board,2,5);
+  const score=counters.length?galmaBotEvaluate(counters[0].board):galmaBotEvaluate(reply.board);
+  if(score<worst)worst=score;
+ }
+ return worst;
+}
 function chooseHomeBlockerMove(){
  const roots=galmaBotCandidates(brd,2,10);if(!roots.length)return null;
  let best=null,bestScore=-Infinity;
  for(const root of roots){
-  const replies=galmaBotCandidates(root.board,1,7);let worst=Infinity;
-  if(!replies.length)worst=galmaBotEvaluate(root.board);
-  for(const reply of replies){
-   const counters=galmaBotCandidates(reply.board,2,5);
-   const score=counters.length?galmaBotEvaluate(counters[0].board):galmaBotEvaluate(reply.board);
-   if(score<worst)worst=score;
-  }
-  const adjustedScore=worst-homeBlockerLearnedPenalty(brd,root.m);
+  const adjustedScore=homeBlockerMoveScore(brd,root)-homeBlockerLearnedPenalty(brd,root.m);
   if(adjustedScore>bestScore){bestScore=adjustedScore;best=root.m;}
  }
  if(best&&isRepeatedMove(2,best.from,best.to)){
@@ -7030,7 +7032,7 @@ async function saveHomeBlockerServerReplay(w,rsn){
   try{
     const {data,error}=await sb.from('galma_home_blocker_replays').insert({user_id:me.id,bot_key:'galma_home_blocker_3x4',bot_nick:'Страж Дома',mode:'m3x4',outcome,move_count:moves.length,started_at:new Date(started).toISOString(),ended_at:now.toISOString(),initial_board:initial,final_board:finalBoard,moves,result_reason:String(rsn||'')}).select('id').single();
     if(error)throw error;
-    if(data&&data.id){homeBlockerLearning.processed.push(String(data.id));homeBlockerLearning.processed=homeBlockerLearning.processed.slice(-500);saveHomeBlockerLearning();}
+    if(data&&data.id){homeBlockerLearning.processed.push(String(data.id));homeBlockerLearning.processed=homeBlockerLearning.processed.slice(-6000);saveHomeBlockerLearning();}
     console.info('Страж Дома: партия сохранена; обучающих ходов:',learned,{move_count:moves.length,outcome});
     return true;
   }catch(error){console.error('Не удалось сохранить запись партии Стража Дома:',error);pop('Обучение сохранено локально','Страж Дома учёл эту партию на данном устройстве, но серверный архив не принял запись.',true);return false;}
