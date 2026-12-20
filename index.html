@@ -7751,17 +7751,17 @@ function quitT(){
 function isMidnightCameraAccount(){const nick=String(me&&me.nick||'').trim().toLocaleLowerCase('ru-RU');return ['тт','tt','полночный бред'].includes(nick);}
 function tableCameraEligible(){
  // Фотоаппарат доступен Ари, автору «Полночных заметок» и игрокам Суперлиги.
- return Boolean(me&&!isGuest&&(isAriAvatarAccount()||isMidnightCameraAccount()||playerRating(me)>=1000));
+ return Boolean(me&&!isGuest&&(isAriAvatarAccount()||isMidnightCameraAccount()));
 }
 function updateTableCameraButton(){
  const b=$('btnTableCamera');if(!b)return;
  const st=curT?ensureTableState(curT):null;
- const allowed=Boolean(curT&&(role==='spectator'||role==='player')&&gameLive&&tableCameraEligible()&&!Number(st?.cameraShotAt));
+ const allowed=Boolean(curT&&gameLive&&tableCameraEligible()&&!Number(st?.cameraShotAt));
  b.classList.toggle('hidden',!allowed);b.disabled=!allowed;
 }
 function loadSnapshotPiece(src){return new Promise(resolve=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>resolve(null);img.src=src;});}
 async function captureTablePhoto(){
- if(!curT||(role!=='spectator'&&role!=='player')||!gameLive||!tableCameraEligible())return;
+ if(!curT||!gameLive||!tableCameraEligible())return;
  const st=ensureTableState(curT);
  if(Number(st.cameraShotAt)){pop('Снимок уже сделан','За одну партию доступен только один снимок доски.',true);updateTableCameraButton();return;}
  st.cameraShotAt=Date.now();updateTableCameraButton();
