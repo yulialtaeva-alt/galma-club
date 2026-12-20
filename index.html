@@ -5237,7 +5237,7 @@ function drawHall(){
   $('tGrid').innerHTML=sorted.map((t,idx)=>{
     const p1=t.p1?findP(t.p1):null,p2=t.p2?findP(t.p2):null;
     const player=p=>p?`<div class="table-player" data-player-id="${escChat(p.id)}" aria-label="${escChat(p.nick)}"><div class="ava-xs ${publicRatingStyle(p,'total').c}">${avaH(p)}</div><div class="table-nick" title="${escChat(p.nick)}">${escChat(p.nick)}</div><div class="table-rating">${displayRating(p)}</div></div>`:`<div class="table-player"><div class="ava-empty">+</div></div>`;
-    const isMyContact=id=>Array.isArray(me&&me.contacts)&&me.contacts.some(cid=>String(cid)===String(id));const hasContactAtTable=[p1,p2].some(p=>p&&isMyContact(p.id))||(Array.isArray(t.sp)?t.sp:[]).some(isMyContact);
+    const isMyContact=id=>Array.isArray(me&&me.contacts)&&me.contacts.some(cid=>String(cid)===String(id));const hasContactAtTable=[p1,p2].some(p=>p&&isMyContact(p.id))||(Array.isArray(t.sp)?t.sp:[]).some(id=>{const p=findP(id);return p&&!isCloakHiddenFromCurrentPlayer(p)&&isMyContact(id)});
     const cardClasses=`t-card skin-${idx%2} rot-${idx%4}${hasContactAtTable?' has-contact-spectator':''}`;
     const rawTitle=String(t.n??'');
     const cardTitle=/стол/i.test(rawTitle)?rawTitle:`Стол ${rawTitle}`;
@@ -5530,7 +5530,7 @@ function openPrev(id){
   previewTableId=target.id;curT=target;
   const p1=curT.p1?(curT.p1==='me'?me:findP(curT.p1)||{id:curT.p1,nick:'Игрок',rat:{total:{r:50}}}):null,p2=curT.p2?(curT.p2==='me'?me:findP(curT.p2)||{id:curT.p2,nick:'Игрок',rat:{total:{r:50}}}):null,full=Boolean(curT.p1&&curT.p2);
   myCol=!curT.p1?1:!curT.p2?2:curT.cCol;
-  const spNames=(curT.sp||[]).map(sid=>{const spP=sid==='me'?me:findP(sid);return spP?`<span style="display:inline-flex;align-items:center;gap:4px;margin:2px 5px"><span class="ava-xs" onclick="event.stopPropagation();openCard('${spP.id}')" style="cursor:pointer">${avaH(spP)}</span><span onclick="event.stopPropagation();openCard('${spP.id}')" style="cursor:pointer">${escChat(spP.nick)}</span></span>`:escChat(sid)});
+  const spNames=(curT.sp||[]).filter(sid=>{const spP=sid==='me'?me:findP(sid);return spP&&!isCloakHiddenFromCurrentPlayer(spP)}).map(sid=>{const spP=sid==='me'?me:findP(sid);return spP?`<span style="display:inline-flex;align-items:center;gap:4px;margin:2px 5px"><span class="ava-xs" onclick="event.stopPropagation();openCard('${spP.id}')" style="cursor:pointer">${avaH(spP)}</span><span onclick="event.stopPropagation();openCard('${spP.id}')" style="cursor:pointer">${escChat(spP.nick)}</span></span>`:escChat(sid)});
   $('prTitle').innerText='Стол '+curT.n;
   const previewPlayer=(p,seat)=>p?`<span style="display:inline-flex;align-items:center;gap:10px;margin-right:16px;vertical-align:middle;min-height:40px"><span aria-label="${seat==='white'?'Белый':'Чёрный'} цвет" style="display:inline-block;width:11px;height:11px;flex:0 0 11px;border-radius:50%;background:${seat==='white'?'#fff':'#171717'};border:1px solid ${seat==='white'?'#bda878':'#8b806f'};box-shadow:0 0 3px rgba(0,0,0,.45)"></span><button type="button" aria-label="Открыть карточку игрока ${escChat(p.nick)}" style="display:inline-flex;align-items:center;justify-content:center;padding:0;border:0;background:none;cursor:pointer;border-radius:50%" onclick="event.stopPropagation();openCard('${p.id}')"><span class="ava-xs ${publicRatingStyle(p,'total').c}" style="display:inline-flex;vertical-align:middle;width:36px;height:36px">${avaH(p)}</span></button><b style="font-size:15px">${escChat(p.nick)}</b> <span style="font-size:14px">${displayRating(p)}</span></span>`:`${seat==='white'?'⚪':'⚫'} Свободно`;
   $('prBody').innerHTML=`${previewPlayer(p1,'white')}<br>${previewPlayer(p2,'black')}<br><img class="galma-ui-icon" src="galma_eye.webp" alt=""> Зрители (${spNames.length}): <b>${spNames.length?spNames.join(', '):'никого'}</b>`;
@@ -6224,7 +6224,7 @@ function applyBoardTheme(){const bw=$('boardWrap');if(bw)bw.className='board-wra
 
 function waitingTableExpired(target,deadline,now=Date.now()){return Boolean(target&&((Boolean(target.p1)!==Boolean(target.p2)))&&deadline>0&&deadline<=now)}
 
-function joinTable(rl){
+async function joinTable(rl){
   initMoveAudio();
   if(!curT)return;
   const target=curT;
@@ -6249,7 +6249,7 @@ function joinTable(rl){
   const wasWaiting=Boolean(target.isBotPractice!==true&&priorWaitDeadline>Date.now()&&!(target.p1&&target.p2));
   clearInterval(iv);iv=null;stopOpponentWait();stopPostGameClock();stopMatchReplyClock();matchInvitePending=false;hide('mPrev');
   if(rl==='player'){
-    if(me.invisibilityCloak)removeCloakForNormalPlay().catch(()=>{});
+    if(me.invisibilityCloak)try{await removeCloakForNormalPlay()}catch(error){return;}
     removeProfileFromOtherPlaces('me',target.id);
     if(target.p1==='me')myCol=1;else if(target.p2==='me')myCol=2;else{
       const seat=!target.p1?1:2;myCol=seat;if(seat===1)target.p1='me';else target.p2='me';
@@ -6454,7 +6454,7 @@ function updBars(){
   const sl=$('specListBox');
   if(curT.sp.length>0){
     sl.classList.remove('hidden');
-    sl.innerHTML='<div style="font-size:10px;color:#d1bfa7;margin-bottom:3px"><img class="galma-ui-icon" src="galma_eye.webp" alt=""> Зрители за столом:</div>'+curT.sp.map(sid=>{
+    sl.innerHTML='<div style="font-size:10px;color:#d1bfa7;margin-bottom:3px"><img class="galma-ui-icon" src="galma_eye.webp" alt=""> Зрители за столом:</div>'+curT.sp.filter(sid=>{const p=findP(sid);return p&&!isCloakHiddenFromCurrentPlayer(p)}).map(sid=>{
       const spP=findP(sid),lg=spP?publicRatingStyle(spP,'total').c:'ring-yellow';
       return `<div class="spec-item"><div class="ava-xs ${lg}" onclick="${spP?`openCard('${spP.id}')`:''}" style="cursor:${spP?'pointer':'default'}">${avaH(spP)}</div><span onclick="${spP?`openCard('${spP.id}')`:''}" style="cursor:${spP?'pointer':'default'}">${spP?escChat(spP.nick):sid}</span>${spP&&me.contacts.includes(spP.id)?'<img src="contact_icon.webp.webp" alt="Друг" title="Друг" style="width:24px;height:24px;object-fit:contain;vertical-align:middle;margin-left:5px">':''}</div>`;
     }).join('');
