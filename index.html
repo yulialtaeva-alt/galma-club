@@ -5265,10 +5265,12 @@ window.galmaSubmitMessageReport=async function(sourceType,messageId,contextId,au
  const uuid=value=>/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(value||''))?String(value):null;
  const generated=()=>{try{return crypto.randomUUID()}catch(e){return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==='x'?r:(r&3|8)).toString(16)})}};
  try{
+  const safeSourceType=['lobby','table','observatory'].includes(String(sourceType))?String(sourceType):'lobby';
+  const snapshot=String(messageText??'').trim().slice(0,1000)||'[Сообщение без текста]';
   const {error}=await sb.from('galma_message_reports').insert({
-   reporter_id:String(me.id),source_type:sourceType,
+   reporter_id:String(me.id),source_type:safeSourceType,
    source_message_id:uuid(messageId)||generated(),source_context_id:uuid(contextId),
-   message_author_id:uuid(authorId),message_snapshot:String(messageText||'').slice(0,1000),
+   message_author_id:uuid(authorId),message_snapshot:snapshot,
    reason:String(reason||'').trim().slice(0,500)
   });
   if(error)throw error;
@@ -5276,7 +5278,11 @@ window.galmaSubmitMessageReport=async function(sourceType,messageId,contextId,au
  }catch(error){console.warn('Galma message report failed:',error);pop('Не удалось отправить жалобу',String(error&&error.message||'Проверьте соединение и попробуйте ещё раз.'),true);}
 };
 function canDeleteLobbyMessages(message){
- return Boolean(me&&!isGuest&&message&&String(message.authorId||message.id||'')===String(me.id||''));
+ if(!me||isGuest||!message)return false;
+ const own=String(message.authorId||message.id||'')===String(me.id||'');
+ const nick=String(me.nick||'').trim().toLocaleLowerCase('ru-RU');
+ const ariAdmin=nick==='ари'||me.role==='admin';
+ return own||ariAdmin;
 }
 function canPinLobbyMessages(){
  const nick=String(me&&me.nick||'').trim().toLocaleLowerCase('ru-RU');
@@ -5284,8 +5290,9 @@ function canPinLobbyMessages(){
 }
 async function deleteLobbyMessage(messageId){
  const target=lMsgs.find(item=>String(item.messageId)===String(messageId));if(!target||!canDeleteLobbyMessages(target))return;
- if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(messageId)))return;
- if(!window.confirm('Удалить своё сообщение из общего чата для всех участников?'))return;
+ if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{12}$/i.test(String(messageId)))return;
+ const own=String(target.authorId||target.id||'')===String(me.id||'');
+ if(!window.confirm(own?'Удалить своё сообщение из общего чата для всех участников?':'Удалить это сообщение из общего чата от имени администрации?'))return;
  try{await GalmaClubChatTransport.deleteMessage(messageId);}
  catch(error){console.warn('Galma lobby moderation delete failed:',error);pop('Не удалось удалить сообщение',String(error&&error.message||'Проверьте соединение и попробуйте ещё раз.'),true);}
 }
