@@ -6879,14 +6879,16 @@ let homeBlockerLearning={version:GALMA_HOME_LEARNING_VERSION,actions:{},processe
 let homeBlockerLearningPromise=Promise.resolve(false);
 let homeBlockerLearningLoaded=false;
 let homeBlockerTrainingStatus={source:'not_loaded',feedRows:0,usableGames:0,recordedMoves:0,learnedMoves:0,positions:0};
+let homeBlockerSharedLearning={};
+let homeBlockerSharedPending={};
 function homeBlockerLearningStorageKey(){return 'galma_home_blocker_learning_v1_'+String(me&&me.id||'guest').replace(/[^a-zA-Z0-9_-]/g,'_');}
 function homeBlockerHash(value){let h=2166136261;for(let i=0;i<value.length;i++){h^=value.charCodeAt(i);h=Math.imul(h,16777619);}return(h>>>0).toString(36);}
 function homeBlockerActionKey(board,move){return homeBlockerHash(board.map(row=>row.join('')).join('')+'|'+move.from.r+','+move.from.c+'>'+move.to.r+','+move.to.c);}
 function saveHomeBlockerLearning(){try{localStorage.setItem(homeBlockerLearningStorageKey(),JSON.stringify(homeBlockerLearning));return true;}catch(e){console.warn('Не удалось сохранить память обучения Стража Дома:',e);return false;}}
 function loadHomeBlockerLearningLocal(){homeBlockerLearning={version:GALMA_HOME_LEARNING_VERSION,actions:{},processed:[]};try{const raw=JSON.parse(localStorage.getItem(homeBlockerLearningStorageKey())||'null');if(raw&&raw.version===GALMA_HOME_LEARNING_VERSION&&raw.actions&&typeof raw.actions==='object')homeBlockerLearning={version:GALMA_HOME_LEARNING_VERSION,actions:raw.actions,processed:Array.isArray(raw.processed)?raw.processed.slice(-6000):[]};}catch(e){console.warn('Локальная память обучения Стража Дома повреждена:',e);}}
-function trainHomeBlockerReplay(replay,sourceId){
+function trainHomeBlockerReplay(replay,sourceId,sharedOnly=false){
  if(!replay||!Array.isArray(replay.initial_board)||replay.initial_board.length!==8||!Array.isArray(replay.moves))return 0;
- const replayId=String(sourceId||'');if(replayId&&homeBlockerLearning.processed.includes(replayId))return 0;
+ const replayId=String(sourceId||''),alreadyProcessed=Boolean(replayId&&homeBlockerLearning.processed.includes(replayId));if(alreadyProcessed&&!sharedOnly)return 0;
  let board=replay.initial_board.map(row=>Array.isArray(row)?row.slice(0,8):[]);
  if(board.some(row=>row.length!==8||row.some(v=>![0,1,2].includes(v))))return 0;
  // outcome описан со стороны человека: win означает, что проиграл бот.
@@ -6900,18 +6902,51 @@ function trainHomeBlockerReplay(replay,sourceId){
    if(chosen){
     let best=-Infinity,chosenScore=-Infinity;
     for(const candidate of roots){const score=homeBlockerMoveScore(board,candidate);if(score>best)best=score;if(candidate===chosen)chosenScore=score;}
-    const regret=Math.max(0,Math.min(1,(best-chosenScore)/500)),key=homeBlockerActionKey(board,move),entry=homeBlockerLearning.actions[key]||{weight:0,regret:0};
-    const oldWeight=Math.max(0,Number(entry.weight)||0),oldRegret=Math.max(0,Number(entry.regret)||0);
-    entry.regret=(oldRegret*oldWeight+regret*outcomeWeight)/(oldWeight+outcomeWeight);entry.weight=Math.min(20,oldWeight+outcomeWeight);
-    homeBlockerLearning.actions[key]=entry;learned++;
+    const regret=Math.max(0,Math.min(1,(best-chosenScore)/500)),key=homeBlockerActionKey(board,move);
+    if(replayId){if(!homeBlockerSharedPending[replayId])homeBlockerSharedPending[replayId]=[];homeBlockerSharedPending[replayId].push({action_key:key,regret,weight:outcomeWeight});}
+    if(!sharedOnly&&!alreadyProcessed){
+     const entry=homeBlockerLearning.actions[key]||{weight:0,regret:0};
+     const oldWeight=Math.max(0,Number(entry.weight)||0),oldRegret=Math.max(0,Number(entry.regret)||0);
+     entry.regret=(oldRegret*oldWeight+regret*outcomeWeight)/(oldWeight+outcomeWeight);entry.weight=Math.min(20,oldWeight+outcomeWeight);
+     homeBlockerLearning.actions[key]=entry;
+    }
+    learned++;
    }
   }
   const moving=board[move.from.r][move.from.c];if(moving===side&&board[move.to.r][move.to.c]===0){board[move.to.r][move.to.c]=moving;board[move.from.r][move.from.c]=0;}
  }
- if(replayId)homeBlockerLearning.processed.push(replayId);
- homeBlockerLearning.processed=homeBlockerLearning.processed.slice(-6000);if(learned)saveHomeBlockerLearning();return learned;
+ if(replayId&&!alreadyProcessed&&!sharedOnly)homeBlockerLearning.processed.push(replayId);
+ homeBlockerLearning.processed=homeBlockerLearning.processed.slice(-6000);if(learned&&!sharedOnly&&!alreadyProcessed)saveHomeBlockerLearning();return learned;
 }
-function homeBlockerLearnedPenalty(board,move){const entry=homeBlockerLearning.actions[homeBlockerActionKey(board,move)];if(!entry)return 0;const weight=Math.max(0,Number(entry.weight)||0),regret=Math.max(0,Math.min(1,Number(entry.regret)||0));return Math.min(90,regret*120*(weight/(weight+1.5)));}
+async function syncHomeBlockerSharedLearning(sb,trainingRows){
+ const rows=Array.isArray(trainingRows)?trainingRows:[];
+ for(let i=0;i<rows.length;i+=4){
+  const batch=rows.slice(i,i+4);
+  await Promise.all(batch.map(async row=>{
+   const id=String(row.source_replay_id||row.id||''),samples=homeBlockerSharedPending[id]||[];
+   if(!id||!Array.isArray(samples))return;
+   try{const {error}=await sb.rpc('record_home_blocker_strategy_learning',{p_replay_id:id,p_rows:samples.slice(0,300)});if(error)throw error;}
+   catch(error){console.warn('Не удалось передать опыт Стража в общую стратегическую память:',error);}
+   delete homeBlockerSharedPending[id];
+  }));
+ }
+ try{
+  const {data,error}=await sb.from('galma_home_blocker_strategy_memory').select('action_key,samples,regret_sum,weight_sum').order('samples',{ascending:false}).limit(5000);
+  if(error)throw error;
+  const shared={};(data||[]).forEach(row=>{const key=String(row.action_key||''),weight=Math.max(0,Number(row.weight_sum)||0);if(key&&weight>0)shared[key]={samples:Number(row.samples)||0,regret:Math.max(0,Math.min(1,(Number(row.regret_sum)||0)/weight)),weight};});
+  homeBlockerSharedLearning=shared;
+  console.info('Страж загрузил общую стратегическую память клуба:',Object.keys(shared).length,'ситуаций');
+  return true;
+ }catch(error){console.warn('Общая стратегическая память пока недоступна; остаётся локальная:',error);return false;}
+}
+function homeBlockerLearnedPenalty(board,move){
+ const key=homeBlockerActionKey(board,move),entry=homeBlockerLearning.actions[key],shared=homeBlockerSharedLearning[key];
+ const localWeight=Math.max(0,Number(entry&&entry.weight)||0),localRegret=Math.max(0,Math.min(1,Number(entry&&entry.regret)||0));
+ const localPenalty=Math.min(90,localRegret*120*(localWeight/(localWeight+1.5)));
+ const sharedWeight=Math.max(0,Number(shared&&shared.samples)||0),sharedRegret=Math.max(0,Math.min(1,Number(shared&&shared.regret)||0));
+ const sharedPenalty=Math.min(150,sharedRegret*180*(sharedWeight/(sharedWeight+3)));
+ return Math.max(localPenalty,sharedPenalty);
+}
 async function loadHomeBlockerLearning(){
  if(homeBlockerLearningLoaded)return true;
  loadHomeBlockerLearningLocal();const sb=window.galmaSupabase,userId=me&&me.id;if(!sb||!userId)return false;
@@ -6945,17 +6980,19 @@ async function loadHomeBlockerLearning(){
   const trainingRows=Array.from(trainingRowsById.values());
   const usableGames=trainingRows.filter(row=>Array.isArray(row.moves)&&row.moves.length>0).length;
   const recordedMoves=trainingRows.reduce((sum,row)=>sum+(Array.isArray(row.moves)?row.moves.length:0),0);
-  const learnedMoves=await trainRowsInBatches(trainingRows,row=>trainHomeBlockerReplay({...row,id:String(row.source_replay_id)},String(row.source_replay_id)),learned=>{
+  const learnedMoves=await trainRowsInBatches(trainingRows,row=>trainHomeBlockerReplay({...row,id:String(row.source_replay_id)},String(row.source_replay_id),true),learned=>{
    if(learned)console.info('Клубный страж учёл партии клуба и личного архива:',learned,'ходов; сохранено ситуаций:',Object.keys(homeBlockerLearning.actions).length);
   });
-  homeBlockerTrainingStatus={source:'club+personal',feedRows:(sharedRows||[]).length,personalRows:personalRows.length,usableGames,recordedMoves,learnedMoves,positions:Object.keys(homeBlockerLearning.actions).length};
+  await syncHomeBlockerSharedLearning(sb,trainingRows);
+  homeBlockerTrainingStatus={source:'club+personal+shared-model',feedRows:(sharedRows||[]).length,personalRows:personalRows.length,usableGames,recordedMoves,learnedMoves,positions:Object.keys(homeBlockerLearning.actions).length,sharedPositions:Object.keys(homeBlockerSharedLearning).length};
   if(curT&&curT.isBotPractice===true)pop('Память Стража',`Общая база: ${(sharedRows||[]).length} партий; твой архив: ${personalRows.length}. Всего обработано: ${trainingRows.length} партий и ${recordedMoves} ходов. Память: ${homeBlockerTrainingStatus.positions} ситуаций; новых обучающих ходов: ${learnedMoves}.`,false);
   return true;
  }catch(sharedError){
   console.warn('Общая память пока недоступна; пробую личный архив:',sharedError);
   try{
    const {data,error}=await sb.from('galma_home_blocker_replays').select('id,initial_board,moves,outcome').eq('user_id',userId).eq('bot_key','galma_home_blocker_3x4').order('ended_at',{ascending:false}).limit(40);if(error)throw error;
-   const learnedMoves=await trainRowsInBatches(data,row=>trainHomeBlockerReplay(row,row.id),learned=>{if(learned)console.info('Клубный страж учёл личные партии:',learned,'ходов');});
+   const learnedMoves=await trainRowsInBatches(data,row=>trainHomeBlockerReplay(row,row.id,true),learned=>{if(learned)console.info('Клубный страж учёл личные партии:',learned,'ходов');});
+   await syncHomeBlockerSharedLearning(sb,data);
    homeBlockerTrainingStatus={source:'personal',feedRows:data.length,usableGames:data.filter(row=>Array.isArray(row.moves)&&row.moves.length>0).length,recordedMoves:data.reduce((sum,row)=>sum+(Array.isArray(row.moves)?row.moves.length:0),0),learnedMoves,positions:Object.keys(homeBlockerLearning.actions).length};
    if(curT&&curT.isBotPractice===true)pop('Память Стража',`Обработано личных партий: ${data.length}. В памяти: ${homeBlockerTrainingStatus.positions} ситуаций; новых обучающих ходов: ${learnedMoves}.`,false);
    return true;
