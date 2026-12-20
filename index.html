@@ -1069,7 +1069,7 @@ body.in-hall::before{display:block!important;content:""!important;position:fixed
   z-index: 4 !important;
   opacity: 1;
   transform: translateY(0) scale(1);
-  transition: opacity 1.8s cubic-bezier(0.22, 1, 0.36, 1), transform 1.8s cubic-bezier(0.22, 1, 0.36, 1), max-height 1.8s cubic-bezier(0.22, 1, 0.36, 1), margin 1.8s cubic-bezier(0.22, 1, 0.36, 1) !important;
+  transition: opacity .42s ease-out, transform .42s ease-out, max-height .48s ease-out, margin .48s ease-out !important;
 }
 #galmaGazetteBanner.gazette-hidden {
   display: flex !important;
@@ -3727,6 +3727,18 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
 #mGazetteEdit .gazette-mode-panel[data-panel="photo"] #gzResetCalibration{display:block!important;grid-column:1/-1}
 </style>
 <style id="galma-raut-points-board">#tabTour .raut-points-board{margin-bottom:14px}#tabTour .raut-points-row{display:grid;grid-template-columns:26px minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid rgba(174,132,99,.13)}#tabTour .raut-points-row:last-child{border-bottom:0}#tabTour .raut-points-place{color:#c9ad7a;font-size:12px;text-align:center}#tabTour .raut-points-row strong{color:#e4c18b;white-space:nowrap}#tabTour .raut-points-row small{grid-column:2/4;color:rgba(232,216,196,.58);font-size:10px}</style>
+
+<!-- Preload game board and Gazette artwork before the hall is painted. -->
+<link rel="preload" as="image" href="./light-tile-01.jpg" fetchpriority="high">
+<link rel="preload" as="image" href="./dark-tile-01.jpg" fetchpriority="high">
+<link rel="preload" as="image" href="./light-tile-02.jpg">
+<link rel="preload" as="image" href="./dark-tile-02.jpg">
+<link rel="preload" as="image" href="./light-tile-03.jpg">
+<link rel="preload" as="image" href="./dark-tile-03.jpg">
+<link rel="preload" as="image" href="./light-tile-04.jpg">
+<link rel="preload" as="image" href="./dark-tile-04.jpg">
+<link rel="preload" as="image" href="./board-frame-classic.webp" fetchpriority="high">
+<link rel="preload" as="image" href="./gazette_card.webp">
 </head>
 <body>
 <script id="galma-legacy-league-data-migration">
@@ -4249,7 +4261,7 @@ if(me.nick&&!localStorage.getItem('g_profileCooldownV2')){me.tNick=0;me.tAva=0;l
 
 const bots=[];
 const GALMA_TEST_BOT={id:'demo19',nick:'Орхидея',name:'Орхидея',role:'bot',isBot:true,city:'Клуб Гальма',reg:'12.12.2026',avaT:'e',avaV:'🌺',hide:false,rat:{total:{r:1500,w:0,l:0,d:0},m3x3:{r:1500,w:0,l:0,d:0},m3x4:{r:1500,w:0,l:0,d:0},tri:{r:1500,w:0,l:0,d:0}},ch:{total:[],m3x3:[],m3x4:[],tri:[]},tr:{total:{a:0,b:0,c:0},m3x3:{a:0,b:0,c:0},m3x4:{a:0,b:0,c:0},tri:{a:0,b:0,c:0}}};
-const GALMA_HOME_BLOCKER_AVATAR='10_chameleon_monocle (фон удален)-Photoroom_cropped.webp';
+const GALMA_HOME_BLOCKER_AVATAR='10_chameleon_monocle (╤ä╨╛╨╜ ╤â╨┤╨░╨╗╨╡╨╜)-Photoroom_cropped.webp';
 const GALMA_HOME_BLOCKER_BOT={id:'galma_home_blocker_3x4',nick:'Клубный страж',name:'Клубный страж',role:'bot',isBot:true,city:'Клуб Гальма',reg:'19.12.2026',avaT:'i',avaV:GALMA_HOME_BLOCKER_AVATAR,hide:false,rat:{total:{r:1800,w:0,l:0,d:0},m3x3:{r:50,w:0,l:0,d:0},m3x4:{r:1800,w:0,l:0,d:0},tri:{r:50,w:0,l:0,d:0}},ch:{total:[],m3x3:[],m3x4:[],tri:[]},tr:{total:{a:0,b:0,c:0},m3x3:{a:0,b:0,c:0},m3x4:{a:0,b:0,c:0},tri:{a:0,b:0,c:0}}};
 let tbls=[];
 const GALMA_LEAGUE_RULES=[
@@ -6891,24 +6903,36 @@ function chooseHomeBlockerMove(){
 }
 let galmaHomeBotTimer=null,galmaHomeBotGeneration=0;
 function scheduleHomeBlockerMove(){
- if(!curT||curT.isBotPractice!==true||!gameLive||role!=='player'||turn!==2||moveBusy)return;
- if(galmaHomeBotTimer)clearTimeout(galmaHomeBotTimer);
- const tableId=curT.id,generation=++galmaHomeBotGeneration;
- galmaHomeBotTimer=setTimeout(()=>{
-  galmaHomeBotTimer=null;
-  if(generation!==galmaHomeBotGeneration||!curT||curT.id!==tableId||!gameLive||turn!==2||moveBusy)return;
-  Promise.resolve(homeBlockerLearningPromise).then(()=>{
-  if(generation!==galmaHomeBotGeneration||!curT||curT.id!==tableId||!gameLive||turn!==2||moveBusy)return;
-  const choice=chooseHomeBlockerMove();
-  if(!choice){endG(1,'Клубный страж не нашёл допустимого хода.');return;}
-  const path=findMovePath(choice.from.r,choice.from.c,choice.to.r,choice.to.c);
-  if(!path.length){endG(1,'Клубный страж не смог выполнить ход.');return;}
-  sel={r:choice.from.r,c:choice.from.c};hints=moves(choice.from.r,choice.from.c);moveBusy=true;
-  animateMovePath(path,0,++moveToken);
-  }).catch(error=>console.warn('Ошибка подготовки памяти Стража Дома:',error));
- },650);
+  if(!curT||curT.isBotPractice!==true||!gameLive||role!=='player'||turn!==2||moveBusy)return;
+  if(galmaHomeBotTimer)clearTimeout(galmaHomeBotTimer);
+  const tableId=curT.id,generation=++galmaHomeBotGeneration;
+  galmaHomeBotTimer=setTimeout(()=>{
+    galmaHomeBotTimer=null;
+    const stillCurrent=()=>generation===galmaHomeBotGeneration&&curT&&curT.id===tableId&&gameLive&&turn===2&&!moveBusy;
+    if(!stillCurrent())return;
+    try{
+      // Обучение загружается в фоне и не блокирует ход даже при медленном сервере.
+      const choice=chooseHomeBlockerMove();
+      if(!stillCurrent())return;
+      if(!choice){endG(1,'Клубный страж не нашёл допустимого хода.');return;}
+      const path=findMovePath(choice.from.r,choice.from.c,choice.to.r,choice.to.c);
+      if(!path.length){endG(1,'Клубный страж не смог выполнить ход.');return;}
+      sel={r:choice.from.r,c:choice.from.c};hints=moves(choice.from.r,choice.from.c);moveBusy=true;
+      animateMovePath(path,0,++moveToken);
+    }catch(error){
+      console.error('Клубный страж не смог рассчитать ход:',error);
+      moveBusy=false;sel=null;hints=[];drawBoard();
+      try{
+        const fallback=galmaBotCandidates(brd,2,1)[0];
+        if(fallback&&stillCurrent()){
+          const move=fallback.m,path=findMovePath(move.from.r,move.from.c,move.to.r,move.to.c);
+          if(path.length){sel={r:move.from.r,c:move.from.c};hints=moves(sel.r,sel.c);moveBusy=true;animateMovePath(path,0,++moveToken);return;}
+        }
+      }catch(fallbackError){console.error('Резервный ход Клубного стража не найден:',fallbackError);}
+      if(stillCurrent())endG(1,'Клубный страж не смог продолжить партию.');
+    }
+  },220);
 }
-
 function checkEnd(){
   const{p1S,p1T,p2S,p2T}=homes(curT.m),hLim=curT.homeLim||40;
   let s1=0,t1=0,s2=0,t2=0,tot=p1S.length;
@@ -17526,6 +17550,12 @@ html,body{
  #top20Grid .top20-rating{font-size:11px!important}
  #top20Grid .top20-place-1 .top20-rating{font-size:14px!important}
 }
+</style>
+
+<style id="galma-visual-load-polish-v1">
+/* No placeholder square around the Gazette while its paper artwork paints. */
+#galmaGazetteBanner,#galmaGazetteBanner>.gazette-paper,#galmaGazetteBanner #gazetteBannerContent{border:0!important;outline:0!important;background-color:transparent!important;}
+#galmaGazetteBanner>.gazette-paper{box-shadow:none!important;}
 </style>
 </body>
 </html>
