@@ -6986,7 +6986,7 @@ async function loadHomeBlockerLearning(){
   const learnedMoves=await trainRowsInBatches(trainingRows,row=>trainHomeBlockerReplay({...row,id:String(row.source_replay_id)},String(row.source_replay_id),false),learned=>{
    if(learned)console.info('Клубный страж учёл партии клуба и личного архива:',learned,'ходов; сохранено ситуаций:',Object.keys(homeBlockerLearning.actions).length);
   });
-  await syncHomeBlockerSharedLearning(sb,trainingRows);
+  await syncHomeBlockerSharedLearning(sb,personalRows);
   homeBlockerTrainingStatus={source:'club+personal+shared-model',feedRows:(sharedRows||[]).length,personalRows:personalRows.length,usableGames,recordedMoves,learnedMoves,positions:Object.keys(homeBlockerLearning.actions).length,sharedPositions:Object.keys(homeBlockerSharedLearning).length};
   if(curT&&curT.isBotPractice===true)pop('Память Стража',`Общая база: ${(sharedRows||[]).length} партий; твой архив: ${personalRows.length}. Обработано: ${trainingRows.length} партий и ${recordedMoves} ходов. Общая память клуба: ${homeBlockerTrainingStatus.sharedPositions} ситуаций.`,false);
   return true;
