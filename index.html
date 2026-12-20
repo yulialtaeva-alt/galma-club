@@ -6786,7 +6786,7 @@ function homeBlockerLearningStorageKey(){return 'galma_home_blocker_learning_v1_
 function homeBlockerHash(value){let h=2166136261;for(let i=0;i<value.length;i++){h^=value.charCodeAt(i);h=Math.imul(h,16777619);}return(h>>>0).toString(36);}
 function homeBlockerActionKey(board,move){return homeBlockerHash(board.map(row=>row.join('')).join('')+'|'+move.from.r+','+move.from.c+'>'+move.to.r+','+move.to.c);}
 function saveHomeBlockerLearning(){try{localStorage.setItem(homeBlockerLearningStorageKey(),JSON.stringify(homeBlockerLearning));return true;}catch(e){console.warn('Не удалось сохранить память обучения Стража Дома:',e);return false;}}
-function loadHomeBlockerLearningLocal(){try{const raw=JSON.parse(localStorage.getItem(homeBlockerLearningStorageKey())||'null');if(raw&&raw.version===GALMA_HOME_LEARNING_VERSION&&raw.actions&&typeof raw.actions==='object')homeBlockerLearning={version:GALMA_HOME_LEARNING_VERSION,actions:raw.actions,processed:Array.isArray(raw.processed)?raw.processed.slice(-500):[]};}catch(e){console.warn('Локальная память обучения Стража Дома повреждена:',e);}}
+function loadHomeBlockerLearningLocal(){homeBlockerLearning={version:GALMA_HOME_LEARNING_VERSION,actions:{},processed:[]};try{const raw=JSON.parse(localStorage.getItem(homeBlockerLearningStorageKey())||'null');if(raw&&raw.version===GALMA_HOME_LEARNING_VERSION&&raw.actions&&typeof raw.actions==='object')homeBlockerLearning={version:GALMA_HOME_LEARNING_VERSION,actions:raw.actions,processed:Array.isArray(raw.processed)?raw.processed.slice(-500):[]};}catch(e){console.warn('Локальная память обучения Стража Дома повреждена:',e);}}
 function trainHomeBlockerReplay(replay,sourceId){
  if(!replay||!Array.isArray(replay.initial_board)||replay.initial_board.length!==8||!Array.isArray(replay.moves))return 0;
  const replayId=String(sourceId||'');if(replayId&&homeBlockerLearning.processed.includes(replayId))return 0;
@@ -7000,8 +7000,6 @@ function saveCompletedGameArchive(w,winnerId,winner){
 }
 async function saveHomeBlockerServerReplay(w,rsn){
   if(!curT||curT.isBotPractice!==true||!me||!me.id)return false;
-  const sb=window.galmaSupabase;
-  if(!sb)return false;
   const humanIsP1=curT.p1==='me',humanIsP2=curT.p2==='me';
   if(!humanIsP1&&!humanIsP2)return false;
   const outcome=w===0?'draw':((w===1&&humanIsP1)||(w===2&&humanIsP2)?'win':'loss');
@@ -7009,14 +7007,19 @@ async function saveHomeBlockerServerReplay(w,rsn){
   const initial=Array.isArray(homeBlockerInitialBoard)?homeBlockerInitialBoard:boardForTable(curT);
   const finalBoard=Array.isArray(brd)?brd.map(row=>row.slice()):initial.map(row=>row.slice());
   const moves=(Array.isArray(moveHistory)?moveHistory:[]).map(m=>({side:Number(m.side)||1,from:String(m.from||''),to:String(m.to||'')}));
+  const replay={initial_board:initial,moves,outcome};
+  // Обучение применяется сразу, даже если сеть или Supabase временно недоступны.
+  const localReplayId='local_'+started+'_'+now.getTime()+'_'+moves.length;
+  const learned=trainHomeBlockerReplay(replay,localReplayId);
+  const sb=window.galmaSupabase;
+  if(!sb){console.warn('Страж Дома обучился локально; серверный архив недоступен.',{learned,outcome});return false;}
   try{
-    const replay={initial_board:initial,moves,outcome};
     const {data,error}=await sb.from('galma_home_blocker_replays').insert({user_id:me.id,bot_key:'galma_home_blocker_3x4',bot_nick:'Страж Дома',mode:'m3x4',outcome,move_count:moves.length,started_at:new Date(started).toISOString(),ended_at:now.toISOString(),initial_board:initial,final_board:finalBoard,moves,result_reason:String(rsn||'')}).select('id').single();
     if(error)throw error;
-    const learned=trainHomeBlockerReplay(replay,data&&data.id);
+    if(data&&data.id){homeBlockerLearning.processed.push(String(data.id));homeBlockerLearning.processed=homeBlockerLearning.processed.slice(-500);saveHomeBlockerLearning();}
     console.info('Страж Дома: партия сохранена; обучающих ходов:',learned,{move_count:moves.length,outcome});
     return true;
-  }catch(error){console.error('Не удалось сохранить запись партии Стража Дома:',error);pop('Не удалось сохранить запись партии','Партия завершена, но серверный архив не принял запись. Сообщи об этом, прежде чем начинать следующую.',true);return false;}
+  }catch(error){console.error('Не удалось сохранить запись партии Стража Дома:',error);pop('Обучение сохранено локально','Страж Дома учёл эту партию на данном устройстве, но серверный архив не принял запись.',true);return false;}
 }
 function endG(w,rsn){
   // Защита от некорректного кода результата: допустимы только ничья или победа стороны 1/2.
