@@ -7055,18 +7055,24 @@ async function saveHomeBlockerServerReplay(w,rsn){
   const finalBoard=Array.isArray(brd)?brd.map(row=>row.slice()):initial.map(row=>row.slice());
   const moves=(Array.isArray(moveHistory)?moveHistory:[]).map(m=>({side:Number(m.side)||1,from:String(m.from||''),to:String(m.to||'')}));
   const replay={initial_board:initial,moves,outcome};
-  // Обучение применяется сразу, даже если сеть или Supabase временно недоступны.
+  // Не блокируем показ результата и кнопку «Ещё» тяжёлым пересчётом всей партии.
+  // Локальное обучение запускается в свободное время после того, как интерфейс отрисовал результат.
   const localReplayId='local_'+started+'_'+now.getTime()+'_'+moves.length;
-  const learned=trainHomeBlockerReplay(replay,localReplayId);
+  const trainWhenIdle=()=>{
+    const train=()=>{const learned=trainHomeBlockerReplay(replay,localReplayId);console.info('Страж Дома: отложенное обучение завершено; обучающих ходов:',learned,{move_count:moves.length,outcome});};
+    if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(train,{timeout:10000});
+    else setTimeout(train,2500);
+  };
   const sb=window.galmaSupabase;
-  if(!sb){console.warn('Страж Дома обучился локально; серверный архив недоступен.',{learned,outcome});return false;}
+  if(!sb){trainWhenIdle();console.warn('Серверный архив Стража Дома недоступен; локальное обучение отложено.',{outcome});return false;}
   try{
     const {data,error}=await sb.from('galma_home_blocker_replays').insert({user_id:me.id,bot_key:'galma_home_blocker_3x4',bot_nick:'Страж Дома',mode:'m3x4',outcome,move_count:moves.length,started_at:new Date(started).toISOString(),ended_at:now.toISOString(),initial_board:initial,final_board:finalBoard,moves,result_reason:String(rsn||'')}).select('id').single();
     if(error)throw error;
     if(data&&data.id){homeBlockerLearning.processed.push(String(data.id));homeBlockerLearning.processed=homeBlockerLearning.processed.slice(-6000);saveHomeBlockerLearning();}
-    console.info('Страж Дома: партия сохранена; обучающих ходов:',learned,{move_count:moves.length,outcome});
+    trainWhenIdle();
+    console.info('Страж Дома: партия сохранена; обучение перенесено на свободное время.',{move_count:moves.length,outcome});
     return true;
-  }catch(error){console.error('Не удалось сохранить запись партии Стража Дома:',error);pop('Обучение сохранено локально','Страж Дома учёл эту партию на данном устройстве, но серверный архив не принял запись.',true);return false;}
+  }catch(error){console.error('Не удалось сохранить запись партии Стража Дома:',error);trainWhenIdle();return false;}
 }
 function endG(w,rsn){
   // Защита от некорректного кода результата: допустимы только ничья или победа стороны 1/2.
