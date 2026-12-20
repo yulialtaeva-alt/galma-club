@@ -6611,30 +6611,23 @@ function animateMovePath(path,index=0,token=moveToken,serverManaged=false){
   // Flush the fixed sprite's first layout before starting WAAPI; iPad Safari can otherwise skip to the last frame.
   void ghost.offsetWidth;
   moveGhost=ghost;piece.style.visibility='hidden';moveHiddenPiece=piece;
-  const frames=[{transform:'translate3d(0,0,0) scale(1)',offset:0}];
   const stepMs=310,holdMs=65,leadMs=60,soundLeadMs=350,totalMs=path.length*stepMs+Math.max(0,path.length-1)*holdMs;
   /* Schedule impact audio substantially ahead of landing; animation timing remains unchanged. */
   for(let i=1;i<=path.length;i++){const landMs=leadMs+i*stepMs+(i-1)*holdMs-soundLeadMs;playMoveSound(Math.max(0,landMs)/1000);}
-  for(let i=1;i<cells.length;i++){
-    const r=cells[i].getBoundingClientRect();
-    const dx=(r.left+r.width/2)-(base.left+base.width/2);
-    const dy=(r.top+r.height/2)-(base.top+base.height/2);
-    const landedOffset=(i*stepMs+(i-1)*holdMs)/totalMs;
-    const landedTransform=`translate3d(${dx}px,${dy}px,0) scale(${serverManaged?1:1.035})`;
-    frames.push({transform:landedTransform,offset:landedOffset,easing:'cubic-bezier(.16,.84,.32,1)'});
-    /* A 65 ms hold on intermediate squares only; never pause on the final square. */
-    if(i<path.length)frames.push({transform:landedTransform,offset:(i*stepMs+i*holdMs)/totalMs});
-  }
-  let finished=false,anim=null;
+  const offsets=cells.map(cell=>{const rect=cell.getBoundingClientRect();return{x:rect.left+rect.width/2-(base.left+base.width/2),y:rect.top+rect.height/2-(base.top+base.height/2)};});
+  let finished=false,anim=null,frameId=0;
   const cleanup=()=>{
+    if(frameId){cancelAnimationFrame(frameId);frameId=0;}
     if(moveAnim===anim)moveAnim=null;
     if(moveGhost===ghost)moveGhost=null;
     if(moveHiddenPiece===piece)moveHiddenPiece=null;
-    if(!serverManaged)piece.style.visibility='';ghost.remove();
+    if(!serverManaged)piece.style.visibility='';
+    ghost.remove();
   };
   const commit=()=>{
     if(finished)return;finished=true;
-    if(token!==moveToken)return;
+    if(frameId){cancelAnimationFrame(frameId);frameId=0;}
+    if(token!==moveToken){cleanup();return;}
     // Server moves keep the travelling checker visible until the authoritative
     // board has been painted; removing it here creates a visible rollback/gap.
     if(serverManaged){if(moveAnim===anim)moveAnim=null;sel=null;hints=[];return;}
@@ -6646,11 +6639,23 @@ function animateMovePath(path,index=0,token=moveToken,serverManaged=false){
      const clockState=ensureTableState(curT);clockState.clockUpdatedAt=Date.now();
      sel=null;hints=[];moveBusy=false;checkEnd();drawBoard();saveActiveTableState();
   };
-  if(typeof ghost.animate!=='function'){
-    setTimeout(commit,totalMs);return;
-  }
-  anim=ghost.animate(frames,{duration:totalMs,easing:'linear',fill:'forwards'});
-  moveAnim=anim;anim.onfinish=commit;anim.oncancel=()=>{if(!finished)cleanup();};
+  const started=performance.now(),segmentMs=stepMs+holdMs;
+  const paint=now=>{
+    if(finished)return;
+    if(token!==moveToken){cleanup();return;}
+    const elapsed=Math.min(totalMs,Math.max(0,now-started));
+    const segment=Math.min(path.length-1,Math.floor(elapsed/segmentMs));
+    const within=elapsed>=totalMs?1:Math.min(1,Math.max(0,(elapsed-segment*segmentMs)/stepMs));
+    const eased=1-Math.pow(1-within,3),a=offsets[segment],b=offsets[segment+1];
+    ghost.style.transform='translate3d('+(a.x+(b.x-a.x)*eased)+'px,'+(a.y+(b.y-a.y)*eased)+'px,0) scale('+(serverManaged?1:1.035)+')';
+    if(elapsed>=totalMs){commit();return;}
+    frameId=requestAnimationFrame(paint);
+  };
+  anim={cancel(){
+    if(finished)return;finished=true;cleanup();
+  }};
+  moveAnim=anim;
+  frameId=requestAnimationFrame(paint);
 }
 function mirrorMove(move){
   if(!move||typeof move.from!=='string'||typeof move.to!=='string')return null;
