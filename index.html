@@ -9365,7 +9365,7 @@ const labActivityHost=$('vLab');if(labActivityHost){['pointerdown','keydown','sc
    const winnerId=outcome==='win'?p1Id:outcome==='loss'?p2Id:null;
    const resultText=outcome==='draw'?'Ничья':'Победа '+(outcome==='win'?p1Nick:p2Nick);
    const replaySettings=row.settings&&typeof row.settings==='object'?row.settings:{};
-   const replayTitle=row.category==='raut'?'🏛 Раут · '+String(replaySettings.raut_label||'Клубный раут')+' · '+String(replaySettings.raut_round_label||'Матч')+' · партия '+(Number(replaySettings.raut_phase||0)+1)+' · '+resultText:resultText;
+   const replayTitle=row.category==='raut'?'🏛 Раут · '+String(replaySettings.raut_label||'Клубный раут')+' · '+String(replaySettings.raut_round_label||'Матч')+' · партия '+(Number(replaySettings.raut_phase||0)+1)+' · '+resultText:row.category==='tour'?'🏆 Турнир · '+String(replaySettings.tournament_label||replaySettings.archive_label||'Турнир')+' · '+resultText:row.category==='champ'?'👑 Чемпионат · '+String(replaySettings.championship_label||replaySettings.archive_label||'Чемпионат')+' · '+resultText:resultText;
    const moves=(Array.isArray(row.moves)?row.moves:[]).map(move=>({
     side:Number(move.side)||1,
     from:Number(move.from_row)+','+Number(move.from_col),
