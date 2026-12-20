@@ -6469,7 +6469,7 @@ function unlockMoveAudio(){
   if(!audioCtx)return;
   const ac=audioCtx;
   const warm=()=>{if(audioWarmupDone||ac!==audioCtx||!ac||ac.state!=='running')return;try{const silent=ac.createBuffer(1,1,22050),src=ac.createBufferSource();src.buffer=silent;src.connect(ac.destination);src.start(0);audioWarmupDone=true;}catch(e){}};
-  if(ac.state!=='running')ac.resume().then(warm).catch(()=>{});else warm();
+  if(ac.state==='suspended')ac.resume().then(warm).catch(()=>{});else warm();
 }
 window.addEventListener('pointerdown',unlockMoveAudio,{passive:true});
 window.addEventListener('touchstart',unlockMoveAudio,{passive:true});
@@ -6493,7 +6493,7 @@ function playMoveSound(delaySec = 0){
         src.start(startAt,0);src.stop(startAt+0.37);
       }catch(e){}
     };
-    if(ac.state!=='running')ac.resume().then(schedule).catch(()=>{});else schedule();
+    if(ac.state==='suspended')ac.resume().then(schedule).catch(()=>{});else schedule();
   };
   if(!audioCtx||!moveAudioBuffer){initMoveAudio().then(buf=>{if(buf&&soundEnabled)playMoveSound(delaySec)});return;}
   play();
