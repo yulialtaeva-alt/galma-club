@@ -5388,8 +5388,29 @@ function lobbyHighlight(text,query,candidates){
  return safe.replace(/(\p{Extended_Pictographic}(?:\uFE0F|\uFE0E)?(?:\u200D\p{Extended_Pictographic}(?:\uFE0F|\uFE0E)?)*)/gu,'<span class="lobby-inline-emoji">$1</span>');
 }
 
+let galmaMidnightPhotoCleanupAt=0,galmaMidnightPhotoCleanupPromise=null;
+async function cleanupExpiredMidnightCameraPhotos(){
+ const client=window.galmaSupabase;
+ if(!client||!me||!me.id||isGuest||!navigator.onLine)return;
+ if(galmaMidnightPhotoCleanupPromise)return galmaMidnightPhotoCleanupPromise;
+ if(Date.now()-galmaMidnightPhotoCleanupAt<6*3600000)return;
+ const task=(async()=>{
+  const {data,error}=await client.rpc('galma_expired_midnight_photo_paths');
+  if(error)throw error;
+  const paths=(Array.isArray(data)?data:[]).map(row=>String(row&&row.path||'')).filter(path=>path&&path.split('/').length>=3&&/\.jpg$/i.test(path));
+  if(paths.length){
+   const {error:removeError}=await client.storage.from('galma-midnight-notes').remove(paths);
+   if(removeError)throw removeError;
+  }
+  galmaMidnightPhotoCleanupAt=Date.now();
+ }).catch(error=>console.warn('Galma camera photo retention cleanup failed:',error)).finally(()=>{if(galmaMidnightPhotoCleanupPromise===task)galmaMidnightPhotoCleanupPromise=null;});
+ galmaMidnightPhotoCleanupPromise=task;
+ return task;
+}
+
 function drawLobbyMessages(){
  const log=$('lLog');if(!log)return;
+ cleanupExpiredMidnightCameraPhotos();
  const query=String($('lobbySearch')?.value||'').trim().toLocaleLowerCase('ru-RU'),state=lobbyInteractionState();
  const filtered=lMsgs.filter(m=>!query||(m.text+' '+m.authorName).toLocaleLowerCase('ru-RU').includes(query));
  const messageById=new Map(lMsgs.map(m=>[m.messageId,m]));
