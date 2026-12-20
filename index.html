@@ -7752,6 +7752,9 @@ initEmojiPickers();
   }
   curT=table;activeTableId=table.id;
   loadTableState(curT);
+  // Подтягиваем общие партии и анализируем их в свободные интервалы,
+  // чтобы новый игрок получил накопленный опыт до своей следующей партии.
+  if(curT.isBotPractice===true)void loadHomeBlockerLearning();
   $('mainWrap').classList.remove('hall-wide');
   hide('vClub');show('vGame');
   drawTChat();drawBoard();updRole();updBars();
