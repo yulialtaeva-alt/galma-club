@@ -4597,7 +4597,7 @@ window.galmaReceiveClubMessage=function(message){
  const myId=String(me&&me.id||'me'),myNick=String(me&&me.nick||'').toLocaleLowerCase('ru-RU');
  const incoming=String(normalized.authorId||'')!==myId;
  const mentioned=incoming&&(normalized.mentions.includes(myId)||(myNick&&normalized.text.toLocaleLowerCase('ru-RU').includes('@'+myNick)));
- if(incoming)playGalmaUiSound(mentioned?'mention':'message');
+ if(mentioned)playGalmaUiSound('mention');
  lMsgs.push(normalized);saveLobbyMessages();drawLobbyMessages();drawHall();
  if(incoming){
   updateLobbyUnreadBadge();
@@ -5487,7 +5487,7 @@ function openPrev(id){
 }
 function drawTop(){
   $('topSubTabs').innerHTML='';
-  const all=(isGuest?bots:new Array(me,...bots)).filter(p=>!p.hide).sort((a,b)=>playerRating(b)-playerRating(a)).slice(0,20);
+  const all=(isGuest?bots:new Array(me,...bots)).filter(p=>!p.hide&&!isGalmaBotPlayer(p)).sort((a,b)=>playerRating(b)-playerRating(a)).slice(0,20);
   const rows=all.map((p,i)=>{
     const rV=playerRating(p),g=publicRatingStyle(p,'total').c,place=i<3?' top20-place-'+(i+1):'';
     const rank=i<3?'<span class="top20-podium-medal" aria-label="Место '+(i+1)+'">'+['I','II','III'][i]+'</span>':String(i+1).padStart(2,'0');
@@ -6579,6 +6579,10 @@ function unlockMoveAudio(){
 }
 window.addEventListener('pointerdown',unlockMoveAudio,{passive:true,capture:true});
 window.addEventListener('touchstart',unlockMoveAudio,{passive:true,capture:true});
+window.addEventListener('click',unlockMoveAudio,{passive:true,capture:true});
+window.addEventListener('keydown',unlockMoveAudio,{passive:true,capture:true});
+window.addEventListener('pageshow',()=>{if(audioCtx&&audioCtx.state!=='closed')unlockMoveAudio();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&audioCtx&&audioCtx.state!=='closed')unlockMoveAudio();});
 function playMoveSound(delaySec = 0){
   if(!soundEnabled)return;
   const play=()=>{
