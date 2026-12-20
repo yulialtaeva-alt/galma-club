@@ -4597,7 +4597,7 @@ window.galmaReceiveClubMessage=function(message){
  const myId=String(me&&me.id||'me'),myNick=String(me&&me.nick||'').toLocaleLowerCase('ru-RU');
  const incoming=String(normalized.authorId||'')!==myId;
  const mentioned=incoming&&(normalized.mentions.includes(myId)||(myNick&&normalized.text.toLocaleLowerCase('ru-RU').includes('@'+myNick)));
- if(mentioned)playGalmaUiSound('mention');
+ if(incoming)playGalmaUiSound(mentioned?'mention':'message');
  lMsgs.push(normalized);saveLobbyMessages();drawLobbyMessages();drawHall();
  if(incoming){
   updateLobbyUnreadBadge();
@@ -6577,8 +6577,8 @@ function unlockMoveAudio(){
   const warm=()=>{if(ac!==audioCtx||!ac||ac.state!=='running')return;flushPendingGalmaUiSounds(ac);};
   if(ac.state!=='running')ac.resume().then(warm).catch(()=>{});else warm();
 }
-window.addEventListener('pointerdown',unlockMoveAudio,{passive:true});
-window.addEventListener('touchstart',unlockMoveAudio,{passive:true});
+window.addEventListener('pointerdown',unlockMoveAudio,{passive:true,capture:true});
+window.addEventListener('touchstart',unlockMoveAudio,{passive:true,capture:true});
 function playMoveSound(delaySec = 0){
   if(!soundEnabled)return;
   const play=()=>{
@@ -6890,27 +6890,29 @@ function galmaBotMoves(board,side){
 function galmaBotApply(board,m){const next=board.map(row=>row.slice());next[m.to.r][m.to.c]=next[m.from.r][m.from.c];next[m.from.r][m.from.c]=0;return next;}
 function galmaBotEvaluate(board){
  const h=homes('m3x4'),pHome=new Set(h.p1S),bHome=new Set(h.p2S),pTarget=new Set(h.p1T),bTarget=new Set(h.p2T);
- let pIn=0,bIn=0,pDone=0,bDone=0,pTrapped=0,pMobile=0,pExitMoves=0,bExitMoves=0,gateBlock=0,homePerimeter=0,bDistance=0;
- const perimeter=new Set();
+ let pIn=0,bIn=0,pDone=0,bDone=0,pTrapped=0,pMobile=0,pExitMoves=0,bExitMoves=0,bTrapped=0,bMobile=0,homePerimeter=0,botHomePerimeter=0,botGateBlocked=0,bDistance=0;
+ const perimeter=new Set(),botPerimeter=new Set();
  for(const key of pHome){const [r,c]=key.split(',').map(Number);for(const [dr,dc] of GALMA_BOT_DIRS){const nr=r+dr,nc=c+dc,k=nr+','+nc;if(nr>=0&&nr<8&&nc>=0&&nc<8&&!pHome.has(k))perimeter.add(k);}}
+ for(const key of bHome){const [r,c]=key.split(',').map(Number);for(const [dr,dc] of GALMA_BOT_DIRS){const nr=r+dr,nc=c+dc,k=nr+','+nc;if(nr>=0&&nr<8&&nc>=0&&nc<8&&!bHome.has(k))botPerimeter.add(k);}}
  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
   const v=board[r][c],key=r+','+c;
-  if(v===1){if(pHome.has(key))pIn++;if(pTarget.has(key))pDone++;}
-  if(v===2){if(bHome.has(key))bIn++;if(bTarget.has(key))bDone++;if(perimeter.has(key))homePerimeter++;if(['4,0','4,1','4,2','4,3','5,4','6,4','7,4'].includes(key))gateBlock++;let nearest=99;for(const target of bTarget){const [tr,tc]=target.split(',').map(Number);nearest=Math.min(nearest,Math.abs(r-tr)+Math.abs(c-tc));}bDistance+=nearest;}
+  if(v===1){if(pHome.has(key))pIn++;if(pTarget.has(key))pDone++;if(botPerimeter.has(key))botGateBlocked++;}
+  if(v===2){if(bHome.has(key))bIn++;if(bTarget.has(key))bDone++;if(perimeter.has(key))homePerimeter++;if(botPerimeter.has(key))botHomePerimeter++;let nearest=99;for(const target of bTarget){const [tr,tc]=target.split(',').map(Number);nearest=Math.min(nearest,Math.abs(r-tr)+Math.abs(c-tc));}bDistance+=nearest;}
  }
  // Считаем реальные доступные выходы, включая полные цепочки прыжков.
- // Иначе оценка могла объявить шашку запертой, хотя multi-hop маршрут открыт.
  for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(board[r][c]===1&&pHome.has(r+','+c)){
   const exits=galmaBotMovesFrom(board,1,r,c).filter(move=>!pHome.has(move.to.r+','+move.to.c));
   pExitMoves+=exits.length;if(exits.length)pMobile++;else pTrapped++;
  }
  for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(board[r][c]===2&&bHome.has(r+','+c)){
-  bExitMoves+=galmaBotMovesFrom(board,2,r,c).filter(move=>!bHome.has(move.to.r+','+move.to.c)).length;
+  const exits=galmaBotMovesFrom(board,2,r,c).filter(move=>!bHome.has(move.to.r+','+move.to.c));
+  bExitMoves+=exits.length;if(exits.length)bMobile++;else bTrapped++;
  }
- // Страж строит выигрышную позицию: сдерживает белых, но не жертвует
- // собственным выходом, продвижением и завершением гонки ради вечной блокады.
- return pIn*230+pTrapped*175-pMobile*105-pExitMoves*38+homePerimeter*78+gateBlock*48
-  -bIn*145+bExitMoves*52+bDone*250-pDone*255-bDistance*96;
+ // Баланс: сначала собственный выход и продвижение, затем давление на чужие ворота.
+ // Периметры обоих домов считаются отдельно: это ключевые клетки для ранней блокады.
+ return pIn*260+pTrapped*245-pMobile*145-pExitMoves*52+homePerimeter*112
+  -bIn*285+bExitMoves*14+bMobile*28-bTrapped*175+botHomePerimeter*105-botGateBlocked*125
+  +bDone*300-pDone*330-bDistance*112;
 }
 function galmaBotMovesFrom(board,side,r,c){
  const result=[],seen=new Set([r+','+c]),dest=new Set();
@@ -7065,7 +7067,7 @@ function homeBlockerMoveScore(board,root){
 function homeBlockerBehaviorPressure(board){
  // Подмечаем повторяющиеся выходы человека из дома и усиливаем контроль именно этих ворот.
  const h=homes('m3x4'),pHome=new Set(h.p1S),laneCounts=new Map();
- const humanMoves=moveHistory.filter(x=>x&&x.side===1).slice(-10);
+ const humanMoves=moveHistory.filter(x=>x&&x.side===1).slice(-24);
  for(const item of humanMoves){
   const from=String(item.from||''),to=String(item.to||'');
   if(pHome.has(from)&&to&&!pHome.has(to))laneCounts.set(to,(laneCounts.get(to)||0)+1);
@@ -7076,7 +7078,7 @@ function homeBlockerBehaviorPressure(board){
   const exits=galmaBotMovesFrom(board,1,r,c).filter(m=>!pHome.has(m.to.r+','+m.to.c));
   for(const move of exits){
    const count=laneCounts.get(move.to.r+','+move.to.c)||0;
-   if(count)pressure+=Math.min(3,count)*24;
+   if(count)pressure+=Math.min(4,count)*42;
   }
  }
  return Math.min(120,pressure);
