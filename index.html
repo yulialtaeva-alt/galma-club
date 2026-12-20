@@ -12447,32 +12447,30 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     return pool[Math.floor(Math.random()*pool.length)];
   }
 
-  // Play the original club chime only after an explicit successful login.
-  // Restored sessions and navigation never call this function.
+  // Preload the original chime early; play it once immediately after explicit auth success.
+  // No delayed "next tap" fallback: restored sessions and navigation stay silent.
   let galmaLoginChimePlayed = false;
+  const galmaLoginChimeAudio = new Audio('tanweraman-chimes-sound-effects-hq-325255.mp3');
+  galmaLoginChimeAudio.preload = 'auto';
+  galmaLoginChimeAudio.volume = 0.22;
+  galmaLoginChimeAudio.load();
   function playGalmaLoginChime() {
     if (galmaLoginChimePlayed) return;
-    const audio = new Audio('tanweraman-chimes-sound-effects-hq-325255.mp3');
-    audio.preload = 'auto';
-    audio.volume = 0.22; // тихое воспроизведение, исходный файл не изменяется
-    const attempt = () => {
-      if (galmaLoginChimePlayed) return;
-      const result = audio.play();
-      if (result && typeof result.then === 'function') {
-        result.then(() => {
-          galmaLoginChimePlayed = true;
-          document.removeEventListener('pointerdown', retry, true);
-          document.removeEventListener('keydown', retry, true);
-        }).catch(() => {});
-      } else {
-        galmaLoginChimePlayed = true;
+    galmaLoginChimePlayed = true;
+    try {
+      galmaLoginChimeAudio.currentTime = 0;
+      const result = galmaLoginChimeAudio.play();
+      if (result && typeof result.catch === 'function') {
+        result.catch(error => {
+          // Browser autoplay restrictions may prevent playback; never play late on an unrelated tap.
+          console.warn('Galma login chime playback was blocked by the browser:', error);
+          galmaLoginChimePlayed = false;
+        });
       }
-    };
-    const retry = () => attempt();
-    attempt();
-    // Some mobile browsers defer playback until the next user gesture.
-    document.addEventListener('pointerdown', retry, {once:true, capture:true});
-    document.addEventListener('keydown', retry, {once:true, capture:true});
+    } catch (error) {
+      galmaLoginChimePlayed = false;
+      console.warn('Galma login chime could not start:', error);
+    }
   }
   const localDoAuth = window.doAuth;
   let galmaAuthRequestInFlight = false;
@@ -12522,9 +12520,10 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       if (!data.user) throw new Error('Supabase не вернул пользователя.');
       const { error: sessionError } = await sb.rpc('galma_claim_active_session');
       if (sessionError) throw sessionError;
+      // Start the already-preloaded chime as soon as authentication and the active-session claim succeed.
+      playGalmaLoginChime();
       const player = await fetchOwnPlayer(data.user.id);
       await enterServerPlayer(player);
-      playGalmaLoginChime();
     } catch (error) {
       console.error('Galma Supabase authentication failed:', error);
       const code=String(error && (error.code || error.status) || '').toLowerCase();
