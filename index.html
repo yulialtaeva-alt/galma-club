@@ -4561,8 +4561,17 @@ window.galmaPendingClubAnnouncements=window.galmaPendingClubAnnouncements||[];
 const GalmaClubChatTransport={
   adapter:null,
   unsubscribe:null,
-  configure(adapter){if(this.unsubscribe){try{this.unsubscribe();}catch(e){}}this.unsubscribe=null;this.adapter=null;if(!adapter)return true;if(typeof adapter.publish!=='function'||typeof adapter.subscribe!=='function')return false;this.adapter=adapter;if(Array.isArray(window.galmaPendingClubAnnouncements)&&window.galmaPendingClubAnnouncements.length){const queued=window.galmaPendingClubAnnouncements.splice(0);queued.forEach(message=>Promise.resolve(adapter.publish(message)).catch(error=>{window.galmaPendingClubAnnouncements.push(message);console.warn('Queued Galma announcement could not be published:',error);}));}this.unsubscribe=adapter.subscribe(event=>{if(event&&(event.type||event.event)&&(String(event.type||event.event).startsWith("typing.")||String(event.type||event.event).startsWith("reaction.")||String(event.type||event.event).startsWith("pin.")||String(event.type||event.event).startsWith("message.")))window.galmaReceiveClubChatEvent(event);else window.galmaReceiveClubMessage(event);});return true;},
-  publish(message){return this.adapter?this.adapter.publish(message):publishLobbyMessage(message);},
+  configure(adapter){if(this.unsubscribe){try{this.unsubscribe();}catch(e){}}this.unsubscribe=null;this.adapter=null;if(!adapter)return true;if(typeof adapter.publish!=='function'||typeof adapter.subscribe!=='function')return false;this.adapter=adapter;const queuedPublishes=this.pendingPublishes.splice(0);queuedPublishes.forEach(item=>{clearTimeout(item.timer);if(item.uid!==String(me&&me.id||'')){item.reject(new Error('Профиль сменился до отправки сообщения.'));return;}Promise.resolve(adapter.publish(item.message)).then(item.resolve,item.reject);});if(Array.isArray(window.galmaPendingClubAnnouncements)&&window.galmaPendingClubAnnouncements.length){const queued=window.galmaPendingClubAnnouncements.splice(0);queued.forEach(message=>Promise.resolve(adapter.publish(message)).catch(error=>{window.galmaPendingClubAnnouncements.push(message);console.warn('Queued Galma announcement could not be published:',error);}));}this.unsubscribe=adapter.subscribe(event=>{if(event&&(event.type||event.event)&&(String(event.type||event.event).startsWith("typing.")||String(event.type||event.event).startsWith("reaction.")||String(event.type||event.event).startsWith("pin.")||String(event.type||event.event).startsWith("message.")))window.galmaReceiveClubChatEvent(event);else window.galmaReceiveClubMessage(event);});return true;},
+  pendingPublishes:[],
+  publish(message){
+    if(this.adapter)return this.adapter.publish(message);
+    if(me&&me.id&&!isGuest)return new Promise((resolve,reject)=>{
+      const item={message,uid:String(me.id),resolve,reject,timer:null};
+      item.timer=setTimeout(()=>{this.pendingPublishes=this.pendingPublishes.filter(x=>x!==item);reject(new Error('Общий чат ещё подключается. Сообщение не потеряно — отправьте его повторно.'));},15000);
+      this.pendingPublishes.push(item);
+    });
+    return publishLobbyMessage(message);
+  },
   subscribe(handler){return this.adapter?this.adapter.subscribe(handler):(()=>{});},
   setReaction(payload){return this.adapter&&typeof this.adapter.setReaction==='function'?this.adapter.setReaction(payload):Promise.reject(new Error('Серверные реакции недоступны.'));},
   setPinned(payload){return this.adapter&&typeof this.adapter.setPinned==='function'?this.adapter.setPinned(payload):Promise.resolve({localOnly:true});},
@@ -5282,7 +5291,7 @@ function canDeleteLobbyMessages(message){
  if(!me||isGuest||!message)return false;
  const own=String(message.authorId||message.id||'')===String(me.id||'');
  const nick=String(me.nick||'').trim().toLocaleLowerCase('ru-RU');
- const ariAdmin=nick==='ари'||me.role==='admin';
+ const ariAdmin=String(me.id||'')==='a8f60528-510a-46cf-8d90-14aaa3c3ecce'||nick==='ари'||String(me.role||'').toLowerCase()==='admin';
  return own||ariAdmin;
 }
 function canPinLobbyMessages(){
@@ -5325,7 +5334,7 @@ function drawLobbyMessages(){
  const messageById=new Map(lMsgs.map(m=>[m.messageId,m]));
  const mentionCandidates=lobbyMentionCandidates(),canPin=canPinLobbyMessages();
  log.innerHTML=filtered.map(x=>{
-  const p=x.id?findP(x.id):null,resolvedName=String((p&&p.nick)||x.authorName||x.s||'Игрок').trim(),authorId=String(x.id||x.authorId||'').toLowerCase(),authorName=resolvedName.toLocaleLowerCase('ru-RU'),isAri=authorId==='ari'||authorName==='ари',isMorty=authorId==='morty'||authorName==='морти',nickKey=resolvedName.toLocaleLowerCase('ru-RU'),isNamedPrivileged=nickKey==='тт'||nickKey==='полночный бред',isAdminAuthor=Boolean(p&&(p.role==='admin'||p.isAdmin===true||p.admin===true))||(typeof isReservedAdminNick==='function'&&isReservedAdminNick(p&&p.nick||x.s)),featured=isAri||isMorty||isNamedPrivileged||isAdminAuthor,ring=p?publicRatingStyle(p,'total').c:'ring-yellow';
+  const p=x.id?findP(x.id):null,resolvedName=String((p&&p.nick&&p.nick!=='Игрок'?p.nick:'')||(x.authorName&&x.authorName!=='Игрок'?x.authorName:'')||(p&&p.nick)||x.authorName||x.s||'Игрок').trim(),authorId=String(x.id||x.authorId||'').toLowerCase(),authorName=resolvedName.toLocaleLowerCase('ru-RU'),isAri=authorId==='ari'||authorName==='ари',isMorty=authorId==='morty'||authorName==='морти',nickKey=resolvedName.toLocaleLowerCase('ru-RU'),isNamedPrivileged=nickKey==='тт'||nickKey==='полночный бред',isAdminAuthor=Boolean(p&&(p.role==='admin'||p.isAdmin===true||p.admin===true))||(typeof isReservedAdminNick==='function'&&isReservedAdminNick(p&&p.nick||x.s)),featured=isAri||isMorty||isNamedPrivileged||isAdminAuthor,ring=p?publicRatingStyle(p,'total').c:'ring-yellow';
   const voice=isAri?' chat-row-ari':isMorty?' chat-row-morty':(isNamedPrivileged?' chat-row-privileged':(isAdminAuthor?' chat-row-admin':'')),stamp=Number(x.ts)?'<small class="chat-row-time">'+new Date(Number(x.ts)).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+'</small>':'';
   const nickPalette=['#e6b56f','#b8c98d','#c69bd4','#83c5c8','#e59a9a','#9db7e5','#d7b18c','#b6a4d8','#9fc6a8','#d4c17e'];let nickHash=0;for(const ch of String(x.id||x.authorId||resolvedName))nickHash=(nickHash*31+ch.charCodeAt(0))>>>0;const nickColor=isAri?'#dca39b':isMorty?'#d8b979':(isNamedPrivileged||isAdminAuthor?'#f0c77f':nickPalette[nickHash%nickPalette.length]);
   const reply=x.replyToId?messageById.get(x.replyToId):null,replyHTML=reply?'<div class="lobby-reply-quote">↳ '+escChat(reply.authorName)+': '+escChat(reply.text.slice(0,130))+'</div>':'';
