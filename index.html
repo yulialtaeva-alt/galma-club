@@ -4949,7 +4949,7 @@ function fmtScore(n){return Number.isInteger(n)?String(n):String(n).replace('.',
 function escChat(v){return String(v??'').replace(/[&<>\"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[ch]));}
 function toggleMenu(s){
  const door=$('sideMenu')?.querySelector('.galma-admin-door-entry');
- const ari=Boolean(me&&!isGuest&&['ари','ari'].includes(String(me.nick||'').trim().toLocaleLowerCase('ru-RU')));
+ const ari=Boolean(me&&!isGuest&&(String(me.role||'').trim().toLowerCase()==='admin'||['ари','ari'].includes(String(me.nick||'').trim().toLocaleLowerCase('ru-RU'))));
  if(door){door.hidden=!ari;door.style.display=ari?'':'none';door.setAttribute('aria-hidden',ari?'false':'true');door.tabIndex=ari?0:-1;}
  $('sideMenu').classList.toggle('hidden',!s)
 }
@@ -17673,7 +17673,7 @@ html,body{
 (function(){
  'use strict';
  function adminOnly(){
-  try{return Boolean(typeof me!=='undefined'&&me&&!isGuest&&String(me.id||'')==='a8f60528-510a-46cf-8d90-14aaa3c3ecce'&&String(me.role||'').trim().toLowerCase()==='admin'&&['ари','ari'].includes(String(me.nick||'').trim().toLocaleLowerCase('ru-RU')))}catch(e){return false}
+  try{return Boolean(typeof me!=='undefined'&&me&&!isGuest&&String(me.role||'').trim().toLowerCase()==='admin')}catch(e){return false}
  }
  window.galmaCanAccessHQ=adminOnly;
  const originalOpenDoor=window.openAdminDoor;
