@@ -4622,7 +4622,11 @@ window.galmaReceiveClubChatEvent=function(event){
  const type=String(event.type||event.event||''),data=event.payload&&typeof event.payload==='object'?event.payload:event;
  if(type==='chat.snapshot'){
   const rows=Array.isArray(data.messages)?data.messages:[];
-  lMsgs=rows.map(normalizeLobbyMessage).filter(item=>item&&item.messageId!=='galma-welcome');
+  const seen=new Set();
+  lMsgs=rows.map(normalizeLobbyMessage).filter(item=>{
+   if(!item||item.messageId==='galma-welcome'||seen.has(item.messageId))return false;
+   seen.add(item.messageId);return true;
+  });
   saveLobbyMessages();drawLobbyMessages();return;
  }
  if(type==='message.deleted'){
@@ -4652,6 +4656,18 @@ window.galmaReceiveClubChatEvent=function(event){
   if(type==='reaction.created'&&index<0)list.push({userId:String(row.user_id||''),code:String(row.reaction_code||''),nickname:String(row.nickname||'')});
   if(type==='reaction.deleted'&&index>=0)list.splice(index,1);
   drawLobbyMessages();return;
+ }
+ // Realtime INSERT events carry the normalized message object itself (without a type field).
+ // Accept both that shape and an explicitly typed message.created event, deduplicating by server UUID.
+ const incomingPayload=(type==='message.created'||(!type&&data&&(data.messageId||data.mid))?data:null);
+ if(incomingPayload&&(incomingPayload.messageId||incomingPayload.mid)&&(incomingPayload.authorId||incomingPayload.author_id)){
+  const incoming=normalizeLobbyMessage(incomingPayload);
+  if(incoming){
+   lMsgs=lMsgs.filter(item=>String(item.messageId)!==String(incoming.messageId));
+   lMsgs.push(incoming);saveLobbyMessages();drawLobbyMessages();
+   if(Array.isArray(incoming.mentions)&&incoming.mentions.includes(String(me&&me.id||'')))showLobbyMentionNotification(incoming);
+  }
+  return;
  }
  if(type!=='typing.started'&&type!=='typing.stopped')return;
  if(String(data.channel||'lobby')!=='lobby')return;
@@ -12386,7 +12402,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const metadata = row.metadata && typeof row.metadata === 'object' ? row.metadata : {};
     const cachedServerName = galmaLobbyAuthorNames.get(authorId);
     const profileName = String(profile && profile.nick || '');
-    const authorName = String(metadata.systemAuthor ||
+    const authorName = String(metadata.systemAuthor || metadata.authorName ||
       (cachedServerName && cachedServerName !== 'Игрок' ? cachedServerName : '') ||
       (profileName && profileName !== 'Игрок' ? profileName : '') ||
       (String(me && me.id || '') === authorId ? me.nick : '') || 'Игрок');
@@ -12568,7 +12584,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         async publish(message) {
           if (!me || String(me.id || '') !== uid) throw new Error('Серверный профиль изменился. Обновите гостиную.');
           const rawImage = typeof message.img === 'string' ? message.img : '';
-          const metadata = {...(message.metadata && typeof message.metadata === 'object' ? message.metadata : {}), ...(rawImage ? {img:rawImage} : {})};
+          const metadata = {...(message.metadata && typeof message.metadata === 'object' ? message.metadata : {}), authorName:String(me&&me.nick||'Игрок'), ...(rawImage ? {img:rawImage} : {})};
           const mentions = (Array.isArray(message.mentions) ? message.mentions : [])
             .map(String).filter(id => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id));
           const replyId = String(message.replyToId || '');
