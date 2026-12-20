@@ -9465,6 +9465,10 @@ const labActivityHost=$('vLab');if(labActivityHost){['pointerdown','keydown','sc
    if(request!==archiveRequest)return;
    const serverSavedIds=new Set(serverSaved.map(x=>String(x.serverRecordId||'')));
    saved=saved.filter(x=>!x.serverRecordId||!serverSavedIds.has(String(x.serverRecordId))).concat(serverSaved);
+   const isHomeBotRecord=g=>Boolean(g&&(String(g.p1Id||'')===String(GALMA_HOME_BLOCKER_BOT.id)||String(g.p2Id||'')===String(GALMA_HOME_BLOCKER_BOT.id)||/клубный страж/i.test(String(g.p1Nick||'')+' '+String(g.p2Nick||''))));
+   // Убираем и старые локальные копии тренировок: они больше не должны засорять архив.
+   games=games.filter(g=>!isHomeBotRecord(g));
+   saved=saved.filter(g=>!isHomeBotRecord(g));
    games=cleanGameArchive(games);
    const serverMatchIds=new Set(serverGames.map(game=>String(game.matchId||'')));
    const samePlayers=(a,b)=>[String(a.p1Id||''),String(a.p2Id||'')].sort().join('|')===[String(b.p1Id||''),String(b.p2Id||'')].sort().join('|');
