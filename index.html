@@ -12530,6 +12530,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       // A profile switch can happen while the two public queries are in flight.
       // Never let the previous account's response overwrite the new account's roster.
       if (!me || String(me.id || '') !== requestedUid || isGuest) return;
+      const ownServerProfile=(profilesResult.data||[]).find(profile=>String(profile.id)===requestedUid);
+      if(ownServerProfile){me.invisibilityCloak=Boolean(ownServerProfile.invisibility_cloak);try{localStorage.setItem('g_full3',JSON.stringify(me));}catch(error){}if(typeof renderCloakGiftSettings==='function')renderCloakGiftSettings();}
       const grouped = new Map();
       (ratingsResult.data || []).forEach(row => {
         const id = String(row.player_id || '');
