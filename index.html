@@ -5122,7 +5122,7 @@ function syncHallContactRows(){
 }
 function ensureHomeBlockerTable(){
  const id=GALMA_HOME_BLOCKER_BOT.id;
- if(!tbls.some(t=>String(t.id)===id))tbls.push({id,owner:id,n:'Страж Дома · 3×4',m:'m3x4',tSec:10,rSec:120,homeLim:30,swap:true,min:0,cCol:1,bTheme:'th-classic',p1:null,p2:id,sp:[],state:null,isBotPractice:true});
+ if(!tbls.some(t=>String(t.id)===id))tbls.push({id,owner:id,n:'Страж Дома · 3×4',m:'m3x4',tSec:10,rSec:120,homeLim:80,swap:true,min:0,cCol:1,bTheme:'th-classic',p1:null,p2:id,sp:[],state:null,isBotPractice:true});
 }
 function drawHall(){
   ensureHomeBlockerTable();
@@ -6847,17 +6847,18 @@ async function loadHomeBlockerLearning(){
  }
 }
 function homeBlockerMoveScore(board,root){
- const replies=galmaBotCandidates(root.board,1,7);let worst=Infinity;
+ // Ограниченный просмотр: не допускаем экспоненциального роста расчёта на поздней стадии.
+ const replies=galmaBotCandidates(root.board,1,4);let worst=Infinity;
  if(!replies.length)worst=galmaBotEvaluate(root.board);
  for(const reply of replies){
-  const counters=galmaBotCandidates(reply.board,2,5);
+  const counters=galmaBotCandidates(reply.board,2,2);
   const score=counters.length?galmaBotEvaluate(counters[0].board):galmaBotEvaluate(reply.board);
   if(score<worst)worst=score;
  }
  return worst;
 }
 function chooseHomeBlockerMove(){
-  const roots=galmaBotCandidates(brd,2,24);if(!roots.length)return null;
+  const roots=galmaBotCandidates(brd,2,12);if(!roots.length)return null;
   const recent=moveHistory.filter(x=>x.side===2).slice(-4);
   // Пока белые не заперты в исходном доме, Страж избегает бессмысленных повторов.
   // После полного запора повторные ходы разрешены: они могут удерживать блокаду.
