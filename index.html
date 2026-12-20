@@ -9635,7 +9635,7 @@ const labActivityHost=$('vLab');if(labActivityHost){['pointerdown','keydown','sc
   window.labCloseArchive=function(){hide('mLabArchive')};
   window.labOpenArchive=function(){const modal=$('mLabArchive');if(modal){const categoryRows=modal.querySelectorAll('.lab-archive-tabs:not(.lab-archive-modes)');categoryRows.forEach((row,index)=>{if(index>0)row.remove()})}labRenderArchive();show('mLabArchive')};
   function normalizeArchiveCategory(record){if(!record||typeof record!=='object')return 'hall';const raw=String(record.category||record.recordType||record.record_type||record.gameCategory||record.sourceType||'').trim().toLowerCase();if(['saved','saved_match','analysis','personal','personal_record','my_records'].includes(raw))return 'saved';if(['tour','tournament','competition','big_tournament','club_tournament'].includes(raw)||raw.includes('турнир'))return 'tour';if(['champ','championship','club_championship','annual_championship'].includes(raw)||raw.includes('чемпион'))return 'champ';if(['raut','round','club_raut','raut_match'].includes(raw)||raw.includes('раут'))return 'raut';if(['hall','lobby','normal','rated','ranked',''].includes(raw))return 'hall';const label=String(record.title||record.resultText||record.result_text||'').toLowerCase();if(label.includes('золот')&&label.includes('гамбит'))return 'gambit';if(label.includes('раут'))return 'raut';if(label.includes('чемпионат'))return 'champ';if(label.includes('турнир'))return 'tour';return 'hall';}
-  function normalizeArchiveMode(value){const raw=String(value||'m3x3').toLowerCase().replace(/[×х]/g,'x');if(['m3x4','3x4','3-4','three_four'].includes(raw))return 'm3x4';if(['tri','triangle','corner','ugol','угол','треугольник'].includes(raw))return 'tri';return 'm3x3';}
+  function normalizeArchiveMode(value){const raw=String(value??'').trim().toLowerCase().replace(/[×х]/g,'x').replace(/\s+/g,' ').replace(/[‐‑‒–—]/g,'-');if(!raw||['m3x3','3x3','3-3','3/3','three_three'].includes(raw))return 'm3x3';if(['m3x4','3x4','3-4','3/4','3 на 4','three_four','threefour'].includes(raw))return 'm3x4';if(['tri','triangle','corner','ugol','угол','треугольник'].includes(raw))return 'tri';return 'm3x3';}
   function archiveModeLabel(value){const mode=normalizeArchiveMode(value);return mode==='m3x4'?'3×4':mode==='tri'?'Угол':'3×3';} function mapServerReplay(row,nickById){
    const p1Id=String(row.player1_id||''),p2Id=String(row.player2_id||'');
    const p1Nick=nickById.get(p1Id)||(findP(p1Id)&&findP(p1Id).nick)||'Игрок 1';
@@ -13010,6 +13010,17 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   galmaLoginChimeAudio.preload = 'auto';
   galmaLoginChimeAudio.volume = 0.22;
   galmaLoginChimeAudio.load();
+  function primeGalmaLoginChime() {
+    const audio=galmaLoginChimeAudio;
+    if(audio.dataset.galmaUnlocked==='1')return;
+    const wasMuted=audio.muted;
+    try{
+      audio.muted=true;
+      const started=audio.play();
+      if(started&&typeof started.then==='function')started.then(()=>{audio.pause();audio.currentTime=0;audio.muted=wasMuted;audio.dataset.galmaUnlocked='1';}).catch(error=>{audio.muted=wasMuted;console.warn('Galma login chime could not be primed:',error);});
+      else{audio.pause();audio.currentTime=0;audio.muted=wasMuted;audio.dataset.galmaUnlocked='1';}
+    }catch(error){audio.muted=wasMuted;console.warn('Galma login chime priming failed:',error);}
+  }
   function playGalmaLoginChime() {
     if (galmaLoginChimePlayed) return;
     galmaLoginChimePlayed = true;
@@ -13037,6 +13048,9 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if (!nickname) return pop('Ошибка','У каждого гостя должно быть имя. Как к вам обращаться?',true);
     if (!password) return pop('Ошибка','Введите пароль',true);
     if (galmaAuthRequestInFlight) return;
+    // Unlock this exact media element during the submit tap, before auth awaits
+    // detach playback from iPad Safari's short-lived user-activation window.
+    primeGalmaLoginChime();
     galmaAuthRequestInFlight = true;
     const authButton = $('btnAuthGo');
     const authButtonLabel = authButton ? authButton.textContent : '';
