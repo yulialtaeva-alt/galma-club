@@ -12475,6 +12475,32 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     return pool[Math.floor(Math.random()*pool.length)];
   }
 
+  // Play the original club chime only after an explicit successful login.
+  // Restored sessions and navigation never call this function.
+  let galmaLoginChimePlayed = false;
+  function playGalmaLoginChime() {
+    if (galmaLoginChimePlayed) return;
+    const audio = new Audio('tanweraman-chimes-sound-effects-hq-325255.mp3');
+    audio.preload = 'auto';
+    const attempt = () => {
+      if (galmaLoginChimePlayed) return;
+      const result = audio.play();
+      if (result && typeof result.then === 'function') {
+        result.then(() => {
+          galmaLoginChimePlayed = true;
+          document.removeEventListener('pointerdown', retry, true);
+          document.removeEventListener('keydown', retry, true);
+        }).catch(() => {});
+      } else {
+        galmaLoginChimePlayed = true;
+      }
+    };
+    const retry = () => attempt();
+    attempt();
+    // Some mobile browsers defer playback until the next user gesture.
+    document.addEventListener('pointerdown', retry, {once:true, capture:true});
+    document.addEventListener('keydown', retry, {once:true, capture:true});
+  }
   const localDoAuth = window.doAuth;
   let galmaAuthRequestInFlight = false;
   window.doAuth = async function () {
@@ -12513,6 +12539,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         const player = profileToPlayer(profile, modes.map(mode => ({mode,rating:50})));
         player.tNick = 0; player.tAva = 0;
         await beginGalmaWelcomeTransition(()=>enterServerPlayer(player));
+        if (data.session) playGalmaLoginChime();
         if (!data.session) pop('Почти готово','Аккаунт создан. Если в Supabase включено подтверждение email, подтвердите адрес и затем войдите.',false);
         return;
       }
@@ -12524,6 +12551,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       if (sessionError) throw sessionError;
       const player = await fetchOwnPlayer(data.user.id);
       await enterServerPlayer(player);
+      playGalmaLoginChime();
     } catch (error) {
       console.error('Galma Supabase authentication failed:', error);
       const code=String(error && (error.code || error.status) || '').toLowerCase();
