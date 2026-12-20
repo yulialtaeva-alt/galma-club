@@ -6753,13 +6753,13 @@ function galmaBotMoves(board,side){
 function galmaBotApply(board,m){const next=board.map(row=>row.slice());next[m.to.r][m.to.c]=next[m.from.r][m.from.c];next[m.from.r][m.from.c]=0;return next;}
 function galmaBotEvaluate(board){
  const h=homes('m3x4'),pHome=new Set(h.p1S),bHome=new Set(h.p2S),pTarget=new Set(h.p1T),bTarget=new Set(h.p2T);
- let pIn=0,bIn=0,pDone=0,bDone=0,pTrapped=0,pMobile=0,pExitMoves=0,bExitMoves=0,gateBlock=0,homePerimeter=0;
+ let pIn=0,bIn=0,pDone=0,bDone=0,pTrapped=0,pMobile=0,pExitMoves=0,bExitMoves=0,gateBlock=0,homePerimeter=0,bDistance=0;
  const perimeter=new Set();
  for(const key of pHome){const [r,c]=key.split(',').map(Number);for(const [dr,dc] of GALMA_BOT_DIRS){const nr=r+dr,nc=c+dc,k=nr+','+nc;if(nr>=0&&nr<8&&nc>=0&&nc<8&&!pHome.has(k))perimeter.add(k);}}
  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
   const v=board[r][c],key=r+','+c;
   if(v===1){if(pHome.has(key))pIn++;if(pTarget.has(key))pDone++;}
-  if(v===2){if(bHome.has(key))bIn++;if(bTarget.has(key))bDone++;if(perimeter.has(key))homePerimeter++;if(['4,0','4,1','4,2','4,3','5,4','6,4','7,4'].includes(key))gateBlock++;}
+  if(v===2){if(bHome.has(key))bIn++;if(bTarget.has(key))bDone++;if(perimeter.has(key))homePerimeter++;if(['4,0','4,1','4,2','4,3','5,4','6,4','7,4'].includes(key))gateBlock++;let nearest=99;for(const target of bTarget){const [tr,tc]=target.split(',').map(Number);nearest=Math.min(nearest,Math.abs(r-tr)+Math.abs(c-tc));}bDistance+=nearest;}
  }
  for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(board[r][c]===1&&pHome.has(r+','+c)){
   let exits=0;
@@ -6776,7 +6776,7 @@ function galmaBotEvaluate(board){
  // Главная цель Стража — держать белые шашки в исходном доме.
  // Свой выход и собственный финиш важны, но заметно уступают блокаде соперника.
  return pIn*330+pTrapped*260-pMobile*135-pExitMoves*48+homePerimeter*105+gateBlock*65
-  -bIn*85+bExitMoves*18+bDone*115-pDone*205;
+  -bIn*85+bExitMoves*18+bDone*115-pDone*205-bDistance*72;
 }
 function galmaBotMovesFrom(board,side,r,c){
  const result=[],seen=new Set([r+','+c]),dest=new Set();
@@ -6857,16 +6857,22 @@ function homeBlockerMoveScore(board,root){
  return worst;
 }
 function chooseHomeBlockerMove(){
- const roots=galmaBotCandidates(brd,2,10);if(!roots.length)return null;
- let best=null,bestScore=-Infinity;
- for(const root of roots){
-  const adjustedScore=homeBlockerMoveScore(brd,root)-homeBlockerLearnedPenalty(brd,root.m);
-  if(adjustedScore>bestScore){bestScore=adjustedScore;best=root.m;}
- }
- if(best&&isRepeatedMove(2,best.from,best.to)){
-  const alternative=roots.find(x=>!isRepeatedMove(2,x.m.from,x.m.to));if(alternative)best=alternative.m;
- }
- return best;
+  const roots=galmaBotCandidates(brd,2,24);if(!roots.length)return null;
+  const recent=moveHistory.filter(x=>x.side===2).slice(-4);
+  let best=null,bestScore=-Infinity;
+  for(const root of roots){
+   const move=root.m,moveKey=`${move.from.r},${move.from.c}>${move.to.r},${move.to.c}`;
+   const reverseKey=`${move.to.r},${move.to.c}>${move.from.r},${move.from.c}`;
+   const sameRecent=recent.some(x=>x.from+'>'+x.to===moveKey);
+   const reversesRecent=recent.some(x=>x.from+'>'+x.to===reverseKey);
+   const loopPenalty=(sameRecent?1800:0)+(reversesRecent?1250:0);
+   const adjustedScore=homeBlockerMoveScore(brd,root)-homeBlockerLearnedPenalty(brd,move)-loopPenalty;
+   if(adjustedScore>bestScore){bestScore=adjustedScore;best=move;}
+  }
+  if(best&&isRepeatedMove(2,best.from,best.to)){
+   const alternative=roots.find(x=>!isRepeatedMove(2,x.m.from,x.m.to));if(alternative)best=alternative.m;
+  }
+  return best;
 }
 let galmaHomeBotTimer=null,galmaHomeBotGeneration=0;
 function scheduleHomeBlockerMove(){
@@ -6914,12 +6920,14 @@ function checkEnd(){
   if(m1>=hLim&&m2>=hLim){
     if(s1>0&&s2>0){
       if(s1===s2)return endG(0,`${hLim} ход: в домах осталось поровну шашек — ничья`);
-      // По правилу: при наличии шашек у обоих меньшее число в своём доме означает победу этой стороны.
       if(s1<s2)return endG(1,`${hLim} ход: у белых меньше шашек в своём доме (${s1} против ${s2})`);
       return endG(2,`${hLim} ход: у чёрных меньше шашек в своём доме (${s2} против ${s1})`);
     }
     if(s1>0)return endG(2,`${hLim} ход: белые остались одни в своём доме — поражение`);
     if(s2>0)return endG(1,`${hLim} ход: чёрные остались одни в своём доме — поражение`);
+    if(t1>t2)return endG(1,`${hLim} ход: белые продвинули в целевой дом больше шашек (${t1} против ${t2})`);
+    if(t2>t1)return endG(2,`${hLim} ход: чёрные продвинули в целевой дом больше шашек (${t2} против ${t1})`);
+    return endG(0,`${hLim} ход: равное продвижение — ничья`);
   }
   if(m1>=80&&m2>=80){const o1=tot-t1,o2=tot-t2;if(o1<o2)return endG(1,'80 ход: победа белых');if(o2<o1)return endG(2,'80 ход: победа черных');return endG(0,'80 ход: ничья')}
   scheduleHomeBlockerMove();
