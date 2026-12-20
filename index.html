@@ -3826,7 +3826,7 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
       </div>
       <img class="hdr-wordmark" src="galma_name.webp?v=2" alt="Гальма">
       <div class="user-corner" onclick="handleCornerClick()">
-        <div id="mailBadge" class="mail-dot hidden" aria-label="Непрочитанные личные сообщения"><img class="galma-ui-icon" src="galma_envelope.webp" alt=""><span id="mailUnreadCount" class="mail-unread-count">0</span></div><div id="challengeBadge" class="mail-dot hidden" aria-label="Активный вызов" style="left:-6px;right:auto;background:#4a0e17;border:1px solid #f3c677;color:#f3c677">⚔️</div>
+        <div id="mailBadge" class="mail-dot hidden" aria-label="Непрочитанные личные сообщения"><img class="galma-ui-icon" src="galma_envelope.webp" alt=""></div><div id="challengeBadge" class="mail-dot hidden" aria-label="Активный вызов" style="left:-6px;right:auto;background:#4a0e17;border:1px solid #f3c677;color:#f3c677">⚔️</div>
         <div id="hdrAva" class="ava-sm ring-yellow">👑</div>
         <span id="hdrNick" style="font-size:10px;color:#f3c677;margin-top:2px;font-weight:700"></span>
         <span id="hdrRating" class="hdr-rating"><img class="galma-ui-icon" src="galma_star.webp" alt=""> 0</span>
@@ -4201,7 +4201,7 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
 </div></div>
 <div id="mRes" class="modal-bg hidden" style="z-index:1080"><div class="modal-win" style="height:auto;text-align:center"><div class="modal-head"><h3 id="resT" style="margin:0">Итог партии</h3><button class="close-x" onclick="closeRes()">✕</button></div><div id="resB" style="font-size:13px;line-height:1.6;margin:10px 0"></div></div></div>
 <div id="mPM" class="modal-bg hidden pm-floating" style="z-index:1360"><div class="modal-win pm-window"><div class="modal-head"><h3 id="pmH" style="margin:0">Переписка</h3><button class="close-x" onclick="minimizePM()" aria-label="Свернуть чат">—</button></div><div id="pmRead" class="modal-scroll" style="background:rgba(0,0,0,.55);padding:8px;border-radius:8px;margin-bottom:8px;font-size:12px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif; font-variant-emoji:emoji"></div><div id="pmSend" class="emoji-composer"><div class="emoji-input-row"><input id="pmIn" placeholder="Написать сообщение..." style="margin:0"><button type="button" class="emoji-toggle" onclick="toggleEmoji('pmEmoji')" aria-label="Смайлики">😊</button><button onclick="sendPM()">Отпр</button></div><div id="pmEmoji" class="emoji-picker hidden"></div></div></div></div>
-<div id="pmEnvelopeWrap" class="pm-envelope-wrap hidden"><button id="pmEnvelope" class="pm-envelope" type="button" onclick="restorePendingPM()" aria-label="Открыть личное сообщение"><img class="galma-ui-icon" src="galma_envelope.webp" alt=""></button><button class="pm-envelope-close" type="button" onclick="closePMEnvelope()" aria-label="Закрыть уведомление">×</button></div>
+<div id="pmEnvelopeWrap" class="pm-envelope-wrap hidden"><button id="pmEnvelope" class="pm-envelope" type="button" onclick="restorePendingPM()" aria-label="Открыть личное сообщение"><img class="galma-ui-icon" src="galma_envelope.webp" alt=""><span id="pmEnvelopeUnreadCount" class="pm-envelope-unread-count hidden">0</span></button><button class="pm-envelope-close" type="button" onclick="closePMEnvelope()" aria-label="Закрыть уведомление">×</button></div>
 <div id="mRules" class="modal-bg hidden"><div class="modal-win" style="height:70vh"><div class="modal-head"><h3 style="margin:0"><img class="galma-ui-icon" src="galma_club_book.webp" alt=""> Правила клуба</h3><button class="close-x" onclick="hide('mRules')">✕</button></div><div class="modal-scroll" style="font-size:13px;color:#d1bfa7">Текст правил клуба Гальма будет добавлен сюда.</div></div></div>
 <div id="mHelp" class="modal-bg hidden"><div class="modal-win" style="height:auto"><div class="modal-head"><h3 style="margin:0"><img class="galma-ui-icon" src="galma_info.webp" alt=""> Поддержка клуба</h3><button class="close-x" onclick="hide('mHelp')">✕</button></div><textarea id="helpT" rows="3" placeholder="Ваш вопрос или идея..."></textarea><button style="width:100%" onclick="if($('helpT').value.trim()){$('helpT').value='';hide('mHelp');pop('Отправлено','Письмо разработчику отправлено!',false)}">Отправить</button></div></div>
 <div id="mOff" class="modal-bg hidden" style="z-index:2200"><div class="modal-win" style="height:auto;text-align:center"><h3>⚠️ Связь потеряна</h3><p style="font-size:13px">Восстанавливаем подключение к партии...</p><button style="width:100%" onclick="hide('mOff')">Переподключиться</button></div></div>
@@ -12621,8 +12621,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   const galmaPrivateHandlers=new Set(),galmaPrivateRecordCache=new Map();
   let galmaPrivateUnreadCount=0,galmaPrivateUnreadRefreshAt=0,galmaPrivateUnreadRefreshPromise=null;
   window.galmaRefreshPrivateUnreadBadge=async(force=false)=>{
-    const badge=$('mailBadge'),label=$('mailUnreadCount');if(!badge||!label)return 0;
-    if(!me||!me.id||isGuest){galmaPrivateUnreadCount=0;label.textContent='0';badge.classList.add('hidden');return 0;}
+    const label=$('pmEnvelopeUnreadCount');if(!label)return 0;
+    if(!me||!me.id||isGuest){galmaPrivateUnreadCount=0;label.textContent='0';label.classList.add('hidden');return 0;}
     if(!force&&Date.now()-galmaPrivateUnreadRefreshAt<12000)return galmaPrivateUnreadCount;
     if(galmaPrivateUnreadRefreshPromise)return galmaPrivateUnreadRefreshPromise;
     galmaPrivateUnreadRefreshPromise=(async()=>{
@@ -12632,7 +12632,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         if(error)throw error;
         galmaPrivateUnreadCount=Math.max(0,Number(count)||0);galmaPrivateUnreadRefreshAt=Date.now();
         label.textContent=galmaPrivateUnreadCount>99?'99+':String(galmaPrivateUnreadCount);
-        badge.classList.toggle('hidden',galmaPrivateUnreadCount===0);
+        label.classList.toggle('hidden',galmaPrivateUnreadCount===0);
       }catch(error){console.warn('Galma private unread count failed:',error);}
       return galmaPrivateUnreadCount;
     })();
@@ -17995,11 +17995,10 @@ html,body{
 </style>
 
 
-<style id="galma-private-unread-counter-v1">
-#mailBadge{position:absolute!important;top:-3px!important;right:-6px!important;width:34px!important;height:34px!important;padding:0!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow:visible!important}
-#mailBadge>.galma-ui-icon{width:29px!important;height:29px!important;object-fit:contain!important}
-#mailBadge .mail-unread-count{position:absolute!important;top:-5px!important;right:-7px!important;min-width:18px!important;height:18px!important;padding:0 4px!important;box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;border-radius:20px!important;background:linear-gradient(180deg,#ffe6a1,#d99b38)!important;border:1px solid #fff0c8!important;color:#35100d!important;font:800 10px/1 -apple-system,BlinkMacSystemFont,sans-serif!important;box-shadow:0 1px 5px #000,0 0 7px rgba(238,184,91,.55)!important}
-#mailBadge.hidden{display:none!important}
+<style id="galma-private-unread-counter-v2">
+.pm-envelope{position:relative!important;overflow:visible!important}
+.pm-envelope-unread-count{position:absolute!important;top:-7px!important;right:-8px!important;min-width:20px!important;height:20px!important;padding:0 5px!important;box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;border-radius:20px!important;background:linear-gradient(180deg,#ffe6a1,#d99b38)!important;border:1px solid #fff0c8!important;color:#35100d!important;font:800 11px/1 -apple-system,BlinkMacSystemFont,sans-serif!important;box-shadow:0 1px 5px #000,0 0 7px rgba(238,184,91,.55)!important;z-index:3!important;pointer-events:none!important}
+.pm-envelope-unread-count.hidden{display:none!important}
 </style>
 
 </body>
