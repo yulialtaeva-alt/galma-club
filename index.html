@@ -13734,6 +13734,9 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   };
   const localRequestMatchInvite=window.requestMatchInvite;
   window.requestMatchInvite=async function(){
+    // Одиночная тренировка со Стражем всегда использует локальный перезапуск,
+    // даже если сама тренировочная запись помечена serverBacked.
+    if(curT&&curT.isBotPractice===true)return localRequestMatchInvite.apply(this,arguments);
     if(!curT||!curT.serverBacked)return localRequestMatchInvite.apply(this,arguments);
     if(curT.serverStatus!=='postgame')return pop('Следующая партия','Новый вызов можно отправить после завершения партии.',true);
     if(matchInvitePending)return;
