@@ -5266,7 +5266,9 @@ window.galmaSubmitMessageReport=async function(sourceType,messageId,contextId,au
  const generated=()=>{try{return crypto.randomUUID()}catch(e){return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==='x'?r:(r&3|8)).toString(16)})}};
  try{
   const safeSourceType=['lobby','table','observatory'].includes(String(sourceType))?String(sourceType):'lobby';
-  const snapshot=String(messageText??'').trim().slice(0,1000)||'[Сообщение без текста]';
+  const sourceMessage=(Array.isArray(lMsgs)?lMsgs.find(item=>String(item.messageId)===String(messageId)):null);
+  const resolvedSnapshot=String(messageText??'').trim()||String(sourceMessage&&(sourceMessage.text??sourceMessage.t)||'').trim();
+  const snapshot=resolvedSnapshot.slice(0,1000)||'[Текст сообщения не удалось получить из истории чата]';
   const {error}=await sb.from('galma_message_reports').insert({
    reporter_id:String(me.id),source_type:safeSourceType,
    source_message_id:uuid(messageId)||generated(),source_context_id:uuid(contextId),
