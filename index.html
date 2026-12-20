@@ -4894,7 +4894,7 @@ function avaH(p){
   if(!safeData&&!safeAsset&&!safeGuestMask)return'?';
   const premium=src==='ermine_queen.webp'||src==='01_ermine_queen.png'||src==='warthog_gentleman.webp';
   const imageSrc=safeGuestMask?'guest-mask.png':safeAsset?encodeURI('assets/'+(src==='ermine_queen.webp'?'01_ermine_queen.png':src)):src;
-  return `<img src="${escChat(imageSrc)}" alt="Аватар"${premium?' class="galma-premium-avatar"':''}>`;
+  return `<img src="${escChat(imageSrc)}" alt="Аватар" loading="eager" decoding="async" onerror="this.replaceWith(document.createTextNode('♟'))"${premium?' class="galma-premium-avatar"':''}>`;
 }
 
 function readLeaguePenalties(){try{const v=JSON.parse(localStorage.getItem('galma_league_penalties_v1')||'{}');return v&&typeof v==='object'?v:{}}catch(e){return {}}}
@@ -6810,6 +6810,7 @@ function galmaBotCandidates(board,side,limit){
 const GALMA_HOME_LEARNING_VERSION=1;
 let homeBlockerLearning={version:GALMA_HOME_LEARNING_VERSION,actions:{},processed:[]};
 let homeBlockerLearningPromise=Promise.resolve(false);
+let homeBlockerLearningLoaded=false;
 function homeBlockerLearningStorageKey(){return 'galma_home_blocker_learning_v1_'+String(me&&me.id||'guest').replace(/[^a-zA-Z0-9_-]/g,'_');}
 function homeBlockerHash(value){let h=2166136261;for(let i=0;i<value.length;i++){h^=value.charCodeAt(i);h=Math.imul(h,16777619);}return(h>>>0).toString(36);}
 function homeBlockerActionKey(board,move){return homeBlockerHash(board.map(row=>row.join('')).join('')+'|'+move.from.r+','+move.from.c+'>'+move.to.r+','+move.to.c);}
@@ -6864,17 +6865,17 @@ async function loadHomeBlockerLearning(){
  }
 }
 function homeBlockerMoveScore(board,root){
- const replies=galmaBotCandidates(root.board,1,7);let worst=Infinity;
+ const replies=galmaBotCandidates(root.board,1,3);let worst=Infinity;
  if(!replies.length)worst=galmaBotEvaluate(root.board);
  for(const reply of replies){
-  const counters=galmaBotCandidates(reply.board,2,5);
+  const counters=galmaBotCandidates(reply.board,2,2);
   const score=counters.length?galmaBotEvaluate(counters[0].board):galmaBotEvaluate(reply.board);
   if(score<worst)worst=score;
  }
  return worst;
 }
 function chooseHomeBlockerMove(){
-  const roots=galmaBotCandidates(brd,2,24);if(!roots.length)return null;
+  const roots=galmaBotCandidates(brd,2,8);if(!roots.length)return null;
   const recent=moveHistory.filter(x=>x.side===2).slice(-4);
   // Пока белые не заперты в исходном доме, Страж избегает бессмысленных повторов.
   // После полного запора повторные ходы разрешены: они могут удерживать блокаду.
@@ -17893,4 +17894,11 @@ html,body{
  #mTop #top20List .top20-rating{font-size:13px!important}
  #mTop #top20List .top20-actions button{width:23px!important;height:23px!important;min-width:23px!important}
 }
+</style>
+
+<style id="galma-gazette-no-placeholder-frame-v1">
+/* Убираем квадратную рамку контейнера обложки; сама фотография газеты не меняется. */
+#galmaGazetteBanner .gazette-modern-photo{border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;border-radius:0!important;}
+#galmaGazetteBanner .gazette-modern-photo::before,#galmaGazetteBanner .gazette-modern-photo::after{content:none!important;display:none!important;}
+#galmaGazetteBanner .gazette-modern-photo img{border:0!important;outline:0!important;box-shadow:none!important;}
 </style>
