@@ -7043,10 +7043,10 @@ async function loadHomeBlockerLearning(){
  if(!sb)return false;
  homeBlockerLearningLoaded=true;
  try{
-  const {data,error}=await sb.from('galma_home_blocker_strategy_memory').select('action_key,samples,regret_sum,weight_sum').order('samples',{ascending:false}).limit(5000);
+  const {data,error}=await sb.from('galma_home_blocker_strategy_memory').select('action_key,samples,regret_sum,reward_sum,weight_sum').order('samples',{ascending:false}).limit(5000);
   if(error)throw error;
   const shared={};
-  (Array.isArray(data)?data:[]).forEach(row=>{const key=String(row.action_key||''),weight=Math.max(0,Number(row.weight_sum)||0);if(key&&weight>0)shared[key]={samples:Number(row.samples)||0,regret:Math.max(0,Math.min(1,(Number(row.regret_sum)||0)/weight)),weight};});
+  (Array.isArray(data)?data:[]).forEach(row=>{const key=String(row.action_key||''),weight=Math.max(0,Number(row.weight_sum)||0);if(key&&weight>0)shared[key]={samples:Number(row.samples)||0,regret:Math.max(0,Math.min(1,(Number(row.regret_sum)||0)/weight)),reward:Math.max(0,Math.min(1,(Number(row.reward_sum)||0)/weight)),weight};});
   homeBlockerSharedLearning=shared;
   homeBlockerTrainingStatus={source:'server-nightly-model',positions:Object.keys(shared).length};
   console.info('Страж загрузил готовую серверную ночную модель:',Object.keys(shared).length,'ситуаций');
