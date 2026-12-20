@@ -9212,7 +9212,7 @@ window.addEventListener('galma-profile-ready',()=>setTimeout(restoreHomeBotAfter
    if(!sessionUserId){labDiag('Нет сессии Supabase','Профиль в интерфейсе есть, но auth.getSession() не вернул пользователя.');return}
    if(sessionUserId!==String(me.id)){labDiag('Не совпадает сессия','Supabase user id не совпадает с загруженным профилем.');return}
    labDiag('Сессия подтверждена','Авторизованный пользователь совпадает с профилем; запрашиваю активные видимые комнаты');
-   const {data,error}=await sb.from('galma_observatory_rooms').select('id,owner_id,mode,title,board_state,moves,locked,join_closed,invisible,status,created_at,updated_at,last_activity_at').eq('status','active').or('invisible.eq.false,owner_id.eq.'+sessionUserId).order('created_at',{ascending:false}).limit(40);
+   const {data,error}=await sb.from('galma_observatory_rooms').select('id,owner_id,owner_present,mode,title,board_state,moves,locked,join_closed,invisible,status,created_at,updated_at,last_activity_at').eq('status','active').or('invisible.eq.false,owner_id.eq.'+sessionUserId).order('created_at',{ascending:false}).limit(40);
    if(error){labDiag('Ошибка запроса комнат',JSON.stringify({message:error.message,code:error.code,status:error.status,details:error.details,hint:error.hint}));throw error}
    const rows=Array.isArray(data)?data:[];let changed=false;
    const refreshVersion=labRoomRefreshVersion;
@@ -9237,8 +9237,8 @@ window.addEventListener('galma-profile-ready',()=>setTimeout(restoreHomeBotAfter
     const id='obs_srv_'+row.id,profile=profiles.find(p=>String(p.id)===String(row.owner_id));
     const ownerPlayer=profile?{id:profile.id,nick:profile.nickname||'Игрок',avaT:profile.avatar_type||'e',avaV:profile.avatar_value||'?',rat:{total:{r:0}}}:null;
     let t=tables.find(x=>String(x.serverRoomId)===String(row.id));
-    if(!t){t={id,serverRoomId:String(row.id),active:true,mode:row.mode,board:labNormalizeInitialBoard(row.board_state,row.mode,row.moves),moves:Array.isArray(row.moves)?row.moves.length:0,locked:Boolean(row.locked),joinClosed:Boolean(row.join_closed),invisible:Boolean(row.invisible),ownerPresent:true,ownerId:row.owner_id,owner:ownerPlayer&&ownerPlayer.nick||'Игрок',ownerPlayer,viewers:[],createdAt:Date.parse(row.created_at)||Date.now(),lastMoveAt:Date.parse(row.updated_at)||Date.now(),lastActivityAt:Date.parse(row.last_activity_at)||Date.parse(row.updated_at)||Date.now(),messages:[],hints:[],observatoryServerPublic:true};tables.push(t);changed=true}
-    else{const preserveLiveBoard=state===t&&(labMoveAnimating||labBoardSyncPending),nextMode=preserveLiveBoard?t.mode:row.mode,nextBoard=preserveLiveBoard?t.board:labNormalizeInitialBoard(row.board_state,row.mode,row.moves),nextMoves=preserveLiveBoard?t.moves:(Array.isArray(row.moves)?row.moves.length:t.moves);if(t.mode!==nextMode||JSON.stringify(t.board)!==JSON.stringify(nextBoard)||t.moves!==nextMoves||t.lastMoveAt!==(Date.parse(row.updated_at)||t.lastMoveAt))changed=true;t.mode=nextMode;t.board=nextBoard;t.moves=nextMoves;t.locked=Boolean(row.locked);t.joinClosed=Boolean(row.join_closed);t.invisible=Boolean(row.invisible);t.ownerPlayer=ownerPlayer||t.ownerPlayer;t.owner=t.ownerPlayer&&t.ownerPlayer.nick||t.owner;t.lastMoveAt=Date.parse(row.updated_at)||t.lastMoveAt;t.lastActivityAt=Date.parse(row.last_activity_at)||t.lastActivityAt||t.lastMoveAt}
+    if(!t){t={id,serverRoomId:String(row.id),active:true,mode:row.mode,board:labNormalizeInitialBoard(row.board_state,row.mode,row.moves),moves:Array.isArray(row.moves)?row.moves.length:0,locked:Boolean(row.locked),joinClosed:Boolean(row.join_closed),invisible:Boolean(row.invisible),ownerPresent:row.owner_present!==false,ownerId:row.owner_id,owner:ownerPlayer&&ownerPlayer.nick||'Игрок',ownerPlayer,viewers:[],createdAt:Date.parse(row.created_at)||Date.now(),lastMoveAt:Date.parse(row.updated_at)||Date.now(),lastActivityAt:Date.parse(row.last_activity_at)||Date.parse(row.updated_at)||Date.now(),messages:[],hints:[],observatoryServerPublic:true};tables.push(t);changed=true}
+    else{const preserveLiveBoard=state===t&&(labMoveAnimating||labBoardSyncPending),nextMode=preserveLiveBoard?t.mode:row.mode,nextBoard=preserveLiveBoard?t.board:labNormalizeInitialBoard(row.board_state,row.mode,row.moves),nextMoves=preserveLiveBoard?t.moves:(Array.isArray(row.moves)?row.moves.length:t.moves);if(t.mode!==nextMode||JSON.stringify(t.board)!==JSON.stringify(nextBoard)||t.moves!==nextMoves||t.lastMoveAt!==(Date.parse(row.updated_at)||t.lastMoveAt))changed=true;t.mode=nextMode;t.board=nextBoard;t.moves=nextMoves;t.locked=Boolean(row.locked);t.joinClosed=Boolean(row.join_closed);t.invisible=Boolean(row.invisible);t.ownerPresent=row.owner_present!==false;t.ownerPlayer=t.ownerPresent?(ownerPlayer||t.ownerPlayer):null;t.owner=t.ownerPresent?(t.ownerPlayer&&t.ownerPlayer.nick||t.owner):'Создатель';t.lastMoveAt=Date.parse(row.updated_at)||t.lastMoveAt;t.lastActivityAt=Date.parse(row.last_activity_at)||t.lastActivityAt||t.lastMoveAt}
     if(labApplyServerMembers(row.id,memberRows))changed=true;
    });
    // Ignore an older in-flight refresh if visibility/controls changed while it was loading.
@@ -9261,7 +9261,7 @@ window.addEventListener('galma-profile-ready',()=>setTimeout(restoreHomeBotAfter
   const shouldRecover=Boolean(saved&&(saved.recoverOwnerRoom||(saved.screen==='lab'&&saved.tableId)));
   if(!shouldRecover)return;
   try{
-   const {data,error}=await sb.from('galma_observatory_rooms').select('id').eq('owner_id',me.id).eq('status','active').order('last_activity_at',{ascending:false}).limit(1).maybeSingle();
+   const {data,error}=await sb.from('galma_observatory_rooms').select('id').eq('owner_id',me.id).eq('owner_present',true).eq('status','active').order('last_activity_at',{ascending:false}).limit(1).maybeSingle();
    if(error)throw error;
    if(!data){sessionStorage.setItem('galma_active_session',JSON.stringify({screen:'hall',tableId:null}));return}
    for(let attempt=0;attempt<16;attempt++){
@@ -9363,7 +9363,7 @@ window.addEventListener('galma-profile-ready',()=>setTimeout(restoreHomeBotAfter
   if(!state)return;renderBoard();$('labModeLabel').textContent=modeName(state.mode);labUpdateReplayUI();$('labLockBtn').title=state.locked?'Замок закрыт':'Закрыть подсадку';$('labLockBtn').setAttribute('aria-label',$('labLockBtn').title);$('labLockBtn').setAttribute('aria-pressed',state.locked?'true':'false');$('labLockBtn').classList.toggle('is-active',Boolean(state.locked));$('labSeatClosedBtn').title=state.joinClosed?'Разрешить подсадку':'Запретить подсадку';$('labSeatClosedBtn').setAttribute('aria-label',$('labSeatClosedBtn').title);$('labSeatClosedBtn').setAttribute('aria-pressed',state.joinClosed?'true':'false');$('labSeatClosedBtn').classList.toggle('is-active',Boolean(state.joinClosed));$('labStealthBtn').title=state.invisible?'Снова показать Обсерваторию':'Скрыть Обсерваторию';$('labStealthBtn').setAttribute('aria-label',$('labStealthBtn').title);$('labStealthBtn').setAttribute('aria-pressed',state.invisible?'true':'false');$('labStealthBtn').classList.toggle('is-active',Boolean(state.invisible));
   $('labStatus').textContent=(state.invisible?'◉ Секретный режим':state.locked?'Вход закрыт':'');
   
-  const labBot=state.readyBot?findP(state.readyBot):null;const ownerP=labBot||(state.owner===me.nick?me:bots.find(p=>p.nick===state.owner));
+  const labBot=state.readyBot?findP(state.readyBot):null;const ownerP=state.ownerPresent===false?null:(labBot||(state.owner===me.nick?me:bots.find(p=>p.nick===state.owner)));
   const seatOne=$('labSeatOne');if(ownerP){const league=publicRatingStyle(ownerP,'total');const ownerIsFriend=Array.isArray(me.contacts)&&me.contacts.includes(ownerP.id);seatOne.innerHTML='<div class="lab-seat-avatar '+league.c+'" onclick="openCard(\''+esc(ownerP.id)+'\')" style="cursor:pointer">'+avaH(ownerP)+'</div><div class="lab-seat-details"><b onclick="openCard(\''+esc(ownerP.id)+'\')" style="cursor:pointer">'+esc(ownerP.nick)+(ownerIsFriend?' <img class="lab-friend-mark" src="contact_icon.webp.webp" alt="Друг">':'')+'</b><span>⭐ '+displayRating(ownerP)+' · '+league.l+'</span></div>';}else{seatOne.textContent=esc(state.owner||'Создатель');}const secondPlayer=state.seat2?(state.seat2Id&&state.seat2Id===me.id?me:(state.seat2===me.nick?me:(findP(state.seat2Id)||findP(state.seat2)||bots.find(p=>p.nick===state.seat2)||null))):null;const secondIsFriend=secondPlayer&&Array.isArray(me.contacts)&&me.contacts.includes(secondPlayer.id);$('labSeatTwo').innerHTML=secondPlayer?'<div class="lab-seat-avatar '+publicRatingStyle(secondPlayer,'total').c+'" onclick="openCard(\''+esc(secondPlayer.id)+'\')" style="cursor:pointer">'+avaH(secondPlayer)+'</div><div class="lab-seat-details"><b onclick="openCard(\''+esc(secondPlayer.id)+'\')" style="cursor:pointer">'+esc(secondPlayer.nick)+(secondIsFriend?' <img class="lab-friend-mark" src="contact_icon.webp.webp" alt="Друг">':'')+'</b><span>⭐ '+displayRating(secondPlayer)+' · '+getRatingStyle(playerRating(secondPlayer),'total').l+'</span></div>':(role==='spectator'&&!state.joinClosed&&!state.locked&&!state.seat2?'<button type="button" class="sec lab-sit-btn" aria-label="Сесть" onclick="labTakeSeatFromInside()">🪑 Сесть</button>':'<span class="ava-empty" aria-label="Свободное место">+</span>');const labViewers=Array.isArray(state.viewers)?state.viewers:[];const viewerList=$('labViewerList');viewerList.innerHTML=labViewers.length?'<div class="lab-viewers-title">👁️ Зрительный зал:</div>'+labViewers.map(v=>{const p=v&&(v.id?findP(v.id):findP(v.nick));if(!p)return '<span class="lab-viewer">'+esc(v&&v.nick||'Зритель')+'</span>';const friend=Array.isArray(me.contacts)&&me.contacts.includes(p.id);return '<span class="lab-viewer"><span class="ava-xs '+publicRatingStyle(p,'total').c+'" onclick="openCard(\''+esc(p.id)+'\')" style="cursor:pointer">'+avaH(p)+'</span><span onclick="openCard(\''+esc(p.id)+'\')" style="cursor:pointer">'+esc(p.nick)+'</span>'+(friend?'<img class="friend-mark" src="contact_icon.webp.webp" alt="Друг" style="width:30px;height:30px;min-width:30px;min-height:30px;object-fit:contain;flex:0 0 30px">':'')+'</span>'}).join(''):'';viewerList.hidden=!labViewers.length;const veil=$('labStealthVeil');if(veil&&!state.invisible)veil.classList.remove('is-active');
   const labOwnerSeatOccupied=Boolean(state.readyBot)||(state.ownerPresent!==false&&Boolean(state.ownerId||state.owner));const labSecondSeatOccupied=Boolean(state.seat2||state.seat2Id);const labBothSeatsOccupied=labOwnerSeatOccupied&&labSecondSeatOccupied;$('labLockBtn').hidden=role==='spectator';const seatControl=$('labSeatClosedBtn');const hideSeatControl=(role!=='owner'&&role!=='player')||labBothSeatsOccupied;seatControl.hidden=hideSeatControl;if(hideSeatControl)seatControl.style.setProperty('display','none','important');else seatControl.style.removeProperty('display');$('labStealthBtn').hidden=role==='spectator';const labActions=$('labActions');if(labActions)labActions.hidden=(role==='spectator');const spectatorLockBadge=$('labSpectatorLockBadge');if(spectatorLockBadge)spectatorLockBadge.hidden=!(role==='spectator'&&state.locked);$('labLeaveBtn').hidden=role==='spectator';$('labBackBtn').hidden=role!=='spectator';const toolbar=document.querySelector('#vLab .lab-toolbar');if(toolbar)toolbar.hidden=role==='spectator';$('labInviteBtn').hidden=role!=='spectator';$('labStepSlider').disabled=role==='spectator';['labBookmarkSet','labBookmarkGo','labReturnBase'].forEach(id=>{const el=$(id);if(el&&role==='spectator')el.hidden=true});const replayControls=document.querySelector('#vLab .lab-replay-controls');if(replayControls)replayControls.hidden=role==='spectator';const help=document.querySelector('#vLab .lab-help-btn');if(help)help.hidden=role==='spectator';
    $('labChatTitle')&&($('labChatTitle').textContent='Обсуждение стола');renderChat();
@@ -9373,7 +9373,7 @@ window.addEventListener('galma-profile-ready',()=>setTimeout(restoreHomeBotAfter
   const visible=tables.filter(t=>!t.invisible&&!(t.serverRoomId&&labLeavingRoomIds.has(String(t.serverRoomId)))).slice().sort((a,b)=>{
     const playerForTable=t=>{
       const bot=t.readyBot?findP(t.readyBot):null;
-      const p1=t.ownerPlayer||bot||findP(t.ownerId)||bots.find(p=>p.nick===t.owner)||(t.owner===me.nick?me:null);
+      const p1=t.ownerPresent===false?null:(t.ownerPlayer||bot||findP(t.ownerId)||bots.find(p=>p.nick===t.owner)||(t.owner===me.nick?me:null));
       const p2=t.seat2?(t.seat2===me.nick?me:(t.seat2Id&&t.seat2Id===me.id?me:t.seat2Player||findP(t.seat2Id)||bots.find(p=>p.nick===t.seat2)||null)):null;
       const ratings=[p1,p2].filter(Boolean).map(p=>Number(hallRatingForMode(p,t.mode))||0);
       return ratings.length?ratings.reduce((sum,value)=>sum+value,0)/ratings.length:0;
@@ -9383,7 +9383,7 @@ window.addEventListener('galma-profile-ready',()=>setTimeout(restoreHomeBotAfter
   });
   return visible.map((t,idx)=>{
     const bot=t.readyBot?findP(t.readyBot):null;
-    const p1=t.ownerPlayer||bot||findP(t.ownerId)||bots.find(p=>p.nick===t.owner)||(t.owner===me.nick?me:null);
+    const p1=t.ownerPresent===false?null:(t.ownerPlayer||bot||findP(t.ownerId)||bots.find(p=>p.nick===t.owner)||(t.owner===me.nick?me:null));
     const p2=t.seat2?(t.seat2===me.nick?me:(t.seat2Id&&t.seat2Id===me.id?me:t.seat2Player||findP(t.seat2Id)||bots.find(p=>p.nick===t.seat2)||null)):null;
     const marker=(t.locked?'<img src="nav_lock.webp" alt="Закрыто" style="width:26px;height:26px;object-fit:contain;vertical-align:middle;margin-left:5px">':'')+(t.joinClosed?'<img src="nav_seat_closed.webp" alt="Посадка запрещена" title="Посадка запрещена" style="width:26px;height:26px;object-fit:contain;vertical-align:middle;margin-left:5px">':'');
     const viewers=Array.isArray(t.viewers)?t.viewers.length:0;
@@ -13010,34 +13010,37 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   galmaLoginChimeAudio.preload = 'auto';
   galmaLoginChimeAudio.volume = 0.22;
   galmaLoginChimeAudio.load();
+  let galmaLoginChimePrimePromise=Promise.resolve(false);
   function primeGalmaLoginChime() {
     const audio=galmaLoginChimeAudio;
-    if(audio.dataset.galmaUnlocked==='1')return;
-    const wasMuted=audio.muted;
+    if(audio.dataset.galmaUnlocked==='1')return galmaLoginChimePrimePromise;
+    const originalVolume=audio.volume;
     try{
-      audio.muted=true;
+      // iPad Safari is more reliable when the media element is started inside
+      // the submit gesture with volume zero, rather than muted playback.
+      audio.muted=false;audio.volume=0;audio.playsInline=true;
       const started=audio.play();
-      if(started&&typeof started.then==='function')started.then(()=>{audio.pause();audio.currentTime=0;audio.muted=wasMuted;audio.dataset.galmaUnlocked='1';}).catch(error=>{audio.muted=wasMuted;console.warn('Galma login chime could not be primed:',error);});
-      else{audio.pause();audio.currentTime=0;audio.muted=wasMuted;audio.dataset.galmaUnlocked='1';}
-    }catch(error){audio.muted=wasMuted;console.warn('Galma login chime priming failed:',error);}
+      galmaLoginChimePrimePromise=Promise.resolve(started).then(()=>{
+        audio.pause();audio.currentTime=0;audio.volume=originalVolume;
+        audio.dataset.galmaUnlocked='1';return true;
+      }).catch(error=>{
+        audio.volume=originalVolume;
+        console.warn('Galma login chime could not be primed:',error);return false;
+      });
+    }catch(error){audio.volume=originalVolume;console.warn('Galma login chime priming failed:',error);galmaLoginChimePrimePromise=Promise.resolve(false)}
+    return galmaLoginChimePrimePromise;
   }
   function playGalmaLoginChime() {
     if (galmaLoginChimePlayed) return;
     galmaLoginChimePlayed = true;
-    try {
-      galmaLoginChimeAudio.currentTime = 0;
-      const result = galmaLoginChimeAudio.play();
-      if (result && typeof result.catch === 'function') {
-        result.catch(error => {
-          // Browser autoplay restrictions may prevent playback; never play late on an unrelated tap.
-          console.warn('Galma login chime playback was blocked by the browser:', error);
-          galmaLoginChimePlayed = false;
-        });
-      }
-    } catch (error) {
-      galmaLoginChimePlayed = false;
-      console.warn('Galma login chime could not start:', error);
-    }
+    Promise.resolve(galmaLoginChimePrimePromise).then(()=>{
+      galmaLoginChimeAudio.currentTime=0;
+      galmaLoginChimeAudio.volume=0.22;
+      return galmaLoginChimeAudio.play();
+    }).catch(error=>{
+      console.warn('Galma login chime playback was blocked by the browser:',error);
+      galmaLoginChimePlayed=false;
+    });
   }
   const localDoAuth = window.doAuth;
   let galmaAuthRequestInFlight = false;
