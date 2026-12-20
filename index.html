@@ -6287,7 +6287,7 @@ function startMatch(){
   matchRecorded=false;st.matchRecorded=false;
   ensureTableState(curT).gameStartedAt=Date.now();
   if(!matchP1Id&&curT.p1)matchP1Id=curT.p1;if(!matchP2Id&&curT.p2)matchP2Id=curT.p2;
-  brd=boardForTable(curT);homeBlockerInitialBoard=curT.isBotPractice===true?brd.map(row=>row.slice()):null;homeBlockerStartedAt=curT.isBotPractice===true?Date.now():0;if(curT.isBotPractice===true){if(!homeBlockerLearningLoaded)homeBlockerLearningPromise=loadHomeBlockerLearning();}else{homeBlockerLearningPromise=Promise.resolve(false);}turn=1;m1=0;m2=0;sel=null;hints=[];drawCooldown=null;moveHistory=[];st.drawCooldown=null;st.moveHistory=[];st.reactionUsed={};tms={t1:curT.tSec,r1:curT.rSec,t2:curT.tSec,r2:curT.rSec};gameLive=true;
+  brd=boardForTable(curT);homeBlockerInitialBoard=curT.isBotPractice===true?brd.map(row=>row.slice()):null;homeBlockerStartedAt=curT.isBotPractice===true?Date.now():0;if(curT.isBotPractice===true){loadHomeBlockerLearningLocal();homeBlockerLearningPromise=Promise.resolve(true);}else{homeBlockerLearningPromise=Promise.resolve(false);}turn=1;m1=0;m2=0;sel=null;hints=[];drawCooldown=null;moveHistory=[];st.drawCooldown=null;st.moveHistory=[];st.reactionUsed={};tms={t1:curT.tSec,r1:curT.rSec,t2:curT.tSec,r2:curT.rSec};gameLive=true;
   tMsgs.push({s:'Система',t:'Партия началась! (Демонстрационный режим: ходы выполняются в этом окне.)'});
   updRole();drawTChat();drawBoard();resumeGameClock();saveActiveTableState();
   scheduleHomeBlockerMove();
@@ -6986,6 +6986,36 @@ function homeBlockerLearnedPenalty(board,move){
  const sharedPenalty=Math.min(150,sharedRegret*180*(sharedWeight/(sharedWeight+3)));
  return Math.max(localPenalty,sharedPenalty);
 }
+let homeBlockerNightlyTimer=null,homeBlockerNightlyRunning=false;
+function scheduleHomeBlockerNightlyLearning(){
+ if(homeBlockerNightlyTimer)clearTimeout(homeBlockerNightlyTimer);
+ const now=new Date(),next=new Date(now);next.setHours(3,0,0,0);if(next<=now)next.setDate(next.getDate()+1);
+ homeBlockerNightlyTimer=setTimeout(async()=>{
+  homeBlockerNightlyTimer=null;
+  if(homeBlockerNightlyRunning)return;
+  if(gameLive){scheduleHomeBlockerNightlyLearning();return;}
+  homeBlockerNightlyRunning=true;
+  try{
+   await flushHomeBlockerReplayQueue();
+   let pending=[];try{pending=JSON.parse(localStorage.getItem('galma_home_blocker_pending_local_v1')||'[]')}catch(e){}
+   if(Array.isArray(pending)&&pending.length){
+    let index=0;
+    await new Promise(resolve=>{
+     const batch=()=>{
+      if(gameLive){resolve();return;}
+      const end=Math.min(pending.length,index+1);
+      for(;index<end;index++){const row=pending[index];trainHomeBlockerReplay(row,row.id||('local_pending_'+index));}
+      if(index<pending.length){if(typeof requestIdleCallback==='function')requestIdleCallback(batch,{timeout:1500});else setTimeout(batch,250);}
+      else resolve();
+     };batch();
+    });
+    if(!gameLive)localStorage.removeItem('galma_home_blocker_pending_local_v1');
+   }
+   if(!gameLive&&window.galmaSupabase&&me&&me.id){homeBlockerLearningLoaded=false;await loadHomeBlockerLearning();}
+  }catch(error){console.warn('Ночная профилактика Стража отложена:',error);}
+  finally{homeBlockerNightlyRunning=false;scheduleHomeBlockerNightlyLearning();}
+ },Math.max(1000,next.getTime()-now.getTime()));
+}
 async function loadHomeBlockerLearning(){
  if(homeBlockerLearningLoaded)return true;
  loadHomeBlockerLearningLocal();const sb=window.galmaSupabase,userId=me&&me.id;if(!sb||!userId)return false;
@@ -7290,9 +7320,7 @@ async function flushHomeBlockerReplayQueue(){
  const queue=pendingHomeBlockerReplays.splice(0),sb=window.galmaSupabase;
  for(const item of queue){
   if(!sb){
-   const replay={initial_board:item.initial,moves:item.moves,outcome:item.outcome};
-   const train=()=>trainHomeBlockerReplay(replay,'local_'+item.started+'_'+item.ended+'_'+item.moves.length);
-   if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(train,{timeout:10000});else setTimeout(train,2500);
+   const pending=JSON.parse(localStorage.getItem('galma_home_blocker_pending_local_v1')||'[]');pending.push({initial_board:item.initial,moves:item.moves,outcome:item.outcome,id:'local_'+item.started+'_'+item.ended+'_'+item.moves.length});localStorage.setItem('galma_home_blocker_pending_local_v1',JSON.stringify(pending.slice(-200)));
    continue;
   }
   try{
@@ -7305,15 +7333,14 @@ async function flushHomeBlockerReplayQueue(){
    if(error)throw error;
   }catch(error){
    console.error('Не удалось отправить партию Стража в архив обучения:',error);
-   const replay={initial_board:item.initial,moves:item.moves,outcome:item.outcome};
-   const train=()=>trainHomeBlockerReplay(replay,'local_'+item.started+'_'+item.ended+'_'+item.moves.length);
-   if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(train,{timeout:10000});else setTimeout(train,2500);
+   const pending=JSON.parse(localStorage.getItem('galma_home_blocker_pending_local_v1')||'[]');pending.push({initial_board:item.initial,moves:item.moves,outcome:item.outcome,id:'local_'+item.started+'_'+item.ended+'_'+item.moves.length});localStorage.setItem('galma_home_blocker_pending_local_v1',JSON.stringify(pending.slice(-200)));
   }
  }
  // Общие записи анализируются только после выхода игрока из стола.
  // Результат обучения сохраняется в локальной памяти и будет доступен в следующей партии.
  homeBlockerLearningLoaded=false;
- homeBlockerLearningPromise=loadHomeBlockerLearning();
+ homeBlockerLearningPromise=Promise.resolve(false);
+ scheduleHomeBlockerNightlyLearning();
 }
 function endG(w,rsn){
   // Защита от некорректного кода результата: допустимы только ничья или победа стороны 1/2.
@@ -7958,7 +7985,7 @@ initEmojiPickers();
   loadTableState(curT);
   // Подтягиваем общие партии и анализируем их в свободные интервалы,
   // чтобы новый игрок получил накопленный опыт до своей следующей партии.
-  if(curT.isBotPractice===true)homeBlockerLearningPromise=loadHomeBlockerLearning();
+  if(curT.isBotPractice===true){loadHomeBlockerLearningLocal();homeBlockerLearningPromise=Promise.resolve(true);scheduleHomeBlockerNightlyLearning();}
   $('mainWrap').classList.remove('hall-wide');
   hide('vClub');show('vGame');
   drawTChat();drawBoard();updRole();updBars();
