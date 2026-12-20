@@ -7340,7 +7340,15 @@ function beginMatchInvite(direction){
 }
 
 
-function requestMatchInvite(){beginMatchInvite('outgoing')}
+function requestMatchInvite(){
+  if(curT&&curT.isBotPractice===true){
+    // Страж — отдельный одиночный режим: «Ещё» не вызывает обычный протокол приглашения.
+    curT.p1='me';curT.p2=GALMA_HOME_BLOCKER_BOT.id;myCol=1;vSide=1;role='player';
+    const st=ensureTableState(curT);st.waitDeadline=0;st.postGameDeadline=0;
+    startMatch();hide('mRes');drawBoard();updRole();saveActiveTableState();return;
+  }
+  beginMatchInvite('outgoing');
+}
 function answerMatchInvite(accepted){
   // Ignore a second click or a stale UI callback after timeout/first response.
   if(!matchInvitePending)return;
@@ -7662,10 +7670,15 @@ initEmojiPickers();
   let table=tbls.find(t=>String(t.id)===String(id));
   if(!table){table=snap;tbls.push(table)}else Object.assign(table,snap);
   tbls.forEach(t=>{if(String(t.id)===String(id))return;t.sp=(t.sp||[]).filter(x=>x!=='me');if(t.p1==='me')t.p1=null;if(t.p2==='me')t.p2=null;});
-  role=saved.role==='player'?'player':'spectator';
-  myCol=Number(saved.myCol)||((table.p1==='me')?1:((table.p2==='me')?2:1));
-  vSide=Number(saved.vSide)||myCol;
-  if(role==='player'){
+  const homeBot=table.isBotPractice===true;
+  role=homeBot?'player':(saved.role==='player'?'player':'spectator');
+  myCol=homeBot?1:(Number(saved.myCol)||((table.p1==='me')?1:((table.p2==='me')?2:1)));
+  vSide=homeBot?1:(Number(saved.vSide)||myCol);
+  if(homeBot){
+    // Не восстанавливаем старую посадку/ориентацию как у обычного стола.
+    table.p1='me';table.p2=GALMA_HOME_BLOCKER_BOT.id;
+    table.sp=(table.sp||[]).filter(x=>x!=='me');
+  }else if(role==='player'){
     if(table.p1!=='me'&&table.p2!=='me'){if(myCol===1)table.p1='me';else table.p2='me';}
     table.sp=(table.sp||[]).filter(x=>x!=='me');
   }else if(!(table.p1==='me'||table.p2==='me')){
@@ -7677,8 +7690,11 @@ initEmojiPickers();
   $('mainWrap').classList.remove('hall-wide');
   hide('vClub');show('vGame');
   drawTChat();drawBoard();updRole();updBars();
-  if(gameLive&&role==='player')resumeGameClock();
-  else if(role==='player'&&!(curT.p1&&curT.p2))startOpponentWait();
+  if(gameLive&&role==='player'){
+    resumeGameClock();
+    // После восстановления незавершённой партии автоматически передаём ход Стражу.
+    if(homeBot&&turn===2)scheduleHomeBlockerMove();
+  }else if(role==='player'&&!(curT.p1&&curT.p2))startOpponentWait();
   else if(!gameLive&&curT.p1&&curT.p2)startPostGameClock();
   saveRegularTableSession();
 })();
