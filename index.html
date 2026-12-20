@@ -4516,9 +4516,32 @@ const lobbyReactionChoices=['👍','❤️','😂','😊','😍','🔥','👏','
 function syncLobbyChatDay(){return false;}
 function saveLobbyMessages(){try{localStorage.setItem(GALMA_LOBBY_CHAT_KEY,JSON.stringify(lMsgs));}catch(e){}}
 if(!localStorage.getItem(GALMA_LOBBY_CHAT_KEY))saveLobbyMessages();
+let lobbyMentionServerRows=[],lobbyMentionRosterAt=0,lobbyMentionRosterPromise=null;
 function lobbyMentionCandidates(){
- const rows=[me,...(Array.isArray(bots)?bots:[]),...registryRows().map(x=>({id:x.id||x.uid||x.playerId,nick:x.nick||x.username||x.login}))],seen=new Set(),out=[];
- rows.forEach(p=>{const id=String(p&&p.id||''),nick=String(p&&p.nick||'').trim(),key=nick.toLocaleLowerCase('ru-RU');if(!id||!nick||seen.has(key))return;seen.add(key);out.push({id,nick});});return out;
+ const rows=[me,...(Array.isArray(bots)?bots:[]),...registryRows().map(x=>({id:x.id||x.uid||x.playerId,nick:x.nick||x.username||x.login})),...lobbyMentionServerRows],seenIds=new Set(),seenNames=new Set(),out=[];
+ rows.forEach(p=>{const id=String(p&&p.id||''),nick=String(p&&(p.nick||p.nickname)||'').trim(),key=nick.toLocaleLowerCase('ru-RU');if(!id||!nick||seenIds.has(id)||seenNames.has(key))return;seenIds.add(id);seenNames.add(key);out.push({id,nick});});return out;
+}
+async function refreshLobbyMentionRoster(force=false){
+ const uid=String(me&&me.id||''),client=window.galmaSupabase;
+ if(!uid||isGuest||!client)return [];
+ if(lobbyMentionRosterPromise)return lobbyMentionRosterPromise;
+ if(!force&&Date.now()-lobbyMentionRosterAt<30000)return lobbyMentionServerRows;
+ const task=(async()=>{
+  const rows=[],pageSize=500;let offset=0;
+  while(true){
+   const {data,error}=await client.from('profiles').select('id,nickname').order('nickname',{ascending:true}).range(offset,offset+pageSize-1);
+   if(error)throw error;
+   const page=Array.isArray(data)?data:[];
+   page.forEach(p=>{if(p&&p.id&&p.nickname)rows.push({id:String(p.id),nick:String(p.nickname).trim()});});
+   if(page.length<pageSize)break;
+   offset+=pageSize;
+   if(offset>=10000)break;
+  }
+  if(!me||String(me.id||'')!==uid||isGuest)return lobbyMentionServerRows;
+  lobbyMentionServerRows=rows;lobbyMentionRosterAt=Date.now();
+  return rows;
+ })().catch(error=>{console.warn('Galma lobby mention roster refresh failed:',error);return lobbyMentionServerRows;}).finally(()=>{if(lobbyMentionRosterPromise===task)lobbyMentionRosterPromise=null;});
+ lobbyMentionRosterPromise=task;return task;
 }
 function extractLobbyMentionIds(text){
  const tokens=String(text||'').match(/@[\wА-Яа-яЁё-]{1,24}/gu)||[],ids=[],candidates=lobbyMentionCandidates();
@@ -4531,10 +4554,13 @@ function renderLobbyMessageText(text,candidates){
  return safe.replace(/@[\wА-Яа-яЁё-]{1,24}/gu,token=>names.has(token.slice(1).toLocaleLowerCase('ru-RU'))?'<span class="lobby-mention">'+token+'</span>':token);
 }
 
-function updateLobbyMentionPicker(){
+function updateLobbyMentionPicker(options={}){
  const input=$('lInp'),panel=$('lMentionPicker');if(!input||!panel)return;
- const match=input.value.slice(0,input.selectionStart).match(/(?:^|\s)@([\wА-Яа-яЁё-]*)$/u);panel.innerHTML='';
+ const match=input.value.slice(0,input.selectionStart).match(/(?:^|\\s)@([\\wА-Яа-яЁё-]*)$/u);panel.innerHTML='';
  if(!match){panel.classList.add('hidden');return;}
+ if(!options.skipRefresh&&Date.now()-lobbyMentionRosterAt>30000){
+  refreshLobbyMentionRoster().then(()=>{if($('lInp')===input)updateLobbyMentionPicker({skipRefresh:true});});
+ }
  const query=String(match[1]||'').toLocaleLowerCase('ru-RU'),candidates=lobbyMentionCandidates().filter(p=>p.nick.toLocaleLowerCase('ru-RU').startsWith(query)).slice(0,7);
  if(!candidates.length){panel.classList.add('hidden');return;}
  candidates.forEach(p=>{const item=document.createElement('button');item.type='button';item.className='lobby-mention-option';item.textContent='@'+p.nick;item.addEventListener('click',()=>chooseLobbyMention(p.nick));panel.appendChild(item);});
@@ -5144,6 +5170,7 @@ function updateLobbyUnreadBadge(){
 }
 function openLobbyChat(){
   syncLobbyChatDay();drawHall();goTab('lounge');
+  refreshLobbyMentionRoster(true).then(()=>{if(typeof updateLobbyMentionPicker==='function')updateLobbyMentionPicker({skipRefresh:true});});
 }
 function hallLeagueKey(rating){
   const r=Number(rating)||0;
