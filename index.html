@@ -4943,7 +4943,7 @@ function toggleMenu(s){
 // Предварительно загружаем изображения шашек, чтобы при открытии стола
 // браузер не ждал их загрузки отдельно для каждой клетки.
 (function preloadPieceAssets(){
-  const assets=['piece-pearl.png','piece-pink.png','IMG_2622.webp?v=1','classic-green.png?v=3','IMG_2455.png','IMG_2504.png'];
+  const assets=['piece-pearl.png','piece-pink.png','IMG_2622.webp?v=1','classic-green.png?v=3','IMG_2455.png','IMG_2504.png',encodeURI('assets/'+GALMA_HOME_BLOCKER_AVATAR)];
   window.galmaPieceAssetsReady=Promise.all(assets.map(src=>new Promise(resolve=>{
     const img=new Image();img.onload=resolve;img.onerror=resolve;img.src=src;
     if(img.complete)resolve();
@@ -17554,8 +17554,9 @@ html,body{
 
 <style id="galma-visual-load-polish-v1">
 /* No placeholder square around the Gazette while its paper artwork paints. */
-#galmaGazetteBanner,#galmaGazetteBanner>.gazette-paper,#galmaGazetteBanner #gazetteBannerContent{border:0!important;outline:0!important;background-color:transparent!important;}
-#galmaGazetteBanner>.gazette-paper{box-shadow:none!important;}
+#galmaGazetteBanner{border:0!important;border-radius:0!important;outline:0!important;background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}
+#galmaGazetteBanner::before{display:none!important;content:none!important;}
+#galmaGazetteBanner>.gazette-paper,#galmaGazetteBanner #gazetteBannerContent{border:0!important;outline:0!important;background-color:transparent!important;box-shadow:none!important;}
 </style>
 </body>
 </html>
