@@ -1878,7 +1878,6 @@ body, #mainWrap {
   .hub-nav-grid button{font-size:9px;}
   .hub-nav-grid button img,.hub-nav-grid button .hub-fb{width:36px;height:36px;flex-basis:36px;line-height:36px;}
 }
-#tabChamp{display:none!important}
 .galma-admin-door-entry[hidden]{display:none!important}
 .galma-nav-telescope{display:inline-block;width:32px;height:32px;min-width:32px;object-fit:contain;filter:drop-shadow(0 1px 2px #000)}
 .champ-feature-entry{width:100%;display:flex;align-items:center;gap:12px;text-align:left;margin:16px 0 4px;padding:14px 13px;border:1px solid rgba(224,184,111,.85);border-radius:10px;background:linear-gradient(135deg,#4b0b19,#18070b 72%);color:#f5d9a9;box-shadow:inset 0 0 0 1px rgba(255,220,160,.12),0 5px 16px #0008}
@@ -4586,7 +4585,7 @@ window.galmaReceiveClubMessage=function(message){
  const normalized=normalizeLobbyMessage(message);if(!normalized)return;
  if(lMsgs.some(x=>x.messageId===normalized.messageId))return;
  if(!normalized.mentions.length)normalized.mentions=extractLobbyMentionIds(normalized.text);
- lMsgs.push(normalized);saveLobbyMessages();drawHall();
+ lMsgs.push(normalized);saveLobbyMessages();drawLobbyMessages();drawHall();
  const myId=String(me&&me.id||'me'),myNick=String(me&&me.nick||'').toLocaleLowerCase('ru-RU');
  if((normalized.mentions.includes(myId)||normalized.text.toLocaleLowerCase('ru-RU').includes('@'+myNick))&&String(normalized.authorId||'')!==myId){updateLobbyUnreadBadge();showLobbyMentionNotification(normalized);}
 };
