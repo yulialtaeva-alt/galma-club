@@ -6919,7 +6919,7 @@ async function loadHomeBlockerLearning(){
   const list=Array.isArray(rows)?rows:[];let index=0,learned=0;
   return new Promise(resolve=>{
    const batch=()=>{
-    const stop=Math.min(list.length,index+1);
+    const stop=Math.min(list.length,index+3);
     for(;index<stop;index++){const row=list[index];learned+=mapper(row);}
     if(index<list.length){if(typeof requestIdleCallback==='function')requestIdleCallback(batch,{timeout:900});else setTimeout(batch,60);}
     else{if(onDone)onDone(learned);resolve(learned);}
