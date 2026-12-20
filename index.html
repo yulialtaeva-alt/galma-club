@@ -13725,11 +13725,11 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         const landMs=i*stepMs+(i-1)*holdMs-soundLeadMs;
         playMoveSound(Math.max(0,landMs)/1000);
       }
-      let done=false,stepTimer=0;
+      let done=false,frameId=0;
       const finish=()=>{
         if(done)return;
         done=true;
-        if(stepTimer)clearTimeout(stepTimer);
+        if(frameId)cancelAnimationFrame(frameId);
         // Keep the final animation frame on screen until applyServerState
         // has painted the authoritative destination square.
         if(moveGhost&&moveGhost!==ghost)moveGhost.remove();
@@ -13737,21 +13737,21 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         moveHiddenPiece=piece;
         resolve(true);
       };
-      const moveStep=stepIndex=>{
+      const segmentMs=stepMs+holdMs;
+      const started=performance.now();
+      const paint=now=>{
         if(done)return;
-        if(stepIndex>=path.length){finish();return;}
-        const point=offsets[stepIndex+1];
-        ghost.style.transition='transform '+stepMs+'ms cubic-bezier(.22,.61,.36,1)';
-        ghost.style.transform='translate3d('+point.x+'px,'+point.y+'px,0)';
-        stepTimer=setTimeout(()=>{
-          stepTimer=0;
-          if(done)return;
-          if(stepIndex+1>=path.length){finish();return;}
-          stepTimer=setTimeout(()=>{stepTimer=0;moveStep(stepIndex+1);},holdMs);
-        },stepMs);
+        const elapsed=Math.min(totalMs,Math.max(0,now-started));
+        const segment=Math.min(path.length-1,Math.floor(elapsed/segmentMs));
+        const within=segment===path.length-1&&elapsed>=totalMs?1:Math.min(1,Math.max(0,(elapsed-segment*segmentMs)/stepMs));
+        const eased=1-Math.pow(1-within,3);
+        const a=offsets[segment],b=offsets[segment+1];
+        const x=a.x+(b.x-a.x)*eased,y=a.y+(b.y-a.y)*eased;
+        ghost.style.transform='translate3d('+x+'px,'+y+'px,0)';
+        if(elapsed>=totalMs){finish();return;}
+        frameId=requestAnimationFrame(paint);
       };
-      // Start after WebKit has painted the sprite at its original square.
-      stepTimer=setTimeout(()=>{stepTimer=0;moveStep(0);},24);
+      frameId=requestAnimationFrame(paint);
     });
   }
   function finishServerMoveGhost(){
