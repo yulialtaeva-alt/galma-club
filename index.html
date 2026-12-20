@@ -6547,7 +6547,13 @@ function playGalmaUiSound(kind){
 function initMoveAudio(){
   if(!AudioContextClass)return Promise.resolve(null);
   if(!audioCtx||audioCtx.state==='closed'){
-    try{audioCtx=new AudioContextClass();moveAudioBuffer=null;moveAudioLoadPromise=null;audioWarmupDone=false;}
+    try{
+      audioCtx=new AudioContextClass();moveAudioBuffer=null;moveAudioLoadPromise=null;audioWarmupDone=false;
+      const created=audioCtx;
+      created.addEventListener('statechange',()=>{
+        if(created===audioCtx&&created.state==='running')flushPendingGalmaUiSounds(created);
+      });
+    }
     catch(e){return Promise.resolve(null);}
   }
   if(!moveAudioLoadPromise){
@@ -6578,7 +6584,9 @@ function unlockMoveAudio(){
   if(ac.state!=='running')ac.resume().then(warm).catch(()=>{});else warm();
 }
 window.addEventListener('pointerdown',unlockMoveAudio,{passive:true,capture:true});
+window.addEventListener('pointerup',unlockMoveAudio,{passive:true,capture:true});
 window.addEventListener('touchstart',unlockMoveAudio,{passive:true,capture:true});
+window.addEventListener('touchend',unlockMoveAudio,{passive:true,capture:true});
 window.addEventListener('click',unlockMoveAudio,{passive:true,capture:true});
 window.addEventListener('keydown',unlockMoveAudio,{passive:true,capture:true});
 window.addEventListener('pageshow',()=>{if(audioCtx&&audioCtx.state!=='closed')unlockMoveAudio();});
@@ -6914,9 +6922,11 @@ function galmaBotEvaluate(board){
  }
  // Приоритет Стража — атаковать: задерживать выход соперника, сжимать его маршруты
  // и занимать клетки у ворот. Но собственные выходы и продвижение остаются обязательной частью плана.
- return pIn*340+pTrapped*360-pMobile*205-pExitMoves*82+homePerimeter*155
-  -bIn*250+bExitMoves*48+bMobile*62-bTrapped*250+botHomePerimeter*92-botGateBlocked*185
-  +bDone*315-pDone*345-bDistance*118;
+ // Награда за атаку: закрытые выходы соперника, запертые шашки и занятые клетки у его ворот.
+ // Штраф за пассивность Стража: собственные шашки, оставленные в стартовом доме или без выхода.
+ return pIn*430+pTrapped*560-pMobile*320-pExitMoves*135+homePerimeter*245
+  -bIn*390+bExitMoves*92+bMobile*115-bTrapped*460+botHomePerimeter*105-botGateBlocked*210
+  +bDone*360-pDone*390-bDistance*145;
 }
 function galmaBotMovesFrom(board,side,r,c){
  const result=[],seen=new Set([r+','+c]),dest=new Set();
@@ -12397,6 +12407,9 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         if (/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(String(bots[i].id || ''))) bots.splice(i, 1);
       }
       serverPlayers.forEach(player => bots.push(player));
+      // Обновляем рейтинг сразу после серверного roster refresh:
+      // удалённые тестовые профили не должны оставаться в уже открытом ТОП-20.
+      if (typeof drawTop === 'function') drawTop();
       if (typeof drawHall === 'function') drawHall();
       if (typeof drawLobbyMessages === 'function') drawLobbyMessages();
     } finally {
