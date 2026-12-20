@@ -5166,9 +5166,9 @@ function syncHallContactRows(){
 function ensureHomeBlockerTable(){
  const id=GALMA_HOME_BLOCKER_BOT.id;
  let table=tbls.find(t=>String(t.id)===id);
- if(!table){table={id,owner:id,n:'Клубный страж · 3×4',m:'m3x4',tSec:10,rSec:120,homeLim:30,swap:true,min:0,cCol:1,bTheme:'th-classic',p1:null,p2:id,sp:[],state:null,isBotPractice:true};tbls.push(table);}
+ if(!table){table={id,owner:id,n:'Клубный страж · 3×4',m:'m3x4',tSec:10,rSec:120,homeLim:80,botExitLimit:30,swap:true,min:0,cCol:1,bTheme:'th-classic',p1:null,p2:id,sp:[],state:null,isBotPractice:true};tbls.push(table);}
  else{
-  table.homeLim=30;table.isBotPractice=true;
+  table.homeLim=80;table.botExitLimit=30;table.isBotPractice=true;
   // Do not leave a stale personal bot-game seat in the public hall.
   // The active or resumed bot table remains untouched.
   if(!curT||String(curT.id)!==String(id)){
@@ -6910,10 +6910,10 @@ function galmaBotEvaluate(board){
  for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(board[r][c]===2&&bHome.has(r+','+c)){
   for(const [dr,dc] of GALMA_BOT_DIRS){const nr=r+dr,nc=c+dc,jr=r+2*dr,jc=c+2*dc;if(nr>=0&&nr<8&&nc>=0&&nc<8&&board[nr][nc]===0&&!bHome.has(nr+','+nc))bExitMoves++;if(jr>=0&&jr<8&&jc>=0&&jc<8&&board[nr]?.[nc]!==0&&board[jr][jc]===0&&!bHome.has(jr+','+jc))bExitMoves++;}
  }
- // Главная цель Стража — держать белые шашки в исходном доме.
- // Свой выход и собственный финиш важны, но заметно уступают блокаде соперника.
- return pIn*330+pTrapped*260-pMobile*135-pExitMoves*48+homePerimeter*105+gateBlock*65
-  -bIn*85+bExitMoves*18+bDone*115-pDone*205-bDistance*72;
+ // Страж строит выигрышную позицию: сдерживает белых, но не жертвует
+ // собственным выходом, продвижением и завершением гонки ради вечной блокады.
+ return pIn*230+pTrapped*175-pMobile*105-pExitMoves*38+homePerimeter*78+gateBlock*48
+  -bIn*145+bExitMoves*52+bDone*250-pDone*255-bDistance*96;
 }
 function galmaBotMovesFrom(board,side,r,c){
  const result=[],seen=new Set([r+','+c]),dest=new Set();
@@ -7165,6 +7165,18 @@ function checkEnd(){
     return endG(1,'Белые завели все шашки в дом!');
   }
   if(t2===tot)return endG(2,'Черные завели все шашки в дом!');
+  // Для Стража 30 ходов — только срок вывода из исходного дома.
+  // Если обе стороны уже вывели все шашки, партия продолжается до обычного предела 80.
+  const botExitLimit=curT.isBotPractice===true?Number(curT.botExitLimit)||30:0;
+  if(botExitLimit>0&&m1>=botExitLimit&&m2>=botExitLimit&&(s1>0||s2>0)){
+    if(s1>0&&s2>0){
+      if(s1===s2)return endG(0,botExitLimit+' ходов: в исходных домах осталось поровну шашек — ничья');
+      if(s1<s2)return endG(1,botExitLimit+' ходов: у белых меньше шашек осталось в доме ('+s1+' против '+s2+')');
+      return endG(2,botExitLimit+' ходов: у чёрных меньше шашек осталось в доме ('+s2+' против '+s1+')');
+    }
+    if(s1>0)return endG(2,botExitLimit+' ходов: белые не вывели шашки из дома — поражение');
+    return endG(1,botExitLimit+' ходов: чёрные не вывели шашки из дома — поражение');
+  }
   if(m1>=hLim&&m2>=hLim){
     if(s1>0&&s2>0){
       if(s1===s2)return endG(0,`${hLim} ход: в домах осталось поровну шашек — ничья`);
