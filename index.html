@@ -4598,7 +4598,7 @@ window.galmaReceiveClubMessage=function(message){
  const myId=String(me&&me.id||'me'),myNick=String(me&&me.nick||'').toLocaleLowerCase('ru-RU');
  if(String(normalized.authorId||'')!==myId){
   const mentioned=normalized.mentions.includes(myId)||(myNick&&normalized.text.toLocaleLowerCase('ru-RU').includes('@'+myNick));
-  playGalmaUiSound(mentioned?'mention':'message');
+  if(mentioned)playGalmaUiSound('mention');
   updateLobbyUnreadBadge();
   if(mentioned)showLobbyMentionNotification(normalized);
  }
@@ -5305,7 +5305,8 @@ function canPinLobbyMessages(){
 }
 async function deleteLobbyMessage(messageId){
  const id=String(messageId||''),target=lMsgs.find(item=>String(item.messageId)===id);
- if(!target||!canDeleteLobbyMessages(target))return;
+ if(!target){pop('Не удалось удалить сообщение','Сообщение уже исчезло из текущего списка. Обновите гостиную.',true);return;}
+ if(!canDeleteLobbyMessages(target)){pop('Удаление недоступно','У этого профиля нет права удалять это сообщение.',true);return;}
  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{12}$/i.test(id)){
   pop('Не удалось удалить сообщение','У сообщения нет корректного серверного идентификатора.',true);return;
  }
@@ -12338,6 +12339,10 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
           if (payload && payload.playerId && String(payload.playerId) !== uid)
             emitGalmaLobbyEvent({type:payload.type,payload});
         })
+        .on('broadcast', {event:'message_deleted'}, event => {
+          const payload=event&&event.payload,id=String(payload&&payload.messageId||'');
+          if(id)emitGalmaLobbyEvent({type:'message.deleted',payload:{messageId:id}});
+        })
         .subscribe(async status => {
           if (galmaLobbyChannel !== channel) return;
           if (status !== 'SUBSCRIBED') { galmaLobbyReady = false; return; }
@@ -12424,10 +12429,13 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
           if(!galmaLobbyReady||!galmaLobbyChannel)throw new Error('Общий чат ещё подключается.');
           if(!me||String(me.id||'')!==uid)throw new Error('Серверный профиль изменился. Обновите гостиную.');
           const id=String(messageId||'');
-          const {data,error}=await sb.from('galma_lobby_messages').delete().eq('id',id).select('id').maybeSingle();
+          const {error}=await sb.from('galma_lobby_messages').delete().eq('id',id);
           if(error)throw error;
-          if(!data)throw new Error('Сообщение не найдено или сервер не разрешил его удалить.');
+          const {data:stillThere,error:checkError}=await sb.from('galma_lobby_messages').select('id').eq('id',id).maybeSingle();
+          if(checkError)throw checkError;
+          if(stillThere)throw new Error('Сервер не удалил сообщение: проверьте права профиля и активную сессию.');
           emitGalmaLobbyEvent({type:'message.deleted',payload:{messageId:id}});
+          try{await galmaLobbyChannel.send({type:'broadcast',event:'message_deleted',payload:{messageId:id}});}catch(broadcastError){console.warn('Galma lobby delete broadcast failed:',broadcastError);}
           return {ok:true};
         },
         async publish(message) {
