@@ -7391,9 +7391,9 @@ function beginMatchInvite(direction){
 
 
 function requestMatchInvite(){
-  if(curT&&(curT.isBotPractice===true||isSoloBotMatch(curT))){
-    // Страж — отдельный одиночный режим: «Ещё» всегда запускает новую партию сразу.
-    curT.isBotPractice=true;curT.p1='me';curT.p2=GALMA_HOME_BLOCKER_BOT.id;myCol=1;vSide=1;role='player';
+  if(curT&&curT.isBotPractice===true){
+    // Страж — отдельный одиночный режим: «Ещё» не вызывает обычный протокол приглашения.
+    curT.p1='me';curT.p2=GALMA_HOME_BLOCKER_BOT.id;myCol=1;vSide=1;role='player';
     const st=ensureTableState(curT);st.waitDeadline=0;st.postGameDeadline=0;
     startMatch();hide('mRes');drawBoard();updRole();saveActiveTableState();return;
   }
@@ -13778,7 +13778,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   window.requestMatchInvite=async function(){
     // Одиночная тренировка со Стражем всегда использует локальный перезапуск,
     // даже если сама тренировочная запись помечена serverBacked.
-    if(curT&&(curT.isBotPractice===true||isSoloBotMatch(curT)))return localRequestMatchInvite.apply(this,arguments);
+    if(curT&&curT.isBotPractice===true)return localRequestMatchInvite.apply(this,arguments);
     if(!curT||!curT.serverBacked)return localRequestMatchInvite.apply(this,arguments);
     if(curT.serverStatus!=='postgame')return pop('Следующая партия','Новый вызов можно отправить после завершения партии.',true);
     if(matchInvitePending)return;
