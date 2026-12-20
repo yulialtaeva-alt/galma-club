@@ -4950,6 +4950,22 @@ function toggleMenu(s){
 
 (function initSplash(){
   const img=new Image();let done=false;
+  const splash=$('splashScreen');
+  const chime=new Audio('loading-chime.ogg');
+  chime.preload='auto';chime.volume=0.55;
+  let chimeStarted=false;
+  const playChime=()=>{
+    if(chimeStarted)return;
+    chimeStarted=true;
+    const attempt=chime.play();
+    if(attempt&&typeof attempt.catch==='function')attempt.catch(()=>{chimeStarted=false;});
+  };
+  if(splash){
+    const attempt=chime.play();
+    if(attempt&&typeof attempt.catch==='function')attempt.catch(()=>{
+      splash.addEventListener('click',playChime,{once:true});
+    });
+  }
   const finish=()=>{if(done)return;done=true;if($('splashBar'))$('splashBar').style.width='100%';setTimeout(()=>{if($('splashScreen'))$('splashScreen').style.display='none'},2000)};
   img.onload=finish;img.onerror=finish;img.src='splash.webp';
   setTimeout(finish,3500);
