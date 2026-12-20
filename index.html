@@ -7051,9 +7051,17 @@ async function loadHomeBlockerLearning(){
  }catch(error){homeBlockerLearningLoaded=false;console.warn('Серверная память Стража пока недоступна; используется сохранённая локальная:',error);return false;}
 }
 function homeBlockerMoveScore(board,root){
- // Во время партии только быстрая оценка уже готового хода.
- // Многоходовый анализ выполняется ночным серверным заданием, не в интерфейсе игрока.
- return galmaBotEvaluate(root.board);
+ // Смотрим на сильнейший ответ человека и на лучший ответ Стража после него.
+ // Ограниченная глубина сохраняет тактику, не возвращая прежний тяжёлый перебор.
+ const replies=galmaBotCandidates(root.board,1,3);
+ if(!replies.length)return galmaBotEvaluate(root.board);
+ let worst=Infinity;
+ for(const reply of replies){
+  const counters=galmaBotCandidates(reply.board,2,1);
+  const score=counters.length?galmaBotEvaluate(counters[0].board):galmaBotEvaluate(reply.board);
+  if(score<worst)worst=score;
+ }
+ return worst;
 }
 function homeBlockerBehaviorPressure(board){
  // Подмечаем повторяющиеся выходы человека из дома и усиливаем контроль именно этих ворот.
