@@ -6987,9 +6987,9 @@ async function syncHomeBlockerSharedLearning(sb,trainingRows){
   }));
  }
  try{
-  const {data,error}=await sb.from('galma_home_blocker_strategy_memory').select('action_key,samples,regret_sum,weight_sum').order('samples',{ascending:false}).limit(5000);
+  const {data,error}=await sb.from('galma_home_blocker_strategy_memory').select('action_key,samples,regret_sum,reward_sum,weight_sum').order('samples',{ascending:false}).limit(5000);
   if(error)throw error;
-  const shared={};(data||[]).forEach(row=>{const key=String(row.action_key||''),weight=Math.max(0,Number(row.weight_sum)||0);if(key&&weight>0)shared[key]={samples:Number(row.samples)||0,regret:Math.max(0,Math.min(1,(Number(row.regret_sum)||0)/weight)),weight};});
+  const shared={};(data||[]).forEach(row=>{const key=String(row.action_key||''),weight=Math.max(0,Number(row.weight_sum)||0);if(key&&weight>0)shared[key]={samples:Number(row.samples)||0,regret:Math.max(0,Math.min(1,(Number(row.regret_sum)||0)/weight)),reward:Math.max(0,Math.min(1,(Number(row.reward_sum)||0)/weight)),weight};});
   homeBlockerSharedLearning=shared;
   console.info('Страж загрузил общую стратегическую память клуба:',Object.keys(shared).length,'ситуаций');
   return true;
@@ -7001,7 +7001,10 @@ function homeBlockerLearnedPenalty(board,move){
  const localPenalty=Math.min(90,localRegret*120*(localWeight/(localWeight+1.5)));
  const sharedWeight=Math.max(0,Number(shared&&shared.samples)||0),sharedRegret=Math.max(0,Math.min(1,Number(shared&&shared.regret)||0));
  const sharedPenalty=Math.min(150,sharedRegret*180*(sharedWeight/(sharedWeight+3)));
- return Math.max(localPenalty,sharedPenalty);
+ const sharedReward=Math.max(0,Math.min(1,Number(shared&&shared.reward)||0));
+ const sharedRewardBonus=Math.min(90,sharedReward*110*(sharedWeight/(sharedWeight+3)));
+ // Плохие линии получают штраф, а подтверждённые победные — небольшой бонус.
+ return Math.max(-90,Math.max(localPenalty,sharedPenalty)-sharedRewardBonus);
 }
 let homeBlockerNightlyTimer=null,homeBlockerNightlyRunning=false;
 function scheduleHomeBlockerNightlyLearning(){
@@ -7082,7 +7085,7 @@ function homeBlockerBehaviorPressure(board){
  return Math.min(120,pressure);
 }
 function chooseHomeBlockerMove(){
-  const roots=galmaBotCandidates(brd,2,8);if(!roots.length)return null;
+  const roots=galmaBotCandidates(brd,2,10);if(!roots.length)return null;
   const recent=moveHistory.filter(x=>x.side===2).slice(-4);
   // Пока белые не заперты в исходном доме, Страж избегает бессмысленных повторов.
   // После полного запора повторные ходы разрешены: они могут удерживать блокаду.
