@@ -3826,7 +3826,7 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
       </div>
       <img class="hdr-wordmark" src="galma_name.webp?v=2" alt="Гальма">
       <div class="user-corner" onclick="handleCornerClick()">
-        <div id="mailBadge" class="mail-dot hidden" aria-label="Непрочитанные сообщения"><img class="galma-ui-icon" src="galma_envelope.webp" alt=""></div><div id="challengeBadge" class="mail-dot hidden" aria-label="Активный вызов" style="left:-6px;right:auto;background:#4a0e17;border:1px solid #f3c677;color:#f3c677">⚔️</div>
+        <div id="mailBadge" class="mail-dot hidden" aria-label="Непрочитанные личные сообщения"><img class="galma-ui-icon" src="galma_envelope.webp" alt=""><span id="mailUnreadCount" class="mail-unread-count">0</span></div><div id="challengeBadge" class="mail-dot hidden" aria-label="Активный вызов" style="left:-6px;right:auto;background:#4a0e17;border:1px solid #f3c677;color:#f3c677">⚔️</div>
         <div id="hdrAva" class="ava-sm ring-yellow">👑</div>
         <span id="hdrNick" style="font-size:10px;color:#f3c677;margin-top:2px;font-weight:700"></span>
         <span id="hdrRating" class="hdr-rating"><img class="galma-ui-icon" src="galma_star.webp" alt=""> 0</span>
@@ -5061,7 +5061,7 @@ function hasPendingLeagueChallenge(){
 function updateChallengeCornerBadge(){const badge=$('challengeBadge');if(badge)badge.classList.toggle('hidden',!hasPendingLeagueChallenge());}
 function updateHdr(){
   const g=publicRatingStyle(me,'total');$('hdrAva').className='ava-sm '+g.c;$('hdrAva').innerHTML=avaH(me);const headerAvatarImage=$('hdrAva').querySelector('img');if(headerAvatarImage){headerAvatarImage.loading='eager';headerAvatarImage.fetchPriority='high';headerAvatarImage.decoding='async';}$('hdrAva').onclick=()=>openCard('me');$('hdrAva').style.cursor='pointer';$('hdrNick').innerText=me.nick;$('hdrRating').innerHTML='<img class="galma-ui-icon" src="galma_star.webp" alt=""> '+me.rat.total.r;
-  $('mailBadge').classList.toggle('hidden',!me.unread);updateChallengeCornerBadge();
+  if(window.galmaRefreshPrivateUnreadBadge)window.galmaRefreshPrivateUnreadBadge();else $('mailBadge').classList.toggle('hidden',!me.unread);updateChallengeCornerBadge();
 }
 function handleCornerClick(){
   if(hasPendingLeagueChallenge()){if(typeof window.openLeagueChallenges==='function')window.openLeagueChallenges();else show('mChallenges');}
@@ -12619,6 +12619,26 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   let galmaPrivateChannel=null,galmaPrivateUid='',galmaPrivateReady=false;
   let galmaPrivateConnectPromise=null;
   const galmaPrivateHandlers=new Set(),galmaPrivateRecordCache=new Map();
+  let galmaPrivateUnreadCount=0,galmaPrivateUnreadRefreshAt=0,galmaPrivateUnreadRefreshPromise=null;
+  window.galmaRefreshPrivateUnreadBadge=async(force=false)=>{
+    const badge=$('mailBadge'),label=$('mailUnreadCount');if(!badge||!label)return 0;
+    if(!me||!me.id||isGuest){galmaPrivateUnreadCount=0;label.textContent='0';badge.classList.add('hidden');return 0;}
+    if(!force&&Date.now()-galmaPrivateUnreadRefreshAt<12000)return galmaPrivateUnreadCount;
+    if(galmaPrivateUnreadRefreshPromise)return galmaPrivateUnreadRefreshPromise;
+    galmaPrivateUnreadRefreshPromise=(async()=>{
+      try{
+        const {count,error}=await sb.from('galma_private_messages').select('id',{count:'exact',head:true})
+          .eq('recipient_id',String(me.id)).is('read_at',null);
+        if(error)throw error;
+        galmaPrivateUnreadCount=Math.max(0,Number(count)||0);galmaPrivateUnreadRefreshAt=Date.now();
+        label.textContent=galmaPrivateUnreadCount>99?'99+':String(galmaPrivateUnreadCount);
+        badge.classList.toggle('hidden',galmaPrivateUnreadCount===0);
+      }catch(error){console.warn('Galma private unread count failed:',error);}
+      return galmaPrivateUnreadCount;
+    })();
+    try{return await galmaPrivateUnreadRefreshPromise;}finally{galmaPrivateUnreadRefreshPromise=null;}
+  };
+
   function mapGalmaPrivateRow(row){
     if(!row||!row.id)return null;
     const senderId=String(row.sender_id||''),recipientId=String(row.recipient_id||'');
@@ -12640,7 +12660,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     galmaPrivateHandlers.forEach(fn=>{try{fn(message);}catch(error){console.warn('Galma private message handler failed:',error);}});
     const isOpen=Boolean($('mPM')&&!$('mPM').classList.contains('hidden'));
     const incoming=message.recipientId===galmaPrivateUid&&message.senderId!==galmaPrivateUid;
-    if(incoming)playGalmaUiSound('message');
+    if(incoming){playGalmaUiSound('message');window.galmaRefreshPrivateUnreadBadge(true);}
     if(message.peerId===String(pmPeerId||'')&&isOpen){
       if(window.galmaPrivateChatOpen)window.galmaPrivateChatOpen(message.peerId,message.peerNick,{quiet:true});
     }else if(incoming){
@@ -12655,6 +12675,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if(galmaPrivateChannel)stopGalmaPrivateMessages();
     const connectTask=(async()=>{
       try{
+        window.galmaRefreshPrivateUnreadBadge(true);
         const {data:sessionData,error:sessionError}=await sb.auth.getSession();
         if(sessionError)throw sessionError;
         const token=sessionData&&sessionData.session&&sessionData.session.access_token;
@@ -12814,7 +12835,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     renderGalmaPrivateRows(peer,rows);
     const unread=(received.data||[]).filter(row=>!row.read_at).map(row=>row.id);
     if(unread.length)sb.from('galma_private_messages').update({read_at:new Date().toISOString()})
-      .eq('recipient_id',uid).in('id',unread).then(({error})=>{if(error)console.warn('Galma private read receipt failed:',error);});
+      .eq('recipient_id',uid).in('id',unread).then(({error})=>{if(error)console.warn('Galma private read receipt failed:',error);else window.galmaRefreshPrivateUnreadBadge(true);});
     if(!quiet){
       const modal=$('mPM');if(modal)modal.style.zIndex='1360';
       if($('pmEnvelopeWrap'))$('pmEnvelopeWrap').classList.add('hidden');
@@ -17971,6 +17992,14 @@ html,body{
   #mTop #top20List .top20-actions{gap:3px!important}
   #mTop #top20List .top20-actions button{width:25px!important;height:25px!important;min-width:25px!important}
 }
+</style>
+
+
+<style id="galma-private-unread-counter-v1">
+#mailBadge{position:absolute!important;top:-3px!important;right:-6px!important;width:34px!important;height:34px!important;padding:0!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow:visible!important}
+#mailBadge>.galma-ui-icon{width:29px!important;height:29px!important;object-fit:contain!important}
+#mailBadge .mail-unread-count{position:absolute!important;top:-5px!important;right:-7px!important;min-width:18px!important;height:18px!important;padding:0 4px!important;box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;border-radius:20px!important;background:linear-gradient(180deg,#ffe6a1,#d99b38)!important;border:1px solid #fff0c8!important;color:#35100d!important;font:800 10px/1 -apple-system,BlinkMacSystemFont,sans-serif!important;box-shadow:0 1px 5px #000,0 0 7px rgba(238,184,91,.55)!important}
+#mailBadge.hidden{display:none!important}
 </style>
 
 </body>
