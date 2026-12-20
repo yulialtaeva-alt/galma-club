@@ -4249,7 +4249,8 @@ if(me.nick&&!localStorage.getItem('g_profileCooldownV2')){me.tNick=0;me.tAva=0;l
 
 const bots=[];
 const GALMA_TEST_BOT={id:'demo19',nick:'Орхидея',name:'Орхидея',role:'bot',isBot:true,city:'Клуб Гальма',reg:'12.12.2026',avaT:'e',avaV:'🌺',hide:false,rat:{total:{r:1500,w:0,l:0,d:0},m3x3:{r:1500,w:0,l:0,d:0},m3x4:{r:1500,w:0,l:0,d:0},tri:{r:1500,w:0,l:0,d:0}},ch:{total:[],m3x3:[],m3x4:[],tri:[]},tr:{total:{a:0,b:0,c:0},m3x3:{a:0,b:0,c:0},m3x4:{a:0,b:0,c:0},tri:{a:0,b:0,c:0}}};
-const GALMA_HOME_BLOCKER_BOT={id:'galma_home_blocker_3x4',nick:'Страж Дома',name:'Страж Дома',role:'bot',isBot:true,city:'Клуб Гальма',reg:'19.12.2026',avaT:'e',avaV:'🧱',hide:false,rat:{total:{r:1800,w:0,l:0,d:0},m3x3:{r:50,w:0,l:0,d:0},m3x4:{r:1800,w:0,l:0,d:0},tri:{r:50,w:0,l:0,d:0}},ch:{total:[],m3x3:[],m3x4:[],tri:[]},tr:{total:{a:0,b:0,c:0},m3x3:{a:0,b:0,c:0},m3x4:{a:0,b:0,c:0},tri:{a:0,b:0,c:0}}};
+const GALMA_HOME_BLOCKER_AVATAR='10_chameleon_monocle (фон удален)-Photoroom_cropped.webp';
+const GALMA_HOME_BLOCKER_BOT={id:'galma_home_blocker_3x4',nick:'Клубный страж',name:'Клубный страж',role:'bot',isBot:true,city:'Клуб Гальма',reg:'19.12.2026',avaT:'i',avaV:GALMA_HOME_BLOCKER_AVATAR,hide:false,rat:{total:{r:1800,w:0,l:0,d:0},m3x3:{r:50,w:0,l:0,d:0},m3x4:{r:1800,w:0,l:0,d:0},tri:{r:50,w:0,l:0,d:0}},ch:{total:[],m3x3:[],m3x4:[],tri:[]},tr:{total:{a:0,b:0,c:0},m3x3:{a:0,b:0,c:0},m3x4:{a:0,b:0,c:0},tri:{a:0,b:0,c:0}}};
 let tbls=[];
 const GALMA_LEAGUE_RULES=[
  {rank:3,key:'third',name:'Третья лига',color:'ring-yellow',stages:[{key:'thirdBronze',name:'Бронза',rating:200,icon:'🥉'},{key:'thirdSilver',name:'Серебро',rating:300,icon:'🥈'},{key:'thirdGold',name:'Золото',rating:400,icon:'🥇'}],promotion:{key:'secondLeague',rating:450,name:'Вторая лига'}},
@@ -5123,7 +5124,7 @@ function syncHallContactRows(){
 function ensureHomeBlockerTable(){
  const id=GALMA_HOME_BLOCKER_BOT.id;
  let table=tbls.find(t=>String(t.id)===id);
- if(!table){table={id,owner:id,n:'Страж Дома · 3×4',m:'m3x4',tSec:10,rSec:120,homeLim:80,swap:true,min:0,cCol:1,bTheme:'th-classic',p1:null,p2:id,sp:[],state:null,isBotPractice:true};tbls.push(table);}
+ if(!table){table={id,owner:id,n:'Клубный страж · 3×4',m:'m3x4',tSec:10,rSec:120,homeLim:80,swap:true,min:0,cCol:1,bTheme:'th-classic',p1:null,p2:id,sp:[],state:null,isBotPractice:true};tbls.push(table);}
  else{table.homeLim=80;table.isBotPractice=true;}
 }
 function drawHall(){
@@ -5621,6 +5622,7 @@ function openBoardsModal(){
 function openAvatarBank(){
  const bank=$('mAvatarBank'),grid=$('presetGrid');if(!bank||!grid)return;
  grid.querySelectorAll('.gros-avatar-divider,.gros-avatar-heading').forEach(el=>el.remove());
+  grid.querySelectorAll('.preset-item').forEach(el=>{if(el.dataset.file===GALMA_HOME_BLOCKER_AVATAR)el.remove();});
  if(isGrosNick(me&&me.nick)){
   const present=new Set(Array.from(grid.querySelectorAll('.preset-item')).map(el=>el.dataset.file));
   GROS_LION_AVATARS.forEach((file,index)=>{if(present.has(file))return;const button=document.createElement('button');button.type='button';button.className='preset-item preset-portrait';button.dataset.file=file;button.setAttribute('aria-label','Выбрать аватар львёнка');button.onclick=()=>selectPresetAvatar(file,button);const img=document.createElement('img');img.loading=index<8?'eager':'lazy';img.decoding='async';img.src=encodeURI('assets/'+file);img.alt='';button.appendChild(img);grid.appendChild(button);});
@@ -5690,7 +5692,7 @@ function p1(){
   if(!isMe){$('cView').innerHTML=cur.name&&cur.name!==cur.nick?'<div>👤 Имя: <b>'+escChat(cur.name)+'</b></div>':''}
   else{
     if(!$('presetGrid').dataset.ready||$('presetGrid').dataset.ownerNick!==normalizeGiftPlayer(me.nick)){
-      $('presetGrid').innerHTML=["03_fox_femme_fedora (╤ä╨╛╨╜ ╤â╨┤╨░╨╗╨╡╨╜)-Photoroom_cropped.webp","04_meerkat_surprised (╤ä╨╛╨╜ ╤â╨┤╨░╨╗╨╡╨╜)-Photoroom_cropped.webp","05_fox_lady_wine (╤ä╨╛╨╜ ╤â╨┤╨░╨╗╨╡╨╜)-Photoroom_cropped.webp","09_hippo_queen (╤ä╨╛╨╜ ╤â╨┤╨░╨╗╨╡╨╜)-Photoroom_cropped.webp","10_chameleon_monocle (╤ä╨╛╨╜ ╤â╨┤╨░╨╗╨╡╨╜)-Photoroom_cropped.webp","IMG_2371-2-_╤ä╨╛╨╜-╤â╨┤╨░╨╗╨╡╨╜_-Photoroom_cropped.webp","IMG_2371-3-_╤ä╨╛╨╜-╤â╨┤╨░╨╗╨╡╨╜_-Photoroom_cropped.webp","IMG_2371-_╤ä╨╛╨╜-╤â╨┤╨░╨╗╨╡╨╜_-Photoroom_cropped.webp","IMG_2434 (фон удален).webp","IMG_2434 2 (фон удален).webp","IMG_2434 3 (фон удален).webp","IMG_2457-Photoroom.webp","IMG_2458-Photoroom-Photoroom.webp","IMG_2459-Photoroom.webp","IMG_2460-Photoroom-Photoroom.webp","IMG_2461-Photoroom.webp","IMG_2462-Photoroom-Photoroom-Photoroom-Photoroom.webp","IMG_2463-Photoroom.webp","IMG_2465-_фон-удален_.webp","IMG_2466-_фон-удален_.webp","IMG_2521 (фон удален).webp","IMG_2522 (фон удален).webp","IMG_2523 (фон удален).webp","IMG_2524 (фон удален).webp","IMG_2525 (фон удален) (фон удален) (фон удален).webp","IMG_2526 (фон удален) (фон удален).webp","IMG_2527 (фон удален).webp","IMG_2528 (фон удален).webp","IMG_2529 (фон удален) (фон удален).webp","IMG_2530 (фон удален).webp","character_02 (фон удален)-cropped-compressed.webp","character_09 (фон удален)-cropped-compressed.webp","character_10 (фон удален)-compressed-cropped.webp","character_04 (фон удален)-compressed-cropped.webp","character_05 (фон удален)-cropped-compressed.webp","character_06 (фон удален)-compressed-cropped.webp","character_08 (фон удален)-compressed-cropped.webp","character_01 (фон удален)-cropped-compressed.webp","character_07 (фон удален)-compressed-cropped.webp","character_03 (фон удален)-compressed-cropped-compressed-337x464.webp"].concat(isGrosNick(me.nick)?GROS_LION_AVATARS:[]).map((file,index)=>`<button type="button" class="preset-item preset-portrait" data-file="${file}" aria-label="Выбрать аватар" onclick="selectPresetAvatar('${file}',this)"><img loading="${index<8?'eager':'lazy'}" decoding="async" src="${encodeURI('assets/'+file)}" alt=""></button>`).join('');
+      $('presetGrid').innerHTML=["03_fox_femme_fedora (╤ä╨╛╨╜ ╤â╨┤╨░╨╗╨╡╨╜)-Photoroom_cropped.webp","04_meerkat_surprised (╤ä╨╛╨╜ ╤â╨┤╨░╨╗╨╡╨╜)-Photoroom_cropped.webp","05_fox_lady_wine (╤ä╨╛╨╜ ╤â╨┤╨░╨╗╨╡╨╜)-Photoroom_cropped.webp","09_hippo_queen (╤ä╨╛╨╜ ╤â╨┤╨░╨╗╨╡╨╜)-Photoroom_cropped.webp","10_chameleon_monocle (╤ä╨╛╨╜ ╤â╨┤╨░╨╗╨╡╨╜)-Photoroom_cropped.webp","IMG_2371-2-_╤ä╨╛╨╜-╤â╨┤╨░╨╗╨╡╨╜_-Photoroom_cropped.webp","IMG_2371-3-_╤ä╨╛╨╜-╤â╨┤╨░╨╗╨╡╨╜_-Photoroom_cropped.webp","IMG_2371-_╤ä╨╛╨╜-╤â╨┤╨░╨╗╨╡╨╜_-Photoroom_cropped.webp","IMG_2434 (фон удален).webp","IMG_2434 2 (фон удален).webp","IMG_2434 3 (фон удален).webp","IMG_2457-Photoroom.webp","IMG_2458-Photoroom-Photoroom.webp","IMG_2459-Photoroom.webp","IMG_2460-Photoroom-Photoroom.webp","IMG_2461-Photoroom.webp","IMG_2462-Photoroom-Photoroom-Photoroom-Photoroom.webp","IMG_2463-Photoroom.webp","IMG_2465-_фон-удален_.webp","IMG_2466-_фон-удален_.webp","IMG_2521 (фон удален).webp","IMG_2522 (фон удален).webp","IMG_2523 (фон удален).webp","IMG_2524 (фон удален).webp","IMG_2525 (фон удален) (фон удален) (фон удален).webp","IMG_2526 (фон удален) (фон удален).webp","IMG_2527 (фон удален).webp","IMG_2528 (фон удален).webp","IMG_2529 (фон удален) (фон удален).webp","IMG_2530 (фон удален).webp","character_02 (фон удален)-cropped-compressed.webp","character_09 (фон удален)-cropped-compressed.webp","character_10 (фон удален)-compressed-cropped.webp","character_04 (фон удален)-compressed-cropped.webp","character_05 (фон удален)-cropped-compressed.webp","character_06 (фон удален)-compressed-cropped.webp","character_08 (фон удален)-compressed-cropped.webp","character_01 (фон удален)-cropped-compressed.webp","character_07 (фон удален)-compressed-cropped.webp","character_03 (фон удален)-compressed-cropped-compressed-337x464.webp"].concat(isGrosNick(me.nick)?GROS_LION_AVATARS:[]).filter(file=>file!==GALMA_HOME_BLOCKER_AVATAR).map((file,index)=>`<button type="button" class="preset-item preset-portrait" data-file="${file}" aria-label="Выбрать аватар" onclick="selectPresetAvatar('${file}',this)"><img loading="${index<8?'eager':'lazy'}" decoding="async" src="${encodeURI('assets/'+file)}" alt=""></button>`).join('');
       $('presetGrid').dataset.ready='1';
       $('presetGrid').dataset.ownerNick=normalizeGiftPlayer(me.nick);
     }
@@ -6010,7 +6012,7 @@ function joinTable(rl){
   initMoveAudio();
   if(!curT)return;
   const target=curT;
-  // Страж Дома всегда занимает верхнюю сторону (чёрные, p2),
+  // Клубный страж всегда занимает верхнюю сторону (чёрные, p2),
   // человек — нижнюю (белые, p1), независимо от сохранённой старой посадки.
   if(target.isBotPractice===true&&rl==='player'){
     target.p1='me';
@@ -6196,6 +6198,7 @@ function startMatch(){
   initMoveAudio();
   if(!curT)return;
   stopPostGameClock();stopMatchReplyClock();matchInvitePending=false;hide('mMatchReply');hide('mRes');if($('btnContinueMatch'))$('btnContinueMatch').classList.add('hidden');
+  if(typeof galmaHomeBotTimer!=='undefined'&&galmaHomeBotTimer){clearTimeout(galmaHomeBotTimer);galmaHomeBotTimer=null;}if(typeof galmaHomeBotGeneration!=='undefined')galmaHomeBotGeneration++;
   moveToken++;cancelMoveAnimation();moveBusy=false;drawOfferPending=false;
   stopOpponentWait();
   const st=ensureTableState(curT);st.cameraShotAt=0;st.waitDeadline=0;st.postGameDeadline=0;st.gameStartedAt=Date.now();waitOpponentDeadline=0;
@@ -6837,14 +6840,14 @@ async function loadHomeBlockerLearning(){
   let learned=0;(Array.isArray(data)?data:[]).forEach(row=>{
    learned+=trainHomeBlockerReplay({...row,id:String(row.source_replay_id)},String(row.source_replay_id));
   });
-  if(learned)console.info('Страж Дома учёл общие партии клуба:',learned,'ходов; сохранено ситуаций:',Object.keys(homeBlockerLearning.actions).length);
+  if(learned)console.info('Клубный страж учёл общие партии клуба:',learned,'ходов; сохранено ситуаций:',Object.keys(homeBlockerLearning.actions).length);
   return true;
  }catch(sharedError){
   console.warn('Общая память пока недоступна; пробую личный архив:',sharedError);
   try{
    const {data,error}=await sb.from('galma_home_blocker_replays').select('id,initial_board,moves,outcome').eq('user_id',userId).eq('bot_key','galma_home_blocker_3x4').order('ended_at',{ascending:true}).limit(100);if(error)throw error;
    let learned=0;(Array.isArray(data)?data:[]).forEach(row=>{learned+=trainHomeBlockerReplay(row,row.id);});
-   if(learned)console.info('Страж Дома учёл личные партии:',learned,'ходов');return true;
+   if(learned)console.info('Клубный страж учёл личные партии:',learned,'ходов');return true;
   }catch(error){console.warn('Не удалось загрузить партии для обучения Стража Дома; используется локальная память:',error);return false;}
  }
 }
@@ -6897,9 +6900,9 @@ function scheduleHomeBlockerMove(){
   Promise.resolve(homeBlockerLearningPromise).then(()=>{
   if(generation!==galmaHomeBotGeneration||!curT||curT.id!==tableId||!gameLive||turn!==2||moveBusy)return;
   const choice=chooseHomeBlockerMove();
-  if(!choice){endG(1,'Страж Дома не нашёл допустимого хода.');return;}
+  if(!choice){endG(1,'Клубный страж не нашёл допустимого хода.');return;}
   const path=findMovePath(choice.from.r,choice.from.c,choice.to.r,choice.to.c);
-  if(!path.length){endG(1,'Страж Дома не смог выполнить ход.');return;}
+  if(!path.length){endG(1,'Клубный страж не смог выполнить ход.');return;}
   sel={r:choice.from.r,c:choice.from.c};hints=moves(choice.from.r,choice.from.c);moveBusy=true;
   animateMovePath(path,0,++moveToken);
   }).catch(error=>console.warn('Ошибка подготовки памяти Стража Дома:',error));
@@ -7059,18 +7062,18 @@ async function saveHomeBlockerServerReplay(w,rsn){
   // Локальное обучение запускается в свободное время после того, как интерфейс отрисовал результат.
   const localReplayId='local_'+started+'_'+now.getTime()+'_'+moves.length;
   const trainWhenIdle=()=>{
-    const train=()=>{const learned=trainHomeBlockerReplay(replay,localReplayId);console.info('Страж Дома: отложенное обучение завершено; обучающих ходов:',learned,{move_count:moves.length,outcome});};
+    const train=()=>{const learned=trainHomeBlockerReplay(replay,localReplayId);console.info('Клубный страж: отложенное обучение завершено; обучающих ходов:',learned,{move_count:moves.length,outcome});};
     if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(train,{timeout:10000});
     else setTimeout(train,2500);
   };
   const sb=window.galmaSupabase;
   if(!sb){trainWhenIdle();console.warn('Серверный архив Стража Дома недоступен; локальное обучение отложено.',{outcome});return false;}
   try{
-    const {data,error}=await sb.from('galma_home_blocker_replays').insert({user_id:me.id,bot_key:'galma_home_blocker_3x4',bot_nick:'Страж Дома',mode:'m3x4',outcome,move_count:moves.length,started_at:new Date(started).toISOString(),ended_at:now.toISOString(),initial_board:initial,final_board:finalBoard,moves,result_reason:String(rsn||'')}).select('id').single();
+    const {data,error}=await sb.from('galma_home_blocker_replays').insert({user_id:me.id,bot_key:'galma_home_blocker_3x4',bot_nick:'Клубный страж',mode:'m3x4',outcome,move_count:moves.length,started_at:new Date(started).toISOString(),ended_at:now.toISOString(),initial_board:initial,final_board:finalBoard,moves,result_reason:String(rsn||'')}).select('id').single();
     if(error)throw error;
     if(data&&data.id){homeBlockerLearning.processed.push(String(data.id));homeBlockerLearning.processed=homeBlockerLearning.processed.slice(-6000);saveHomeBlockerLearning();}
     trainWhenIdle();
-    console.info('Страж Дома: партия сохранена; обучение перенесено на свободное время.',{move_count:moves.length,outcome});
+    console.info('Клубный страж: партия сохранена; обучение перенесено на свободное время.',{move_count:moves.length,outcome});
     return true;
   }catch(error){console.error('Не удалось сохранить запись партии Стража Дома:',error);trainWhenIdle();return false;}
 }
@@ -7083,6 +7086,7 @@ function endG(w,rsn){
   // Закрываем любые оставшиеся окна предложения ничьей до показа результата.
   hide('mDraw');hide('mDrawAsk');hide('mDrawSent');
   moveToken++;cancelMoveAnimation();moveBusy=false;drawOfferPending=false;
+  if(typeof galmaHomeBotTimer!=='undefined'&&galmaHomeBotTimer){clearTimeout(galmaHomeBotTimer);galmaHomeBotTimer=null;}if(typeof galmaHomeBotGeneration!=='undefined')galmaHomeBotGeneration++;
   gameLive=false;clearInterval(iv);iv=null;
   markProfileActive(me);const activeOpponentId=curT.p1==='me'?curT.p2:curT.p1;const activeOpponent=activeOpponentId?findP(activeOpponentId):null;if(activeOpponent)markProfileActive(activeOpponent);
   const totalStats=me.rat.total,formatStats=Reflect.get(me.rat,curT.m)||{r:50,w:0,l:0,d:0};
