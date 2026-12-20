@@ -6287,7 +6287,7 @@ function startMatch(){
   matchRecorded=false;st.matchRecorded=false;
   ensureTableState(curT).gameStartedAt=Date.now();
   if(!matchP1Id&&curT.p1)matchP1Id=curT.p1;if(!matchP2Id&&curT.p2)matchP2Id=curT.p2;
-  brd=boardForTable(curT);homeBlockerInitialBoard=curT.isBotPractice===true?brd.map(row=>row.slice()):null;homeBlockerStartedAt=curT.isBotPractice===true?Date.now():0;if(curT.isBotPractice===true){loadHomeBlockerLearningLocal();homeBlockerLearningPromise=Promise.resolve(true);}else{homeBlockerLearningPromise=Promise.resolve(false);}turn=1;m1=0;m2=0;sel=null;hints=[];drawCooldown=null;moveHistory=[];st.drawCooldown=null;st.moveHistory=[];st.reactionUsed={};tms={t1:curT.tSec,r1:curT.rSec,t2:curT.tSec,r2:curT.rSec};gameLive=true;
+  brd=boardForTable(curT);homeBlockerInitialBoard=curT.isBotPractice===true?brd.map(row=>row.slice()):null;homeBlockerStartedAt=curT.isBotPractice===true?Date.now():0;if(curT.isBotPractice===true){loadHomeBlockerLearningLocal();homeBlockerLearningPromise=Promise.resolve(true);if(!homeBlockerLearningLoaded)void loadHomeBlockerLearning();}else{homeBlockerLearningPromise=Promise.resolve(false);}turn=1;m1=0;m2=0;sel=null;hints=[];drawCooldown=null;moveHistory=[];st.drawCooldown=null;st.moveHistory=[];st.reactionUsed={};tms={t1:curT.tSec,r1:curT.rSec,t2:curT.tSec,r2:curT.rSec};gameLive=true;
   tMsgs.push({s:'Система',t:'Партия началась! (Демонстрационный режим: ходы выполняются в этом окне.)'});
   updRole();drawTChat();drawBoard();resumeGameClock();saveActiveTableState();
   scheduleHomeBlockerMove();
@@ -7942,7 +7942,7 @@ initEmojiPickers();
   loadTableState(curT);
   // Подтягиваем общие партии и анализируем их в свободные интервалы,
   // чтобы новый игрок получил накопленный опыт до своей следующей партии.
-  if(curT.isBotPractice===true){loadHomeBlockerLearningLocal();homeBlockerLearningPromise=Promise.resolve(true);scheduleHomeBlockerNightlyLearning();}
+  if(curT.isBotPractice===true){loadHomeBlockerLearningLocal();homeBlockerLearningPromise=Promise.resolve(true);if(!homeBlockerLearningLoaded)void loadHomeBlockerLearning();scheduleHomeBlockerNightlyLearning();}
   $('mainWrap').classList.remove('hall-wide');
   hide('vClub');show('vGame');
   drawTChat();drawBoard();updRole();updBars();
