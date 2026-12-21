@@ -18979,6 +18979,7 @@ html,body{
  }
  function renderPeek(){
   const host=document.getElementById('peekBox');if(!host)return;
+  const keepRosterOpen=Boolean(document.getElementById('casperPeekRoster')&&!document.getElementById('casperPeekRoster').classList.contains('hidden'));
   Array.from(host.children).forEach(el=>{if((el.innerText||'').includes('Каспер'))el.remove();});
   const invite=canInviteFromCurrentTable();
   const card=document.createElement('div');card.className='box';card.id='casperPeekCard';card.style.padding='9px';
@@ -18986,6 +18987,7 @@ html,body{
    '<div style="display:flex;gap:7px;flex-wrap:wrap"><button type="button" style="flex:1;min-width:115px;padding:7px" onclick="switchPeekTable(\''+BOT_ID+'\',\'player\')">Сесть</button><button type="button" class="sec" style="flex:1;min-width:135px;padding:7px" onclick="galmaCasperTogglePeekRoster()">Кто играет</button></div>'+
    '<div id="casperPeekRoster" class="hidden" style="margin-top:7px">'+rosterMarkup(invite)+'</div>';
   host.appendChild(card);
+  if(keepRosterOpen){const list=document.getElementById('casperPeekRoster');if(list)list.classList.remove('hidden');const toggle=card.querySelector('button.sec');if(toggle)toggle.textContent='Скрыть список';}
  }
  window.galmaCasperTogglePeekRoster=function(){
   const box=document.getElementById('casperPeekRoster');if(!box)return;
