@@ -18642,7 +18642,7 @@ html,body{
         sb.from('galma_league_challenges').select('*').order('created_at',{ascending:false}).limit(100)
       ]);
       if(sr.error)throw sr.error;if(qr.error)throw qr.error;if(cr.error)throw cr.error;
-      const profileIds=[...new Set([uid,...(sr.data||[]).map(x=>x.owner_id),...(cr.data||[]).flatMap(x=>[x.challenger_id,x.holder_id])].filter(Boolean).map(String))];
+      const profileIds=[...new Set([uid,...(sr.data||[]).map(x=>x.owner_id),...(qr.data||[]).map(x=>x.player_id),...(cr.data||[]).flatMap(x=>[x.challenger_id,x.holder_id])].filter(Boolean).map(String))];
       if(profileIds.length){
         const {data:profileRows,error:profileError}=await sb.from('profiles').select('id,nickname,hide_stats,penalty_until,league_demotion').in('id',profileIds);
         if(profileError)throw profileError;
