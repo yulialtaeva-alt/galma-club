@@ -18546,7 +18546,186 @@ html,body{
  };
 })();
 </script>
-<style id="galma-observatory-owner-only-replay-final">#vLab .lab-replay-controls[hidden],#vLab #labStepSlider[hidden],#vLab #labBookmarkSet[hidden],#vLab #labBookmarkGo[hidden],#vLab #labReturnBase[hidden]{display:none!important}</style></body>
+<style id="galma-observatory-owner-only-replay-final">#vLab .lab-replay-controls[hidden],#vLab #labStepSlider[hidden],#vLab #labBookmarkSet[hidden],#vLab #labBookmarkGo[hidden],#vLab #labReturnBase[hidden]{display:none!important}</style>
+<script id="GALMA_LEAGUE_SERVER_BRIDGE_V1">
+(function(){
+  if(window.GALMA_LEAGUE_SERVER_BRIDGE_V1)return;
+  window.GALMA_LEAGUE_SERVER_BRIDGE_V1=true;
+  const modes=['m3x3','m3x4','tri'],active=['pick_slots','awaiting_holder','pick_wave2','scheduled'];
+  const state={uid:'',thrones:{version:2,modes:{}},qual:{version:2,players:{}},challenges:[],busy:false,channel:null,lastError:''};
+  const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  const localInput=v=>{const d=new Date(v);if(Number.isNaN(d.getTime()))return '';const x=new Date(d.getTime()-d.getTimezoneOffset()*60000);return x.toISOString().slice(0,16);};
+  const fmt=v=>{const d=new Date(v);return Number.isNaN(d.getTime())?'—':d.toLocaleString('ru-RU',{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'});};
+  const profile=id=>typeof findP==='function'?findP(String(id)):null;
+  function mapChallenge(r){
+    const seatNum=Number(String(r.seat_id||'').split('_').at(-1))||1;
+    const a=profile(r.challenger_id),b=profile(r.holder_id);
+    return {...r,id:String(r.id),seatId:r.seat_id,seatNum,rank:r.rank,mode:r.mode,
+      challengerId:String(r.challenger_id),holderId:String(r.holder_id),
+      challengerNick:a?.nick||'Претендент',holderNick:b?.nick||'Обладатель кресла',
+      createdAt:Date.parse(r.created_at)||0,deadlineAt:Date.parse(r.deadline_at)||0,
+      counterAt:Date.parse(r.counter_at)||0,confirmedSlot:r.confirmed_slot,
+      scoreTarget:Number(r.score_target)||2.5,timezone:r.timezone||'UTC',
+      slots:Array.isArray(r.slots)?r.slots:[],holderSlots:Array.isArray(r.holder_slots)?r.holder_slots:[],
+      unread:!(r.challenger_viewed_at&&r.holder_viewed_at)};
+  }
+  async function refresh(silent){
+    if(typeof sb==='undefined'||!me?.id||String(me.id)==='me'||isGuest)return false;
+    const uid=String(me.id);state.busy=true;
+    try{
+      const [sr,qr,cr]=await Promise.all([
+        sb.from('galma_league_seats').select('*').order('mode').order('seat_number'),
+        sb.from('galma_league_qualification').select('*'),
+        sb.from('galma_league_challenges').select('*').order('created_at',{ascending:false}).limit(100)
+      ]);
+      if(sr.error)throw sr.error;if(qr.error)throw qr.error;if(cr.error)throw cr.error;
+      const th={version:2,modes:{}};
+      modes.forEach(mode=>{th.modes[mode]={seats:(sr.data||[]).filter(x=>x.mode===mode).map(x=>({
+        id:x.seat_id,rank:x.rank,ownerId:x.owner_id?String(x.owner_id):null,
+        shieldUntil:Date.parse(x.shield_until)||0,createdAt:Date.parse(x.claimed_at)||0,
+        tonusPeriodStart:Date.parse(x.tonus_period_start)||0,
+        tonusGraceUntil:Date.parse(x.tonus_grace_until)||0
+      }))};});
+      const qual={version:2,players:{}};
+      (qr.data||[]).forEach(x=>{
+        const pid=String(x.player_id),mode=x.mode,rank=x.rank;
+        qual.players[pid]=qual.players[pid]||{};
+        qual.players[pid][mode]=qual.players[pid][mode]||{holdSince:{},games:{},dayCredits:{},appliedAt:{},qualifiedAt:{},challengeUntil:{}};
+        const z=qual.players[pid][mode];
+        z.holdSince[rank]=Date.parse(x.hold_since)||0;z.games[rank]=Number(x.rated_games)||0;
+        z.dayCredits[rank]=Number(x.day_credits)||0;z.appliedAt[rank]=Date.parse(x.applied_at)||0;
+        z.qualifiedAt[rank]=Date.parse(x.qualified_at)||0;z.challengeUntil[rank]=Date.parse(x.challenge_until)||0;
+        z.demotionRank=x.demotion_rank||null;
+      });
+      state.uid=uid;state.thrones=th;state.qual=qual;state.challenges=(cr.data||[]).map(mapChallenge);
+      state.lastError='';
+      if(typeof renderLeagueRules==='function'&&!$('mLeagues')?.classList.contains('hidden'))renderLeagueRules();
+      renderChallenges();updateBadge();
+      return true;
+    }catch(e){
+      state.lastError=e?.message||String(e);
+      console.error('Galma server leagues refresh failed:',e);
+      if(!silent&&typeof pop==='function')pop('Связь с лигами','Не удалось получить серверные данные. Действия временно недоступны.',true);
+      return false;
+    }finally{state.busy=false;}
+  }
+  window.galmaRefreshLeagueServer=refresh;
+  window.readLeagueThrones=function(){return state.thrones;};
+  window.readLeagueQual=function(){return state.qual;};
+  window.leagueActiveChallengeForSeat=function(mode,seatId){return state.challenges.find(c=>c.mode===mode&&String(c.seat_id||c.seatId)===String(seatId)&&active.includes(c.status))||null;};
+  window.leaguePlayerQual=function(mode){
+    const z=state.qual.players?.[String(me.id||'') ]?.[mode]||{};
+    return {holdSince:z.holdSince||{},games:z.games||{},dayCredits:z.dayCredits||{},appliedAt:z.appliedAt||{},qualifiedAt:z.qualifiedAt||{},challengeUntil:z.challengeUntil||{}};
+  };
+  window.leagueProgress=function(mode,cfg){
+    const z=window.leaguePlayerQual(mode),since=Number(z.holdSince?.[cfg.rank])||0;
+    const rating=Math.round(Number(me.rat?.[mode]?.r)||0),days=rating>=(typeof leagueThreshold==='function'?leagueThreshold(mode,cfg):cfg.threshold)&&since?Math.min(cfg.days,(Date.now()-since)/86400000+Math.min(cfg.days,Number(z.dayCredits?.[cfg.rank])||0)):0;
+    const games=Math.min(cfg.games,Number(z.games?.[cfg.rank])||0),qualifiedAt=Number(z.qualifiedAt?.[cfg.rank])||0,challengeUntil=Number(z.challengeUntil?.[cfg.rank])||0;
+    const ready=Boolean(qualifiedAt&&challengeUntil>Date.now());
+    return {days,games,ready,holdSince:since,qualifiedAt,challengeUntil,appliedAt:Number(z.appliedAt?.[cfg.rank])||0};
+  };
+  window.leagueSeatEligible=function(cfg,mode){return !me.hide&&window.leagueProgress(mode,cfg).ready;};
+  window.leagueActionClaim=async function(mode,seatId){
+    if(me.hide)return pop('Рейтинг скрыт','Джокеры не занимают кресла.',true);
+    const {data,error}=await sb.rpc('galma_league_claim_seat',{p_mode:mode,p_seat_id:seatId});
+    if(error)return pop('Кресло',error.message||'Сервер отклонил действие.',true);
+    await refresh(true);if(typeof renderLeagueRules==='function')renderLeagueRules();
+    return pop('Кресло занято','Кресло закреплено за вами на сервере клуба.',false);
+  };
+  window.leagueActionChallenge=async function(mode,seatId){
+    if(me.hide)return pop('Рейтинг скрыт','Джокеры не участвуют в вызовах.',true);
+    const {error}=await sb.rpc('galma_league_create_challenge',{p_mode:mode,p_seat_id:seatId,p_timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'});
+    if(error)return pop('Вызов',error.message||'Сервер отклонил вызов.',true);
+    await refresh(true);window.openLeagueChallenges();return true;
+  };
+  window.leagueApply=function(){return pop('Квалификация','Готовность и 48-часовое право на вызов теперь рассчитываются сервером автоматически.',false);};
+  window.galmaCreateLeagueChallenge=window.leagueActionChallenge;
+  function updateBadge(){
+    const unread=state.challenges.filter(c=>active.includes(c.status)&&(
+      c.challengerId===state.uid?!c.challenger_viewed_at:
+      c.holderId===state.uid?!c.holder_viewed_at:false)).length;
+    const button=document.querySelector('.hub-nav-grid button[onclick*="openLeagueChallenges"]');
+    if(button){let b=button.querySelector('#leagueChallengesBadge');if(!b){b=document.createElement('span');b.id='leagueChallengesBadge';b.style.cssText='position:absolute;right:2px;top:1px;min-width:18px;height:18px;padding:0 4px;border-radius:12px;background:#b51d27;border:1px solid #f4b0a6;color:#fff;font:700 10px/16px Arial,sans-serif;text-align:center;z-index:3';button.style.position='relative';button.appendChild(b);}b.textContent=unread>99?'99+':String(unread);b.style.display=unread?'block':'none';}
+    const corner=$('challengeBadge');if(corner)corner.classList.toggle('hidden',unread===0);
+  }
+  function card(c){
+    const mine=c.challengerId===state.uid,holder=c.holderId===state.uid;
+    const title=(c.rank==='high'?'Высшая лига':c.rank==='premier'?'Премьер-лига':'Суперлига')+' · кресло №'+c.seatNum;
+    let body='';
+    if(c.status==='pick_slots'&&mine){
+      body='<p>Выберите три разных будущих времени. Первый слот — не ранее чем через час.</p>'+[0,1,2].map(i=>'<label class="lc-slot-label"><span>Слот '+(i+1)+'</span><input type="datetime-local" id="gsl_'+c.id+'_'+i+'" min="'+localInput(Date.now()+3600000)+'"></label>').join('')+'<button class="lc-primary" onclick="galmaLeagueSendSlots(\''+c.id+'\')">Отправить три слота</button>';
+    }else if(c.status==='pick_slots'){body='<p>Претендент готовит варианты времени.</p>';}
+    else if(c.status==='awaiting_holder'&&holder){
+      body='<div class="lc-section-title">Варианты претендента</div><ol class="lc-slot-list">'+c.slots.map(x=>'<li>'+esc(fmt(x))+'</li>').join('')+'</ol><button class="lc-primary" onclick="galmaLeagueHolderConfirm(\''+c.id+'\',1)">Подтвердить первый слот</button><div class="lc-section-title">Или предложить три встречных времени</div>'+[0,1,2].map(i=>'<label class="lc-slot-label"><span>Слот '+(i+1)+'</span><input type="datetime-local" id="ghs_'+c.id+'_'+i+'" min="'+localInput(Date.now()+3600000)+'"></label>').join('')+'<button class="lc-secondary" onclick="galmaLeagueHolderConfirm(\''+c.id+'\',0)">Отправить встречные варианты</button>';
+    }else if(c.status==='awaiting_holder'){body='<ol class="lc-slot-list">'+c.slots.map(x=>'<li>'+esc(fmt(x))+'</li>').join('')+'</ol><div class="lc-timer">Ожидается ответ обладателя до '+esc(fmt(c.deadline_at))+'</div>';}
+    else if(c.status==='pick_wave2'&&mine){
+      body='<div class="lc-section-title">Встречные варианты обладателя</div><div class="lc-choice-list">'+c.holderSlots.map((x,i)=>'<label><input type="radio" name="gch_'+c.id+'" value="'+(i+1)+'"><span>'+esc(fmt(x))+'</span></label>').join('')+'</div><button class="lc-primary" onclick="galmaLeagueChooseSlot(\''+c.id+'\')">Подтвердить выбранное время</button>';
+    }else if(c.status==='pick_wave2'){body='<ol class="lc-slot-list">'+c.holderSlots.map(x=>'<li>'+esc(fmt(x))+'</li>').join('')+'</ol><div class="lc-timer">Ожидается выбор претендента до '+esc(fmt(c.deadline_at))+'</div>';}
+    else if(c.status==='scheduled'){body='<div class="lc-confirmed">МАТЧ СОГЛАСОВАН<small>'+esc(fmt(c.confirmed_slot))+'</small></div>';}
+    else{body='<div class="lc-result">Результат: '+esc(c.result||c.status)+'</div>';}
+    return '<article class="lc-card"><div class="lc-card-top"><b>'+esc(title)+'</b><span class="lc-wave">'+(c.status==='scheduled'?'Назначен':c.status==='resolved'?'Завершён':c.status==='cancelled'?'Отменён':'Согласование')+'</span></div><div class="lc-pair">'+esc(c.challengerNick)+' <span>VS</span> '+esc(c.holderNick)+'</div><div class="lc-meta">Создан: '+esc(fmt(c.created_at))+' · Серия до '+esc(c.scoreTarget)+' очков</div>'+body+'</article>';
+  }
+  function renderChallenges(){
+    const host=$('leagueChallengesContent');if(!host||$('mChallenges')?.classList.contains('hidden'))return;
+    const rows=state.challenges.filter(c=>active.includes(c.status));
+    const history=state.challenges.filter(c=>['resolved','cancelled'].includes(c.status)).slice(0,20);
+    host.innerHTML='<div class="lc-intro">Вызовы и согласование защитных матчей синхронизируются с сервером клуба.</div>'+
+      (rows.length?rows.map(card).join(''):'<div class="lc-empty">Активных вызовов пока нет.</div>')+
+      (history.length?'<section class="lc-history"><div class="lc-section-title">История вызовов</div>'+history.map(card).join('')+'</section>':'');
+  }
+  window.openLeagueChallenges=async function(){
+    if(!await refresh(false))return;
+    const mine=state.challenges.filter(c=>active.includes(c.status));
+    await Promise.all(mine.map(c=>sb.rpc('galma_league_mark_viewed',{p_challenge_id:c.id})));
+    await refresh(true);$('mChallenges')?.classList.remove('hidden');renderChallenges();
+  };
+  window.galmaLeagueSendSlots=async function(id){
+    const values=[0,1,2].map(i=>$('gsl_'+id+'_'+i)?.value||'');
+    if(values.some(x=>!x)||new Set(values).size!==3)return pop('Временные слоты','Выберите три разных времени.',true);
+    const slots=values.map(x=>new Date(x).toISOString());
+    const {error}=await sb.rpc('galma_league_submit_slots',{p_challenge_id:id,p_slots:slots});
+    if(error)return pop('Вызов',error.message||'Не удалось отправить слоты.',true);
+    await refresh(true);renderChallenges();
+  };
+  window.galmaLeagueHolderConfirm=async function(id,index){
+    let counter=null;
+    if(index===0){const vals=[0,1,2].map(i=>$('ghs_'+id+'_'+i)?.value||'');if(vals.some(x=>!x)||new Set(vals).size!==3)return pop('Встречные слоты','Выберите три разных времени.',true);counter=vals.map(x=>new Date(x).toISOString());}
+    const {error}=await sb.rpc('galma_league_holder_response',{p_challenge_id:id,p_confirm_index:index||null,p_counter_slots:counter});
+    if(error)return pop('Ответ на вызов',error.message||'Не удалось сохранить ответ.',true);
+    await refresh(true);renderChallenges();
+  };
+  window.galmaLeagueChooseSlot=async function(id){
+    const n=Number(document.querySelector('input[name="gch_'+id+'"]:checked')?.value||0);
+    if(!n)return pop('Выбор времени','Выберите один из встречных слотов.',true);
+    const {error}=await sb.rpc('galma_league_challenger_choose_slot',{p_challenge_id:id,p_slot_index:n});
+    if(error)return pop('Выбор времени',error.message||'Не удалось подтвердить слот.',true);
+    await refresh(true);renderChallenges();
+  };
+  // Compatibility shims route old buttons to server RPCs, never to localStorage.
+  window.leagueSendChallengeSlots=window.galmaLeagueSendSlots;
+  window.leagueHolderConfirmFirst=id=>window.galmaLeagueHolderConfirm(id,1);
+  window.leagueHolderCounterSlots=id=>window.galmaLeagueHolderConfirm(id,0);
+  window.leagueHolderConfirmCounter=id=>window.galmaLeagueHolderConfirm(id,1);
+  window.updateChallengeCornerBadge=updateBadge;
+  let timer=null;
+  function start(){
+    if(!me?.id||String(me.id)==='me'||isGuest){if(timer)clearInterval(timer);timer=setInterval(()=>{if(me?.id&&String(me.id)!=='me'&&!isGuest){clearInterval(timer);start();}},2500);return;}
+    refresh(true);
+    if(state.channel){try{sb.removeChannel(state.channel);}catch(e){}}
+    try{state.channel=sb.channel('galma-league-server-sync')
+      .on('postgres_changes',{event:'*',schema:'public',table:'galma_league_seats'},()=>refresh(true))
+      .on('postgres_changes',{event:'*',schema:'public',table:'galma_league_qualification'},()=>refresh(true))
+      .on('postgres_changes',{event:'*',schema:'public',table:'galma_league_challenges'},()=>refresh(true))
+      .subscribe();}catch(e){console.warn('League Realtime subscription unavailable',e);}
+    if(timer)clearInterval(timer);timer=setInterval(()=>{if(!document.hidden)refresh(true);},12000);
+  }
+  window.addEventListener('focus',()=>{if(me?.id&&String(me.id)!=='me'&&!isGuest)refresh(true);});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me?.id&&String(me.id)!=='me'&&!isGuest)refresh(true);});
+  start();
+})();
+</script>
+
+</body>
 </html>
 
 <style id="galma-gazette-precise-layout-repair">
