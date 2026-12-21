@@ -12825,8 +12825,16 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       try{
         const {data:state,error:stateError}=await sb.from('galma_lobby_read_state').select('last_read_at').eq('user_id',uid).maybeSingle();
         if(stateError)throw stateError;
+        if(!state){
+          const baseline=new Date().toISOString();
+          const {error:seedError}=await sb.from('galma_lobby_read_state').upsert({user_id:uid,last_read_at:baseline,updated_at:baseline},{onConflict:'user_id'});
+          if(seedError)throw seedError;
+          galmaLobbyUnreadCount=0;galmaLobbyUnreadRefreshAt=Date.now();
+          badge.textContent='';badge.classList.add('hidden');
+          return 0;
+        }
         let query=sb.from('galma_lobby_messages').select('id',{count:'exact',head:true}).neq('author_id',uid);
-        if(state&&state.last_read_at)query=query.gt('created_at',state.last_read_at);
+        if(state.last_read_at)query=query.gt('created_at',state.last_read_at);
         const {count,error}=await query;
         if(error)throw error;
         galmaLobbyUnreadCount=Math.max(0,Number(count)||0);
