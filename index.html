@@ -18643,6 +18643,8 @@ html,body{
       return false;
     }finally{state.busy=false;}
   }
+  window.recordLeagueRatedGame=function(){return false;};
+  window.galmaCheckLeagueTonus=function(){return false;};
   window.galmaGetLeagueCalendarEvents=function(){return state.challenges.filter(c=>['scheduled','playing'].includes(c.status)&&c.confirmedSlot).map(c=>{const d=new Date(c.confirmedSlot);if(Number.isNaN(d.getTime()))return null;const date=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');return {id:'gx_league_'+c.id,title:'⚔️ Защитный матч за кресло',date:date,startDate:date,endDate:date,time:d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}),type:'Защитный матч',description:(c.challengerNick||'Претендент')+' против '+(c.holderNick||'Обладатель кресла')+' · '+(c.mode||''),rules:'Серия до '+(c.scoreTarget||'—')+' очков. Матч и результат фиксируются сервером.',source:'league'};}).filter(Boolean)};
   window.galmaRefreshLeagueServer=refresh;
   window.readLeagueThrones=function(){return state.thrones;};
@@ -18702,8 +18704,8 @@ html,body{
     else if(c.status==='pick_wave2'&&mine){
       body='<div class="lc-section-title">Встречные варианты обладателя</div><div class="lc-choice-list">'+c.holderSlots.map((x,i)=>'<label><input type="radio" name="gch_'+c.id+'" value="'+(i+1)+'"><span>'+esc(fmt(x))+'</span></label>').join('')+'</div><button class="lc-primary" onclick="galmaLeagueChooseSlot(\''+c.id+'\')">Подтвердить выбранное время</button>';
     }else if(c.status==='pick_wave2'){body='<ol class="lc-slot-list">'+c.holderSlots.map(x=>'<li>'+esc(fmt(x))+'</li>').join('')+'</ol><div class="lc-timer">Ожидается выбор претендента до '+esc(fmt(c.deadline_at))+'</div>';}
-    else if(c.status==='scheduled'){body='<div class="lc-confirmed">МАТЧ СОГЛАСОВАН<small>'+esc(fmt(c.confirmed_slot))+'</small></div><button class="lc-primary" onclick="leagueOpenEventTable(\'+c.id+\',\'player\')">Открыть матч за кресло</button>';}
-    else if(c.status==='playing'){body='<div class="lc-confirmed">ЗАЩИТНЫЙ МАТЧ · '+esc(c.challenger_score)+' : '+esc(c.holder_score)+'<small>Партий сыграно: '+esc(c.series_games)+'</small></div><button class="lc-primary" onclick="leagueOpenEventTable(\'+c.id+\',\'player\')">Вернуться к матчу</button>';}
+    else if(c.status==='scheduled'){body='<div class="lc-confirmed">МАТЧ СОГЛАСОВАН<small>'+esc(fmt(c.confirmed_slot))+'</small></div><button class="lc-primary" onclick="leagueOpenEventTable(\''+esc(c.id)+'\',\'player\')">Открыть матч за кресло</button>';}
+    else if(c.status==='playing'){body='<div class="lc-confirmed">ЗАЩИТНЫЙ МАТЧ · '+esc(c.challenger_score)+' : '+esc(c.holder_score)+'<small>Партий сыграно: '+esc(c.series_games)+'</small></div><button class="lc-primary" onclick="leagueOpenEventTable(\''+esc(c.id)+'\',\'player\')">Вернуться к матчу</button>';}
     else{const resultLabel=c.result==='challenger'?'Претендент занял кресло':c.result==='defended'?'Обладатель защитил кресло':c.result==='technical'?'Техническая победа претендента':c.result==='holder_technical'?'Техническая победа обладателя':c.result==='cancelled'?'Вызов отменён':(c.result||c.status);body='<div class="lc-result">'+esc(resultLabel)+'</div>'+(c.challenger_score||c.holder_score?'<small>'+esc(c.challenger_score)+' : '+esc(c.holder_score)+' · партий: '+esc(c.series_games)+'</small>':'');}
     return '<article class="lc-card"><div class="lc-card-top"><b>'+esc(title)+'</b><span class="lc-wave">'+(c.status==='scheduled'?'Назначен':c.status==='playing'?'Идёт матч':c.status==='resolved'?'Завершён':c.status==='cancelled'?'Отменён':'Согласование')+'</span></div><div class="lc-pair">'+esc(c.challengerNick)+' <span>VS</span> '+esc(c.holderNick)+'</div><div class="lc-meta">Создан: '+esc(fmt(c.created_at))+' · Серия до '+esc(c.scoreTarget)+' очков</div>'+body+'</article>';
   }
