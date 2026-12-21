@@ -3821,7 +3821,8 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
 <div id="mPM" class="modal-bg hidden pm-floating" style="z-index:1360"><div class="modal-win pm-window"><div class="modal-head"><h3 id="pmH" style="margin:0">Переписка</h3><button class="close-x" onclick="minimizePM()" aria-label="Свернуть чат">—</button></div><div id="pmRead" class="modal-scroll" style="background:rgba(0,0,0,.55);padding:8px;border-radius:8px;margin-bottom:8px;font-size:12px"></div><div id="pmSend" class="emoji-composer"><div class="emoji-input-row"><input id="pmIn" placeholder="Написать сообщение..." style="margin:0"><button type="button" class="emoji-toggle" onclick="toggleEmoji('pmEmoji')" aria-label="Смайлики">😊</button><button onclick="sendPM()">Отпр</button></div><div id="pmEmoji" class="emoji-picker hidden"></div></div></div></div>
 <div id="pmEnvelopeWrap" class="pm-envelope-wrap hidden"><button id="pmEnvelope" class="pm-envelope" type="button" onclick="restorePendingPM()" aria-label="Открыть личное сообщение">✉</button><button class="pm-envelope-close" type="button" onclick="closePMEnvelope()" aria-label="Закрыть уведомление">×</button></div>
 <div id="mRules" class="modal-bg hidden"><div class="modal-win" style="height:70vh"><div class="modal-head"><h3 style="margin:0">📜 Правила клуба</h3><button class="close-x" onclick="hide('mRules')">✕</button></div><div class="modal-scroll" style="font-size:13px;color:#d1bfa7">Текст правил клуба Гальма будет добавлен сюда.</div></div></div>
-<div id="mHelp" class="modal-bg hidden"><div class="modal-win" style="height:auto"><div class="modal-head"><h3 style="margin:0">🛟 Поддержка клуба</h3><button class="close-x" onclick="hide('mHelp')">✕</button></div><textarea id="helpT" rows="3" placeholder="Ваш вопрос или идея..."></textarea><button style="width:100%" onclick="if($('helpT').value.trim()){$('helpT').value='';hide('mHelp');pop('Отправлено','Письмо разработчику отправлено!',false)}">Отправить</button></div></div>
+<div id="mHelp" class="modal-bg hidden"><div class="modal-win" style="height:auto"><div class="modal-head"><h3 style="margin:0">🛟 Поддержка клуба</h3><button class="close-x" onclick="hide('mHelp')">✕</button></div><p style="font-size:11px;color:#d1bfa7;margin:0 0 7px">Обращение будет сохранено и передано в Штаб.</p><textarea id="helpT" rows="4" maxlength="4000" placeholder="Ваш вопрос или идея..."></textarea><button id="helpSendBtn" style="width:100%" type="button" onclick="sendClubSupportRequest()">Отправить</button></div></div>
+<div id="mClubSupportAdmin" class="modal-bg hidden" style="z-index:3500"><div class="modal-win" style="max-height:88vh"><div class="modal-head"><h3 style="margin:0">🛟 Обращения в клуб</h3><button class="close-x" onclick="hide('mClubSupportAdmin')">✕</button></div><div id="clubSupportAdminList" class="modal-scroll" style="font-size:12px"></div></div></div>
 <div id="mOff" class="modal-bg hidden" style="z-index:2200"><div class="modal-win" style="height:auto;text-align:center"><h3>⚠️ Связь потеряна</h3><p style="font-size:13px">Восстанавливаем подключение к партии...</p><button style="width:100%" onclick="hide('mOff')">Переподключиться</button></div></div>
 <div id="mGuestRules" class="modal-bg hidden" style="z-index:2400"><div class="modal-win" style="height:auto;text-align:center;max-width:390px"><div class="guest-mask-frame"><img class="guest-mask-art" src="guest-mask.png" alt="Чёрная маска гостя с золотой отделкой"></div><div class="guest-kicker">ЧАСТНЫЙ КЛУБ · ГОСТЕВОЙ ДОСТУП</div><h3 style="margin:0 0 10px;color:#f3c677">Правила гостя</h3><p style="font-size:13px;line-height:1.65;color:#e8dccb;margin:0 0 14px">Сегодня вы можете наслаждаться игрой, не раскрывая своего имени.<br><br>Но помните: за закрытыми дверями клуба ничего не сохраняется. После выхода из Гальмы ваша гостевая история исчезнет вместе с маской.<br><br>Хотите оставить свой след в клубе? Зарегистрируйтесь и станьте его полноправным участником.</p><button style="width:100%" onclick="enterGuest()">Принять маску</button><button class="sec guest-register-btn" style="width:100%;margin-top:7px" onclick="hide('mGuestRules');setAuthMode('reg')">Зарегистрироваться</button></div></div>
 <div id="mAl" class="modal-bg hidden" style="z-index:2500"><div class="modal-win" style="height:auto;text-align:center"><h3 id="alT">Внимание</h3><p id="alM" style="font-size:13px"></p><button style="width:100%" onclick="hide('mAl')">Понятно</button></div></div>
@@ -5402,13 +5403,23 @@ function toggleFS(){
   }
   updRole();updBars();
 }
+function isKasperTable(){
+  if(!curT)return false;
+  return [curT.p1,curT.p2].some(id=>{
+    const p=findP(id);
+    return p&&String(p.nick||'').trim().toLocaleLowerCase('ru-RU')==='каспер';
+  });
+}
 function updRole(){
   syncMissclickButton();
-  if($('btnPeek'))$('btnPeek').classList.toggle('hidden',Boolean(gameLive));
+  const kasperTable=isKasperTable();
+  if(kasperTable&&$('mPeek')&&!$('mPeek').classList.contains('hidden'))hide('mPeek');
+  if($('btnPeek'))$('btnPeek').classList.toggle('hidden',Boolean(gameLive)||kasperTable);
+  if($('gameChatBox'))$('gameChatBox').classList.toggle('hidden',kasperTable);
   document.body.classList.toggle('waiting-opponent',Boolean(curT&&!gameLive&&!(curT.p1&&curT.p2)));
   $('spWrap').classList.toggle('hidden',role==='player');
   updateTableCameraButton();
-  $('btnDraw').classList.toggle('hidden',role!=='player'||!gameLive);
+  $('btnDraw').classList.toggle('hidden',role!=='player'||!gameLive||kasperTable);
   if($('btnSurr'))$('btnSurr').classList.toggle('hidden',role!=='player'||!gameLive||(myCol===1?m1:m2)<7);
   if($('btnContinueMatch')){const visible=role==='player'&&!gameLive&&Boolean(curT&&curT.p1&&curT.p2&&matchScore.games&&matchPairMatchesCurrent()&&!matchInvitePending);$('btnContinueMatch').classList.toggle('hidden',!visible);if(visible)$('btnContinueMatch').innerText=postGameActionLabel;}
   const oneSeat=Boolean(curT&&(Boolean(curT.p1)!==Boolean(curT.p2)));
@@ -7331,7 +7342,7 @@ const labActivityHost=$('vLab');if(labActivityHost){labActivityHost.addEventList
 @media(max-width:420px){.galma-admin-panel-grid{grid-template-columns:1fr}.galma-gambit-board{gap:2px;padding:4px}}
 </style>
 <div id="mAdminDoor" class="modal-bg hidden" style="z-index:1900"><div class="modal-win" style="height:auto;max-width:360px"><div class="modal-head"><h3 style="margin:0">🚪 Штаб злых гениев</h3><button class="close-x" onclick="hide('mAdminDoor')">✕</button></div><div class="modal-scroll"><p style="margin:0 0 12px;padding:12px;border:1px solid rgba(214,177,105,.28);border-radius:10px;background:rgba(0,0,0,.24);font-size:12px;line-height:1.65;color:#f0d6a8;font-style:italic;text-align:center">— Что будем делать сегодня, Ари?<br>— То же, что и вчера, Морти. Попытаемся захватить мир.</p><p style="font-size:12px;color:#d8c4a5">Дверь открывается только Ари и Морти.</p><label class="fld-lbl" for="adminDoorPassword">Пароль администратора</label><input id="adminDoorPassword" type="password" placeholder="Введите пароль"><div id="adminDoorError" style="font-size:11px;color:#e69b9b;min-height:18px"></div><button type="button" style="width:100%" onclick="unlockAdminDoor()">Открыть дверь</button></div></div></div>
-<div id="mAdminPanel" class="hq-screen hidden"><div class="galma-hq-page"><div class="galma-hq-header"><h3 style="margin:0">✦ Штаб злых гениев</h3><button class="close-x" onclick="closeAdminDoor()">✕</button></div><div class="galma-hq-content"><div class="galma-admin-panel-grid galma-hq-doors"><button type="button" onclick="openGazetteEditor()">🚪 Редакция Galma Gazette</button><button type="button" onclick="show('mExpressSchedule')">🗓 Календарь событий</button><button type="button" onclick="openClubLegends()">✦ Легенды клуба</button><button type="button" onclick="openGambitAdmin()">♟ Мастерская Золотого гамбита</button></div></div></div></div>
+<div id="mAdminPanel" class="hq-screen hidden"><div class="galma-hq-page"><div class="galma-hq-header"><h3 style="margin:0">✦ Штаб злых гениев</h3><button class="close-x" onclick="closeAdminDoor()">✕</button></div><div class="galma-hq-content"><div class="galma-admin-panel-grid galma-hq-doors"><button type="button" onclick="openGazetteEditor()">🚪 Редакция Galma Gazette</button><button type="button" onclick="openClubSupportAdmin()">🛟 Обращения в клуб</button><button type="button" onclick="show('mExpressSchedule')">🗓 Календарь событий</button><button type="button" onclick="openClubLegends()">✦ Легенды клуба</button><button type="button" onclick="openGambitAdmin()">♟ Мастерская Золотого гамбита</button></div></div></div></div>
 <div id="mAdminGambit" class="modal-bg hidden" style="z-index:1930"><div class="modal-win" style="max-height:90vh"><div class="modal-head"><h3 style="margin:0">✦ Золотой гамбит · штабной пульт</h3><button class="close-x" onclick="closeAdminGambitPanel()">✕</button></div><div id="mAdminGambitContent" class="modal-scroll"><div class="galma-admin-section"><h4>Текущий этап</h4><div id="gambitAdminCurrent" class="galma-admin-muted"></div><label>Формат этапа</label><select id="gambitAdminMode"><option value="m3x3">3×3</option><option value="m3x4">3×4</option><option value="tri">Треугольник</option></select><label>Срок этапа</label><input id="gambitAdminDeadline" placeholder="Например: до 21 декабря 2026, 20:00"><div style="display:flex;gap:7px;margin-top:8px"><button class="sec" onclick="saveGambitStageSettings()">Сохранить</button><button onclick="startNextGambitStage()">Запустить новый этап ↻</button></div></div><div class="galma-admin-section"><h4>Победитель этапа</h4><div id="gambitAdminWinner" class="galma-admin-muted">Победитель пока не определён.</div><button class="sec" style="width:100%;margin-top:7px" onclick="showGambitWinnerMoves()">Просмотреть ходы победителя</button><button class="sec" style="width:100%;margin-top:7px" onclick="createGambitGazetteDraft()">Создать черновик новости Gazette</button><div id="gambitAdminMoves" class="galma-admin-section hidden"></div></div></div></div></div>
 <div id="mGoldGambit" class="modal-bg hidden" style="z-index:1500"><div class="modal-win galma-gambit-modal"><div class="modal-head"><h3 style="margin:0">✦ Золотой гамбит</h3></div><div class="modal-scroll"><div class="galma-gambit-top"><span id="gambitModeLabel"></span><span id="gambitDeadlineLabel"></span><span>Ходы: <b id="gambitMovesLabel">0</b></span></div><div id="gambitRecordStrip" class="gambit-record-strip"></div><div id="gambitReferenceLabel" class="galma-admin-muted"></div><div id="goldBoardWrap" class="board-wrap th-glam"><div id="gambitBoard" class="grid"></div></div><div id="gambitStatus" class="galma-admin-muted">Выберите изумрудную шашку, затем конечную клетку.</div><div class="gambit-controls"><button type="button" class="sec" onclick="event.stopPropagation();openGambitHallPeek()">Зал</button><button type="button" class="sec" onclick="event.stopPropagation();resetGoldGambitAttempt()">↻ Заново</button><button type="button" class="sec" onclick="event.stopPropagation();showGambitRules()">ⓘ Правила</button><button type="button" class="sec" id="gambitExitBtn">Выход</button></div><div id="gambitFinish" class="hidden"></div></div></div></div>
 <div id="mGambitRules" class="modal-bg hidden lab-guide" style="z-index:3010"><div class="lab-guide-card" style="width:min(100%,440px)"><div class="lab-guide-kicker">ЗОЛОТОЙ ГАМБИТ · ОБУЧЕНИЕ</div><div class="lab-guide-progress" id="gambitRulesProgress">ШАГ 1 ИЗ 5</div><h3 id="gambitRulesTitle">Цель испытания</h3><p id="gambitRulesText" class="lab-guide-steptext">Перегоните все изумрудные шашки в противоположный дом.</p><div class="lab-guide-controls"><button type="button" class="sec" id="gambitRulesPrev" onclick="gambitRulesMove(-1)" hidden>← Назад</button><button type="button" id="gambitRulesNext" onclick="gambitRulesMove(1)">Далее →</button><button type="button" class="sec" onclick="closeGambitRules()">Закрыть</button></div></div></div>
@@ -9401,6 +9412,64 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     $('adminDoorError').textContent = 'Недостаточно прав. Для серверного доступа требуется роль admin.';
 
   };
+
+  window.sendClubSupportRequest = async function () {
+    const field = $('helpT'), button = $('helpSendBtn');
+    const message = String(field && field.value || '').trim();
+    if (!message) return pop('Пустое обращение','Напишите вопрос или предложение.',true);
+    if (message.length > 4000) return pop('Слишком длинное сообщение','Максимум 4000 символов.',true);
+    if (!me || !me.id || isGuest) return pop('Нужен вход в клуб','Чтобы отправить обращение в Штаб, войдите в свой аккаунт.',true);
+    if (button) { button.disabled = true; button.textContent = 'Отправляем…'; }
+    try {
+      const { error } = await sb.from('club_support_requests').insert({user_id:me.id,nickname:me.nick||'Игрок',message});
+      if (error) throw error;
+      if (field) field.value = '';
+      hide('mHelp');
+      pop('Обращение отправлено','Оно сохранено на сервере и появится в Штабе.',false);
+    } catch (error) {
+      console.error('Club support submission failed:',error);
+      pop('Не удалось отправить обращение',error.message||'Попробуйте ещё раз позже.',true);
+    } finally {
+      if (button) { button.disabled = false; button.textContent = 'Отправить'; }
+    }
+  };
+
+  window.openClubSupportAdmin = async function () {
+    if (!me || me.role !== 'admin' || isGuest) return pop('Нет доступа','Раздел доступен только администраторам.',true);
+    show('mClubSupportAdmin');
+    await loadClubSupportRequests();
+  };
+
+  async function loadClubSupportRequests() {
+    const host = $('clubSupportAdminList');
+    if (!host) return;
+    host.innerHTML = '<div style="padding:12px;color:#d1bfa7">Загружаем обращения…</div>';
+    try {
+      const {data,error} = await sb.from('club_support_requests').select('id,nickname,message,status,created_at').order('created_at',{ascending:false}).limit(100);
+      if (error) throw error;
+      if (!data || !data.length) { host.innerHTML='<div style="padding:12px;color:#d1bfa7">Обращений пока нет.</div>'; return; }
+      host.innerHTML = data.map(item => {
+        const stamp=item.created_at?new Date(item.created_at).toLocaleString('ru-RU'):'';
+        return '<article class="box" style="padding:10px;margin-bottom:8px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:6px"><b style="color:#f3c677">'+escChat(item.nickname)+'</b><small style="color:#bda98d">'+escChat(stamp)+'</small></div><div style="white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55">'+escChat(item.message)+'</div><div style="display:flex;gap:6px;align-items:center;margin-top:9px"><select aria-label="Статус обращения" data-support-status="'+item.id+'" style="margin:0;flex:1"><option value="new" '+(item.status==='new'?'selected':'')+'>Новое</option><option value="reviewing" '+(item.status==='reviewing'?'selected':'')+'>Рассматривается</option><option value="resolved" '+(item.status==='resolved'?'selected':'')+'>Решено</option></select><button type="button" class="sec" data-support-save="'+item.id+'" style="padding:7px 10px">Сохранить</button></div></article>';
+      }).join('');
+      host.querySelectorAll('[data-support-save]').forEach(button=>button.addEventListener('click',async()=>{
+        const id=button.getAttribute('data-support-save'),select=host.querySelector('[data-support-status="'+id+'"]');
+        button.disabled=true;
+        try {
+          const {error}=await sb.from('club_support_requests').update({status:select.value,updated_at:new Date().toISOString()}).eq('id',id);
+          if(error)throw error;
+          button.textContent='Сохранено';
+        } catch(error) {
+          console.error('Club support status update failed:',error);
+          pop('Не удалось сохранить статус',error.message||'Проверьте соединение.',true);
+          button.disabled=false;
+        }
+      }));
+    } catch(error) {
+      console.error('Club support inbox failed:',error);
+      host.innerHTML='<div style="padding:12px;color:#e69b9b">Не удалось загрузить обращения: '+escChat(error.message||'ошибка доступа')+'</div>';
+    }
+  }
 
   async function restoreServerSession() {
     try {
