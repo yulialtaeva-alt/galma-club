@@ -7217,32 +7217,96 @@ function homeBlockerBehaviorPressure(board){
  }
  return Math.min(180,pressure);
 }
+function homeBlockerProfileStorageKey(){
+ return 'galma_home_blocker_opponent_style_v1_'+String(me&&me.id||'guest').replace(/[^a-zA-Z0-9_-]/g,'_');
+}
+let homeBlockerOpponentProfile=null,homeBlockerOpponentProfileOwner='';
+function loadHomeBlockerOpponentProfile(){
+ const owner=String(me&&me.id||'guest');
+ if(homeBlockerOpponentProfile&&homeBlockerOpponentProfileOwner===owner)return homeBlockerOpponentProfile;
+ homeBlockerOpponentProfileOwner=owner;
+ try{
+  const raw=JSON.parse(localStorage.getItem(homeBlockerProfileStorageKey())||'{}');
+  homeBlockerOpponentProfile={games:Math.max(0,Number(raw.games)||0),moves:Math.max(0,Number(raw.moves)||0),exitTargets:raw.exitTargets&&typeof raw.exitTargets==='object'?raw.exitTargets:{},attackTargets:raw.attackTargets&&typeof raw.attackTargets==='object'?raw.attackTargets:{},exitFlanks:raw.exitFlanks&&typeof raw.exitFlanks==='object'?raw.exitFlanks:{}};
+ }catch(error){homeBlockerOpponentProfile={games:0,moves:0,exitTargets:{},attackTargets:{},exitFlanks:{}};}
+ return homeBlockerOpponentProfile;
+}
+function learnHomeBlockerOpponentStyle(){
+ if(!curT||curT.isBotPractice!==true||!me||!me.id||!Array.isArray(moveHistory)||!moveHistory.length)return;
+ const profile=loadHomeBlockerOpponentProfile(),h=homes('m3x4'),pHome=new Set(h.p1S),botHome=new Set(h.p2S),botPerimeter=new Set();
+ for(const key of botHome){const [r,c]=key.split(',').map(Number);for(const [dr,dc] of GALMA_BOT_DIRS){const nr=r+dr,nc=c+dc;if(nr>=0&&nr<8&&nc>=0&&nc<8&&!botHome.has(nr+','+nc))botPerimeter.add(nr+','+nc);}}
+ let added=0;
+ for(const item of moveHistory){
+  if(Number(item.side)!==1)continue;
+  const from=String(item.from||''),to=String(item.to||'');
+  if(!/^\d,\d$/.test(from)||!/^\d,\d$/.test(to))continue;
+  if(pHome.has(from)&&!pHome.has(to)){
+   profile.exitTargets[to]=(Number(profile.exitTargets[to])||0)+1;
+   const col=Number(to.split(',')[1]),flank=col<=2?'left':(col>=5?'right':'center');
+   profile.exitFlanks[flank]=(Number(profile.exitFlanks[flank])||0)+1;added++;
+  }
+  if(botPerimeter.has(to)){
+   profile.attackTargets[to]=(Number(profile.attackTargets[to])||0)+1;added++;
+  }
+ }
+ if(!added)return;
+ profile.games++;profile.moves+=moveHistory.filter(x=>Number(x.side)===1).length;
+ for(const key of ['exitTargets','attackTargets','exitFlanks']){
+  const entries=Object.entries(profile[key]).sort((a,b)=>b[1]-a[1]).slice(0,24);profile[key]=Object.fromEntries(entries);
+ }
+ try{localStorage.setItem(homeBlockerProfileStorageKey(),JSON.stringify(profile));}catch(error){console.warn('Не удалось сохранить стиль соперника для Стража:',error);}
+}
+function homeBlockerOpponentPlanPressure(board){
+ const profile=loadHomeBlockerOpponentProfile(),h=homes('m3x4'),pHome=new Set(h.p1S),botHome=new Set(h.p2S),botPerimeter=new Set();
+ for(const key of botHome){const [r,c]=key.split(',').map(Number);for(const [dr,dc] of GALMA_BOT_DIRS){const nr=r+dr,nc=c+dc;if(nr>=0&&nr<8&&nc>=0&&nc<8&&!botHome.has(nr+','+nc))botPerimeter.add(nr+','+nc);}}
+ let pressure=0;
+ for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(board[r][c]===1){
+  const key=r+','+c;
+  if(pHome.has(key)){
+   const exits=galmaBotMovesFrom(board,1,r,c).filter(m=>!pHome.has(m.to.r+','+m.to.c));
+   for(const move of exits){const target=move.to.r+','+move.to.c;pressure+=(Number(profile.exitTargets[target])||0)*18;}
+  }
+  if(botPerimeter.has(key))pressure+=(Number(profile.attackTargets[key])||0)*9;
+ }
+ const total=Math.max(1,profile.moves||0),games=Math.max(1,profile.games||0),confidence=Math.min(1,(profile.games/3)) * Math.min(1,(profile.moves/12));
+ return Math.min(260,pressure/Math.max(1,Math.sqrt(total))*confidence);
+}
+function homeBlockerPositionScore(board){return galmaBotEvaluate(board)-homeBlockerOpponentPlanPressure(board);}
+function homeBlockerSearch(board,side,depth,alpha,beta){
+ if(depth<=0)return homeBlockerPositionScore(board);
+ const moves=galmaBotMoves(board,side).map(m=>({m,board:galmaBotApply(board,m)}));
+ if(!moves.length)return side===2?-1000000:1000000;
+ moves.sort((a,b)=>side===2?homeBlockerPositionScore(b.board)-homeBlockerPositionScore(a.board):homeBlockerPositionScore(a.board)-homeBlockerPositionScore(b.board));
+ const width=side===1?3:2,selected=moves.slice(0,width);
+ let best=side===2?-Infinity:Infinity;
+ for(const item of selected){
+  const score=homeBlockerSearch(item.board,side===2?1:2,depth-1,alpha,beta);
+  if(side===2){best=Math.max(best,score);alpha=Math.max(alpha,best);}
+  else{best=Math.min(best,score);beta=Math.min(beta,best);}
+  if(beta<=alpha)break;
+ }
+ return best;
+}
 function chooseHomeBlockerMove(){
-  const roots=galmaBotCandidates(brd,2,10);if(!roots.length)return null;
+  loadHomeBlockerOpponentProfile();
+  const roots=galmaBotCandidates(brd,2,7);if(!roots.length)return null;
   const recent=moveHistory.filter(x=>x.side===2).slice(-4);
-  // Пока белые не заперты в исходном доме, Страж избегает бессмысленных повторов.
-  // После полного запора повторные ходы разрешены: они могут удерживать блокаду.
   const h=homes('m3x4'),whiteHome=new Set(h.p1S);
   let whiteInside=0,whiteTrapped=0;
   for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(brd[r][c]===1&&whiteHome.has(r+','+c)){
-   whiteInside++;
-   const exits=galmaBotMovesFrom(brd,1,r,c).filter(m=>!whiteHome.has(m.to.r+','+m.to.c));
-   if(!exits.length)whiteTrapped++;
+   whiteInside++;const exits=galmaBotMovesFrom(brd,1,r,c).filter(m=>!whiteHome.has(m.to.r+','+m.to.c));if(!exits.length)whiteTrapped++;
   }
   const blockadeHeld=whiteInside===whiteHome.size&&whiteTrapped===whiteInside;
   let best=null,bestScore=-Infinity;
   for(const root of roots){
    const move=root.m,moveKey=`${move.from.r},${move.from.c}>${move.to.r},${move.to.c}`;
    const reverseKey=`${move.to.r},${move.to.c}>${move.from.r},${move.from.c}`;
-   const sameRecent=recent.some(x=>x.from+'>'+x.to===moveKey);
-   const reversesRecent=recent.some(x=>x.from+'>'+x.to===reverseKey);
+   const sameRecent=recent.some(x=>x.from+'>'+x.to===moveKey),reversesRecent=recent.some(x=>x.from+'>'+x.to===reverseKey);
    const loopPenalty=blockadeHeld?0:((sameRecent?1800:0)+(reversesRecent?1250:0));
-   const adjustedScore=homeBlockerMoveScore(brd,root)-homeBlockerLearnedPenalty(brd,move)-homeBlockerBehaviorPressure(root.board)-loopPenalty;
-   if(adjustedScore>bestScore){bestScore=adjustedScore;best=move;}
+   const score=homeBlockerSearch(root.board,1,3,-Infinity,Infinity)-homeBlockerLearnedPenalty(brd,move)-loopPenalty;
+   if(score>bestScore){bestScore=score;best=move;}
   }
-  if(!blockadeHeld&&best&&isRepeatedMove(2,best.from,best.to)){
-   const alternative=roots.find(x=>!isRepeatedMove(2,x.m.from,x.m.to));if(alternative)best=alternative.m;
-  }
+  if(!blockadeHeld&&best&&isRepeatedMove(2,best.from,best.to)){const alternative=roots.find(x=>!isRepeatedMove(2,x.m.from,x.m.to));if(alternative)best=alternative.m;}
   return best;
 }
 let galmaHomeBotTimer=null,galmaHomeBotGeneration=0;
@@ -7472,6 +7536,7 @@ async function flushHomeBlockerReplayQueue(){
  scheduleHomeBlockerNightlyLearning();
 }
 function endG(w,rsn){
+  if(curT&&curT.isBotPractice===true)learnHomeBlockerOpponentStyle();
   // Защита от некорректного кода результата: допустимы только ничья или победа стороны 1/2.
   if(w!==0&&w!==1&&w!==2)return;
   if(!gameLive||role!=='player'||!curT||!curT.p1||!curT.p2||curT.p1===curT.p2)return;
