@@ -19029,8 +19029,12 @@ html,body{
  }
  window.galmaCasperRefreshRoster=()=>refreshRosterAndPaint(true);
  const oldPeek=window.openPeekHall;
+ const oldLabPeek=window.openLabPeekHall;
+ if(typeof oldLabPeek==='function'){
+  window.openLabPeekHall=function(){const out=oldLabPeek.apply(this,arguments);refreshRosterAndPaint(true);setTimeout(addPeekDetails,0);return out;};
+ }
  if(typeof oldPeek==='function'){
-  window.openPeekHall=function(){const out=oldPeek.apply(this,arguments);refreshRosterAndPaint(true);setTimeout(addPeekDetails,0);return out;};
+  window.openPeekHall=function(){if(!curT||gameLive)return;if(typeof window.openLabPeekHall==='function')return window.openLabPeekHall();const out=oldPeek.apply(this,arguments);refreshRosterAndPaint(true);setTimeout(addPeekDetails,0);return out;};
  }
  function addPeekDetails(){
   const host=document.getElementById('peekBox');if(!host||!curT)return;
