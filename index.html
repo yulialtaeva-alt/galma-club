@@ -7289,7 +7289,7 @@ function homeBlockerSearch(board,side,depth,alpha,beta){
 }
 function chooseHomeBlockerMove(){
   loadHomeBlockerOpponentProfile();
-  const roots=galmaBotCandidates(brd,2,7);if(!roots.length)return null;
+  const roots=galmaBotMoves(brd,2).map(m=>({m,board:galmaBotApply(brd,m)})).sort((a,b)=>homeBlockerPositionScore(b.board)-homeBlockerPositionScore(a.board)).slice(0,10);if(!roots.length)return null;
   const recent=moveHistory.filter(x=>x.side===2).slice(-4);
   const h=homes('m3x4'),whiteHome=new Set(h.p1S);
   let whiteInside=0,whiteTrapped=0;
