@@ -18602,6 +18602,23 @@ html,body{
         sb.from('galma_league_challenges').select('*').order('created_at',{ascending:false}).limit(100)
       ]);
       if(sr.error)throw sr.error;if(qr.error)throw qr.error;if(cr.error)throw cr.error;
+      const profileIds=[...new Set([uid,...(sr.data||[]).map(x=>x.owner_id),...(cr.data||[]).flatMap(x=>[x.challenger_id,x.holder_id])].filter(Boolean).map(String))];
+      if(profileIds.length){
+        const {data:profileRows,error:profileError}=await sb.from('profiles').select('id,nickname,hide_stats,penalty_until,league_demotion').in('id',profileIds);
+        if(profileError)throw profileError;
+        (profileRows||[]).forEach(row=>{
+          const id=String(row.id),demotion=row.league_demotion&&typeof row.league_demotion==='object'?row.league_demotion:null;
+          if(id===uid){
+            me.hide=Boolean(row.hide_stats);
+            me.penaltyUntil=Date.parse(row.penalty_until)||0;
+            me.leagueDemotion=demotion;
+          }else{
+            let player=profile(id);
+            if(!player&&Array.isArray(bots)){player={id,nick:row.nickname||'Игрок',rat:{}};bots.push(player);}
+            if(player){player.nick=row.nickname||player.nick||'Игрок';player.hide=Boolean(row.hide_stats);player.penaltyUntil=Date.parse(row.penalty_until)||0;player.leagueDemotion=demotion;}
+          }
+        });
+      }
       const th={version:2,modes:{}};
       modes.forEach(mode=>{th.modes[mode]={seats:(sr.data||[]).filter(x=>x.mode===mode).map(x=>({
         id:x.seat_id,rank:x.rank,ownerId:x.owner_id?String(x.owner_id):null,
