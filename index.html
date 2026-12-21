@@ -18813,7 +18813,7 @@ html,body{
      const {data,error}=await sb.from('galma_league_challenges').select('*')
        .in('status',['scheduled','playing']).order('confirmed_slot',{ascending:true}).limit(10);
      if(error)throw error;
-     const now=Date.now(),c=(data||[]).find(x=>x.confirmed_slot&&now>=Date.parse(x.confirmed_slot)-600000&&now<=Date.parse(x.confirmed_slot)+3600000);
+     const now=Date.now(),c=(data||[]).find(x=>x.status==='playing'||(x.confirmed_slot&&now>=Date.parse(x.confirmed_slot)-600000&&now<=Date.parse(x.confirmed_slot)+3600000));
      if(!c){host.innerHTML='';host.classList.add('hidden');return;}
      const own=String(me?.id||'')===String(c.challenger_id)||String(me?.id||'')===String(c.holder_id);
      const challenger=(typeof findP==='function'?findP(c.challenger_id):null),holder=(typeof findP==='function'?findP(c.holder_id):null);
