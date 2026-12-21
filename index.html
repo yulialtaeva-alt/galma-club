@@ -4853,7 +4853,7 @@ function joinPreviewTable(newRole){
 }
 function openPrev(id){
   if(curT&&$('vGame')&&!$('vGame').classList.contains('hidden'))saveActiveTableState();
-  const previousTable=curT,previousCol=myCol,target=tbls.find(x=>x.id===id);if(!target)return;
+  const previousTable=curT,previousCol=myCol,target=tbls.find(x=>String(x.id)===String(id));if(!target)return;
   previewTableId=target.id;curT=target;
   const p1=curT.p1?(curT.p1==='me'?me:findP(curT.p1)):null,p2=curT.p2?(curT.p2==='me'?me:findP(curT.p2)):null,full=Boolean(p1&&p2);
   myCol=!curT.p1?1:!curT.p2?2:curT.cCol;
