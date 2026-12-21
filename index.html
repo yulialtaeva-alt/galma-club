@@ -18636,7 +18636,11 @@ html,body{
     return {holdSince:z.holdSince||{},games:z.games||{},dayCredits:z.dayCredits||{},appliedAt:z.appliedAt||{},qualifiedAt:z.qualifiedAt||{},challengeUntil:z.challengeUntil||{}};
   };
   window.leagueProgress=function(mode,cfg){
-    const z=window.leaguePlayerQual(mode),since=Number(z.holdSince?.[cfg.rank])||0;
+    const z=window.leaguePlayerQual(mode);
+    const demotion=me?.leagueDemotion?.mode===mode?me.leagueDemotion:null;
+    const allowedRank=demotion?(demotion.rank==='league'?'super':demotion.rank):null;
+    if(allowedRank&&cfg.rank!==allowedRank)return {days:0,games:0,ready:false,holdSince:0,qualifiedAt:0,challengeUntil:0,appliedAt:0};
+    const since=Number(z.holdSince?.[cfg.rank])||0;
     const rating=Math.round(Number(me.rat?.[mode]?.r)||0),days=rating>=(typeof leagueThreshold==='function'?leagueThreshold(mode,cfg):cfg.threshold)&&since?Math.min(cfg.days,(Date.now()-since)/86400000+Math.min(cfg.days,Number(z.dayCredits?.[cfg.rank])||0)):0;
     const games=Math.min(cfg.games,Number(z.games?.[cfg.rank])||0),qualifiedAt=Number(z.qualifiedAt?.[cfg.rank])||0,challengeUntil=Number(z.challengeUntil?.[cfg.rank])||0;
     const ready=Boolean(qualifiedAt&&challengeUntil>Date.now());
@@ -18681,8 +18685,8 @@ html,body{
     }else if(c.status==='pick_wave2'){body='<ol class="lc-slot-list">'+c.holderSlots.map(x=>'<li>'+esc(fmt(x))+'</li>').join('')+'</ol><div class="lc-timer">Ожидается выбор претендента до '+esc(fmt(c.deadline_at))+'</div>';}
     else if(c.status==='scheduled'){body='<div class="lc-confirmed">МАТЧ СОГЛАСОВАН<small>'+esc(fmt(c.confirmed_slot))+'</small></div><button class="lc-primary" onclick="leagueOpenEventTable(\'+c.id+\',\'player\')">Открыть матч за кресло</button>';}
     else if(c.status==='playing'){body='<div class="lc-confirmed">ЗАЩИТНЫЙ МАТЧ · '+esc(c.challenger_score)+' : '+esc(c.holder_score)+'<small>Партий сыграно: '+esc(c.series_games)+'</small></div><button class="lc-primary" onclick="leagueOpenEventTable(\'+c.id+\',\'player\')">Вернуться к матчу</button>';}
-    else{body='<div class="lc-result">Результат: '+esc(c.result||c.status)+'</div>';}
-    return '<article class="lc-card"><div class="lc-card-top"><b>'+esc(title)+'</b><span class="lc-wave">'+(c.status==='scheduled'?'Назначен':c.status==='resolved'?'Завершён':c.status==='cancelled'?'Отменён':'Согласование')+'</span></div><div class="lc-pair">'+esc(c.challengerNick)+' <span>VS</span> '+esc(c.holderNick)+'</div><div class="lc-meta">Создан: '+esc(fmt(c.created_at))+' · Серия до '+esc(c.scoreTarget)+' очков</div>'+body+'</article>';
+    else{const resultLabel=c.result==='challenger'?'Претендент занял кресло':c.result==='defended'?'Обладатель защитил кресло':c.result==='technical'?'Техническая победа претендента':c.result==='holder_technical'?'Техническая победа обладателя':c.result==='cancelled'?'Вызов отменён':(c.result||c.status);body='<div class="lc-result">'+esc(resultLabel)+'</div>'+(c.challenger_score||c.holder_score?'<small>'+esc(c.challenger_score)+' : '+esc(c.holder_score)+' · партий: '+esc(c.series_games)+'</small>':'');}
+    return '<article class="lc-card"><div class="lc-card-top"><b>'+esc(title)+'</b><span class="lc-wave">'+(c.status==='scheduled'?'Назначен':c.status==='playing'?'Идёт матч':c.status==='resolved'?'Завершён':c.status==='cancelled'?'Отменён':'Согласование')+'</span></div><div class="lc-pair">'+esc(c.challengerNick)+' <span>VS</span> '+esc(c.holderNick)+'</div><div class="lc-meta">Создан: '+esc(fmt(c.created_at))+' · Серия до '+esc(c.scoreTarget)+' очков</div>'+body+'</article>';
   }
   function renderChallenges(){
     const host=$('leagueChallengesContent');if(!host||$('mChallenges')?.classList.contains('hidden'))return;
@@ -18822,6 +18826,7 @@ html,body{
    wrapped.__leagueServerHallWrapped=true;window.drawHall=wrapped;
  }
  window.galmaRefreshLeagueHallMatch();
+ setInterval(()=>{if(!document.hidden)window.galmaRefreshLeagueHallMatch();},15000);
 })();
 </script>
 
