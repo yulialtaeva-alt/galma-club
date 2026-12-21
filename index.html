@@ -7186,22 +7186,6 @@ async function loadHomeBlockerLearning(){
   return true;
  }catch(error){homeBlockerLearningLoaded=false;console.warn('Серверная память Стража пока недоступна; используется сохранённая локальная:',error);return false;}
 }
-function homeBlockerAttackState(board){
- const h=homes('m3x4'),home=new Set(h.p1S);let exits=0,trapped=0;
- const exitSquares=new Set();
- for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(board[r][c]===1&&home.has(r+','+c)){
-  const moves=galmaBotMovesFrom(board,1,r,c).filter(m=>!home.has(m.to.r+','+m.to.c));
-  exits+=moves.length;if(!moves.length)trapped++;
-  moves.forEach(m=>exitSquares.add(m.to.r+','+m.to.c));
- }
- return{exits,trapped,exitSquares};
-}
-function homeBlockerImmediateAttack(before,after){
- const a=homeBlockerAttackState(before),b=homeBlockerAttackState(after);
- const removed=Math.max(0,a.exits-b.exits),newlyTrapped=Math.max(0,b.trapped-a.trapped);
- const closedSquares=[...a.exitSquares].filter(k=>!b.exitSquares.has(k)).length;
- return removed*520+newlyTrapped*1150+closedSquares*150;
-}
 function homeBlockerMoveScore(board,root){
  // Учитываем несколько сильных ответов соперника и два лучших продолжения Стража.
  // Это прежняя глубина расчёта: возвращаем тактику, не добавляя тяжёлого перебора.
