@@ -7312,7 +7312,28 @@ function homeBlockerStrategicPressure(board){
  ];
  const attackWhite=homeBlockerGatePressure(board,whiteGates,2,1);
  const defendBlack=homeBlockerGatePressure(board,blackGates,1,2);
- return attackWhite-defendBlack;
+ // Первые 30 личных ходов Стража — фаза удержания: четыре ключевых
+ // клетки выхода человека (a4, b4, e1, e2) получают отдельный приоритет.
+ const botMoves=moveHistory.filter(x=>x&&Number(x.side)===2).length;
+ let keyCellPressure=0;
+ if(botMoves<30){
+  const keyCells=['4,0','4,1','7,4','6,4'];
+  for(const key of keyCells){
+   const [r,c]=key.split(',').map(Number),occupant=board[r]?.[c]||0;
+   if(occupant===2)keyCellPressure+=390;
+   else if(occupant===1)keyCellPressure-=170;
+   else{
+    let botSupport=0,humanSupport=0;
+    for(const [dr,dc] of GALMA_BOT_DIRS){
+     const nr=r+dr,nc=c+dc;if(nr<0||nr>=8||nc<0||nc>=8)continue;
+     if(board[nr][nc]===2)botSupport++;
+     else if(board[nr][nc]===1)humanSupport++;
+    }
+    keyCellPressure+=Math.max(0,botSupport-humanSupport)*72;
+   }
+  }
+ }
+ return attackWhite-defendBlack+keyCellPressure;
 }
 function homeBlockerPositionScore(board){return galmaBotEvaluate(board)+homeBlockerStrategicPressure(board)-homeBlockerOpponentPlanPressure(board)-homeBlockerBehaviorPressure(board);}
 function homeBlockerSearch(board,side,depth,alpha,beta){
