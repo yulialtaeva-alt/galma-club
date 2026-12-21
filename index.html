@@ -7050,9 +7050,9 @@ function galmaBotEvaluate(board){
  // и занимать клетки у ворот. Но собственные выходы и продвижение остаются обязательной частью плана.
  // Награда за атаку: закрытые выходы соперника, запертые шашки и занятые клетки у его ворот.
  // Штраф за пассивность Стража: собственные шашки, оставленные в стартовом доме или без выхода.
- return pIn*430+pTrapped*900-pMobile*520-pExitMoves*260+homePerimeter*310
-  -bIn*95+bExitMoves*55+bMobile*70-bTrapped*300+botHomePerimeter*190-botGateBlocked*330
-  +bDone*230-pDone*390-bDistance*42;
+ return pIn*430+pTrapped*560-pMobile*320-pExitMoves*135+homePerimeter*245
+  -bIn*390+bExitMoves*92+bMobile*115-bTrapped*460+botHomePerimeter*105-botGateBlocked*210
+  +bDone*360-pDone*390-bDistance*145;
 }
 function galmaBotMovesFrom(board,side,r,c){
  const result=[],seen=new Set([r+','+c]),dest=new Set();
@@ -7135,15 +7135,9 @@ async function syncHomeBlockerSharedLearning(sb,trainingRows){
  }catch(error){console.warn('Общая стратегическая память пока недоступна; остаётся локальная:',error);return false;}
 }
 function homeBlockerLearnedPenalty(board,move){
- const key=homeBlockerActionKey(board,move),entry=homeBlockerLearning.actions[key],shared=homeBlockerSharedLearning[key];
+ const key=homeBlockerActionKey(board,move),entry=homeBlockerLearning.actions[key];
  const localWeight=Math.max(0,Number(entry&&entry.weight)||0),localRegret=Math.max(0,Math.min(1,Number(entry&&entry.regret)||0));
- const localPenalty=Math.min(90,localRegret*120*(localWeight/(localWeight+1.5)));
- const sharedWeight=Math.max(0,Number(shared&&shared.samples)||0),sharedRegret=Math.max(0,Math.min(1,Number(shared&&shared.regret)||0));
- const sharedPenalty=Math.min(150,sharedRegret*180*(sharedWeight/(sharedWeight+3)));
- const sharedReward=Math.max(0,Math.min(1,Number(shared&&shared.reward)||0));
- const sharedRewardBonus=Math.min(90,sharedReward*110*(sharedWeight/(sharedWeight+3)));
- // Плохие линии получают штраф, а подтверждённые победные — небольшой бонус.
- return Math.max(-45,Math.max(localPenalty,sharedPenalty)*0.35-sharedRewardBonus*0.35);
+ return Math.min(90,localRegret*120*(localWeight/(localWeight+1.5)));
 }
 let homeBlockerNightlyTimer=null,homeBlockerNightlyRunning=false;
 function scheduleHomeBlockerNightlyLearning(){
@@ -7209,17 +7203,16 @@ function homeBlockerImmediateAttack(before,after){
  return removed*520+newlyTrapped*1150+closedSquares*150;
 }
 function homeBlockerMoveScore(board,root){
- // Сначала оцениваем непосредственный эффект хода на выходы белых,
- // затем проверяем, не сможет ли соперник сразу восстановить проход.
- const attackGain=homeBlockerImmediateAttack(board,root.board);
- const replies=galmaBotCandidates(root.board,1,5);let worst=Infinity;
+ // Учитываем несколько сильных ответов соперника и два лучших продолжения Стража.
+ // Это прежняя глубина расчёта: возвращаем тактику, не добавляя тяжёлого перебора.
+ const replies=galmaBotCandidates(root.board,1,4);let worst=Infinity;
  if(!replies.length)worst=galmaBotEvaluate(root.board);
  for(const reply of replies){
-  const counters=galmaBotCandidates(reply.board,2,3);
+  const counters=galmaBotCandidates(reply.board,2,2);
   const score=counters.length?galmaBotEvaluate(counters[0].board):galmaBotEvaluate(reply.board);
   if(score<worst)worst=score;
  }
- return worst+attackGain;
+ return worst;
 }
 function homeBlockerBehaviorPressure(board){
  // Подмечаем повторяющиеся выходы человека из дома и усиливаем контроль именно этих ворот.
@@ -7241,7 +7234,7 @@ function homeBlockerBehaviorPressure(board){
  return Math.min(180,pressure);
 }
 function chooseHomeBlockerMove(){
-  const roots=galmaBotCandidates(brd,2,100);if(!roots.length)return null;
+  const roots=galmaBotCandidates(brd,2,10);if(!roots.length)return null;
   const recent=moveHistory.filter(x=>x.side===2).slice(-4);
   // Пока белые не заперты в исходном доме, Страж избегает бессмысленных повторов.
   // После полного запора повторные ходы разрешены: они могут удерживать блокаду.
@@ -7260,10 +7253,7 @@ function chooseHomeBlockerMove(){
    const sameRecent=recent.some(x=>x.from+'>'+x.to===moveKey);
    const reversesRecent=recent.some(x=>x.from+'>'+x.to===reverseKey);
    const loopPenalty=blockadeHeld?0:((sameRecent?1800:0)+(reversesRecent?1250:0));
-   const attackGain=homeBlockerImmediateAttack(brd,root.board);
-   const hNow=homes('m3x4'),botHomeNow=new Set(hNow.p2S);
-   const pointlessHomeShuffle=botHomeNow.has(move.from.r+','+move.from.c)&&botHomeNow.has(move.to.r+','+move.to.c)&&attackGain===0?420:0;
-   const adjustedScore=homeBlockerMoveScore(brd,root)-homeBlockerLearnedPenalty(brd,move)-homeBlockerBehaviorPressure(root.board)-loopPenalty-pointlessHomeShuffle;
+   const adjustedScore=homeBlockerMoveScore(brd,root)-homeBlockerLearnedPenalty(brd,move)-homeBlockerBehaviorPressure(root.board)-loopPenalty;
    if(adjustedScore>bestScore){bestScore=adjustedScore;best=move;}
   }
   if(!blockadeHeld&&best&&isRepeatedMove(2,best.from,best.to)){
