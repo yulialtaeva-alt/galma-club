@@ -18907,9 +18907,9 @@ html,body{
  let roster=[],rosterAt=0,presenceActive=false,presenceBusy=false,promptTimer=null,rosterBusy=false;
  window.galmaCasperIncomingInvite=null;
  const esc=v=>typeof escChat==='function'?escChat(String(v??'')):String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- function currentBotSession(){return Boolean(window.curT&&curT.isBotPractice===true&&window.role==='player'&&window.me&&me.id&&!window.isGuest);}
+ function currentBotSession(){return Boolean(curT&&curT.isBotPractice===true&&role==='player'&&me&&me.id&&!isGuest);}
  async function setPresence(active){
-  const client=sb();if(!client||!window.me||!me.id||window.isGuest||presenceBusy)return;
+  const client=sb();if(!client||!me||!me.id||isGuest||presenceBusy)return;
   presenceBusy=true;
   try{
    const {error}=await client.rpc('galma_casper_presence_heartbeat',{p_active:Boolean(active)});
@@ -18924,7 +18924,7 @@ html,body{
   if(presenceActive)await setPresence(false);
  }
  async function loadRoster(force){
-  const client=sb();if(!client||!window.me||!me.id||window.isGuest)return roster;
+  const client=sb();if(!client||!me||!me.id||isGuest)return roster;
   if(rosterBusy)return roster;
   if(!force&&Date.now()-rosterAt<3500)return roster;
   rosterBusy=true;
@@ -18942,7 +18942,7 @@ html,body{
     const player={id:String(p.id),nick:p.nickname||p.display_name||'Игрок',name:p.display_name||p.nickname||'Игрок',
      avaT:p.avatar_type||'e',avaV:p.avatar_value||'👑',hide:Boolean(p.hide_stats),contacts:Array.isArray(p.contacts)?p.contacts:[],
      rat:{total:{r:50,w:0,l:0,d:0}}};
-    if(Array.isArray(window.bots)&&!window.bots.some(x=>String(x.id)===player.id))window.bots.push(player);
+    if(Array.isArray(bots)&&!bots.some(x=>String(x.id)===player.id))bots.push(player);
     return {...player,startedAt:row.started_at,lastSeenAt:row.last_seen_at};
    }).filter(Boolean);
    rosterAt=Date.now();
@@ -18973,8 +18973,8 @@ html,body{
   show('mCasperRoster');
  };
  function canInviteFromCurrentTable(){
-  return Boolean(window.curT&&curT.serverBacked&&curT.serverStatus==='waiting'&&!curT.isBotPractice&&!curT.isLeagueMatch&&!curT.isRautMatch&&
-   (curT.p1==='me'||curT.p2==='me')&&!(curT.p1&&curT.p2)&&window.me&&me.id&&!window.isGuest);
+  return Boolean(curT&&curT.serverBacked&&curT.serverStatus==='waiting'&&!curT.isBotPractice&&!curT.isLeagueMatch&&!curT.isRautMatch&&
+   (curT.p1==='me'||curT.p2==='me')&&!(curT.p1&&curT.p2)&&me&&me.id&&!isGuest);
  }
  function renderPeek(){
   const host=document.getElementById('peekBox');if(!host)return;
@@ -19008,7 +19008,7 @@ html,body{
   }
  };
  function renderHallCard(){
-  const grid=document.getElementById('tGrid');if(!grid||!window.me||!me.id||window.isGuest)return;
+  const grid=document.getElementById('tGrid');if(!grid||!me||!me.id||isGuest)return;
   let card=Array.from(grid.querySelectorAll('.t-card')).find(el=>(el.innerText||'').includes('Каспер'));
   if(!card){
    card=document.createElement('div');card.className='t-card skin-0 rot-0';card.innerHTML='<div class="table-topline"><div class="table-title">Каспер · 3×4</div></div><div class="table-players"><div class="table-player"><div class="ava-empty">👻</div><div class="table-nick">Каспер</div></div><span class="table-duel-mark">✦</span><div class="table-player"><div class="ava-empty">?</div></div></div>';
@@ -19033,8 +19033,8 @@ html,body{
   window.openPeekHall=function(){const out=oldPeek.apply(this,arguments);refreshRosterAndPaint(true);setTimeout(addPeekDetails,0);return out;};
  }
  function addPeekDetails(){
-  const host=document.getElementById('peekBox');if(!host||!window.curT)return;
-  (window.tbls||[]).filter(t=>!t.isBotPractice).forEach(t=>{
+  const host=document.getElementById('peekBox');if(!host||!curT)return;
+  (tbls||[]).filter(t=>!t.isBotPractice).forEach(t=>{
    const card=Array.from(host.children).find(el=>(el.innerText||'').includes(String(t.n||'')));
    if(!card||card.querySelector('[data-galma-conventions="'+esc(t.id)+'"]'))return;
    const names=[t.p1,t.p2,...(t.sp||[])].filter(Boolean).map(id=>String(id)==='me'?me:typeof findP==='function'?findP(id):null).filter(Boolean);
@@ -19065,7 +19065,7 @@ html,body{
  }
  const oldAgain=window.requestMatchInvite;
  if(typeof oldAgain==='function'){
-  window.requestMatchInvite=async function(){const wasBot=Boolean(window.curT&&curT.isBotPractice);const out=await oldAgain.apply(this,arguments);if(wasBot)await setPresence(true);return out;};
+  window.requestMatchInvite=async function(){const wasBot=Boolean(curT&&curT.isBotPractice);const out=await oldAgain.apply(this,arguments);if(wasBot)await setPresence(true);return out;};
  }
  async function pollIncomingInvite(){
   if(!currentBotSession()||!sb())return;
@@ -19076,7 +19076,7 @@ html,body{
    const invite=(data||[])[0];if(!invite)return;
    const {data:profile}=await sb().from('profiles').select('id,nickname,display_name,avatar_type,avatar_value').eq('id',invite.inviter_id).maybeSingle();
    const inviter={id:String(invite.inviter_id),nick:profile?.nickname||profile?.display_name||'Игрок',avaT:profile?.avatar_type||'e',avaV:profile?.avatar_value||'👑',rat:{total:{r:50}}};
-   if(Array.isArray(window.bots)&&!window.bots.some(p=>String(p.id)===inviter.id))window.bots.push(inviter);
+   if(Array.isArray(bots)&&!bots.some(p=>String(p.id)===inviter.id))bots.push(inviter);
    window.galmaCasperIncomingInvite={id:String(invite.id),tableId:String(invite.table_id),expiresAt:Date.parse(invite.expires_at),inviter};
    const ava=document.getElementById('matchOppAva'),nick=document.getElementById('matchOppNick'),title=document.getElementById('matchReplyTitle'),body=document.getElementById('matchReplyText'),accept=document.getElementById('matchAcceptBtn'),decline=document.getElementById('matchDeclineBtn');
    if(ava){ava.className='ava-big '+(typeof publicRatingStyle==='function'?publicRatingStyle(inviter,'total').c:'');ava.innerHTML=typeof avaH==='function'?avaH(inviter):'♟';}
@@ -19102,11 +19102,11 @@ html,body{
    if(error)throw error;
    if(promptTimer)clearInterval(promptTimer);promptTimer=null;window.galmaCasperIncomingInvite=null;hide('mMatchReply');
    if(!accepted){pop('Вызов отклонён','Ты продолжаешь играть с Каспером.',false);return;}
-   if(window.curT&&curT.isBotPractice)await window.quitT();
+   if(curT&&curT.isBotPractice)await window.quitT();
    if(typeof window.refreshGalmaServerHall==='function')await window.refreshGalmaServerHall();
-   const target=(window.tbls||[]).find(t=>t.serverBacked&&String(t.serverId)===invite.tableId);
+   const target=(tbls||[]).find(t=>t.serverBacked&&String(t.serverId)===invite.tableId);
    if(!target)throw new Error('The invited table could not be loaded');
-   window.curT=target;
+   curT=target;
    await window.joinTable('player');
    pop('Переход за стол','Партия с Каспером завершена. Вы присоединились к столу.',false);
   }catch(error){
