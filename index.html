@@ -10127,5 +10127,69 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
 }
 </style>
 
+<script id="galma-casper-shared-presence">
+(function(){
+ 'use strict';
+ const client=()=>window.galmaSupabase;
+ let presenceActive=false,presenceBusy=false,rosterBusy=false,roster=[],lastRosterAt=0;
+ const isActive=()=>Boolean(curT&&curT.isBotPractice===true&&role==='player'&&gameLive&&me&&me.id&&!isGuest);
+ async function setPresence(active){
+  const sb=client();if(!sb||!me||!me.id||isGuest||presenceBusy)return;
+  presenceBusy=true;
+  try{const {error}=await sb.rpc('galma_casper_presence_heartbeat',{p_active:Boolean(active)});if(error)throw error;presenceActive=Boolean(active);}
+  catch(error){console.warn('Casper presence heartbeat failed:',error);}
+  finally{presenceBusy=false;}
+ }
+ async function refreshRoster(force){
+  const sb=client();if(!sb||!me||!me.id||isGuest||rosterBusy)return roster;
+  if(!force&&Date.now()-lastRosterAt<5000)return roster;
+  rosterBusy=true;
+  try{
+   const cutoff=new Date(Date.now()-45000).toISOString();
+   const {data:rows,error}=await sb.from('galma_bot_presence').select('player_id,started_at,last_seen_at').gt('last_seen_at',cutoff).order('started_at',{ascending:true});
+   if(error)throw error;
+   const ids=(rows||[]).map(x=>String(x.player_id));
+   if(!ids.length)roster=[];
+   else{
+    const {data:profiles,error:profileError}=await sb.from('profiles').select('id,nickname,display_name,invisibility_cloak').in('id',ids);
+    if(profileError)throw profileError;
+    const byId=new Map((profiles||[]).map(p=>[String(p.id),p]));
+    roster=(rows||[]).map(row=>{const p=byId.get(String(row.player_id));return p&&!p.invisibility_cloak?{id:String(p.id),nick:p.nickname||p.display_name||'Игрок'}:null;}).filter(Boolean);
+   }
+   lastRosterAt=Date.now();
+  }catch(error){console.warn('Casper active player list failed:',error);}
+  finally{rosterBusy=false;}
+  paintRoster();return roster;
+ }
+ function paintRoster(){
+  const count=document.getElementById('kasperActiveCount');if(count)count.textContent=String(roster.length);
+  const list=document.getElementById('kasperPlayersList');
+  if(list&&!list.classList.contains('hidden')){
+   list.innerHTML=roster.length?'<div style="max-height:220px;overflow:auto">'+roster.map(p=>'<div style="padding:6px 2px;border-bottom:1px solid rgba(212,175,55,.15)">'+(typeof escChat==='function'?escChat(p.nick):p.nick)+'</div>').join('')+'</div>':'<div style="padding:7px 2px;color:#cbb99f">Сейчас с Каспером никто не играет.</div>';
+  }
+ }
+ window.galmaCasperRefreshPreviewRoster=()=>refreshRoster(true);
+ async function sync(){
+  const active=isActive();
+  if(active)await setPresence(true);else if(presenceActive)await setPresence(false);
+  await refreshRoster(false);
+ }
+ const oldJoin=window.joinTable;
+ if(typeof oldJoin==='function')window.joinTable=function(){const result=oldJoin.apply(this,arguments);void sync();return result;};
+ const oldEnd=window.endG;
+ if(typeof oldEnd==='function')window.endG=function(){const result=oldEnd.apply(this,arguments);void sync();return result;};
+ const oldQuit=window.quitT;
+ if(typeof oldQuit==='function')window.quitT=function(){const result=oldQuit.apply(this,arguments);void sync();return result;};
+ const oldAgain=window.requestMatchInvite;
+ if(typeof oldAgain==='function')window.requestMatchInvite=function(){const result=oldAgain.apply(this,arguments);void sync();return result;};
+ const oldOpen=window.openPrev;
+ if(typeof oldOpen==='function')window.openPrev=function(){const result=oldOpen.apply(this,arguments);setTimeout(()=>{const t=(tbls||[]).find(x=>String(x.id)===String(previewTableId));if(t&&t.isBotPractice===true)void refreshRoster(true);},0);return result;};
+ document.addEventListener('click',event=>{const button=event.target.closest('#mPrev button');if(button&&/Кто играет|Скрыть список/.test(button.textContent||''))setTimeout(()=>{const list=document.getElementById('kasperPlayersList');if(list&&!list.classList.contains('hidden'))void refreshRoster(true);},0);});
+ setInterval(()=>void sync(),9000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)void sync();});
+ window.addEventListener('beforeunload',()=>{if(presenceActive&&client())client().rpc('galma_casper_presence_heartbeat',{p_active:false});});
+ setTimeout(()=>void sync(),1800);
+})();
+</script>
 </body>
 </html>
