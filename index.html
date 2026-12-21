@@ -7135,9 +7135,13 @@ async function syncHomeBlockerSharedLearning(sb,trainingRows){
  }catch(error){console.warn('Общая стратегическая память пока недоступна; остаётся локальная:',error);return false;}
 }
 function homeBlockerLearnedPenalty(board,move){
- const key=homeBlockerActionKey(board,move),entry=homeBlockerLearning.actions[key];
+ const key=homeBlockerActionKey(board,move),entry=homeBlockerLearning.actions[key],shared=homeBlockerSharedLearning[key];
  const localWeight=Math.max(0,Number(entry&&entry.weight)||0),localRegret=Math.max(0,Math.min(1,Number(entry&&entry.regret)||0));
- return Math.min(90,localRegret*120*(localWeight/(localWeight+1.5)));
+ const sharedWeight=Math.max(0,Number(shared&&shared.weight)||0),sharedRegret=Math.max(0,Math.min(1,Number(shared&&shared.regret)||0)),sharedReward=Math.max(0,Math.min(1,Number(shared&&shared.reward)||0));
+ const localPenalty=localRegret*105*(localWeight/(localWeight+1.5));
+ const sharedConfidence=Math.min(1,sharedWeight/3);
+ const sharedPenalty=(sharedRegret-sharedReward*0.65)*100*sharedConfidence;
+ return Math.max(-35,Math.min(110,localPenalty+sharedPenalty));
 }
 let homeBlockerNightlyTimer=null,homeBlockerNightlyRunning=false;
 function scheduleHomeBlockerNightlyLearning(){
@@ -7335,16 +7339,22 @@ function chooseHomeBlockerMove(){
    whiteInside++;const exits=galmaBotMovesFrom(brd,1,r,c).filter(m=>!whiteHome.has(m.to.r+','+m.to.c));if(!exits.length)whiteTrapped++;
   }
   const blockadeHeld=whiteInside===whiteHome.size&&whiteTrapped===whiteInside;
-  let best=null,bestScore=-Infinity;
+  const scored=[];
+  let bestScore=-Infinity;
   for(const root of roots){
    const move=root.m,moveKey=`${move.from.r},${move.from.c}>${move.to.r},${move.to.c}`;
    const reverseKey=`${move.to.r},${move.to.c}>${move.from.r},${move.from.c}`;
    const sameRecent=recent.some(x=>x.from+'>'+x.to===moveKey),reversesRecent=recent.some(x=>x.from+'>'+x.to===reverseKey);
    const loopPenalty=blockadeHeld?0:((sameRecent?1800:0)+(reversesRecent?1250:0));
    const score=homeBlockerSearch(root.board,1,3,-Infinity,Infinity)-homeBlockerLearnedPenalty(brd,move)-loopPenalty;
-   if(score>bestScore){bestScore=score;best=move;}
+   scored.push({move,score});if(score>bestScore)bestScore=score;
   }
-  if(!blockadeHeld&&best&&isRepeatedMove(2,best.from,best.to)){const alternative=roots.find(x=>!isRepeatedMove(2,x.m.from,x.m.to));if(alternative)best=alternative.m;}
+  // Если несколько планов почти равны по силе, Страж не обязан каждый раз выбирать один и тот же.
+  // Разнообразие включается только в узком коридоре оценки и не вытесняет явно лучший ход.
+  const nearBest=scored.filter(x=>bestScore-x.score<=18);
+  const boardKey=homeBlockerHash(brd.map(row=>row.join('')).join('')+'|'+moveHistory.length);
+  let best=nearBest.length?nearBest[parseInt(boardKey,36)%nearBest.length].move:scored[0]?.move||null;
+  if(!blockadeHeld&&best&&isRepeatedMove(2,best.from,best.to)){const alternative=scored.filter(x=>!isRepeatedMove(2,x.move.from,x.move.to)).sort((a,b)=>b.score-a.score)[0];if(alternative)best=alternative.move;}
   return best;
 }
 let galmaHomeBotTimer=null,galmaHomeBotGeneration=0;
@@ -11827,7 +11837,7 @@ const save=a=>{try{localStorage.setItem(KEY,JSON.stringify(a));return true}catch
 const currentId=()=>String(me&&me.id||'me');
 async function refreshServerRauts(force){
  const sb=window.galmaSupabase;
- if(!sb||serverRefreshBusy||(!force&&Date.now()-serverRefreshAt<(activeRautIds().length?2500:10000)))return serverRefreshPromise;
+ if(!sb||serverRefreshBusy||(!force&&Date.now()-serverRefreshAt<(activeRautIds().length?5000:60000)))return serverRefreshPromise;
  serverRefreshBusy=true;
  serverRefreshPromise=(async()=>{
   try{
@@ -12099,9 +12109,15 @@ async function loadServerRautCardPoints(){
 }
 const oldP8=window.p8;
 if(typeof oldP8==='function'&&!oldP8.__rautAwards){const p8wrap=function(){oldP8.apply(this,arguments);const host=document.getElementById('profileRecordsContent');if(!host||!cur)return;const a=cur.rauts||{},t=a.total||{};host.insertAdjacentHTML('beforeend','<section class="galma-record-card"><div class="galma-record-head"><b>🏛 Награды Клубных раутов</b><span>Всего наград</span></div><div class="raut-medals"><div class="raut-medal">🥇<b>'+(Number(t.a)||0)+'</b><small>1 места</small></div><div class="raut-medal">🥈<b>'+(Number(t.b)||0)+'</b><small>2 места</small></div><div class="raut-medal">🥉<b>'+(Number(t.c)||0)+'</b><small>3 места</small></div></div></section>');loadServerRautCardPoints();};p8wrap.__rautAwards=true;window.p8=p8wrap;}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{inject();tick();},{once:true});else{inject();tick();}
-setInterval(tick,3000);window.addEventListener('focus',()=>tick());
-if(window.galmaSupabase?.auth?.onAuthStateChange)window.galmaSupabase.auth.onAuthStateChange(()=>{serverRows=null;serverRefreshAt=0;serverScheduleEnsureAt=0;tick();});
+let rautTickTimer=null;
+function scheduleRautTick(){
+ if(rautTickTimer)clearTimeout(rautTickTimer);
+ const delay=activeRautIds().length?5000:60000;
+ rautTickTimer=setTimeout(async()=>{await tick();scheduleRautTick();},delay);
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{inject();tick();scheduleRautTick();},{once:true});else{inject();tick();scheduleRautTick();}
+window.addEventListener('focus',()=>{tick();scheduleRautTick();});
+if(window.galmaSupabase?.auth?.onAuthStateChange)window.galmaSupabase.auth.onAuthStateChange(()=>{serverRows=null;serverRefreshAt=0;serverScheduleEnsureAt=0;tick();scheduleRautTick();});
 })();
 </script>
 
