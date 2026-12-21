@@ -6685,10 +6685,16 @@ function initMoveAudio(){
   }
   if(!moveAudioLoadPromise){
     const ac=audioCtx;
-    moveAudioLoadPromise=fetch('move.mp3?v=4').then(r=>{if(!r.ok)throw new Error('move.mp3?v=4');return r.arrayBuffer();})
+    moveAudioLoadPromise=fetch('move.mp3?v=5').then(r=>{if(!r.ok)throw new Error('move.mp3?v=5');return r.arrayBuffer();})
       .then(data=>ac.decodeAudioData(data))
       .then(buf=>{if(ac===audioCtx){moveAudioBuffer=buf;moveAttackOffset=0;}return buf;})
-      .catch(()=>{if(ac===audioCtx)moveAudioLoadPromise=null;return null;});
+      .catch(error=>{
+        console.warn('Не удалось загрузить звук хода, включаем резервный звук:',error);
+        if(ac!==audioCtx)return null;
+        const sampleRate=ac.sampleRate,duration=.12,length=Math.ceil(sampleRate*duration),fallback=ac.createBuffer(1,length,sampleRate),channel=fallback.getChannelData(0);
+        for(let i=0;i<length;i++){const t=i/sampleRate,envelope=Math.exp(-t*42);channel[i]=((Math.random()*2-1)*Math.exp(-t*95)*.48+Math.sin(2*Math.PI*175*t)*envelope*.24);}
+        moveAudioBuffer=fallback;moveAttackOffset=0;return fallback;
+      });
   }
   return moveAudioLoadPromise;
 }
@@ -7312,6 +7318,9 @@ function homeBlockerStrategicPressure(board){
  ];
  const attackWhite=homeBlockerGatePressure(board,whiteGates,2,1);
  const defendBlack=homeBlockerGatePressure(board,blackGates,1,2);
+ // При переходе к спасению собственной партии не цепляемся за клетки
+ // блокады, но продолжаем давить на выходы соперника.
+ if(homeBlockerShouldEscape(board))return attackWhite*.45-defendBlack;
  // Первые 30 личных ходов Стража — фаза удержания: четыре ключевых
  // клетки выхода человека (a4, b4, e1, e2) получают отдельный приоритет.
  const botMoves=moveHistory.filter(x=>x&&Number(x.side)===2).length;
@@ -7335,7 +7344,40 @@ function homeBlockerStrategicPressure(board){
  }
  return attackWhite-defendBlack+keyCellPressure;
 }
-function homeBlockerPositionScore(board){return galmaBotEvaluate(board)+homeBlockerStrategicPressure(board)-homeBlockerOpponentPlanPressure(board)-homeBlockerBehaviorPressure(board);}
+function homeBlockerShouldEscape(board){
+ const h=homes('m3x4'),whiteHome=new Set(h.p1S);
+ let whiteInside=0,whiteMobile=0;
+ for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(board[r][c]===1&&whiteHome.has(r+','+c)){
+  whiteInside++;
+  if(galmaBotMovesFrom(board,1,r,c).some(m=>!whiteHome.has(m.to.r+','+m.to.c)))whiteMobile++;
+ }
+ const whiteOutside=12-whiteInside,botMoves=moveHistory.filter(x=>x&&Number(x.side)===2).length;
+ // Неудачная осада: соперник уже вывел несколько шашек, либо после
+ // достаточного числа ходов у него остаются открытые выходы.
+ return whiteOutside>=3||(whiteOutside>=2&&botMoves>=8)||(whiteOutside>=1&&botMoves>=14&&whiteMobile>=2);
+}
+function homeBlockerEscapePressure(board){
+ const h=homes('m3x4'),botHome=new Set(h.p2S),botTarget=new Set(h.p2T);
+ let botInside=0,botDone=0,distance=0,interference=0;
+ for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+  const key=r+','+c,v=board[r][c];
+  if(v===2){
+   if(botHome.has(key))botInside++;
+   if(botTarget.has(key))botDone++;
+   let nearest=99;for(const target of botTarget){const [tr,tc]=target.split(',').map(Number);nearest=Math.min(nearest,Math.abs(r-tr)+Math.abs(c-tc));}
+   distance+=nearest;
+  }else if(v===2){} 
+ }
+ // Выход из собственного дома и продвижение к финишу важнее продолжения
+ // уже проигранной осады. Сохраняем небольшой бонус за давление на выходы.
+ const gates=[['4,0','4,1','4,2','4,3'],['5,4','6,4','7,4']];
+ for(const gate of gates)for(const key of gate){const [r,c]=key.split(',').map(Number);if(board[r][c]===2)interference+=55;}
+ return -botInside*310+botDone*520-distance*115+interference;
+}
+function homeBlockerPositionScore(board){
+ const escape=homeBlockerShouldEscape(board);
+ return galmaBotEvaluate(board)+(escape?homeBlockerEscapePressure(board):homeBlockerStrategicPressure(board))-homeBlockerOpponentPlanPressure(board)-homeBlockerBehaviorPressure(board);
+}
 function homeBlockerSearch(board,side,depth,alpha,beta){
  if(depth<=0)return homeBlockerPositionScore(board);
  const moves=galmaBotMoves(board,side).map(m=>({m,board:galmaBotApply(board,m)}));
