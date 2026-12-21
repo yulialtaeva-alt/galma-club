@@ -7536,12 +7536,12 @@ async function flushHomeBlockerReplayQueue(){
  scheduleHomeBlockerNightlyLearning();
 }
 function endG(w,rsn){
-  if(curT&&curT.isBotPractice===true)learnHomeBlockerOpponentStyle();
   // Защита от некорректного кода результата: допустимы только ничья или победа стороны 1/2.
   if(w!==0&&w!==1&&w!==2)return;
   if(!gameLive||role!=='player'||!curT||!curT.p1||!curT.p2||curT.p1===curT.p2)return;
   // Единая точка завершения партии: не допускаем повторного начисления результата.
   if(!gameLive)return;
+  if(curT&&curT.isBotPractice===true)learnHomeBlockerOpponentStyle();
   // Закрываем любые оставшиеся окна предложения ничьей до показа результата.
   hide('mDraw');hide('mDrawAsk');hide('mDrawSent');
   moveToken++;cancelMoveAnimation();moveBusy=false;drawOfferPending=false;
