@@ -18904,7 +18904,7 @@ html,body{
  'use strict';
  const BOT_ID='galma_home_blocker_3x4';
  const sb=()=>window.galmaSupabase;
- let roster=[],rosterAt=0,presenceActive=false,presenceBusy=false,promptTimer=null,rosterBusy=false;
+ let roster=[],rosterAt=0,presenceActive=false,presenceBusy=false,promptTimer=null,rosterBusy=false;\n const ignoredInviteIds=new Set();
  window.galmaCasperIncomingInvite=null;
  const esc=v=>typeof escChat==='function'?escChat(String(v??'')):String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  function currentBotSession(){return Boolean(curT&&curT.isBotPractice===true&&role==='player'&&me&&me.id&&!isGuest);}
@@ -19011,7 +19011,7 @@ html,body{
   const grid=document.getElementById('tGrid');if(!grid||!me||!me.id||isGuest)return;
   let card=Array.from(grid.querySelectorAll('.t-card')).find(el=>(el.innerText||'').includes('Каспер'));
   if(!card){
-   card=document.createElement('div');card.className='t-card skin-0 rot-0';card.innerHTML='<div class="table-topline"><div class="table-title">Каспер · 3×4</div></div><div class="table-players"><div class="table-player"><div class="ava-empty">👻</div><div class="table-nick">Каспер</div></div><span class="table-duel-mark">✦</span><div class="table-player"><div class="ava-empty">?</div></div></div>';
+   card=document.createElement('div');card.className='t-card skin-0 rot-0';card.innerHTML='<div class="table-topline"><div class="table-title">Каспер · 3×4</div></div><div class="table-players"><div class="table-player"><div class="ava-xs">'+(typeof avaH==='function'?avaH(GALMA_HOME_BLOCKER_BOT):'')+'</div><div class="table-nick">Каспер</div></div><span class="table-duel-mark">✦</span><div class="table-player"><div class="ava-empty">?</div></div></div>';
    grid.appendChild(card);
   }
   card.onclick=function(){window.galmaCasperShowHallRoster();};
@@ -19077,7 +19077,7 @@ html,body{
   try{
    const {data,error}=await sb().from('galma_bot_table_invites').select('*').eq('invitee_id',me.id).eq('status','pending').gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}).limit(1);
    if(error)throw error;
-   const invite=(data||[])[0];if(!invite)return;
+   const invite=(data||[])[0];if(!invite||ignoredInviteIds.has(String(invite.id)))return;
    const {data:profile}=await sb().from('profiles').select('id,nickname,display_name,avatar_type,avatar_value').eq('id',invite.inviter_id).maybeSingle();
    const inviter={id:String(invite.inviter_id),nick:profile?.nickname||profile?.display_name||'Игрок',avaT:profile?.avatar_type||'e',avaV:profile?.avatar_value||'👑',rat:{total:{r:50}}};
    if(Array.isArray(bots)){const known=bots.find(p=>String(p.id)===inviter.id);if(known)Object.assign(known,inviter);else bots.push(inviter);}
@@ -19091,7 +19091,7 @@ html,body{
    if(decline){decline.disabled=false;decline.textContent='Отказаться';}
    show('mMatchReply');
    if(promptTimer)clearInterval(promptTimer);
-   const tick=()=>{const left=Math.max(0,Math.ceil((window.galmaCasperIncomingInvite.expiresAt-Date.now())/1000));const counter=document.getElementById('matchReplyCountdown');if(counter)counter.textContent=String(left);if(left<=0){clearInterval(promptTimer);promptTimer=null;hide('mMatchReply');window.galmaCasperIncomingInvite=null;}};
+   const tick=()=>{const left=Math.max(0,Math.ceil((window.galmaCasperIncomingInvite.expiresAt-Date.now())/1000));const counter=document.getElementById('matchReplyCountdown');if(counter)counter.textContent=String(left);if(left<=0){ignoredInviteIds.add(String(window.galmaCasperIncomingInvite.id));clearInterval(promptTimer);promptTimer=null;hide('mMatchReply');window.galmaCasperIncomingInvite=null;}};
    tick();promptTimer=setInterval(tick,250);
   }catch(error){console.warn('Casper incoming invite check failed:',error);}
  }
@@ -19104,7 +19104,7 @@ html,body{
   try{
    const {data,error}=await sb().rpc('galma_casper_respond_table_invite',{p_invite_id:invite.id,p_accept:Boolean(accepted)});
    if(error)throw error;
-   if(promptTimer)clearInterval(promptTimer);promptTimer=null;window.galmaCasperIncomingInvite=null;hide('mMatchReply');
+   if(promptTimer)clearInterval(promptTimer);promptTimer=null;ignoredInviteIds.add(String(invite.id));window.galmaCasperIncomingInvite=null;hide('mMatchReply');
    if(!accepted){pop('Вызов отклонён','Ты продолжаешь играть с Каспером.',false);return;}
    if(curT&&curT.isBotPractice)await window.quitT();
    if(typeof window.refreshGalmaServerHall==='function')await window.refreshGalmaServerHall();
