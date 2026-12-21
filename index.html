@@ -11825,7 +11825,7 @@ body.galma-hq-open{overflow:hidden!important}
 'use strict';
 const KEY='galma_club_rauts_v1',CAL='galma_express_events_draft_v2',ACTIVE_KEY='galma_raut_active_v1';
 function activeRautIds(){try{const x=JSON.parse(localStorage.getItem(ACTIVE_KEY)||'[]');return Array.isArray(x)?x.map(String):[]}catch(e){return[]}}
-function setActiveRaut(id,on){const ids=activeRautIds().filter(x=>x!==String(id));if(on)ids.push(String(id));try{localStorage.setItem(ACTIVE_KEY,JSON.stringify(ids))}catch(e){}}
+function setActiveRaut(id,on){const ids=activeRautIds().filter(x=>x!==String(id));if(on)ids.push(String(id));try{localStorage.setItem(ACTIVE_KEY,JSON.stringify(ids))}catch(e){}if(typeof scheduleRautTick==='function')scheduleRautTick();}
 const slots=[{time:'18:00',mode:'m3x3',label:'Квадрат 3×3',key:'m3x3'},{time:'19:00',mode:'m3x4',label:'Прямоугольник 3×4',key:'m3x4'},{time:'20:00',mode:'tri',label:'Треугольник',key:'tri'}];
 const pad=n=>String(n).padStart(2,'0'),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const mskNow=()=>new Date(Date.now()+3*3600000);
