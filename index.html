@@ -7271,7 +7271,7 @@ function homeBlockerOpponentPlanPressure(board){
  const total=Math.max(1,profile.moves||0),games=Math.max(1,profile.games||0),confidence=Math.min(1,(profile.games/3)) * Math.min(1,(profile.moves/12));
  return Math.min(260,pressure/Math.max(1,Math.sqrt(total))*confidence);
 }
-function homeBlockerPositionScore(board){return galmaBotEvaluate(board)-homeBlockerOpponentPlanPressure(board);}
+function homeBlockerPositionScore(board){return galmaBotEvaluate(board)-homeBlockerOpponentPlanPressure(board)-homeBlockerBehaviorPressure(board);}
 function homeBlockerSearch(board,side,depth,alpha,beta){
  if(depth<=0)return homeBlockerPositionScore(board);
  const moves=galmaBotMoves(board,side).map(m=>({m,board:galmaBotApply(board,m)}));
