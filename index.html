@@ -7271,7 +7271,45 @@ function homeBlockerOpponentPlanPressure(board){
  const total=Math.max(1,profile.moves||0),games=Math.max(1,profile.games||0),confidence=Math.min(1,(profile.games/3)) * Math.min(1,(profile.moves/12));
  return Math.min(260,pressure/Math.max(1,Math.sqrt(total))*confidence);
 }
-function homeBlockerPositionScore(board){return galmaBotEvaluate(board)-homeBlockerOpponentPlanPressure(board)-homeBlockerBehaviorPressure(board);}
+function homeBlockerGatePressure(board,gates,attacker,defender){
+ let pressure=0,threatenedSides=0,blocked=0,threatened=0;
+ for(const side of gates){
+  let sidePressure=0;
+  for(const key of side){
+   const [r,c]=key.split(',').map(Number),occupant=board[r]?.[c]||0;
+   if(occupant===attacker){sidePressure+=155;blocked++;continue;}
+   if(occupant===defender)continue;
+   let attackSupport=0,defenceSupport=0;
+   for(const [dr,dc] of GALMA_BOT_DIRS){
+    const nr=r+dr,nc=c+dc;if(nr<0||nr>=8||nc<0||nc>=8)continue;
+    if(board[nr][nc]===attacker)attackSupport++;
+    else if(board[nr][nc]===defender)defenceSupport++;
+   }
+   const net=attackSupport-defenceSupport;
+   if(net>0){sidePressure+=42+Math.min(3,net-1)*24;threatened++;}
+  }
+  if(sidePressure>0){threatenedSides++;pressure+=sidePressure;}
+ }
+ // Давление на оба выхода одновременно опаснее суммы отдельных угроз.
+ if(threatenedSides===2)pressure+=145;
+ return pressure+Math.min(3,blocked)*35+Math.min(4,threatened)*18;
+}
+function homeBlockerStrategicPressure(board){
+ // В 3×4 у белых два основных выхода: верхний и правый.
+ // У чёрных — нижний и левый. Учитываем занятые и поддержанные клетки ворот.
+ const whiteGates=[
+  ['4,0','4,1','4,2','4,3'],
+  ['5,4','6,4','7,4']
+ ];
+ const blackGates=[
+  ['3,4','3,5','3,6','3,7'],
+  ['0,3','1,3','2,3']
+ ];
+ const attackWhite=homeBlockerGatePressure(board,whiteGates,2,1);
+ const defendBlack=homeBlockerGatePressure(board,blackGates,1,2);
+ return attackWhite-defendBlack;
+}
+function homeBlockerPositionScore(board){return galmaBotEvaluate(board)+homeBlockerStrategicPressure(board)-homeBlockerOpponentPlanPressure(board)-homeBlockerBehaviorPressure(board);}
 function homeBlockerSearch(board,side,depth,alpha,beta){
  if(depth<=0)return homeBlockerPositionScore(board);
  const moves=galmaBotMoves(board,side).map(m=>({m,board:galmaBotApply(board,m)}));
