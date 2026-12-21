@@ -18980,9 +18980,9 @@ html,body{
  function renderPeek(){
   const host=document.getElementById('peekBox');if(!host)return;
   const keepRosterOpen=Boolean(document.getElementById('casperPeekRoster')&&!document.getElementById('casperPeekRoster').classList.contains('hidden'));
-  Array.from(host.children).forEach(el=>{if((el.innerText||'').includes('Каспер'))el.remove();});
+  Array.from(host.children).forEach(el=>{const heading=el.querySelector('b')?.textContent?.trim()||'';if(el.dataset.casperCard==='1'||heading.startsWith('Каспер · 3×4'))el.remove();});
   const invite=canInviteFromCurrentTable();
-  const card=document.createElement('div');card.className='box';card.id='casperPeekCard';card.style.padding='9px';
+  const card=document.createElement('div');card.className='box';card.id='casperPeekCard';card.dataset.casperCard='1';card.style.padding='9px';
   card.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px"><b style="color:#f3c677">👻 Каспер · 3×4</b><span style="font-size:11px;color:#d8bd8e">Сейчас играют: '+roster.length+'</span></div>'+
    '<div style="display:flex;gap:7px;flex-wrap:wrap"><button type="button" style="flex:1;min-width:115px;padding:7px" onclick="switchPeekTable(\''+BOT_ID+'\',\'player\')">Сесть</button><button type="button" class="sec" style="flex:1;min-width:135px;padding:7px" onclick="galmaCasperTogglePeekRoster()">Кто играет</button></div>'+
    '<div id="casperPeekRoster" class="hidden" style="margin-top:7px">'+rosterMarkup(invite)+'</div>';
@@ -19012,7 +19012,7 @@ html,body{
  };
  function renderHallCard(){
   const grid=document.getElementById('tGrid');if(!grid||!me||!me.id||isGuest)return;
-  let card=Array.from(grid.querySelectorAll('.t-card')).find(el=>(el.innerText||'').includes('Каспер'));
+  let card=Array.from(grid.querySelectorAll('.t-card')).find(el=>(el.querySelector('.table-title')?.textContent||'').includes('Каспер · 3×4'));
   if(!card){
    card=document.createElement('div');card.className='t-card skin-0 rot-0';card.innerHTML='<div class="table-topline"><div class="table-title">Каспер · 3×4</div></div><div class="table-players"><div class="table-player"><div class="ava-xs">'+(typeof avaH==='function'?avaH(GALMA_HOME_BLOCKER_BOT):'')+'</div><div class="table-nick">Каспер</div></div><span class="table-duel-mark">✦</span><div class="table-player"><div class="ava-empty">?</div></div></div>';
    grid.appendChild(card);
