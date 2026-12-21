@@ -3397,6 +3397,7 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
 </style>
   <link rel="preload" as="image" href="board-madem-preview.webp" fetchpriority="high" />
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>.nav-championship{background:linear-gradient(135deg,#35151d,#241016)!important;border:1px solid #986344!important;color:#e9c58e!important;display:flex;align-items:center;gap:10px}.nav-championship svg{width:27px;height:24px;flex:0 0 27px}.nav-championship.hidden{display:none!important}</style>
 </head>
 <body>
 <!-- СТАРТОВАЯ ЗАСТАВКА -->
@@ -3418,7 +3419,7 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
   <button class="nav-btn" id="navTop" onclick="toggleMenu(false);drawTop();show('mTop')">🏆 Зал славы</button>
   <button class="nav-btn" id="navTour" onclick="goTab('tour')">⚔️ Турниры</button>
   <button class="nav-btn" id="navLounge" onclick="goTab('lounge')">💬 Клубная гостиная</button>
-  <button class="nav-btn" id="navChamp" onclick="goTab('champ')">👑 Чемпионаты</button>
+  <button class="nav-btn nav-championship hidden" id="navChamp" onclick="goTab('champ')"><svg viewBox="0 0 64 54" aria-hidden="true" focusable="false"><path d="M7 43 3 13l15 12L31 3l13 22 17-13-5 31Z" fill="#8f2637" stroke="#d6a85f" stroke-width="2.5" stroke-linejoin="round"/><path d="M9 47h46" stroke="#e4bd78" stroke-width="4" stroke-linecap="round"/><circle cx="3" cy="12" r="3" fill="#e4bd78"/><circle cx="31" cy="3" r="3" fill="#e4bd78"/><circle cx="61" cy="12" r="3" fill="#e4bd78"/></svg><span>Чемпионаты</span></button>
   <button class="nav-btn galma-admin-door-entry" onclick="toggleMenu(false);openAdminDoor()">🚪 Штаб злых гениев</button>
   <button class="nav-btn" onclick="toggleMenu(false);openClubLegends()">✦ Легенды клуба</button>
   <button class="nav-btn" onclick="toggleMenu(false);openClubRecords()">🏅 Рекорды клуба</button>
@@ -3530,8 +3531,8 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
     </div>
 
     <!-- ВКЛАДКИ ТУРНИРЫ И ЧЕМПИОНАТЫ -->
-    <div id="tabTour" class="box hidden"><h3>⚔️ Турниры клуба</h3><p style="font-size:13px;color:#d1bfa7">Расписание ближайших турниров (3×3, 3×4, Треугольник).</p></div>
-    <div id="tabChamp" class="box hidden"><h3>👑 Чемпионаты</h3><p style="font-size:13px;color:#d1bfa7">Сезонные чемпионаты и борьба за корону Гальмы.</p></div>
+    <div id="tabTour" class="box hidden"><h3>⚔️ Турниры клуба</h3><p style="font-size:13px;color:#d1bfa7">Расписание ближайших турниров (3×3, 3×4, Треугольник).</p><button type="button" id="tourChampLink" class="nav-btn nav-championship hidden" onclick="goTab('champ')"><svg viewBox="0 0 64 54" aria-hidden="true" focusable="false"><path d="M7 43 3 13l15 12L31 3l13 22 17-13-5 31Z" fill="#8f2637" stroke="#d6a85f" stroke-width="2.5" stroke-linejoin="round"/><path d="M9 47h46" stroke="#e4bd78" stroke-width="4" stroke-linecap="round"/><circle cx="3" cy="12" r="3" fill="#e4bd78"/><circle cx="31" cy="3" r="3" fill="#e4bd78"/><circle cx="61" cy="12" r="3" fill="#e4bd78"/></svg><span>Чемпионаты</span></button></div>
+    <div id="tabChamp" class="box hidden"><h3><svg viewBox="0 0 64 54" aria-hidden="true" focusable="false"><path d="M7 43 3 13l15 12L31 3l13 22 17-13-5 31Z" fill="#8f2637" stroke="#d6a85f" stroke-width="2.5" stroke-linejoin="round"/><path d="M9 47h46" stroke="#e4bd78" stroke-width="4" stroke-linecap="round"/><circle cx="3" cy="12" r="3" fill="#e4bd78"/><circle cx="31" cy="3" r="3" fill="#e4bd78"/><circle cx="61" cy="12" r="3" fill="#e4bd78"/></svg> Чемпионаты</h3><p style="font-size:13px;color:#d1bfa7">Сезонные чемпионаты и борьба за корону Гальмы.</p></div>
     <div id="tabLounge" class="lounge-tab hidden"><div class="modal-head"><div><h3 style="margin:0;color:#f0d7b0">Клубная гостиная</h3><div style="font:9px Georgia,serif;letter-spacing:.16em;color:#b99662;margin-top:3px">GALMA CLUB PRIVÉ</div></div><button class="close-x" onclick="goTab('hall')">✕</button></div><div class="lounge-subtitle">МЕСТО ДЛЯ РАЗГОВОРОВ, ВЫЗОВОВ И КЛУБНЫХ НОВОСТЕЙ</div><div style="margin:-3px 0 7px;text-align:center;color:#8f7c68;font-size:9px">Ответы, реакции и закрепления — локально · поиск — по загруженной истории · «печатает…» появится после подключения сервера</div><div class="lobby-tools"><input id="lobbySearch" type="search" placeholder="Поиск по переписке…" oninput="drawLobbyMessages()" aria-label="Поиск по переписке"><button type="button" id="lobbySearchClear" onclick="clearLobbySearch()">Сбросить</button></div><div id="lobbyPinnedBar" class="lobby-pinned-bar hidden"></div><div id="lLog" class="modal-scroll" style="padding:8px;border-radius:8px;margin-bottom:8px;font-size:12px"></div><div id="lobbyReplyPreview" class="lobby-reply-preview hidden"></div><div id="lobbyTypingIndicator" class="lobby-typing-indicator" aria-live="polite"></div><div class="emoji-composer"><div class="emoji-input-row"><input id="lInp" placeholder="Написать в гостиную..." style="margin:0" oninput="updateLobbyMentionPicker();updateLobbyTyping(true)" onblur="updateLobbyTyping(false)" onkeydown="handleLobbyMentionKey(event)"><button type="button" class="emoji-toggle" onclick="toggleEmoji('lEmoji')" aria-label="Смайлики">😊</button><button onclick="sendL()">Отправить</button></div><div id="lMentionPicker" class="lobby-mention-picker hidden"></div><div id="lEmoji" class="emoji-picker hidden"></div></div></div>
   </div>
   <!-- ИГРОВОЙ СТОЛ (ПАРТИЯ) -->
@@ -4542,6 +4543,8 @@ function logoutAccount(){
   if(isGuest){isGuest=false;location.reload();return;}
   hide('mCard');hide('vClub');show('vAuth');setAuthMode('log');$('inNick').value=me.nick;
 }
+window.setGalmaChampionshipActive=function(active){const visible=active===true;['navChamp','tourChampLink'].forEach(id=>{const el=$(id);if(el)el.classList.toggle('hidden',!visible);});};
+window.setGalmaChampionshipActive(false);
 function goTab(t){
   toggleMenu(false);new Array('tabHall','tabTour','tabChamp','tabLounge').forEach(x=>hide(x));
   new Array('navHall','navTour','navChamp','navLounge').forEach(x=>{const el=$(x);if(el)el.classList.remove('active')});
