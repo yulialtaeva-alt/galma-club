@@ -4630,7 +4630,8 @@ window.galmaReceiveClubMessage=function(message){
  if(mentioned)playGalmaUiSound('mention');
  lMsgs.push(normalized);saveLobbyMessages();drawLobbyMessages();drawHall();
  if(incoming){
-  updateLobbyUnreadBadge();
+  if($('tabLounge')&&!$('tabLounge').classList.contains('hidden')&&window.galmaMarkLobbyRead)window.galmaMarkLobbyRead();
+  else updateLobbyUnreadBadge();
   if(mentioned)showLobbyMentionNotification(normalized);
  }
 };
@@ -5081,7 +5082,7 @@ function goTab(t){
   if(t==='hall'){show('tabHall');$('navHall').classList.add('active');drawHall()}
   if(t==='tour'){show('tabTour');$('navTour').classList.add('active')}
   if(t==='champ'){show('tabChamp');$('navChamp').classList.add('active')}
-  if(t==='lounge'){show('tabLounge');$('navLounge')?.classList.add('active');try{localStorage.setItem(lobbySeenStorageKey(),String(lMsgs.length))}catch(e){}updateLobbyUnreadBadge();drawLobbyMessages()}
+  if(t==='lounge'){show('tabLounge');$('navLounge')?.classList.add('active');if(isGuest){try{localStorage.setItem(lobbySeenStorageKey(),String(lMsgs.length))}catch(e){}}else if(window.galmaMarkLobbyRead)window.galmaMarkLobbyRead();updateLobbyUnreadBadge();drawLobbyMessages()}
 }
 function hasPendingLeagueChallenge(){
  try{
@@ -5169,6 +5170,7 @@ function getLobbyUnreadCount(){
 }
 function updateLobbyUnreadBadge(){
   const badge=$('lobbyUnreadBadge');if(!badge)return;
+  if(!isGuest&&typeof window.galmaRefreshLobbyUnreadBadge==='function'){window.galmaRefreshLobbyUnreadBadge();return;}
   const count=getLobbyUnreadCount();
   if(count<=0){badge.classList.add('hidden');badge.textContent='';return;}
   badge.textContent=count>10?'10+':String(count);badge.classList.remove('hidden');
@@ -12812,6 +12814,41 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   let galmaLobbyUid = '';
   const galmaLobbyHandlers = new Set();
   const galmaLobbyAuthorNames = new Map();
+  let galmaLobbyUnreadRefreshPromise=null,galmaLobbyUnreadRefreshAt=0,galmaLobbyUnreadCount=0;
+  window.galmaRefreshLobbyUnreadBadge=async(force=false)=>{
+    const badge=$('lobbyUnreadBadge');
+    if(!badge||!me||!me.id||isGuest){galmaLobbyUnreadCount=0;if(badge){badge.textContent='';badge.classList.add('hidden');}return 0;}
+    if(!force&&Date.now()-galmaLobbyUnreadRefreshAt<5000)return galmaLobbyUnreadCount;
+    if(galmaLobbyUnreadRefreshPromise)return galmaLobbyUnreadRefreshPromise;
+    const uid=String(me.id);
+    galmaLobbyUnreadRefreshPromise=(async()=>{
+      try{
+        const {data:state,error:stateError}=await sb.from('galma_lobby_read_state').select('last_read_at').eq('user_id',uid).maybeSingle();
+        if(stateError)throw stateError;
+        let query=sb.from('galma_lobby_messages').select('id',{count:'exact',head:true}).neq('author_id',uid);
+        if(state&&state.last_read_at)query=query.gt('created_at',state.last_read_at);
+        const {count,error}=await query;
+        if(error)throw error;
+        galmaLobbyUnreadCount=Math.max(0,Number(count)||0);
+        galmaLobbyUnreadRefreshAt=Date.now();
+        badge.textContent=galmaLobbyUnreadCount>99?'99+':String(galmaLobbyUnreadCount);
+        badge.classList.toggle('hidden',galmaLobbyUnreadCount===0);
+      }catch(error){console.warn('Galma lobby unread count failed:',error);}
+      return galmaLobbyUnreadCount;
+    })();
+    try{return await galmaLobbyUnreadRefreshPromise;}finally{galmaLobbyUnreadRefreshPromise=null;}
+  };
+  window.galmaMarkLobbyRead=async()=>{
+    if(!me||!me.id||isGuest)return false;
+    const uid=String(me.id),stamp=new Date().toISOString();
+    try{
+      const {error}=await sb.from('galma_lobby_read_state').upsert({user_id:uid,last_read_at:stamp,updated_at:stamp},{onConflict:'user_id'});
+      if(error)throw error;
+      galmaLobbyUnreadCount=0;galmaLobbyUnreadRefreshAt=Date.now();
+      const badge=$('lobbyUnreadBadge');if(badge){badge.textContent='';badge.classList.add('hidden');}
+      return true;
+    }catch(error){console.warn('Galma lobby read state could not be saved:',error);window.galmaRefreshLobbyUnreadBadge(true);return false;}
+  };
   function mapGalmaLobbyRow(row) {
     if (!row || !row.id) return null;
     const authorId = String(row.author_id || '');
@@ -12922,6 +12959,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
             const history=(data||[]).slice().reverse().map(mapGalmaLobbyRow).filter(Boolean);
             emitGalmaLobbyEvent({type:'chat.snapshot',payload:{messages:history}});
             historyLoading=false;
+            window.galmaRefreshLobbyUnreadBadge(true);
             pendingHistoryMessages.splice(0).forEach(message=>emitGalmaLobbyEvent(message));
             const ids=(data||[]).map(row=>String(row.id||'')).filter(Boolean);
             let reactionRows=[];
