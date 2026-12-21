@@ -18942,7 +18942,7 @@ html,body{
     const player={id:String(p.id),nick:p.nickname||p.display_name||'Игрок',name:p.display_name||p.nickname||'Игрок',
      avaT:p.avatar_type||'e',avaV:p.avatar_value||'👑',hide:Boolean(p.hide_stats),contacts:Array.isArray(p.contacts)?p.contacts:[],
      rat:{total:{r:50,w:0,l:0,d:0}}};
-    if(Array.isArray(bots)&&!bots.some(x=>String(x.id)===player.id))bots.push(player);
+    if(Array.isArray(bots)){const known=bots.find(x=>String(x.id)===player.id);if(known)Object.assign(known,player);else bots.push(player);}
     return {...player,startedAt:row.started_at,lastSeenAt:row.last_seen_at};
    }).filter(Boolean);
    rosterAt=Date.now();
@@ -19046,14 +19046,14 @@ html,body{
    const mode={m3x3:'3×3',m3x4:'3×4',tri:'Треугольник'}[t.m]||t.m;
    const info=document.createElement('div');info.dataset.galmaConventions=String(t.id);
    info.style.cssText='font-size:11px;line-height:1.65;color:#cbb99f;border-top:1px solid rgba(212,175,55,.18);padding-top:6px;margin-top:6px';
-   info.innerHTML='<b>Конвенции:</b> '+esc(mode)+' · '+Number(t.tSec||0)+'с на ход · '+Math.round(Number(t.rSec||0)/60)+'м партия · дом до '+Number(t.homeLim||40)+' хода'+(Number(t.min)>0?' · рейтинг от '+Number(t.min):'')+
+   info.innerHTML='<b>Конвенции:</b> '+esc(mode)+' · '+Number(t.tSec||0)+'с на ход · '+Math.round(Number(t.rSec||0)/60)+'м партия · дом до '+Number(t.homeLim||40)+' хода'+(Number(t.min)>0?' · рейтинг от '+Number(t.min):'')+' · смена цветов: '+(t.swap?'да':'нет')+' · старт: '+(Number(t.cCol)===2?'чёрные':'белые')+
     (friends.length?'<br><b>Друзья за столом:</b> '+friends.map(p=>'<span style="display:inline-flex;align-items:center;gap:4px;margin-right:8px"><img src="contact_icon.webp.webp" alt="" style="width:18px;height:18px;object-fit:contain">'+esc(p.nick)+'</span>').join(''):'');
    card.appendChild(info);
   });
  }
  const oldDraw=window.drawHall;
  if(typeof oldDraw==='function'){
-  window.drawHall=function(){const out=oldDraw.apply(this,arguments);refreshRosterAndPaint(false);return out;};
+  window.drawHall=function(){const out=oldDraw.apply(this,arguments);renderHallCard();refreshRosterAndPaint(false);return out;};
  }
  const oldJoin=window.joinTable;
  if(typeof oldJoin==='function'){
@@ -19080,7 +19080,7 @@ html,body{
    const invite=(data||[])[0];if(!invite)return;
    const {data:profile}=await sb().from('profiles').select('id,nickname,display_name,avatar_type,avatar_value').eq('id',invite.inviter_id).maybeSingle();
    const inviter={id:String(invite.inviter_id),nick:profile?.nickname||profile?.display_name||'Игрок',avaT:profile?.avatar_type||'e',avaV:profile?.avatar_value||'👑',rat:{total:{r:50}}};
-   if(Array.isArray(bots)&&!bots.some(p=>String(p.id)===inviter.id))bots.push(inviter);
+   if(Array.isArray(bots)){const known=bots.find(p=>String(p.id)===inviter.id);if(known)Object.assign(known,inviter);else bots.push(inviter);}
    window.galmaCasperIncomingInvite={id:String(invite.id),tableId:String(invite.table_id),expiresAt:Date.parse(invite.expires_at),inviter};
    const ava=document.getElementById('matchOppAva'),nick=document.getElementById('matchOppNick'),title=document.getElementById('matchReplyTitle'),body=document.getElementById('matchReplyText'),accept=document.getElementById('matchAcceptBtn'),decline=document.getElementById('matchDeclineBtn');
    if(ava){ava.className='ava-big '+(typeof publicRatingStyle==='function'?publicRatingStyle(inviter,'total').c:'');ava.innerHTML=typeof avaH==='function'?avaH(inviter):'♟';}
