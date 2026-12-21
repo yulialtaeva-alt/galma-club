@@ -14614,6 +14614,11 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     // даже если сама тренировочная запись помечена serverBacked.
     if(curT&&curT.isBotPractice===true)return localRequestMatchInvite.apply(this,arguments);
     if(!curT||!curT.serverBacked)return localRequestMatchInvite.apply(this,arguments);
+    if(curT.isLeagueMatch&&curT.leagueChallengeId){
+      const {data:leagueChallenge,error:leagueError}=await sb.from('galma_league_challenges').select('status').eq('id',curT.leagueChallengeId).single();
+      if(leagueError)return pop('Матч за кресло',leagueError.message||'Не удалось проверить статус серии.',true);
+      if(leagueChallenge.status!=='playing')return pop('Серия завершена','Результат защитного матча уже зафиксирован сервером.',false);
+    }
     if(curT.serverStatus!=='postgame')return pop('Следующая партия','Новый вызов можно отправить после завершения партии.',true);
     if(matchInvitePending)return;
     try{
