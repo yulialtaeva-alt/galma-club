@@ -12583,6 +12583,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       hide: Boolean(profile.hide_stats),
       contacts: Array.isArray(profile.contacts) ? profile.contacts : [],
       penaltyUntil: Number(profile.penalty_until ?? profile.penaltyUntil) || 0,
+      leagueDemotion: profile.league_demotion && typeof profile.league_demotion === 'object' ? profile.league_demotion : null,
       lastSeenAt: profile.last_seen_at ? Date.parse(profile.last_seen_at) || 0 : 0,
       lastSeen: Date.now()
     };
@@ -13729,6 +13730,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       sp:Array.isArray(row.spectators)?row.spectators.map(localPlayer).filter(Boolean):[],
       challengerId:row.challenger_id||null,state:mappedState,
       isRautMatch:Boolean(settings.raut_id),
+      isLeagueMatch:Boolean(settings.league_challenge_id),leagueEvent:Boolean(settings.league_challenge_id),
+      leagueChallengeId:settings.league_challenge_id?String(settings.league_challenge_id):null,
       rautId:settings.raut_id?String(settings.raut_id):null,
       rautMatchId:settings.raut_match_id?String(settings.raut_match_id):null,
       rautPhase:Number(settings.raut_phase)||0
@@ -14574,6 +14577,20 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   window.joinTable=function(rl){
     if(curT&&curT.serverBacked)return serverJoin(rl);
     return localJoinTable.apply(this,arguments);
+  };
+  window.galmaEnterLeagueServerTable=async function(tableId,requestedRole){
+    await refreshServerHall();
+    const {data:row,error}=await sb.from('galma_tables').select('*').eq('id',tableId).single();
+    if(error)throw error;
+    if(!row.settings||!row.settings.league_challenge_id)throw new Error('The server table is not linked to a league challenge.');
+    const {data:joined,error:joinError}=await sb.rpc('galma_join_table',{p_table_id:tableId,p_as_spectator:requestedRole==='spectator'});
+    if(joinError)throw joinError;
+    const target=mapServerTable(joined);
+    const index=tbls.findIndex(t=>t.serverBacked&&String(t.id)===String(target.id));
+    if(index>=0)tbls[index]=target;else tbls.unshift(target);
+    curT=target;
+    enterServerTable(joined,requestedRole||'player');
+    return joined;
   };
   window.galmaEnterRautServerTable=async function(tableId){
     await refreshServerHall();
@@ -18551,7 +18568,7 @@ html,body{
 (function(){
   if(window.GALMA_LEAGUE_SERVER_BRIDGE_V1)return;
   window.GALMA_LEAGUE_SERVER_BRIDGE_V1=true;
-  const modes=['m3x3','m3x4','tri'],active=['pick_slots','awaiting_holder','pick_wave2','scheduled'];
+  const modes=['m3x3','m3x4','tri'],active=['pick_slots','awaiting_holder','pick_wave2','scheduled','playing'];
   const state={uid:'',thrones:{version:2,modes:{}},qual:{version:2,players:{}},challenges:[],busy:false,channel:null,lastError:''};
   const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const localInput=v=>{const d=new Date(v);if(Number.isNaN(d.getTime()))return '';const x=new Date(d.getTime()-d.getTimezoneOffset()*60000);return x.toISOString().slice(0,16);};
@@ -18565,7 +18582,8 @@ html,body{
       challengerNick:a?.nick||'Претендент',holderNick:b?.nick||'Обладатель кресла',
       createdAt:Date.parse(r.created_at)||0,deadlineAt:Date.parse(r.deadline_at)||0,
       counterAt:Date.parse(r.counter_at)||0,confirmedSlot:r.confirmed_slot,
-      scoreTarget:Number(r.score_target)||2.5,timezone:r.timezone||'UTC',
+      scoreTarget:Number(r.score_target)||2.5,timezone:r.timezone||'UTC',tableId:r.table_id||null,
+      challengerScore:Number(r.challenger_score)||0,holderScore:Number(r.holder_score)||0,seriesGames:Number(r.series_games)||0,winnerId:r.winner_id||null,
       slots:Array.isArray(r.slots)?r.slots:[],holderSlots:Array.isArray(r.holder_slots)?r.holder_slots:[],
       unread:!(r.challenger_viewed_at&&r.holder_viewed_at)};
   }
@@ -18661,7 +18679,8 @@ html,body{
     else if(c.status==='pick_wave2'&&mine){
       body='<div class="lc-section-title">Встречные варианты обладателя</div><div class="lc-choice-list">'+c.holderSlots.map((x,i)=>'<label><input type="radio" name="gch_'+c.id+'" value="'+(i+1)+'"><span>'+esc(fmt(x))+'</span></label>').join('')+'</div><button class="lc-primary" onclick="galmaLeagueChooseSlot(\''+c.id+'\')">Подтвердить выбранное время</button>';
     }else if(c.status==='pick_wave2'){body='<ol class="lc-slot-list">'+c.holderSlots.map(x=>'<li>'+esc(fmt(x))+'</li>').join('')+'</ol><div class="lc-timer">Ожидается выбор претендента до '+esc(fmt(c.deadline_at))+'</div>';}
-    else if(c.status==='scheduled'){body='<div class="lc-confirmed">МАТЧ СОГЛАСОВАН<small>'+esc(fmt(c.confirmed_slot))+'</small></div>';}
+    else if(c.status==='scheduled'){body='<div class="lc-confirmed">МАТЧ СОГЛАСОВАН<small>'+esc(fmt(c.confirmed_slot))+'</small></div><button class="lc-primary" onclick="leagueOpenEventTable(\\''+c.id+'\\',\\'player\\')">Открыть матч за кресло</button>';}
+    else if(c.status==='playing'){body='<div class="lc-confirmed">ЗАЩИТНЫЙ МАТЧ · '+esc(c.challenger_score)+' : '+esc(c.holder_score)+'<small>Партий сыграно: '+esc(c.series_games)+'</small></div><button class="lc-primary" onclick="leagueOpenEventTable(\\''+c.id+'\\',\\'player\\')">Вернуться к матчу</button>';}
     else{body='<div class="lc-result">Результат: '+esc(c.result||c.status)+'</div>';}
     return '<article class="lc-card"><div class="lc-card-top"><b>'+esc(title)+'</b><span class="lc-wave">'+(c.status==='scheduled'?'Назначен':c.status==='resolved'?'Завершён':c.status==='cancelled'?'Отменён':'Согласование')+'</span></div><div class="lc-pair">'+esc(c.challengerNick)+' <span>VS</span> '+esc(c.holderNick)+'</div><div class="lc-meta">Создан: '+esc(fmt(c.created_at))+' · Серия до '+esc(c.scoreTarget)+' очков</div>'+body+'</article>';
   }
@@ -18722,6 +18741,87 @@ html,body{
   window.addEventListener('focus',()=>{if(me?.id&&String(me.id)!=='me'&&!isGuest)refresh(true);});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me?.id&&String(me.id)!=='me'&&!isGuest)refresh(true);});
   start();
+})();
+</script>
+
+
+<script id="GALMA_LEAGUE_MATCH_SERVER_V2">
+(function(){
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ const esc=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+ const fmt=s=>{const d=new Date(s);return Number.isNaN(d.getTime())?'—':d.toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});};
+ function modal(c,spectator){
+   let el=$('leagueConventionModal');
+   if(!el){el=document.createElement('div');el.id='leagueConventionModal';el.className='modal-bg';el.style.zIndex='64000';document.body.appendChild(el);}
+   const rank=c.rank==='high'?'Высшая лига':c.rank==='premier'?'Премьер-лига':'Суперлига';
+   el.innerHTML='<div class="modal-win le-convention"><div class="le-overline">GALMA CLUB PRIVÉ · ЗАЩИТНЫЙ МАТЧ</div><h2>Матч за кресло</h2><p><b>'+esc(rank)+'</b> · '+esc(c.mode)+'</p><div class="le-rules">Рапид · 15 секунд на ход + 3 минуты раунда<br>Серия до '+esc(c.score_target)+' очков<br>Победа — 1 очко · ничья — 0,5<br>Результат, передача кресла и щит фиксируются сервером.</div><p class="le-small">'+(spectator?'Вы наблюдаете за матчем.':'Оба участника должны подтвердить правила, чтобы сервер запустил игру.')+'</p><button type="button" class="le-sit" '+(spectator?'onclick="leagueCloseConvention()"':'onclick="galmaLeagueAcceptServerConvention(\''+esc(c.id)+'\')"')+'>'+(spectator?'Понятно':'Я ознакомлен(а), принимаю правила')+'</button><button type="button" class="le-watch" onclick="leagueCloseConvention()">Закрыть</button></div>';
+   el.classList.remove('hidden');el.style.display='flex';
+ }
+ window.leagueCloseConvention=function(){const el=$('leagueConventionModal');if(el){el.classList.add('hidden');el.style.display='none';}};
+ window.leagueShowConventions=async function(id){
+   const {data,error}=await sb.from('galma_league_challenges').select('*').eq('id',id).single();
+   if(error)return pop('Матч за кресло',error.message,true);
+   modal(data,String(me?.id)!==String(data.challenger_id)&&String(me?.id)!==String(data.holder_id));
+ };
+ window.galmaLeagueAcceptServerConvention=async function(id){
+   const button=$('leagueConventionModal')?.querySelector('.le-sit');if(button)button.disabled=true;
+   try{
+     const {data,error}=await sb.rpc('galma_league_accept_convention',{p_challenge_id:id});
+     if(error)throw error;
+     window.leagueCloseConvention();
+     const {data:challenge,error:ce}=await sb.from('galma_league_challenges').select('table_id,status').eq('id',id).single();
+     if(ce)throw ce;
+     const {data:row,error:re}=await sb.from('galma_tables').select('*').eq('id',challenge.table_id).single();
+     if(re)throw re;
+     if(row.state?.game_live){await window.galmaEnterLeagueServerTable(row.id,'player');pop('Матч начался','Оба участника подтвердили условия. Игра запущена сервером.',false);}
+     else{await window.galmaRefreshLeagueServer?.(true);pop('Подтверждение принято','Ожидаем подтверждения второго участника.',false);}
+   }catch(e){if(button)button.disabled=false;pop('Не удалось начать матч',e?.message||String(e),true);}
+ };
+ window.leagueAcceptConvention=window.galmaLeagueAcceptServerConvention;
+ window.leagueOpenEventTable=async function(id,roleChoice){
+   try{
+     const {data:c,error}=await sb.from('galma_league_challenges').select('*').eq('id',id).single();
+     if(error)throw error;
+     if(!['scheduled','playing'].includes(c.status))throw new Error('Этот вызов уже завершён.');
+     const uid=String(me?.id||''),participant=uid===String(c.challenger_id)||uid===String(c.holder_id);
+     if(roleChoice==='player'&&!participant)throw new Error('Игровые места зарезервированы за участниками вызова.');
+     let tableId=c.table_id;
+     if(participant){
+       const {data:row,error:prepError}=await sb.rpc('galma_league_prepare_match',{p_challenge_id:id});
+       if(prepError)throw prepError;
+       tableId=row.id;
+     }else if(!tableId){throw new Error('Сначала один из участников должен открыть матч.');}
+     const row=await window.galmaEnterLeagueServerTable(tableId,participant?'player':'spectator');
+     if(participant&&!row.state?.game_live)modal(c,false);
+     return true;
+   }catch(e){console.error('League server match open failed:',e);pop('Матч за кресло',e?.message||String(e),true);return false;}
+ };
+ window.leagueEventTable=window.leagueOpenEventTable;
+ window.leagueFinishChallengerWin=async function(){await window.galmaRefreshLeagueServer?.(true);};
+ window.leagueFinishHolderDefence=async function(){await window.galmaRefreshLeagueServer?.(true);};
+ window.galmaCheckLeagueTonus=function(){return;};
+ window.galmaRefreshLeagueHallMatch=async function(){
+   const host=$('leagueHallMatch');if(!host)return;
+   try{
+     const {data,error}=await sb.from('galma_league_challenges').select('*')
+       .in('status',['scheduled','playing']).order('confirmed_slot',{ascending:true}).limit(10);
+     if(error)throw error;
+     const now=Date.now(),c=(data||[]).find(x=>x.confirmed_slot&&now>=Date.parse(x.confirmed_slot)-600000&&now<=Date.parse(x.confirmed_slot)+3600000);
+     if(!c){host.innerHTML='';host.classList.add('hidden');return;}
+     const own=String(me?.id||'')===String(c.challenger_id)||String(me?.id||'')===String(c.holder_id);
+     const challenger=(typeof findP==='function'?findP(c.challenger_id):null),holder=(typeof findP==='function'?findP(c.holder_id):null);
+     const nameA=challenger?.nick||'Претендент',nameB=holder?.nick||'Обладатель кресла';
+     host.classList.remove('hidden');
+     host.innerHTML='<section class="league-event-card"><div class="le-overline">GALMA CLUB PRIVÉ · СОБЫТИЕ ЛИГИ</div><div class="le-title">МАТЧ ЗА КРЕСЛО</div><div class="le-pair">'+esc(nameA)+' <span>VS</span> '+esc(nameB)+'</div><div class="le-meta">'+esc(fmt(c.confirmed_slot))+' · '+(c.status==='playing'?'Матч идёт':'Матч согласован')+'</div><button class="le-sit" onclick="leagueOpenEventTable(\''+esc(c.id)+'\',\''+(own?'player':'spectator')+'\')">'+(own?'Открыть матч':'Наблюдать')+'</button></section>';
+   }catch(e){console.warn('League hall event refresh failed:',e);}
+ };
+ const oldDraw=window.drawHall;
+ if(typeof oldDraw==='function'&&!oldDraw.__leagueServerHallWrapped){
+   const wrapped=function(){const out=oldDraw.apply(this,arguments);window.galmaRefreshLeagueHallMatch();return out;};
+   wrapped.__leagueServerHallWrapped=true;window.drawHall=wrapped;
+ }
+ window.galmaRefreshLeagueHallMatch();
 })();
 </script>
 
