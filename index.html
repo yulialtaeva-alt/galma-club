@@ -4995,7 +4995,8 @@ function fmtScore(n){return Number.isInteger(n)?String(n):String(n).replace('.',
 function escChat(v){return String(v??'').replace(/[&<>\"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[ch]));}
 function toggleMenu(s){
  const door=$('sideMenu')?.querySelector('.galma-admin-door-entry');
- const ari=Boolean(me&&!isGuest&&(String(me.role||'').trim().toLowerCase()==='admin'||['ари','ari'].includes(String(me.nick||'').trim().toLocaleLowerCase('ru-RU'))));
+ const nick=String(me&&me.nick||'').trim().toLocaleLowerCase('ru-RU').replace(/[ё]/g,'е');
+ const ari=Boolean(me&&!isGuest&&['ари','ari','морт','морти','morty'].includes(nick));
  if(door){door.hidden=!ari;door.style.display=ari?'':'none';door.setAttribute('aria-hidden',ari?'false':'true');door.tabIndex=ari?0:-1;}
  $('sideMenu').classList.toggle('hidden',!s)
 }
