@@ -18646,9 +18646,10 @@ html,body{
     const ready=Boolean(qualifiedAt&&challengeUntil>Date.now());
     return {days,games,ready,holdSince:since,qualifiedAt,challengeUntil,appliedAt:Number(z.appliedAt?.[cfg.rank])||0};
   };
-  window.leagueSeatEligible=function(cfg,mode){return !me.hide&&window.leagueProgress(mode,cfg).ready;};
+  window.leagueSeatEligible=function(cfg,mode){return !me.hide&&Number(me.penaltyUntil||0)<=Date.now()&&window.leagueProgress(mode,cfg).ready;};
   window.leagueActionClaim=async function(mode,seatId){
     if(me.hide)return pop('Рейтинг скрыт','Джокеры не занимают кресла.',true);
+    if(Number(me.penaltyUntil||0)>Date.now())return pop('Временное ограничение','Пока действует запрет на участие в лигах.',true);
     const {data,error}=await sb.rpc('galma_league_claim_seat',{p_mode:mode,p_seat_id:seatId});
     if(error)return pop('Кресло',error.message||'Сервер отклонил действие.',true);
     await refresh(true);if(typeof renderLeagueRules==='function')renderLeagueRules();
@@ -18656,6 +18657,7 @@ html,body{
   };
   window.leagueActionChallenge=async function(mode,seatId){
     if(me.hide)return pop('Рейтинг скрыт','Джокеры не участвуют в вызовах.',true);
+    if(Number(me.penaltyUntil||0)>Date.now())return pop('Временное ограничение','Пока действует запрет на участие в лигах.',true);
     const {error}=await sb.rpc('galma_league_create_challenge',{p_mode:mode,p_seat_id:seatId,p_timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'});
     if(error)return pop('Вызов',error.message||'Сервер отклонил вызов.',true);
     await refresh(true);window.openLeagueChallenges();return true;
