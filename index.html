@@ -8773,6 +8773,9 @@ window.addEventListener('galma-profile-ready',()=>setTimeout(restoreHomeBotAfter
     </section>`:'';
     const rautResults=serverGazetteEvents.map(row=>{let meta=row.metadata||{};if(typeof meta==='string'){try{meta=JSON.parse(meta)}catch(e){meta={}}}return {row,meta}}).filter(x=>x.meta.event==='raut_completed').sort((a,b)=>String(b.row.created_at||'').localeCompare(String(a.row.created_at||''))).slice(0,5);
     const rautSection=rautResults.length?'<section class="gazette-saturday-event" style="margin:28px 0;padding:20px 22px;border:1px solid rgba(173,137,91,.5);border-left:3px solid #8e3c45;background:linear-gradient(135deg,rgba(54,24,29,.09),rgba(173,137,91,.06))"><div class="gazette-reading-rubric">GALMA CLUB PRIVÉ · ИТОГИ РАУТОВ</div>'+rautResults.map(item=>{const meta=item.meta||{},date=String(meta.date||'').split('-').reverse().join('.'),mode=({m3x3:'Квадрат 3×3',m3x4:'Прямоугольник 3×4',tri:'Треугольник'}[meta.mode]||'Клубный раут'),podium=Array.isArray(meta.podium)?meta.podium:[];return '<div style="padding:12px 0;border-bottom:1px solid rgba(173,137,91,.2)"><h3 style="margin:8px 0 4px">'+esc(meta.label||'Субботний раут')+'</h3><div style="font-size:11px;color:#bda98d">'+esc(date)+' · '+esc(mode)+'</div><div style="margin-top:8px">'+podium.map(x=>'<div style="padding:3px 0">'+({1:'🥇',2:'🥈',3:'🥉'}[Number(x.place)]||'')+' '+Number(x.place)+' место — <b>'+esc(x.nickname||'Участник клуба')+'</b></div>').join('')+'</div></div>'}).join('')+'</section>':'';
+    const seenLeagueChallenges=new Set();
+    const leagueResults=serverGazetteEvents.map(row=>{let meta=row.metadata||{};if(typeof meta==='string'){try{meta=JSON.parse(meta)}catch(e){meta={}}}return {row,meta}}).filter(x=>x.row.category==='league'&&x.meta.challenge_id).sort((a,b)=>String(b.row.created_at||'').localeCompare(String(a.row.created_at||''))).filter(x=>{const id=String(x.meta.challenge_id);if(seenLeagueChallenges.has(id))return false;seenLeagueChallenges.add(id);return true;}).slice(0,6);
+    const leagueSection=leagueResults.length?'<section class="gazette-saturday-event" style="margin:28px 0;padding:20px 22px;border:1px solid rgba(173,137,91,.5);border-left:3px solid #8e3c45;background:linear-gradient(135deg,rgba(54,24,29,.09),rgba(173,137,91,.06))"><div class="gazette-reading-rubric">GALMA CLUB PRIVÉ · ЛЕТОПИСЬ ЛИГ</div>'+leagueResults.map(x=>'<div style="padding:12px 0;border-bottom:1px solid rgba(173,137,91,.2)"><p style="margin:0;color:#e6d4ba">'+renderGazetteText(x.row.message)+'</p></div>').join('')+'</section>':'';
     return `<article class="gazette-reading-article">
       <div class="gazette-reading-rubric">${esc(d.rubric)}</div>
       <div class="gazette-reading-date">${esc(d.date)}</div>
@@ -8781,6 +8784,7 @@ window.addEventListener('galma-profile-ready',()=>setTimeout(restoreHomeBotAfter
       ${renderGazettePages(d.articleText).replace(/<p>/g,`<p style="font-family:${gazetteFont(d.bodyFont)}">`)}
       ${eventSection}
       ${rautSection}
+      ${leagueSection}
     </article>`;
   }
   let gazettePreloadedPhotoUrl='';
