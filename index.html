@@ -5822,9 +5822,9 @@ async function openCreate(){
   if(tbls.some(t=>t.owner==='me'))return pop('Внимание','У вас уже есть созданный стол!',true);
   const wrap=$('crDiagonalWrap'),toggle=$('crDiagonal'),home=$('crHomeLim'),mode=$('crMode');
   if(wrap){wrap.classList.add('hidden');wrap.dataset.eligible='0';}if(toggle)toggle.checked=false;if(home){home.disabled=false;home.value='40';}
-  if(mode&&!mode.dataset.diagonalModeBound){mode.addEventListener('change',()=>{if(mode.value==='tri'){if(toggle)toggle.checked=false;if(home){home.disabled=false;home.value='40';}if(wrap)wrap.classList.add('hidden');}else if(wrap&&wrap.dataset.eligible==='1')wrap.classList.remove('hidden');});mode.dataset.diagonalModeBound='1';}
+  if(mode&&!mode.dataset.diagonalModeBound){mode.addEventListener('change',()=>{if(wrap&&wrap.dataset.eligible==='1')wrap.classList.remove('hidden');});mode.dataset.diagonalModeBound='1';}
   show('mCreate');
-  if(window.galmaSupabase&&me&&me.id&&!isGuest){try{const {data,error}=await window.galmaSupabase.rpc('galma_can_use_diagonal');if(!error&&data===true&&wrap){wrap.dataset.eligible='1';if(mode?.value!=='tri')wrap.classList.remove('hidden');}}catch(error){console.warn('Diagonal-corners eligibility check failed:',error);}}
+  if(window.galmaSupabase&&me&&me.id&&!isGuest){try{const {data,error}=await window.galmaSupabase.rpc('galma_can_use_diagonal');if(!error&&data===true&&wrap){wrap.dataset.eligible='1';wrap.classList.remove('hidden');}}catch(error){console.warn('Diagonal-corners eligibility check failed:',error);}}
 }
 async function createTable(){
   if(me.invisibilityCloak)try{await removeCloakForNormalPlay()}catch(error){return;}
@@ -5832,7 +5832,7 @@ async function createTable(){
   const m=$('crMode').value,timePreset=$('crTime').value,colorRaw=$('crColor').value,diagonal=Boolean($('crDiagonal')?.checked),homeRaw=diagonal?'30':$('crHomeLim').value;
   const allowedModes=['m3x3','m3x4','tri'],allowedTimes=['5|1','10|2','15|3','20|5'],allowedColors=['1','2'],allowedHome=['30','40'];
   if(!allowedModes.includes(m))return pop('Настройки стола','Выберите корректный режим расстановки.',true);
-  if(diagonal&&!['m3x3','m3x4'].includes(m))return pop('Диагональные уголки','Диагональ доступна только для 3×3 и 3×4.',true);
+  if(diagonal&&!['m3x3','m3x4','tri'].includes(m))return pop('Диагональные уголки','Выберите один из доступных режимов.',true);
   if(!allowedTimes.includes(timePreset))return pop('Настройки стола','Выберите корректный контроль времени.',true);
   if(!allowedColors.includes(colorRaw))return pop('Настройки стола','Выберите корректный стартовый цвет.',true);
   if(!allowedHome.includes(homeRaw))return pop('Настройки стола','Выберите корректное правило покидания дома.',true);
@@ -6067,10 +6067,7 @@ async function loadPrivateGiftMessage(playerKey){
   if(!window.galmaSupabase||!me?.id||!cur||normalizeGiftPlayer(cur.nick)!==normalizeGiftPlayer(me.nick))return;
   try{const {data,error}=await window.galmaSupabase.from('galma_private_gift_messages').select('message').eq('player_nickname',String(cur.nick)).maybeSingle();if(error||!data?.message)return;const host=$('giftsBox');if(!host||!cur||normalizeGiftPlayer(cur.nick)!==playerKey)return;let note=host.querySelector('.private-gift-note');if(!note){note=document.createElement('div');note.className='private-gift-note';note.style.cssText='margin-top:10px;padding:10px 11px;border:1px solid rgba(212,175,55,.35);border-radius:8px;background:rgba(35,17,15,.55);color:#ead7b7;font-size:12px;line-height:1.55;white-space:pre-wrap';host.appendChild(note);}note.textContent=data.message;}catch(error){console.warn('Private gift message could not be loaded:',error);}
 }
-async function loadPrivateGiftMessage(playerKey){
-  if(!window.galmaSupabase||!me?.id||!cur||normalizeGiftPlayer(cur.nick)!==normalizeGiftPlayer(me.nick))return;
-  try{const {data,error}=await window.galmaSupabase.from('galma_private_gift_messages').select('message').eq('player_nickname',String(cur.nick)).maybeSingle();if(error||!data?.message)return;const host=$('giftsBox');if(!host||!cur||normalizeGiftPlayer(cur.nick)!==playerKey)return;let note=host.querySelector('.private-gift-note');if(!note){note=document.createElement('div');note.className='private-gift-note';note.style.cssText='margin-top:10px;padding:10px 11px;border:1px solid rgba(212,175,55,.35);border-radius:8px;background:rgba(35,17,15,.55);color:#ead7b7;font-size:12px;line-height:1.55;white-space:pre-wrap';host.appendChild(note);}note.textContent=data.message;}catch(error){console.warn('Private gift message could not be loaded:',error);}
-}
+
 async function showMademWelcomeOnce(){
   if(isGuest||!me||!me.id||!isMademNick(me.nick)||!window.galmaSupabase)return;
   if(document.getElementById('mMademWelcome'))return;
@@ -14720,7 +14717,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const diagonal=Boolean($('crDiagonal')?.checked),homeRaw=diagonal?'30':$('crHomeLim').value;
     const allowedModes=['m3x3','m3x4','tri'],allowedTimes=['5|1','10|2','15|3','20|5'],allowedColors=['1','2'],allowedHome=['30','40'];
     if(!allowedModes.includes(m))return pop('Настройки стола','Выберите корректный режим расстановки.',true);
-    if(diagonal&&!['m3x3','m3x4'].includes(m))return pop('Диагональные уголки','Диагональ доступна только для 3×3 и 3×4.',true);
+    if(diagonal&&!['m3x3','m3x4','tri'].includes(m))return pop('Диагональные уголки','Выберите один из доступных режимов.',true);
     if(!allowedTimes.includes(timePreset))return pop('Настройки стола','Выберите корректный контроль времени.',true);
     if(!allowedColors.includes(colorRaw))return pop('Настройки стола','Выберите корректный цвет фишек.',true);
     if(!allowedHome.includes(homeRaw))return pop('Настройки стола','Выберите корректное правило покидания дома.',true);
