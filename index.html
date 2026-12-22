@@ -7373,8 +7373,16 @@ function loadHomeBlockerOpponentProfile(){
  }catch(error){homeBlockerOpponentProfile={games:0,moves:0,exitTargets:{},attackTargets:{},exitFlanks:{}};}
  return homeBlockerOpponentProfile;
 }
-function learnHomeBlockerOpponentStyle(){
- if(!curT||curT.isBotPractice!==true||!me||!me.id||!Array.isArray(moveHistory)||!moveHistory.length)return;
+function homeBlockerReplayIsEligible(reason,moves){
+ const count=Array.isArray(moves)?moves.length:0;
+ if(count<20)return false;
+ const text=String(reason||'').trim().toLocaleLowerCase('ru-RU');
+ if(/вышло время|истекло время|флаг|тайм.?аут|time.?out|clock|покинул партию|досрочно покинул|не смог|не наш[её]л|не удалось|ошибк|отключил|соединени/.test(text))return false;
+ // Обучаем только по подтверждённым завершениям: победа по цели, ничья или сдача.
+ return /завели все шашки|завершили гонку|ничья|(?:^|\\s)\\d+\\s+ход(?:а|ов)?\\s*:|сдался|сдалась/.test(text);
+}
+function learnHomeBlockerOpponentStyle(reason){
+ if(!curT||curT.isBotPractice!==true||!me||!me.id||!homeBlockerReplayIsEligible(reason,moveHistory))return;
  const profile=loadHomeBlockerOpponentProfile(),h=homes('m3x4'),pHome=new Set(h.p1S),botHome=new Set(h.p2S),botPerimeter=new Set();
  for(const key of botHome){const [r,c]=key.split(',').map(Number);for(const [dr,dc] of GALMA_BOT_DIRS){const nr=r+dr,nc=c+dc;if(nr>=0&&nr<8&&nc>=0&&nc<8&&!botHome.has(nr+','+nc))botPerimeter.add(nr+','+nc);}}
  let added=0;
@@ -7756,7 +7764,7 @@ function saveCompletedGameArchive(w,winnerId,winner){
 }
 let pendingHomeBlockerReplays=[];
 function queueHomeBlockerReplay(w,rsn){
- if(!curT||curT.isBotPractice!==true||!me||!me.id)return;
+ if(!curT||curT.isBotPractice!==true||!me||!me.id||!homeBlockerReplayIsEligible(rsn,moveHistory))return;
  const humanIsP1=curT.p1==='me',humanIsP2=curT.p2==='me';
  if(!humanIsP1&&!humanIsP2)return;
  const outcome=w===0?'draw':((w===1&&humanIsP1)||(w===2&&humanIsP2)?'win':'loss');
@@ -7799,7 +7807,7 @@ function endG(w,rsn){
   if(!gameLive||role!=='player'||!curT||!curT.p1||!curT.p2||curT.p1===curT.p2)return;
   // Единая точка завершения партии: не допускаем повторного начисления результата.
   if(!gameLive)return;
-  if(curT&&curT.isBotPractice===true)learnHomeBlockerOpponentStyle();
+  if(curT&&curT.isBotPractice===true)learnHomeBlockerOpponentStyle(rsn);
   // Закрываем любые оставшиеся окна предложения ничьей до показа результата.
   hide('mDraw');hide('mDrawAsk');hide('mDrawSent');
   moveToken++;cancelMoveAnimation();moveBusy=false;drawOfferPending=false;
