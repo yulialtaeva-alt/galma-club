@@ -4480,7 +4480,7 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
 
 <div id="mCreate" class="modal-bg hidden"><div class="modal-win" style="height:auto"><div class="modal-head"><h3 style="margin:0"><img class="galma-ui-icon" src="icon_table.webp" alt=""> Создать стол</h3><button class="close-x" onclick="hide('mCreate')">✕</button></div>
 <div class="galma-create-type"><label class="fld-lbl">Выберите тип стола</label><select id="crGameType" onchange="syncCreateGameType()" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none"><option value="match">Партия</option><option value="observatory">Обсерватория</option><option value="gambit">Золотой гамбит</option></select><div class="galma-table-type-grid"><button type="button" class="galma-table-type active" data-game-type="match" onclick="galmaChooseTableType('match')"><img src="./%D0%97%D0%BE%D0%BB%D0%BE%D1%82%D1%8B%D0%B5%20%D1%81%D0%B8%D0%BC%D0%B2%D0%BE%D0%BB%D1%8B%20%D0%BF%D0%B0%D1%80%D1%82%D0%BD%D0%B5%CC%88%D1%80%D1%81%D1%82%D0%B2%D0%B0%20%D0%B8%20%D0%B7%D0%B0%D0%BA%D0%BE%D0%BD%D0%B0-compressed-cropped.webp" alt=""><span>Партия</span></button><button type="button" class="galma-table-type" data-game-type="observatory" onclick="galmaChooseTableType('observatory')"><img src="./IMG_2315.webp" alt=""><span>Обсерватория</span></button><button type="button" class="galma-table-type" data-game-type="gambit" onclick="galmaChooseTableType('gambit')"><img src="./galma_star.webp" alt=""><span>Золотой гамбит</span></button></div><div id="crGambitIntro" class="hidden"><p>Индивидуальное испытание на рекорд. Белые шашки — неподвижные преграды, изумрудные — ваши.</p><button type="button" style="width:100%;margin-top:8px" onclick="startGoldGambit()">✦ Начать испытание</button></div></div><label class="fld-lbl">Режим расстановки фишек</label>
-<select id="crMode"><option value="m3x3" selected>Квадрат 3×3 (9 фишек)</option><option value="m3x4">Прямоугольник 3×4 (12 фишек)</option><option value="tri">Треугольник (10 фишек)</option></select>
+<select id="crMode"><option value="m3x3" selected>Квадрат 3×3 (9 фишек)</option><option value="m3x4">Прямоугольник 3×4 (12 фишек)</option><option value="tri">Треугольник (10 фишек)</option></select><div id="crDiagonalWrap" class="hidden" style="margin-top:10px;padding:9px 10px;border:1px solid rgba(212,175,55,.35);border-radius:9px;background:rgba(35,17,15,.55)"><label style="display:flex;align-items:center;gap:9px;color:#f0d5a6;font-size:13px;font-weight:700"><input id="crDiagonal" type="checkbox" style="accent-color:#9b3440;width:17px;height:17px" onchange="const h=document.getElementById('crHomeLim');if(h){h.disabled=this.checked;if(this.checked)h.value='30';else h.value='40';}"> Диагональные уголки</label><div style="margin:5px 0 0 26px;color:#bda98d;font-size:10px;line-height:1.4">Для 3×3 и 3×4 · до 30 ходов на выход из дома</div></div>
 <label class="fld-lbl">Контроль времени (на ход + на всю партию)</label>
 <select id="crTime"><option value="5|1">Молния: 5с на ход + 1м</option><option value="10|2" selected>Блиц: 10с на ход + 2м</option><option value="15|3">Рапид: 15с на ход + 3м</option><option value="20|5">Классика: 20с на ход + 5м</option></select>
 <label class="fld-lbl">Стартовый цвет создателя</label>
@@ -5818,9 +5818,12 @@ function sendL(){
   }else settle(result);
  }catch(error){lMsgs=lMsgs.filter(item=>item.messageId!==pendingId);saveLobbyMessages();drawLobbyMessages();if(!input.value)input.value=v;console.warn('Galma lounge message was not delivered:',error);pop('Сообщение не отправлено','Не удалось связаться с сервером клуба. Текст сохранён в поле ввода.',true);}
 }
-function openCreate(){
+async function openCreate(){
   if(tbls.some(t=>t.owner==='me'))return pop('Внимание','У вас уже есть созданный стол!',true);
+  const wrap=$('crDiagonalWrap'),toggle=$('crDiagonal'),home=$('crHomeLim');
+  if(wrap)wrap.classList.add('hidden');if(toggle)toggle.checked=false;if(home){home.disabled=false;home.value='40';}
   show('mCreate');
+  if(window.galmaSupabase&&me&&me.id&&!isGuest){try{const {data,error}=await window.galmaSupabase.rpc('galma_can_use_diagonal');if(!error&&data===true&&wrap)wrap.classList.remove('hidden');}catch(error){console.warn('Diagonal-corners eligibility check failed:',error);}}
 }
 async function createTable(){
   if(me.invisibilityCloak)try{await removeCloakForNormalPlay()}catch(error){return;}
