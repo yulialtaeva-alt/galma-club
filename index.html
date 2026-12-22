@@ -1881,7 +1881,7 @@ body, #mainWrap {
 .galma-admin-door-entry[hidden]{display:none!important}
 .galma-nav-telescope{display:inline-block;width:32px;height:32px;min-width:32px;object-fit:contain;filter:drop-shadow(0 1px 2px #000)}
 .champ-feature-entry{width:100%;display:flex;align-items:center;gap:12px;text-align:left;margin:16px 0 4px;padding:14px 13px;border:1px solid rgba(224,184,111,.85);border-radius:10px;background:linear-gradient(135deg,#4b0b19,#18070b 72%);color:#f5d9a9;box-shadow:inset 0 0 0 1px rgba(255,220,160,.12),0 5px 16px #0008}
-.champ-feature-crown{font-size:31px;color:#e9c17a}.champ-feature-entry b{display:block;font:17px Georgia,serif;letter-spacing:.04em}.champ-feature-entry small{display:block;margin-top:4px;color:#d7bb8d;font-size:11px}.champ-feature-arrow{margin-left:auto;font-size:27px;color:#e9c17a}
+.champ-feature-crown{display:block;width:34px;height:34px;flex:0 0 34px;object-fit:contain;filter:drop-shadow(0 1px 3px rgba(0,0,0,.65))}.champ-feature-entry b{display:block;font:17px Georgia,serif;letter-spacing:.04em}.champ-feature-entry small{display:block;margin-top:4px;color:#d7bb8d;font-size:11px}.champ-feature-arrow{margin-left:auto;font-size:27px;color:#e9c17a}
 #vLab .lab-replay-head{display:flex!important;flex-wrap:wrap!important;white-space:normal!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important;gap:5px!important}
 #vLab #labBookmarkGo,#vLab #labBookmarkSet{box-sizing:border-box!important;max-width:100%!important;min-width:0!important;white-space:normal!important;overflow-wrap:anywhere!important}
 @media(max-width:520px){#vLab .lab-replay-head{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;align-items:stretch!important}#vLab #labReplayPosition,#vLab #labBranchBadge{grid-column:1/-1!important}#vLab #labReturnBase{grid-column:1/-1!important;margin-left:0!important}#vLab #labBookmarkSet,#vLab #labBookmarkGo{width:100%!important;justify-content:center!important;padding:5px 4px!important;font-size:10px!important;min-height:32px!important;gap:4px!important}#vLab #labBookmarkGo .galma-ui-icon,#vLab #labBookmarkSet .galma-ui-icon{width:18px!important;height:18px!important;min-width:18px!important;max-width:18px!important}#vLab #labBookmarkNumber{font-size:10px!important}}
@@ -3786,14 +3786,14 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
   <button class="nav-btn" id="navLab" onclick="toggleMenu(false);openLabCreate()"><img class="galma-nav-telescope" src="IMG_2315.webp" alt=""><span><b>Обсерватория</b><small>Разбор позиций и записи</small></span></button>
   <button class="nav-btn" id="navLounge" onclick="goTab('lounge')"><img class="galma-ui-icon" src="chat_icon.webp.webp" alt=""><span><b>Клубная гостиная</b><small>Общий чат и беседы</small></span></button>
   <div class="drawer-section-label">СОБЫТИЯ И ИСТОРИЯ</div>
-  <button class="nav-btn galma-champ-nav hidden" id="navChamp" style="display:none" aria-hidden="true" tabindex="-1" onclick="goTab('champ')"><img class="galma-ui-icon" src="galma_crown_red.webp" alt=""><span><b>Чемпионаты</b><small>Главное событие клуба</small></span><i>♛</i></button>
+  
   <button class="nav-btn" id="navTour" onclick="goTab('tour')"><img class="galma-ui-icon" src="nav_tour.webp" alt=""><span><b>Турниры</b><small>Клубные состязания</small></span></button>
   <button class="nav-btn" onclick="toggleMenu(false);openClubLegends()"><img class="galma-ui-icon" src="galma_star.webp" alt=""><span><b>История клуба</b><small>Люди, события и достижения</small></span></button>
   <button class="nav-btn" onclick="toggleMenu(false);openTop()"><img class="galma-ui-icon" src="nav_top.webp" alt=""><span><b>Топ-20</b><small>Рейтинг участников</small></span></button>
   <div class="drawer-section-label">ПОМОЩЬ</div>
   <button class="nav-btn" onclick="toggleMenu(false);show('mRules')"><img class="galma-ui-icon" src="galma_club_book.webp" alt=""><span><b>Правила клуба</b><small>Форматы и регламент</small></span></button>
   <button class="nav-btn" onclick="toggleMenu(false);show('mHelp')"><img class="galma-ui-icon" src="galma_info.webp" alt=""><span><b>Поддержка клуба</b><small>Вопросы и помощь</small></span></button>
-  <button class="nav-btn galma-admin-door-entry" style="display:none" aria-hidden="true" tabindex="-1" onclick="toggleMenu(false);openAdminDoor()">Штаб клуба</button>
+  <button class="nav-btn galma-admin-door-entry" hidden style="display:none" aria-hidden="true" tabindex="-1" onclick="toggleMenu(false);openAdminDoor()">Штаб клуба</button>
 </div>
 
 <div id="mainWrap" class="app-wrap hall-wide">
@@ -19169,6 +19169,10 @@ html,body{
 </script>
 
 <style id="galma-casper-controls-and-champions-icon">
+/* Карточка чемпионатов: единственная корона — загруженная эмблема, бордовая лакированная кнопка. */
+.champ-feature-entry{background:linear-gradient(115deg,#5a0c20 0%,#300813 58%,#17080d 100%)!important;border:1px solid rgba(214,70,88,.78)!important;color:#f5d9a9!important;box-shadow:inset 0 0 0 1px rgba(255,210,190,.09),0 5px 18px rgba(0,0,0,.35)!important}
+.champ-feature-entry .champ-feature-crown{content:normal!important}
+
 #vGame #btnDraw.galma-casper-no-draw,#vGame.fs-layout #btnDraw.galma-casper-no-draw{display:none!important}
 #vGame #gameChatBox.galma-casper-chat-hidden,#vGame:not(.fs-layout) #gameChatBox.galma-casper-chat-hidden{display:none!important}
 .galma-champ-nav{background:linear-gradient(115deg,#5a0c20 0%,#300813 58%,#17080d 100%)!important;border-color:rgba(214,70,88,.78)!important;box-shadow:inset 0 0 0 1px rgba(255,210,190,.09),0 5px 18px rgba(0,0,0,.28)!important}
