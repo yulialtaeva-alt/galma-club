@@ -13653,7 +13653,9 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         if (ratingsError) throw ratingsError;
         if (data.session) {
           authStage = 'проверка активной сессии';
-      const { error: sessionError } = await sb.rpc('galma_claim_active_session');
+      const { error: sessionError } = await withGalmaTimeout(
+        sb.rpc('galma_claim_active_session'), 20000, 'проверка активной сессии'
+      );
           if (sessionError) throw sessionError;
         }
         const player = profileToPlayer(profile, modes.map(mode => ({mode,rating:50})));
@@ -13664,8 +13666,14 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         return;
       }
 
+      const withGalmaTimeout = (promise, ms, label) => Promise.race([
+        promise,
+        new Promise((_, reject) => window.setTimeout(() => reject(new Error('GALMA_TIMEOUT:' + label)), ms))
+      ]);
       authStage = 'проверка логина и пароля';
-      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      const { data, error } = await withGalmaTimeout(
+        sb.auth.signInWithPassword({ email, password }), 20000, 'проверка логина и пароля'
+      );
       if (error) throw error;
       if (!data.user) throw new Error('Supabase не вернул пользователя.');
       authStage = 'проверка активной сессии';
@@ -13674,15 +13682,20 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       // Start the already-preloaded chime as soon as authentication and the active-session claim succeed.
       playGalmaLoginChime();
       authStage = 'загрузка профиля и рейтингов';
-      const player = await fetchOwnPlayer(data.user.id);
+      const player = await withGalmaTimeout(
+        fetchOwnPlayer(data.user.id), 20000, 'загрузка профиля и рейтингов'
+      );
       authStage = 'открытие игрового профиля';
-      await enterServerPlayer(player);
+      await withGalmaTimeout(
+        enterServerPlayer(player), 25000, 'открытие игрового профиля'
+      );
     } catch (error) {
       console.error('Galma Supabase authentication failed at stage:', authStage, error);
       const code=String(error && (error.code || error.status) || '').toLowerCase();
       const detail=String(error && error.message || '').toLowerCase();
       let message='Не удалось выполнить операцию. Попробуйте ещё раз.';
-      if (/invalid login credentials|invalid_credentials|invalid password/.test(detail) || code==='invalid_credentials') message='Неверный ник или пароль.';
+      if (detail.startsWith('galma_timeout:')) message='Сервер не завершил этап «' + detail.slice('galma_timeout:'.length) + '» за отведённое время. Повторите вход позже.';
+      else if (/invalid login credentials|invalid_credentials|invalid password/.test(detail) || code==='invalid_credentials') message='Неверный ник или пароль.';
       else if (/already registered|user already exists|duplicate key|unique constraint/.test(detail) || code==='23505') message='Этот ник уже занят или аккаунт уже зарегистрирован.';
       else if (/password.*(weak|short|least)|at least 6 characters/.test(detail)) message='Пароль слишком короткий или не соответствует требованиям. Используйте не менее 6 символов.';
       else if (/email.*confirm|confirm.*email/.test(detail)) message='Аккаунт создан. Подтвердите адрес электронной почты, затем войдите.';
