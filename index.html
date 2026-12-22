@@ -13948,37 +13948,23 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   galmaLoginChimeAudio.preload = 'auto';
   galmaLoginChimeAudio.volume = 0.22;
   galmaLoginChimeAudio.load();
-  let galmaLoginChimePrimePromise=Promise.resolve(false);
-  function primeGalmaLoginChime() {
-    const audio=galmaLoginChimeAudio;
-    if(audio.dataset.galmaUnlocked==='1')return galmaLoginChimePrimePromise;
-    const originalVolume=audio.volume;
-    try{
-      // iPad Safari is more reliable when the media element is started inside
-      // the submit gesture with volume zero, rather than muted playback.
-      audio.muted=false;audio.volume=0;audio.playsInline=true;
-      const started=audio.play();
-      galmaLoginChimePrimePromise=Promise.resolve(started).then(()=>{
-        audio.pause();audio.currentTime=0;audio.volume=originalVolume;
-        audio.dataset.galmaUnlocked='1';return true;
-      }).catch(error=>{
-        audio.volume=originalVolume;
-        console.warn('Galma login chime could not be primed:',error);return false;
-      });
-    }catch(error){audio.volume=originalVolume;console.warn('Galma login chime priming failed:',error);galmaLoginChimePrimePromise=Promise.resolve(false)}
-    return galmaLoginChimePrimePromise;
-  }
   function playGalmaLoginChime() {
     if (galmaLoginChimePlayed) return;
     galmaLoginChimePlayed = true;
-    Promise.resolve(galmaLoginChimePrimePromise).then(()=>{
-      galmaLoginChimeAudio.currentTime=0;
-      galmaLoginChimeAudio.volume=0.22;
-      return galmaLoginChimeAudio.play();
-    }).catch(error=>{
-      console.warn('Galma login chime playback was blocked by the browser:',error);
-      galmaLoginChimePlayed=false;
-    });
+    try {
+      galmaLoginChimeAudio.currentTime = 0;
+      galmaLoginChimeAudio.volume = 0.22;
+      const result = galmaLoginChimeAudio.play();
+      if (result && typeof result.catch === 'function') {
+        result.catch(error => {
+          console.warn('Galma login chime playback was blocked by the browser:', error);
+          galmaLoginChimePlayed = false;
+        });
+      }
+    } catch (error) {
+      console.warn('Galma login chime could not start:', error);
+      galmaLoginChimePlayed = false;
+    }
   }
   const localDoAuth = window.doAuth;
   let galmaAuthRequestInFlight = false;
@@ -13989,9 +13975,6 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if (!nickname) return pop('Ошибка','У каждого гостя должно быть имя. Как к вам обращаться?',true);
     if (!password) return pop('Ошибка','Введите пароль',true);
     if (galmaAuthRequestInFlight) return;
-    // Unlock this exact media element during the submit tap, before auth awaits
-    // detach playback from iPad Safari's short-lived user-activation window.
-    primeGalmaLoginChime();
     galmaAuthRequestInFlight = true;
     const authButton = $('btnAuthGo');
     const authButtonLabel = authButton ? authButton.textContent : '';
