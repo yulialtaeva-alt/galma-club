@@ -6314,7 +6314,17 @@ async function joinTable(rl){
   if(rl==='player'&&target.p1!=='me'&&target.p2!=='me'&&target.p1&&target.p2)return pop('Стол занят','Свободного места уже нет. Вы остаётесь в зале.',true);
   if(rl==='player'&&target.p1!=='me'&&target.p2!=='me'&&ratingGate(target))return;
   if(rl==='spectator'&&(target.p1==='me'||target.p2==='me'))return pop('Вы уже за этим столом','Чтобы смотреть игру как зритель, сначала освободите своё место.',true);
-  const st=ensureTableState(target),priorWaitDeadline=Number(st.waitDeadline)||0;
+  const st=ensureTableState(target);
+  // A Casper session starts a fresh local game. Clear any deadline left by an
+  // earlier Casper result BEFORE the optional async cloak update below; otherwise
+  // the global post-game ticker can expire the newly seated table during that await.
+  if(target.isBotPractice===true){
+    st.postGameDeadline=0;st.waitDeadline=0;st.gameLive=false;
+    st.board=emptyBoard();st.turn=1;st.m1=0;st.m2=0;st.sel=null;st.hints=[];
+    st.tms={t1:target.tSec,r1:target.rSec,t2:target.tSec,r2:target.rSec};
+    postGameDeadline=0;waitOpponentDeadline=0;matchInvitePending=false;
+  }
+  const priorWaitDeadline=Number(st.waitDeadline)||0;
   // A stale waiting table must not be revived by a join racing the expiry tick.
   if(waitingTableExpired(target,priorWaitDeadline,Date.now())){
     expireWaitingTable(target.id);return;
