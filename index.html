@@ -7191,8 +7191,8 @@ function galmaBotCandidates(board,side,limit){
  return moves.slice(0,limit);
 }
 
-const GALMA_HOME_LEARNING_VERSION=1;
-let homeBlockerLearning={version:GALMA_HOME_LEARNING_VERSION,actions:{},processed:[]};
+const GALMA_HOME_LEARNING_VERSION=2;
+let homeBlockerLearning={version:GALMA_HOME_LEARNING_VERSION,actions:{},cells:{},positionCells:{},processed:[]};
 let homeBlockerLearningPromise=Promise.resolve(false);
 let homeBlockerLearningLoaded=false;
 let homeBlockerTrainingStatus={source:'not_loaded',feedRows:0,usableGames:0,recordedMoves:0,learnedMoves:0,positions:0};
@@ -7202,7 +7202,7 @@ function homeBlockerLearningStorageKey(){return 'galma_home_blocker_learning_v1_
 function homeBlockerHash(value){let h=2166136261;for(let i=0;i<value.length;i++){h^=value.charCodeAt(i);h=Math.imul(h,16777619);}return(h>>>0).toString(36);}
 function homeBlockerActionKey(board,move){return homeBlockerHash(board.map(row=>row.join('')).join('')+'|'+move.from.r+','+move.from.c+'>'+move.to.r+','+move.to.c);}
 function saveHomeBlockerLearning(){try{localStorage.setItem(homeBlockerLearningStorageKey(),JSON.stringify(homeBlockerLearning));return true;}catch(e){console.warn('Не удалось сохранить память обучения Каспера Дома:',e);return false;}}
-function loadHomeBlockerLearningLocal(){homeBlockerLearning={version:GALMA_HOME_LEARNING_VERSION,actions:{},processed:[]};try{const raw=JSON.parse(localStorage.getItem(homeBlockerLearningStorageKey())||'null');if(raw&&raw.version===GALMA_HOME_LEARNING_VERSION&&raw.actions&&typeof raw.actions==='object')homeBlockerLearning={version:GALMA_HOME_LEARNING_VERSION,actions:raw.actions,processed:Array.isArray(raw.processed)?raw.processed.slice(-6000):[]};}catch(e){console.warn('Локальная память обучения Каспера Дома повреждена:',e);}}
+function loadHomeBlockerLearningLocal(){homeBlockerLearning={version:GALMA_HOME_LEARNING_VERSION,actions:{},cells:{},positionCells:{},processed:[]};try{const raw=JSON.parse(localStorage.getItem(homeBlockerLearningStorageKey())||'null');if(raw&&[1,GALMA_HOME_LEARNING_VERSION].includes(raw.version)&&raw.actions&&typeof raw.actions==='object')homeBlockerLearning={version:GALMA_HOME_LEARNING_VERSION,actions:raw.actions,cells:raw.cells&&typeof raw.cells==='object'?raw.cells:{},positionCells:raw.positionCells&&typeof raw.positionCells==='object'?raw.positionCells:{},processed:Array.isArray(raw.processed)?raw.processed.slice(-6000):[]};}catch(e){console.warn('Локальная память обучения Каспера Дома повреждена:',e);}}
 function trainHomeBlockerReplay(replay,sourceId,sharedOnly=false){
  if(!replay||!Array.isArray(replay.initial_board)||replay.initial_board.length!==8||!Array.isArray(replay.moves))return 0;
  const replayId=String(sourceId||''),alreadyProcessed=Boolean(replayId&&homeBlockerLearning.processed.includes(replayId));
@@ -7229,6 +7229,15 @@ function trainHomeBlockerReplay(replay,sourceId,sharedOnly=false){
      const oldWeight=Math.max(0,Number(entry.weight)||0),oldRegret=Math.max(0,Number(entry.regret)||0);
      entry.regret=(oldRegret*oldWeight+regret*outcomeWeight)/(oldWeight+outcomeWeight);entry.weight=Math.min(20,oldWeight+outcomeWeight);
      homeBlockerLearning.actions[key]=entry;
+     // Запоминаем клетки назначения ходов Каспера: проигрыш повышает опасность,
+     // ничья тоже считается нежелательным исходом, победа снижает её.
+     const cellKey=move.to.r+','+move.to.c,positionCellKey=homeBlockerCellKey(board,move);
+     const cellBad=replay.outcome==='win'?1:(replay.outcome==='draw'?.7:-.45);
+     for(const [map,mapKey] of [[homeBlockerLearning.cells,cellKey],[homeBlockerLearning.positionCells,positionCellKey]]){
+      const cell=map[mapKey]||{weight:0,bad:0},weight=Math.max(0,Number(cell.weight)||0),bad=Number(cell.bad)||0;
+      cell.bad=(bad*weight+cellBad*outcomeWeight)/(weight+outcomeWeight);
+      cell.weight=Math.min(40,weight+outcomeWeight);map[mapKey]=cell;
+     }
     }
     learned++;
    }
@@ -7259,6 +7268,7 @@ async function syncHomeBlockerSharedLearning(sb,trainingRows){
   return true;
  }catch(error){console.warn('Общая стратегическая память пока недоступна; остаётся локальная:',error);return false;}
 }
+function homeBlockerCellKey(board,move){return homeBlockerHash(board.map(row=>row.join('')).join('')+'|'+move.to.r+','+move.to.c);}
 function homeBlockerLearnedPenalty(board,move){
  const key=homeBlockerActionKey(board,move),entry=homeBlockerLearning.actions[key],shared=homeBlockerSharedLearning[key];
  const localWeight=Math.max(0,Number(entry&&entry.weight)||0),localRegret=Math.max(0,Math.min(1,Number(entry&&entry.regret)||0));
@@ -7266,7 +7276,10 @@ function homeBlockerLearnedPenalty(board,move){
  const localPenalty=localRegret*105*(localWeight/(localWeight+1.5));
  const sharedConfidence=Math.min(1,sharedWeight/3);
  const sharedPenalty=(sharedRegret-sharedReward*0.65)*100*sharedConfidence;
- return Math.max(-35,Math.min(110,localPenalty+sharedPenalty));
+ const cell=homeBlockerLearning.cells[move.to.r+','+move.to.c],positionCell=homeBlockerLearning.positionCells[homeBlockerCellKey(board,move)];
+ const cellPenalty=cell?Math.max(-45,Math.min(75,(Number(cell.bad)||0)*75*(Math.max(0,Number(cell.weight)||0)/(Math.max(0,Number(cell.weight)||0)+2)))):0;
+ const positionPenalty=positionCell?Math.max(-65,Math.min(100,(Number(positionCell.bad)||0)*100*(Math.max(0,Number(positionCell.weight)||0)/(Math.max(0,Number(positionCell.weight)||0)+1.5)))):0;
+ return Math.max(-80,Math.min(180,localPenalty+sharedPenalty+cellPenalty+positionPenalty));
 }
 let homeBlockerNightlyTimer=null,homeBlockerNightlyRunning=false;
 function scheduleHomeBlockerNightlyLearning(){
