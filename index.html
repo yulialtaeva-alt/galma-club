@@ -12705,7 +12705,7 @@ function scheduleRautTick(){
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{inject();tick();scheduleRautTick();},{once:true});else{inject();tick();scheduleRautTick();}
 window.addEventListener('focus',()=>{tick();scheduleRautTick();});
-if(window.galmaSupabase?.auth?.onAuthStateChange)window.galmaSupabase.auth.onAuthStateChange(()=>{serverRows=null;serverRefreshAt=0;serverScheduleEnsureAt=0;tick();scheduleRautTick();});
+if(window.galmaSupabase?.auth?.onAuthStateChange)window.galmaSupabase.auth.onAuthStateChange(()=>{setTimeout(()=>{serverRows=null;serverRefreshAt=0;serverScheduleEnsureAt=0;tick();scheduleRautTick();},0);});
 })();
 </script>
 
