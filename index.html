@@ -14652,7 +14652,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   }
   sb.auth.onAuthStateChange((event,session)=>{
     const uid=session&&session.user&&String(session.user.id);
-    if(uid)startRealtime(uid);
+    if(uid)setTimeout(()=>startRealtime(uid),0);
     else if(event==='SIGNED_OUT'){
       activeUid=null;
       if(syncPollTimer){clearInterval(syncPollTimer);syncPollTimer=null;}
