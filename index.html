@@ -13633,6 +13633,11 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if (authButton) { authButton.disabled = true; authButton.textContent = 'Входим…'; }
     const email = technicalEmail(nickname);
     let authStage = 'подготовка входа';
+    // Shared by registration and login; define before either branch can use it.
+    const withGalmaTimeout = (promise, ms, label) => Promise.race([
+      promise,
+      new Promise((_, reject) => window.setTimeout(() => reject(new Error('GALMA_TIMEOUT:' + label)), ms))
+    ]);
     try {
       if (authMode === 'reg') {
         authStage = 'регистрация';
@@ -13666,10 +13671,6 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         return;
       }
 
-      const withGalmaTimeout = (promise, ms, label) => Promise.race([
-        promise,
-        new Promise((_, reject) => window.setTimeout(() => reject(new Error('GALMA_TIMEOUT:' + label)), ms))
-      ]);
       authStage = 'проверка логина и пароля';
       const { data, error } = await withGalmaTimeout(
         sb.auth.signInWithPassword({ email, password }), 20000, 'проверка логина и пароля'
