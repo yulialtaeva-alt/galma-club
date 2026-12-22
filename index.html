@@ -19266,6 +19266,7 @@ html,body{
    }).join('');return true;
   }catch(error){console.warn('Club support inbox load failed:',error);box.innerHTML='<div class="galma-admin-muted" style="padding:12px;color:#ffaaa0">Не удалось загрузить обращения: '+esc(error&&error.message||'ошибка сервера')+'</div>';return false;}
  };
+ window.addEventListener('galma-profile-ready',()=>{if(admin())setTimeout(()=>{const badge=$('adminSupportBadge');if(badge&&client())client().from('club_support_requests').select('id',{count:'exact',head:true}).eq('status','new').then(({count,error})=>{if(!error)badge.textContent=count?String(count):'';});},900);});
  window.galmaSetClubSupportStatus=async function(id,status){
   if(!admin()||!['new','reviewing','resolved'].includes(status))return false;
   try{const {error}=await client().from('club_support_requests').update({status,updated_at:new Date().toISOString()}).eq('id',String(id));if(error)throw error;await window.refreshAdminSupport();return true;}
