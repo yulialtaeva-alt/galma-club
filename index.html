@@ -16130,7 +16130,7 @@ async function refreshRemoteProfiles(){
     .subscribe();
  }
  sb.auth.onAuthStateChange((event,session)=>{
-  if(session&&session.user)loadState().catch(retryLoadState);
+  if(session&&session.user)setTimeout(()=>loadState().catch(retryLoadState),0);
   else{uid=null;ready=false;remotePlayers=[];ownPrivate=null;remoteSeason=null;remoteProfileCache={};remoteLeaderboard=[];remotePersonalBests=[];remotePublicRecords=[];lastFinalAnnouncementId=null;original.remove.call(localStorage,'galma_gambit_personal_bests_v1');original.remove.call(localStorage,'galma_gambit_leaderboard_v1');original.remove.call(localStorage,'galma_gambit_public_records_v1');if(channel){sb.removeChannel(channel);channel=null}if(finalChannel){sb.removeChannel(finalChannel);finalChannel=null}[...Object.keys(PLAYER_KEYS),...Object.keys(GLOBAL_KEYS)].forEach(key=>original.remove.call(localStorage,key))}
  });
  loadState().catch(retryLoadState);
