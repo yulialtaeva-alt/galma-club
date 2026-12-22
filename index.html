@@ -5869,22 +5869,10 @@ async function joinPreviewTable(newRole){
     curT=lobby;hide('mPrev');return joinTable('player');
   }
   if(gameLive&&activeTableId&&String(activeTableId)!==String(lobby.id)&&role==='player')return pop('Партия ещё идёт','Сначала завершите текущую партию или выйдите из неё.',true);
-  let target=lobby;
-  if(target.serverBacked&&window.galmaSupabase){
-   previewJoinPending=true;const button=$('btnSit');if(button&&newRole==='player')button.disabled=true;
-   try{
-    const {data,error}=await window.galmaSupabase.from('galma_tables').select('*').eq('id',target.serverId||target.id).maybeSingle();
-    if(error)throw error;
-    if(!data)throw new Error('Table no longer exists');
-    const fresh=mapServerTable(data),index=tbls.findIndex(t=>t.serverBacked&&String(t.id)===String(fresh.id));
-    if(index>=0)tbls[index]=fresh;else tbls.unshift(fresh);
-    target=fresh;
-   }catch(error){
-    console.warn('Could not refresh the selected hall seat before joining:',error);
-    if(typeof window.refreshGalmaServerHall==='function')await window.refreshGalmaServerHall();
-    hide('mPrev');pop('Стол обновился','Не удалось подтвердить свободное место. Зал обновлён — выберите стол ещё раз.',true);return;
-   }finally{previewJoinPending=false;if(button)button.disabled=false;}
-  }
+  // Server-backed seats are validated atomically by galma_join_table.
+  // Do not preflight with a separate SELECT: a transient read/RLS/network failure
+  // must not block the authoritative join RPC from deciding whether a seat is free.
+  const target=lobby;
   curT=target;hide('mPrev');return joinTable(newRole);
 }
 function openPrev(id){
