@@ -14056,6 +14056,10 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       else if (/row-level security|permission denied|not allowed/.test(detail) || code==='42501') message='Сервер отклонил сохранение данных профиля. Проверьте настройки доступа.';
       if (/fetch failed|failed to fetch|network|timeout|load failed/.test(detail)) message += ' Этап: ' + authStage + '.';
       if (!detail.startsWith('galma_timeout:') && !/Этап:/.test(message)) message += ' Этап: ' + authStage + '.';
+      if (/fetch failed|failed to fetch|network|timeout|load failed/.test(detail)) {
+        const technical = String(error && error.name || 'Error') + ': ' + String(error && error.message || 'без подробностей');
+        message += ' Диагностика: ' + technical.slice(0, 180) + '.';
+      }
       pop('Не удалось выполнить операцию',message,true);
     } finally {
       galmaAuthRequestInFlight = false;
