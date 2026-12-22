@@ -13971,6 +13971,44 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       promise,
       new Promise((_, reject) => window.setTimeout(() => reject(new Error('GALMA_TIMEOUT:' + label)), ms))
     ]);
+
+    // iOS 15 Safari fallback: if fetch fails before reaching Supabase Auth,
+    // retry the password grant with XMLHttpRequest, then hydrate the same SDK session.
+    const galmaSignInWithPassword = async (email, password) => {
+      try {
+        return await withGalmaTimeout(
+          sb.auth.signInWithPassword({ email, password }),
+          10000,
+          'проверка логина и пароля'
+        );
+      } catch (primaryError) {
+        const reason = String(primaryError && primaryError.message || primaryError || '').toLowerCase();
+        if (!/load failed|failed to fetch|fetch failed|network|galma_timeout|timeout/.test(reason)) throw primaryError;
+        const tokenData = await new Promise((resolve, reject) => {
+          const xhr = new XMLHttpRequest();
+          xhr.open('POST', GALMA_SUPABASE_CONFIG.url.replace(/\\/$/, '') + '/auth/v1/token?grant_type=password', true);
+          xhr.timeout = 12000;
+          xhr.setRequestHeader('apikey', GALMA_SUPABASE_CONFIG.anonKey);
+          xhr.setRequestHeader('Content-Type', 'application/json');
+          xhr.onload = () => {
+            let body = {};
+            try { body = JSON.parse(xhr.responseText || '{}'); } catch (_) {}
+            if (xhr.status >= 200 && xhr.status < 300 && body.access_token && body.refresh_token) resolve(body);
+            else reject(new Error(body.msg || body.message || body.error_description || ('Supabase Auth HTTP ' + xhr.status)));
+          };
+          xhr.onerror = () => reject(new Error('XMLHttpRequest: не удалось связаться с сервером авторизации'));
+          xhr.ontimeout = () => reject(new Error('XMLHttpRequest: истекло время ожидания авторизации'));
+          xhr.onabort = () => reject(new Error('XMLHttpRequest: запрос авторизации прерван'));
+          xhr.send(JSON.stringify({ email, password }));
+        });
+        const { data, error } = await sb.auth.setSession({
+          access_token: tokenData.access_token,
+          refresh_token: tokenData.refresh_token
+        });
+        if (error) throw error;
+        return { data: { ...data, user: data.user || tokenData.user }, error: null };
+      }
+    };
     try {
       if (authMode === 'reg') {
         authStage = 'регистрация';
@@ -14005,9 +14043,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       }
 
       authStage = 'проверка логина и пароля';
-      const { data, error } = await withGalmaTimeout(
-        sb.auth.signInWithPassword({ email, password }), 20000, 'проверка логина и пароля'
-      );
+      const { data, error } = await galmaSignInWithPassword(email, password);
       if (error) throw error;
       if (!data.user) throw new Error('Supabase не вернул пользователя.');
       authStage = 'проверка активной сессии';
