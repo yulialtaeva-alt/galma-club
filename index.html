@@ -8057,7 +8057,7 @@ function quitT(){
   if(!curT)return;
   if(curT.isBotPractice===true&&!gameLive)void flushHomeBlockerReplayQueue();
   const leaving=curT;clearRegularTableSession();
-  stopPostGameClock();stopMatchReplyClock();matchInvitePending=false;hide('mMatchReply');hide('mRes');hide('mDraw');hide('mDrawSent');hide('mExitAsk');
+  stopPostGameClock();stopMatchReplyClock();matchInvitePending=false;hide('mMatchReply');hide('mRes');hide('mDraw');hide('mDrawAsk');hide('mDrawSent');hide('mSurrAsk');hide('mExitAsk');
   resetTableFullscreen();moveToken++;cancelMoveAnimation();moveBusy=false;drawOfferPending=false;
   // Не сохраняем активную сессию перед выходом: это повторно создаёт запись,
   // которую clearRegularTableSession() удалил в начале функции.
@@ -8071,7 +8071,7 @@ function quitT(){
   }
   if(!leaving.p1&&!leaving.p2&&!(leaving.sp||[]).length)tbls=tbls.filter(t=>t.id!==leaving.id);
   else if(leaving.p1||leaving.p2){const st=ensureTableState(leaving);if(st.gameLive)st.waitDeadline=0;else if(!(Number(st.waitDeadline)>0))st.waitDeadline=Date.now()+300000;}
-  activeTableId=null;waitOpponentDeadline=0;fs=false;document.body.classList.remove('fs-mode');$('btnExitFS').classList.add('hidden');hide('gameTableSettings');if($('btnGameTableSettings'))$('btnGameTableSettings').setAttribute('aria-expanded','false');hide('vGame');$('mainWrap').classList.add('hall-wide');show('vClub');curT=null;role='spectator';normalizeTableIntegrity();clearRegularTableSession();drawHall();
+  activeTableId=null;waitOpponentDeadline=0;drawOfferPending=false;drawCooldown=null;fs=false;document.body.classList.remove('fs-mode');$('btnExitFS').classList.add('hidden');$('btnDraw').classList.add('hidden');$('btnDraw').disabled=true;if($('btnSurr'))$('btnSurr').classList.add('hidden');hide('gameTableSettings');if($('btnGameTableSettings'))$('btnGameTableSettings').setAttribute('aria-expanded','false');hide('vGame');$('mainWrap').classList.add('hall-wide');show('vClub');curT=null;role='spectator';normalizeTableIntegrity();clearRegularTableSession();drawHall();
 }
 
 
@@ -18935,20 +18935,21 @@ html,body{
  'use strict';
  const BOT_ID='galma_home_blocker_3x4';
  const sb=()=>window.galmaSupabase;
- let roster=[],rosterAt=0,presenceActive=false,presenceBusy=false,promptTimer=null,rosterBusy=false;
+ let roster=[],rosterAt=0,presenceActive=false,presenceBusy=false,presenceDesired=null,promptTimer=null,rosterBusy=false;
  const ignoredInviteIds=new Set();
  window.galmaCasperIncomingInvite=null;
  const esc=v=>typeof escChat==='function'?escChat(String(v??'')):String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  function currentBotSession(){return Boolean(curT&&curT.isBotPractice===true&&role==='player'&&me&&me.id&&!isGuest);}
  async function setPresence(active){
-  const client=sb();if(!client||!me||!me.id||isGuest||presenceBusy)return;
+  const client=sb();if(!client||!me||!me.id||isGuest)return;
+  if(presenceBusy){presenceDesired=Boolean(active);return;}
   presenceBusy=true;
   try{
    const {error}=await client.rpc('galma_casper_presence_heartbeat',{p_active:Boolean(active)});
    if(error)throw error;
    presenceActive=Boolean(active);
   }catch(error){console.warn('Casper presence sync failed:',error);}
-  finally{presenceBusy=false;}
+  finally{presenceBusy=false;const desired=presenceDesired;presenceDesired=null;if(desired!==null&&desired!==presenceActive)void setPresence(desired);}
  }
  async function syncPresence(){
   const active=currentBotSession();
