@@ -4591,6 +4591,8 @@ const boardThemes=new Array(
   {k:'th-madem',t:'Рубин и оникс',d:'Личный подарок Мадему · доступ Ари для тестирования',img:'board-madem-preview.webp',c1:'#ead8bf',c2:'#34221b'}
 );
 const GROS_LION_AVATARS=["01_Король_самодовольный-cropped-compressed.webp","03_Испуганный-compressed-cropped.webp","04_VIP_в_кресле-cropped-compressed.webp","05_Победитель_с_кубком-compressed-cropped-compressed.webp","06_Сердитый-compressed-cropped.webp","08_Селфи-cropped-compressed.webp","09_Плачущий-compressed-cropped.webp","10_Задумчивый-cropped-compressed.webp","IMG_2695-cropped (фон удален) 2-compressed.webp","IMG_2695-cropped 2 (фон удален) 2-compressed.webp","IMG_2695-cropped 2 (фон удален)-compressed.webp","IMG_2695-cropped 3 (фон удален) 2-compressed.webp","IMG_2695-cropped 3 (фон удален)-compressed.webp","IMG_2695-cropped 6 (фон удален)-compressed.webp","IMG_2696-cropped 2 (фон удален)-compressed.webp","IMG_2696-cropped 4 (фон удален)-compressed.webp","IMG_2696-cropped 5 (фон удален)-compressed.webp","IMG_2696-cropped 6 (фон удален)-compressed.webp","IMG_2696-cropped 7 (фон удален)-compressed.webp","IMG_2697-compressed-cropped-622x500 (фон удален)-compressed.webp","IMG_2697-compressed-cropped-compressed 2 (фон удален)-compressed.webp","IMG_2697-compressed-cropped-compressed 3-compressed.webp","IMG_2697-compressed-cropped-compressed-compressed.webp","IMG_2698-500x492.webp"];
+const RYBA_PILA_AVATARS=['02_zhenskaya_ryba-pila_diva-compressed.webp','04_zhenskaya_ryba-pila_rozovaya-compressed.webp','06_zhenskaya_ryba-pila_svetskaya-compressed.webp','08_zhenskaya_ryba-pila_leopard-compressed.webp','10_zhenskaya_ryba-pila_milya-compressed.webp','12_zhenskaya_ryba-pila_koroleva-compressed.webp'];
+function isRybaPilaNick(nick){return ['рыба пила','рыба-пила'].includes(String(nick||'').trim().toLocaleLowerCase('ru-RU'));}
 function isGrosNick(nick){return String(nick||'').trim().toLocaleLowerCase('ru-RU')==='gros';}
 function isMademNick(nick){return String(nick||'').trim().toLocaleLowerCase('ru-RU')==='мадем';}
 function isAriAvatarAccount(){const nick=String(me&&me.nick||'').trim().toLocaleLowerCase('ru-RU');return Boolean(me&&['ари','ari'].includes(nick));}
@@ -5399,7 +5401,7 @@ function doAuth(){
   if(isNewRegistration){me.tNick=0;me.tAva=0;localStorage.setItem('g_profileCooldownV2','1');}
   me.nick=n;if(nm)me.name=nm;else if(!me.name)me.name=n;
   if(authMode==='reg')me.password=ps;
-  markProfileActive(me);saveM();if(isNewRegistration){beginGalmaWelcomeTransition(()=>{hide('vAuth');show('vClub');drawHall();showMademWelcomeOnce();showGrosWelcomeOnce();showMidnightWelcomeOnce();showCloakGiftWelcomeOnce();});return;}hide('vAuth');show('vClub');drawHall();showMademWelcomeOnce();showGrosWelcomeOnce();showMidnightWelcomeOnce();showCloakGiftWelcomeOnce();
+  markProfileActive(me);saveM();if(isNewRegistration){beginGalmaWelcomeTransition(()=>{hide('vAuth');show('vClub');drawHall();showMademWelcomeOnce();showGrosWelcomeOnce();showRybaPilaWelcomeOnce();showMidnightWelcomeOnce();showCloakGiftWelcomeOnce();});return;}hide('vAuth');show('vClub');drawHall();showMademWelcomeOnce();showGrosWelcomeOnce();showRybaPilaWelcomeOnce();showMidnightWelcomeOnce();showCloakGiftWelcomeOnce();
 }
 function showGuestRules(){show('mGuestRules')}
 function enterGuest(){
@@ -6162,6 +6164,27 @@ async function showGrosWelcomeOnce(){
     console.warn('Private welcome could not be loaded:',error);
   }
 }
+
+async function showRybaPilaWelcomeOnce(){
+  if(isGuest||!me||!me.id||!isRybaPilaNick(me.nick)||!window.galmaSupabase)return;
+  if(document.getElementById('mRybaPilaWelcome'))return;
+  try{
+    const {data,error}=await window.galmaSupabase.rpc('galma_claim_ryba_pila_welcome');
+    if(error)throw error;
+    if(!data||typeof data!=='object')return;
+    const overlay=document.createElement('div');overlay.id='mRybaPilaWelcome';
+    overlay.style.cssText='position:fixed;inset:0;z-index:6000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(7,4,4,.86);backdrop-filter:blur(5px)';
+    const card=document.createElement('div');
+    card.style.cssText='width:min(460px,100%);max-height:90dvh;overflow:auto;box-sizing:border-box;padding:20px 18px;border:1px solid rgba(201,173,122,.8);border-radius:16px;background:linear-gradient(145deg,#2b1716,#130d0c);color:#f1e2cf;box-shadow:0 18px 60px #000b';
+    const brand=document.createElement('div');brand.style.cssText='font-size:10px;letter-spacing:2px;color:#c9ad7a;text-align:center';brand.textContent='GALMA CLUB PRIVÉ · ОТ АРИ';card.appendChild(brand);
+    const heading=document.createElement('h3');heading.style.cssText='margin:8px 0 14px;color:#f3c677;text-align:center';heading.textContent=String(data.title||'');card.appendChild(heading);
+    (Array.isArray(data.paragraphs)?data.paragraphs:[]).forEach(value=>{const p=document.createElement('p');p.style.cssText='font-size:13px;line-height:1.6;margin:0 0 10px';p.textContent=String(value);card.appendChild(p);});
+    const footer=document.createElement('p');footer.style.cssText='font-size:14px;line-height:1.5;margin:14px 0;color:#f3c677;text-align:center;font-weight:700';footer.textContent=String(data.footer||'');card.appendChild(footer);
+    const close=document.createElement('button');close.type='button';close.style.cssText='width:100%;padding:11px;border-radius:9px;background:#b99a68;color:#211510;border:1px solid #d8bd8e;font-weight:700';close.textContent=String(data.button||'Открыть клуб');close.addEventListener('click',()=>overlay.remove());card.appendChild(close);
+    overlay.appendChild(card);document.body.appendChild(overlay);
+  }catch(error){console.warn('Ryba-pila private welcome could not be loaded:',error);}
+}
+
 function readClubGifts(){let draft=[];try{const value=JSON.parse(localStorage.getItem(CLUB_GIFTS_KEY)||'null');if(Array.isArray(value))draft=value;}catch(e){}const merged=new Map();[...publishedClubGifts,...draft,...serverClubGifts].forEach((g,i)=>{if(!g)return;const id=String(g.id||g.playerKey+'-'+g.title+'-'+i);merged.set(id,g);});return [...merged.values()];}
 function canManageClubGifts(){return !isGuest&&typeof me!=='undefined'&&me&&typeof isReservedAdminNick==='function'&&isReservedAdminNick(me.nick);}
 function giftIcon(kind){return ({'Доска':'♟','Шашки':'💎','Оформление':'✦','Знак':'🏅','Памятный':'🎁'})[kind]||'🎁';}
@@ -6211,8 +6234,8 @@ function openBoardsModal(){
 }
 function openAvatarBank(){
  const bank=$('mAvatarBank'),grid=$('presetGrid');if(!bank||!grid)return;
- grid.querySelectorAll('.gros-avatar-divider,.gros-avatar-heading').forEach(el=>el.remove());
-  grid.querySelectorAll('.preset-item').forEach(el=>{if(el.dataset.file===GALMA_HOME_BLOCKER_AVATAR)el.remove();});
+ grid.querySelectorAll('.gros-avatar-divider,.gros-avatar-heading,.ryba-avatar-divider,.ryba-avatar-heading').forEach(el=>el.remove());
+  grid.querySelectorAll('.preset-item').forEach(el=>{if(el.dataset.file===GALMA_HOME_BLOCKER_AVATAR||RYBA_PILA_AVATARS.includes(el.dataset.file))el.remove();});
  if(isGrosNick(me&&me.nick)){
   const present=new Set(Array.from(grid.querySelectorAll('.preset-item')).map(el=>el.dataset.file));
   GROS_LION_AVATARS.forEach((file,index)=>{if(present.has(file))return;const button=document.createElement('button');button.type='button';button.className='preset-item preset-portrait';button.dataset.file=file;button.setAttribute('aria-label','Выбрать аватар львёнка');button.onclick=()=>selectPresetAvatar(file,button);const img=document.createElement('img');img.loading=index<8?'eager':'lazy';img.decoding='async';img.src=encodeURI('assets/'+file);img.alt='';button.appendChild(img);grid.appendChild(button);});
@@ -6224,8 +6247,17 @@ function openAvatarBank(){
   if(firstLion)grid.insertBefore(heading,firstLion);else grid.prepend(heading);
   const divider=document.createElement('div');divider.className='gros-avatar-divider';divider.setAttribute('aria-hidden','true');
   if(lastLion)lastLion.after(divider);
- }else{
+ }else if(isRybaPilaNick(me&&me.nick)){
   grid.querySelectorAll('.preset-item').forEach(el=>{if(GROS_LION_AVATARS.includes(el.dataset.file))el.remove();});
+  RYBA_PILA_AVATARS.forEach((file,index)=>{const button=document.createElement('button');button.type='button';button.className='preset-item preset-portrait';button.dataset.file=file;button.setAttribute('aria-label','Выбрать личный аватар');button.onclick=()=>selectPresetAvatar(file,button);const img=document.createElement('img');img.loading=index<4?'eager':'lazy';img.decoding='async';img.src=encodeURI('assets/'+file);img.alt='';button.appendChild(img);grid.appendChild(button);});
+  const portraits=Array.from(grid.querySelectorAll('.preset-item')).filter(el=>RYBA_PILA_AVATARS.includes(el.dataset.file));
+  const firstPortrait=portraits[0],lastPortrait=portraits[portraits.length-1];
+  const heading=document.createElement('div');heading.className='ryba-avatar-heading';heading.textContent='ЛИЧНАЯ КОЛЛЕКЦИЯ РЫБЫ-ПИЛЫ';
+  if(firstPortrait)grid.insertBefore(heading,firstPortrait);else grid.appendChild(heading);
+  const divider=document.createElement('div');divider.className='ryba-avatar-divider';divider.setAttribute('aria-hidden','true');
+  if(lastPortrait)lastPortrait.after(divider);
+ }else{
+  grid.querySelectorAll('.preset-item').forEach(el=>{if(GROS_LION_AVATARS.includes(el.dataset.file)||RYBA_PILA_AVATARS.includes(el.dataset.file))el.remove();});
  }
  if(bank.parentElement!==document.body)document.body.appendChild(bank);
  bank.style.zIndex='3000';grid.classList.add('open');bank.classList.remove('hidden');
@@ -6243,7 +6275,8 @@ function saveAvatarSelection(options={}){
  if(!dAva)return pop('Аватарка','Сначала выберите портрет.',true);
  const now=Date.now();
  if(GROS_LION_AVATARS.includes(dAva.avaV)&&!isGrosNick(me.nick))return pop('Личная коллекция','Эти аватарки принадлежат Большому Льву.',true);
- if(!isAriAvatarAccount()&&!isGrosNick(me.nick)&&me.tAva&&now-me.tAva<DAY14)return pop('Ограничение',`Сменить аватарку можно через ${Math.ceil((DAY14-(now-me.tAva))/864e5)} дн.`,true);
+ if(RYBA_PILA_AVATARS.includes(dAva.avaV)&&!isRybaPilaNick(me.nick))return pop('Личная коллекция','Эти аватарки предназначены только для Рыбы-пилы.',true);
+ if(!isAriAvatarAccount()&&!isGrosNick(me.nick)&&!isRybaPilaNick(me.nick)&&me.tAva&&now-me.tAva<DAY14)return pop('Ограничение',`Сменить аватарку можно через ${Math.ceil((DAY14-(now-me.tAva))/864e5)} дн.`,true);
  me.avaT=dAva.avaT;me.avaV=dAva.avaV;me.tAva=now;dAva=null;
  saveM();hide('mAvatarBank');p1();
  const notice=$('avatarBankNotice');if(notice)notice.textContent='Выберите портрет и нажмите «Сохранить».';
@@ -6327,7 +6360,7 @@ function saveP(options={}){
     if(me.tNick&&now-me.tNick<DAY14)return (pop('Ограничение',`Сменить ник можно через ${Math.ceil((DAY14-(now-me.tNick))/864e5)} дн.`,true), false);
     if(isReservedAdminNick(nn)||isNickOccupied(nn))return (pop('Занято','Ники Ари и Морти зарезервированы администрацией и недоступны для смены.',true), false);
   }
-  if(avaChanged&&!isAriAvatarAccount()&&me.tAva&&now-me.tAva<DAY14)return (pop('Ограничение',`Сменить аватарку можно через ${Math.ceil((DAY14-(now-me.tAva))/864e5)} дн.`,true), false);
+  if(avaChanged&&!isAriAvatarAccount()&&!isGrosNick(me.nick)&&!isRybaPilaNick(me.nick)&&me.tAva&&now-me.tAva<DAY14)return (pop('Ограничение',`Сменить аватарку можно через ${Math.ceil((DAY14-(now-me.tAva))/864e5)} дн.`,true), false);
   // Commit only after every validation passed; failed saves leave the profile and cooldowns untouched.
   if(nickChanged){me.nick=nn;me.tNick=now;if(!canUseRubyOnyx(me)&&me.bTheme==='th-madem')me.bTheme='th-classic';}
   if(avaChanged){me.avaT=dAva.avaT;me.avaV=dAva.avaV;me.tAva=now;}
@@ -13898,6 +13931,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       const lionPool=GROS_LION_AVATARS.filter(file=>typeof file==='string'&&file.endsWith('.webp'));
       if(lionPool.length)return lionPool[Math.floor(Math.random()*lionPool.length)];
     }
+    if(isRybaPilaNick(nickname)&&RYBA_PILA_AVATARS.length)return RYBA_PILA_AVATARS[Math.floor(Math.random()*RYBA_PILA_AVATARS.length)];
     const pool=GALMA_DEFAULT_AVATAR_POOL.filter(file=>typeof file==='string'&&file.endsWith('.webp'));
     if(!pool.length)return '03_fox_femme_fedora (╤ä╨╛╨╜ ╤â╨┤╨░╨╗╨╡╨╜)-Photoroom_cropped.webp';
     try{
