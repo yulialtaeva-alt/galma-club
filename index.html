@@ -12956,7 +12956,9 @@ if(window.galmaSupabase?.auth?.onAuthStateChange)window.galmaSupabase.auth.onAut
 <script id="galma-supabase-auth-bridge">
 window.GALMA_SUPABASE_CONFIG = { url: 'https://xglxikkyjmbtyctybvfq.supabase.co', anonKey: 'sb_publishable_v4G7FdiuHr987h6dEBPyNA_tiUNwSpj' };
 window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonKey && window.supabase)
-  ? window.supabase.createClient(GALMA_SUPABASE_CONFIG.url, GALMA_SUPABASE_CONFIG.anonKey)
+  ? window.supabase.createClient(GALMA_SUPABASE_CONFIG.url, GALMA_SUPABASE_CONFIG.anonKey, {
+      auth: { lock: async (_name, _acquireTimeout, fn) => await fn() }
+    })
   : null;
 
 (function () {
