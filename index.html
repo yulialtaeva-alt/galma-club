@@ -12916,7 +12916,7 @@ window.GALMA_SUPABASE_CONFIG = { url: 'https://xglxikkyjmbtyctybvfq.supabase.co'
 window.galmaAuthDiagnostics = { last: null };
 const galmaAuthDiagnosticFetch = async (input, init = {}) => {
   const requestUrl = typeof input === 'string' ? input : (input && input.url) || '';
-  if (!/\\/auth\\/v1\\/token(?:[?]|$)/.test(requestUrl)) return window.fetch(input, init);
+  if (!/\/auth\/v1\/token(?:[?]|$)/.test(requestUrl)) return window.fetch(input, init);
   const headers = new Headers(input instanceof Request ? input.headers : undefined);
   new Headers(init.headers || {}).forEach((value, key) => headers.set(key, value));
   const diagnostic = {
