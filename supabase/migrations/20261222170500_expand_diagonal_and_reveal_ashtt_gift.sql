@@ -91,3 +91,22 @@ CREATE TRIGGER galma_reveal_ashtt_gift_on_league
 AFTER INSERT OR UPDATE OF rank ON public.galma_league_qualification
 FOR EACH ROW EXECUTE FUNCTION public.galma_reveal_ashtt_gift_after_league();
 REVOKE ALL ON FUNCTION public.galma_reveal_ashtt_gift_after_league() FROM PUBLIC,anon,authenticated;
+
+
+UPDATE public.galma_private_gift_messages
+SET message='Аштт, вам посылка!
+
+Здравствуйте. Почтальон Печкин на связи.
+
+Для вас тут кое-что прибыло. Посылка особенная, с секретом, поэтому просто так в руки я её пока не отдам.
+
+Есть одно маленькое условие: прежде чем получить содержимое, придётся заключить перемирие с тем, кого вы записали во враги. Не навсегда, разумеется. В Гальме мир — вещь полезная, но скучать мы вам не дадим.
+
+А пока не пытайтесь заглянуть внутрь. Я за посылкой слежу, печать на месте, любопытных не подпускаю.
+
+Как только условие будет выполнено, тайна перестанет быть тайной.
+
+С уважением,
+почтальон Печкин.
+Посылка ваша. Но порядок есть порядок!'
+WHERE lower(player_nickname)='аштт';
