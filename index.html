@@ -20338,3 +20338,42 @@ body:has(#mainWrap > #vAuth:not(.hidden)) #vGame{
   pointer-events:none!important;
 }
 </style>
+
+<style id="galma-gambit-popup-layer-repair">
+/* Попапы Гамбита должны находиться выше полноэкранного игрового слоя. */
+#mPeek{z-index:60010!important;pointer-events:auto!important}
+#mGambitRules{z-index:60020!important;pointer-events:auto!important}
+#mGambitRules #gambitRulesNext{display:inline-flex!important}
+#mGambitRules #gambitRulesPrev[hidden]{display:none!important}
+#mGambitRules .lab-guide-controls{display:flex!important;pointer-events:auto!important}
+#mGambitRules .lab-guide-controls button{pointer-events:auto!important}
+</style>
+<script id="galma-gambit-popup-layer-repair-runtime">
+(function(){
+ 'use strict';
+ const oldHall=window.openGambitHallPeek;
+ window.openGambitHallPeek=function(){
+   if(typeof oldHall==='function')oldHall.apply(this,arguments);
+   else if(typeof window.openLabPeekHall==='function')window.openLabPeekHall();
+   const peek=document.getElementById('mPeek');
+   if(peek){
+     peek.style.setProperty('position','fixed','important');
+     peek.style.setProperty('z-index','60010','important');
+   }
+   return false;
+ };
+ const oldRules=window.showGambitRules;
+ window.showGambitRules=function(){
+   if(typeof oldRules==='function')oldRules.apply(this,arguments);
+   const modal=document.getElementById('mGambitRules');
+   if(modal){
+     if(modal.parentElement!==document.body)document.body.appendChild(modal);
+     modal.classList.remove('hidden');
+     modal.style.setProperty('display','flex','important');
+     modal.style.setProperty('position','fixed','important');
+     modal.style.setProperty('z-index','60020','important');
+   }
+   return false;
+ };
+})();
+</script>
