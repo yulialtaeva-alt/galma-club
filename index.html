@@ -4148,8 +4148,8 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
 
 <div id="mPrev" class="modal-bg hidden"><div class="modal-win" style="height:auto"><div class="modal-head"><h3 id="prTitle" style="margin:0">Стол</h3><button class="close-x" onclick="hide('mPrev')">✕</button></div>
 <div id="prBody" style="font-size:13px;line-height:1.6;margin-bottom:8px"></div>
-<button class="sec" style="width:100%;margin-bottom:8px" onclick="show('mConv')"><img class="galma-ui-icon" src="galma_club_book.webp" alt=""> Конвенции стола</button>
-<div style="display:flex;gap:8px"><button id="btnSit" style="flex:1" onclick="joinPreviewTable('player')">Сесть играть</button><button class="sec" style="flex:1" onclick="joinPreviewTable('spectator')">Зритель <img class="galma-ui-icon" src="galma_eye.webp" alt=""></button></div></div></div>
+<button id="btnKasperConv" class="sec" style="width:100%;margin-bottom:8px" onclick="show('mConv')"><img class="galma-ui-icon" src="galma_club_book.webp" alt=""> Конвенции стола</button>
+<div style="display:flex;gap:8px"><button id="btnSit" style="flex:1" onclick="joinPreviewTable('player')">Сесть играть</button><button id="btnKasperPlayers" class="sec" style="flex:1" onclick="joinPreviewTable('spectator')">Зритель <img class="galma-ui-icon" src="galma_eye.webp" alt=""></button></div></div></div>
 
 <div id="mBoards" class="modal-bg hidden" style="z-index:1120"><div class="modal-win" style="height:auto">
   <div class="modal-head"><h3 style="margin:0">🎨 Выбор стиля доски</h3><button class="close-x" onclick="hide('mBoards')">✕</button></div>
@@ -5200,9 +5200,9 @@ function syncHallContactRows(){
 function ensureHomeBlockerTable(){
  const id=GALMA_HOME_BLOCKER_BOT.id;
  let table=tbls.find(t=>String(t.id)===id);
- if(!table){table={id,owner:id,n:'Каспер · 3×4',m:'m3x4',tSec:10,rSec:120,homeLim:80,botExitLimit:30,swap:true,min:0,cCol:1,bTheme:'th-classic',p1:null,p2:id,sp:[],state:null,isBotPractice:true};tbls.push(table);}
+ if(!table){table={id,owner:id,n:'Каспер',m:'m3x4',tSec:10,rSec:120,homeLim:80,botExitLimit:30,swap:true,min:0,cCol:1,bTheme:'th-classic',p1:null,p2:id,sp:[],state:null,isBotPractice:true};tbls.push(table);}
  else{
-  table.n='Каспер · 3×4';table.m='m3x4';table.homeLim=80;table.botExitLimit=30;table.isBotPractice=true;
+  table.n='Каспер';table.m='m3x4';table.homeLim=80;table.botExitLimit=30;table.isBotPractice=true;
   // Do not leave a stale personal bot-game seat in the public hall.
   // The active or resumed bot table remains untouched.
   if(!curT||String(curT.id)!==String(id)){
@@ -5224,6 +5224,7 @@ function drawHall(){
   const visibleTables=tbls.filter(t=>{
     const occupied=(t.p1?1:0)+(t.p2?1:0),hasOneFree=occupied===1;
     if(t.invisible||t.goldGambit||t.isLeagueMatch)return false;
+    if(t.isBotPractice===true&&String(t.id)!==String(GALMA_HOME_BLOCKER_BOT.id))return false;
     if(hallFreeOnly&&!hasOneFree)return false;
     if(hallTypeFilter!=='all'&&t.m!==hallTypeFilter)return false;
     if(hallLeagueFilter!=='all'&&hallLeagueKey(tableRank(t).avg)!==hallLeagueFilter)return false;
@@ -5243,8 +5244,8 @@ function drawHall(){
     const isMyContact=id=>Array.isArray(me&&me.contacts)&&me.contacts.some(cid=>String(cid)===String(id));const hasContactAtTable=[p1,p2].some(p=>p&&isMyContact(p.id))||(Array.isArray(t.sp)?t.sp:[]).some(id=>{const p=findP(id);return p&&!isCloakHiddenFromCurrentPlayer(p)&&isMyContact(id)});
     const cardClasses=`t-card skin-${idx%2} rot-${idx%4}${hasContactAtTable?' has-contact-spectator':''}`;
     const rawTitle=String(t.n??'');
-    const cardTitle=/стол/i.test(rawTitle)?rawTitle:`Стол ${rawTitle}`;
-    return `<div class="${cardClasses}" onclick="openPrev('${String(t.id)}')">${hasContactAtTable?'<div class="table-contact-row"><img src="contact_icon.webp.webp" alt="" aria-label="Друг в контактах"></div>':''}<div class="table-topline"><div class="table-title">${escChat(cardTitle)}</div>${t.sp&&t.sp.length?`<div class="eye" aria-label="Зрители">👁️ ${t.sp.length}</div>`:''}</div><div class="table-players">${player(p1)}<span class="table-duel-mark" aria-hidden="true">✦</span>${player(p2)}</div></div>`;
+    const cardTitle=t.isBotPractice===true?'Каспер':(/стол/i.test(rawTitle)?rawTitle:`Стол ${rawTitle}`);
+    return `<div class="${cardClasses}" onclick="openPrev('${String(t.id)}')">${hasContactAtTable?'<div class="table-contact-row"><img src="contact_icon.webp.webp" alt="" aria-label="Друг в контактах"></div>':''}<div class="table-topline"><div class="table-title">${escChat(cardTitle)}</div>${t.sp&&t.sp.length?`<div class="eye" aria-label="Зрители">👁️ ${t.sp.length}</div>`:''}</div>${t.isBotPractice===true?'':`<div class="table-players">${player(p1)}<span class="table-duel-mark" aria-hidden="true">✦</span>${player(p2)}</div>`}</div>`;
   }).join('')+(window.galmaGoldGambitHallMarkup?window.galmaGoldGambitHallMarkup():'')+(window.galmaLab?window.galmaLab.cardMarkup():'');syncHallContactRows();$('pagerBar').innerHTML='';
 }
 let hallSortAutoCloseTimer=null;
@@ -5508,8 +5509,24 @@ let previewTableId=null;
 let previewJoinPending=false;
 async function joinPreviewTable(newRole){
   if(previewJoinPending)return;
-  let target=tbls.find(t=>String(t.id)===String(previewTableId));if(!target)return hide('mPrev');
-  if(gameLive&&activeTableId&&String(activeTableId)!==String(target.id)&&role==='player')return pop('Партия ещё идёт','Сначала завершите текущую партию или выйдите из неё.',true);
+  const lobby=tbls.find(t=>String(t.id)===String(previewTableId));if(!lobby)return hide('mPrev');
+  const isKasper=lobby.isBotPractice===true||String(lobby.id)===String(GALMA_HOME_BLOCKER_BOT.id);
+  if(isKasper){
+    if(newRole!=='player')return;
+    if(gameLive&&activeTableId&&role==='player')return pop('Партия ещё идёт','Сначала завершите текущую партию или выйдите из неё.',true);
+    const playerKey=String(me&&me.id||('guest:'+Date.now()));
+    const sessionId='galma_home_blocker_3x4:'+playerKey;
+    let session=tbls.find(t=>String(t.id)===sessionId);
+    if(!session){
+      session={...lobby,id:sessionId,owner:playerKey,n:'Каспер',p1:'me',p2:GALMA_HOME_BLOCKER_BOT.id,sp:[],state:null,isBotPractice:true,serverBacked:false};
+      tbls.push(session);
+    }else{
+      session.p1='me';session.p2=GALMA_HOME_BLOCKER_BOT.id;session.sp=(session.sp||[]).filter(x=>x!=='me');session.isBotPractice=true;session.serverBacked=false;
+    }
+    curT=session;hide('mPrev');return joinTable('player');
+  }
+  if(gameLive&&activeTableId&&String(activeTableId)!==String(lobby.id)&&role==='player')return pop('Партия ещё идёт','Сначала завершите текущую партию или выйдите из неё.',true);
+  let target=lobby;
   if(target.serverBacked&&window.galmaSupabase){
    previewJoinPending=true;const button=$('btnSit');if(button&&newRole==='player')button.disabled=true;
    try{
@@ -5533,12 +5550,22 @@ function openPrev(id){
   previewTableId=target.id;curT=target;
   const p1=curT.p1?(curT.p1==='me'?me:findP(curT.p1)||{id:curT.p1,nick:'Игрок',rat:{total:{r:50}}}):null,p2=curT.p2?(curT.p2==='me'?me:findP(curT.p2)||{id:curT.p2,nick:'Игрок',rat:{total:{r:50}}}):null,full=Boolean(curT.p1&&curT.p2);
   myCol=!curT.p1?1:!curT.p2?2:curT.cCol;
-  const spNames=(curT.sp||[]).filter(sid=>{const spP=sid==='me'?me:findP(sid);return spP&&!isCloakHiddenFromCurrentPlayer(spP)}).map(sid=>{const spP=sid==='me'?me:findP(sid);return spP?`<span style="display:inline-flex;align-items:center;gap:4px;margin:2px 5px"><span class="ava-xs" onclick="event.stopPropagation();openCard('${spP.id}')" style="cursor:pointer">${avaH(spP)}</span><span onclick="event.stopPropagation();openCard('${spP.id}')" style="cursor:pointer">${escChat(spP.nick)}</span></span>`:escChat(sid)});
-  $('prTitle').innerText='Стол '+curT.n;
-  const previewPlayer=(p,seat)=>p?`<span style="display:inline-flex;align-items:center;gap:10px;margin-right:16px;vertical-align:middle;min-height:40px"><span aria-label="${seat==='white'?'Белый':'Чёрный'} цвет" style="display:inline-block;width:11px;height:11px;flex:0 0 11px;border-radius:50%;background:${seat==='white'?'#fff':'#171717'};border:1px solid ${seat==='white'?'#bda878':'#8b806f'};box-shadow:0 0 3px rgba(0,0,0,.45)"></span><button type="button" aria-label="Открыть карточку игрока ${escChat(p.nick)}" style="display:inline-flex;align-items:center;justify-content:center;padding:0;border:0;background:none;cursor:pointer;border-radius:50%" onclick="event.stopPropagation();openCard('${p.id}')"><span class="ava-xs ${publicRatingStyle(p,'total').c}" style="display:inline-flex;vertical-align:middle;width:36px;height:36px">${avaH(p)}</span></button><b style="font-size:15px">${escChat(p.nick)}</b> <span style="font-size:14px">${displayRating(p)}</span></span>`:`${seat==='white'?'⚪':'⚫'} Свободно`;
-  $('prBody').innerHTML=`${previewPlayer(p1,'white')}<br>${previewPlayer(p2,'black')}<br><img class="galma-ui-icon" src="galma_eye.webp" alt=""> Зрители (${spNames.length}): <b>${spNames.length?spNames.join(', '):'никого'}</b>`;
-  $('convBody').innerHTML=`<b>Вид:</b> ${curT.n}<br><b>Время:</b> ${curT.tSec}с на ход + ${curT.rSec/60}м раунд<br><b>Покидание дома:</b> до ${curT.homeLim||40} хода`;
-  const btn=$('btnSit');if(full){btn.classList.add('hidden')}else{btn.classList.remove('hidden');btn.disabled=playerRating(me)<curT.min;btn.title=playerRating(me)<curT.min?'Для этого стола нужен более высокий рейтинг':''}
+  const spNames=(curT.sp||[]).filter(sid=>{const spP=sid==='me'?me:findP(sid);return spP&&!isCloakHiddenFromCurrentPlayer(spP)}).map(sid=>{const spP=sid==='me'?me:findP(sid);return spP?'<span style="display:inline-flex;align-items:center;gap:4px;margin:2px 5px"><span class="ava-xs" onclick="event.stopPropagation();openCard(\''+spP.id+'\')" style="cursor:pointer">'+avaH(spP)+'</span><span onclick="event.stopPropagation();openCard(\''+spP.id+'\')" style="cursor:pointer">'+escChat(spP.nick)+'</span></span>':escChat(sid)});
+  const kasperPreview=curT.isBotPractice===true||String(curT.id)===String(GALMA_HOME_BLOCKER_BOT.id)||[p1,p2].some(p=>p&&String(p.nick||'').trim().toLocaleLowerCase('ru-RU')==='каспер');
+  $('prTitle').innerText=kasperPreview?'Каспер':'Стол '+curT.n;
+  const previewPlayer=(p,seat)=>p?'<span style="display:inline-flex;align-items:center;gap:10px;margin-right:16px;vertical-align:middle;min-height:40px"><span aria-label="'+(seat==='white'?'Белый':'Чёрный')+' цвет" style="display:inline-block;width:11px;height:11px;flex:0 0 11px;border-radius:50%;background:'+(seat==='white'?'#fff':'#171717')+';border:1px solid '+(seat==='white'?'#bda878':'#8b806f')+';box-shadow:0 0 3px rgba(0,0,0,.45)"></span><button type="button" aria-label="Открыть карточку игрока '+escChat(p.nick)+'" style="display:inline-flex;align-items:center;justify-content:center;padding:0;border:0;background:none;cursor:pointer;border-radius:50%" onclick="event.stopPropagation();openCard(\''+p.id+'\')"><span class="ava-xs '+publicRatingStyle(p,'total').c+'" style="display:inline-flex;vertical-align:middle;width:36px;height:36px">'+avaH(p)+'</span></button><b style="font-size:15px">'+escChat(p.nick)+'</b> <span style="font-size:14px">'+displayRating(p)+'</span></span>':(seat==='white'?'⚪':'⚫')+' Свободно';
+  $('prBody').innerHTML=kasperPreview?'<div style="padding:8px 2px;color:#d8c5a8">У каждого игрока своя отдельная партия с Каспером.</div>':previewPlayer(p1,'white')+'<br>'+previewPlayer(p2,'black')+'<br><img class="galma-ui-icon" src="galma_eye.webp" alt=""> Зрители ('+spNames.length+'): <b>'+(spNames.length?spNames.join(', '):'никого')+'</b>';
+  $('convBody').innerHTML='<b>Вид:</b> '+escChat(curT.n)+'<br><b>Время:</b> '+curT.tSec+'с на ход + '+curT.rSec/60+'м раунд<br><b>Покидание дома:</b> до '+(curT.homeLim||40)+' хода';
+  const btn=$('btnSit'),whoBtn=$('btnKasperPlayers'),convBtn=$('btnKasperConv');
+  if(convBtn)convBtn.classList.toggle('hidden',kasperPreview);
+  if(kasperPreview){
+    btn.classList.remove('hidden');btn.disabled=false;btn.textContent='Сесть';btn.title='';
+    if(whoBtn){whoBtn.classList.remove('hidden');whoBtn.textContent='Кто играет';whoBtn.onclick=()=>{if(typeof window.galmaCasperShowHallRoster==='function')window.galmaCasperShowHallRoster();};}
+  }else{
+    if(full)btn.classList.add('hidden');else{btn.classList.remove('hidden');btn.disabled=playerRating(me)<curT.min;btn.title=playerRating(me)<curT.min?'Для этого стола нужен более высокий рейтинг':'';}
+    btn.textContent='Сесть играть';
+    if(whoBtn){whoBtn.classList.remove('hidden');whoBtn.textContent='Зритель 👁️';whoBtn.onclick=()=>joinPreviewTable('spectator');}
+  }
   curT=previousTable;myCol=previousCol;
   show('mPrev');
 }
@@ -19012,15 +19039,15 @@ html,body{
  };
  function renderHallCard(){
   const grid=document.getElementById('tGrid');if(!grid||!me||!me.id||isGuest)return;
-  let card=Array.from(grid.querySelectorAll('.t-card')).find(el=>(el.querySelector('.table-title')?.textContent||'').includes('Каспер · 3×4'));
+  let card=Array.from(grid.querySelectorAll('.t-card')).find(el=>(el.querySelector('.table-title')?.textContent||'').trim()==='Каспер');
   if(!card){
-   card=document.createElement('div');card.className='t-card skin-0 rot-0';card.innerHTML='<div class="table-topline"><div class="table-title">Каспер · 3×4</div></div><div class="table-players"><div class="table-player"><div class="ava-xs">'+(typeof avaH==='function'?avaH(GALMA_HOME_BLOCKER_BOT):'')+'</div><div class="table-nick">Каспер</div></div><span class="table-duel-mark">✦</span><div class="table-player"><div class="ava-empty">?</div></div></div>';
+   card=document.createElement('div');card.className='t-card skin-0 rot-0';card.innerHTML='<div class="table-topline"><div class="table-title">Каспер</div></div>';
    grid.appendChild(card);
   }
-  card.onclick=function(){window.galmaCasperShowHallRoster();};
+  card.onclick=function(){if(typeof window.openPrev==='function')window.openPrev(BOT_ID);};
   let meta=card.querySelector('.casper-hall-meta');
   if(!meta){meta=document.createElement('div');meta.className='casper-hall-meta';meta.style.cssText='font-size:11px;color:#e8c88e;text-align:center;margin-top:6px';card.appendChild(meta);}
-  meta.innerHTML='Сейчас играют: <b>'+roster.length+'</b> · <button type="button" class="sec" style="padding:4px 8px;font-size:10px" onclick="event.stopPropagation();galmaCasperShowHallRoster()">Кто играет</button>';
+  meta.innerHTML='<b>'+roster.length+'</b>';
  }
  async function refreshRosterAndPaint(force){
   await loadRoster(Boolean(force));
