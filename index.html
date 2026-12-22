@@ -13624,8 +13624,10 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const authButtonLabel = authButton ? authButton.textContent : '';
     if (authButton) { authButton.disabled = true; authButton.textContent = 'Входим…'; }
     const email = technicalEmail(nickname);
+    let authStage = 'подготовка входа';
     try {
       if (authMode === 'reg') {
+        authStage = 'регистрация';
         const firstAvatar = await chooseRareFirstAvatar(nickname);
         const { data, error } = await sb.auth.signUp({ email, password });
         if (error) throw error;
@@ -13642,7 +13644,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         );
         if (ratingsError) throw ratingsError;
         if (data.session) {
-          const { error: sessionError } = await sb.rpc('galma_claim_active_session');
+          authStage = 'проверка активной сессии';
+      const { error: sessionError } = await sb.rpc('galma_claim_active_session');
           if (sessionError) throw sessionError;
         }
         const player = profileToPlayer(profile, modes.map(mode => ({mode,rating:50})));
@@ -13653,6 +13656,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         return;
       }
 
+      authStage = 'проверка логина и пароля';
       const { data, error } = await sb.auth.signInWithPassword({ email, password });
       if (error) throw error;
       if (!data.user) throw new Error('Supabase не вернул пользователя.');
@@ -13660,10 +13664,12 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       if (sessionError) throw sessionError;
       // Start the already-preloaded chime as soon as authentication and the active-session claim succeed.
       playGalmaLoginChime();
+      authStage = 'загрузка профиля и рейтингов';
       const player = await fetchOwnPlayer(data.user.id);
+      authStage = 'открытие игрового профиля';
       await enterServerPlayer(player);
     } catch (error) {
-      console.error('Galma Supabase authentication failed:', error);
+      console.error('Galma Supabase authentication failed at stage:', authStage, error);
       const code=String(error && (error.code || error.status) || '').toLowerCase();
       const detail=String(error && error.message || '').toLowerCase();
       let message='Не удалось выполнить операцию. Попробуйте ещё раз.';
@@ -13673,6 +13679,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       else if (/email.*confirm|confirm.*email/.test(detail)) message='Аккаунт создан. Подтвердите адрес электронной почты, затем войдите.';
       else if (/fetch failed|failed to fetch|network|timeout|load failed/.test(detail)) message='Не удалось связаться с сервером. Проверьте соединение и попробуйте ещё раз.';
       else if (/row-level security|permission denied|not allowed/.test(detail) || code==='42501') message='Сервер отклонил сохранение данных профиля. Проверьте настройки доступа.';
+      if (/fetch failed|failed to fetch|network|timeout|load failed/.test(detail)) message += ' Этап: ' + authStage + '.';
       pop('Не удалось выполнить операцию',message,true);
     } finally {
       galmaAuthRequestInFlight = false;
