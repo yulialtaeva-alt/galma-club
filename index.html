@@ -3788,6 +3788,7 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
   <div class="drawer-section-label">СОБЫТИЯ И ИСТОРИЯ</div>
   
   <button class="nav-btn" id="navTour" onclick="goTab('tour')"><img class="galma-ui-icon" src="nav_tour.webp" alt=""><span><b>Турниры</b><small>Клубные состязания</small></span></button>
+  <button class="nav-btn galma-champ-nav" id="navChamp" hidden style="display:none" aria-hidden="true" tabindex="-1" onclick="goTab('champ')"><img class="galma-ui-icon" src="galma_crown_red.webp" alt=""><span><b>Чемпионаты</b><small>Главное событие клуба</small></span></button>
   <button class="nav-btn" onclick="toggleMenu(false);openClubLegends()"><img class="galma-ui-icon" src="galma_star.webp" alt=""><span><b>История клуба</b><small>Люди, события и достижения</small></span></button>
   <button class="nav-btn" onclick="toggleMenu(false);openTop()"><img class="galma-ui-icon" src="nav_top.webp" alt=""><span><b>Топ-20</b><small>Рейтинг участников</small></span></button>
   <div class="drawer-section-label">ПОМОЩЬ</div>
@@ -4996,9 +4997,8 @@ function fmtScore(n){return Number.isInteger(n)?String(n):String(n).replace('.',
 function escChat(v){return String(v??'').replace(/[&<>\"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[ch]));}
 function toggleMenu(s){
  const door=$('sideMenu')?.querySelector('.galma-admin-door-entry');
- const nick=String(me&&me.nick||'').trim().toLocaleLowerCase('ru-RU').replace(/[ё]/g,'е');
- const ari=Boolean(me&&!isGuest&&['ари','ari','морт','морти','morty'].includes(nick));
- if(door){door.hidden=!ari;door.style.display=ari?'':'none';door.setAttribute('aria-hidden',ari?'false':'true');door.tabIndex=ari?0:-1;}
+ const allowed=Boolean(typeof window.galmaCanAccessHQ==='function'&&window.galmaCanAccessHQ());
+ if(door){door.hidden=!allowed;door.style.display=allowed?'':'none';door.setAttribute('aria-hidden',allowed?'false':'true');door.tabIndex=allowed?0:-1;}
  $('sideMenu').classList.toggle('hidden',!s)
 }
 
@@ -6261,7 +6261,7 @@ window.notifyPrivateMessage=function(peerId,nick){if(!peerId)return;window._galm
 
 function openPeekHall(){
   if(!curT||gameLive)return;
-  const regular=tbls.map(t=>{
+  const regular=tbls.filter(t=>!t.isBotPractice).map(t=>{
     const p1=t.p1?(t.p1==='me'?me:findP(t.p1)):null,p2=t.p2?(t.p2==='me'?me:findP(t.p2)):null,free=!p1||!p2,g1=p1?publicRatingStyle(p1,'total').c:'',g2=p2?publicRatingStyle(p2,'total').c:'';
     const r1=p1?'<div class="peek-hall-person" style="display:flex;align-items:center;gap:10px;margin:5px 0"><div class="ava-xs peek-hall-avatar '+g1+'" role="button" tabindex="0" onclick="event.preventDefault();event.stopPropagation();openCard(\''+p1.id+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openCard(\''+p1.id+'\')}" style="cursor:pointer">'+avaH(p1)+'</div><span onclick="event.stopPropagation();openCard(\''+p1.id+'\')" style="cursor:pointer">'+escChat(p1.nick)+' ('+displayRating(p1)+')</span></div>':'⚪ Свободно';
     const r2=p2?'<div class="peek-hall-person" style="display:flex;align-items:center;gap:10px;margin:5px 0"><div class="ava-xs peek-hall-avatar '+g2+'" role="button" tabindex="0" onclick="event.preventDefault();event.stopPropagation();openCard(\''+p2.id+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openCard(\''+p2.id+'\')}" style="cursor:pointer">'+avaH(p2)+'</div><span onclick="event.stopPropagation();openCard(\''+p2.id+'\')" style="cursor:pointer">'+escChat(p2.nick)+' ('+displayRating(p2)+')</span></div>':'🟢 Свободно';
@@ -10290,8 +10290,8 @@ if(labNeedsOwnerRecovery&&window.galmaProfileReady)labRecoverOwnerRoom();
 .galma-gambit-move-list{max-height:180px;overflow:auto;font-size:11px;line-height:1.7;color:#e3d1b6}
 @media(max-width:420px){.galma-admin-panel-grid{grid-template-columns:1fr}.galma-gambit-board{gap:2px;padding:4px}}
 </style>
-<div id="mAdminDoor" class="modal-bg hidden" style="z-index:1900"><div class="modal-win" style="height:auto;max-width:360px"><div class="modal-head"><h3 style="margin:0">🚪 Штаб злых гениев</h3><button class="close-x" onclick="hide('mAdminDoor')">✕</button></div><div class="modal-scroll"><p style="margin:0 0 12px;padding:12px;border:1px solid rgba(214,177,105,.28);border-radius:10px;background:rgba(0,0,0,.24);font-size:12px;line-height:1.65;color:#f0d6a8;font-style:italic;text-align:center">— Что будем делать сегодня, Ари?<br>— То же, что и вчера, Морти. Попытаемся захватить мир.</p><p style="font-size:12px;color:#d8c4a5">Дверь открывается только Ари и Морти.</p><label class="fld-lbl" for="adminDoorPassword">Пароль администратора</label><input id="adminDoorPassword" type="password" placeholder="Введите пароль"><div id="adminDoorError" style="font-size:11px;color:#e69b9b;min-height:18px"></div><button type="button" style="width:100%" onclick="unlockAdminDoor()">Открыть дверь</button></div></div></div>
-<div id="mAdminPanel" class="hq-screen hidden"><div class="galma-hq-page"><div class="galma-hq-header"><h3 style="margin:0">✦ Штаб злых гениев</h3><button class="close-x" onclick="closeAdminDoor()">✕</button></div><div class="galma-hq-content"><div class="galma-admin-panel-grid galma-hq-doors"><button type="button" onclick="openAdminReports()">⚑ Жалобы участников <span id="adminReportsBadge" class="admin-reports-badge"></span></button><button type="button" onclick="openGazetteEditor()">🚪 Редакция Galma Gazette</button><button type="button" onclick="show('mExpressSchedule')">🗓 Календарь событий</button><button type="button" onclick="openClubLegends()">✦ Легенды клуба</button><button type="button" onclick="openGambitAdmin()">♟ Мастерская Золотого гамбита</button><button type="button" onclick="openShortGameReviews()">⚑ Накрутчики</button></div></div></div></div>
+<div id="mAdminDoor" class="modal-bg hidden" style="z-index:1900"><div class="modal-win" style="height:auto;max-width:360px"><div class="modal-head"><h3 style="margin:0">🚪 Штаб злых гениев</h3><button class="close-x" onclick="hide('mAdminDoor')">✕</button></div><div class="modal-scroll"><p style="margin:0 0 12px;padding:12px;border:1px solid rgba(214,177,105,.28);border-radius:10px;background:rgba(0,0,0,.24);font-size:12px;line-height:1.65;color:#f0d6a8;font-style:italic;text-align:center">— Что будем делать сегодня, Ари?<br>— То же, что и вчера, Морти. Попытаемся захватить мир.</p><p style="font-size:12px;color:#d8c4a5">Дверь открывается только администраторам клуба.</p><label class="fld-lbl" for="adminDoorPassword">Пароль администратора</label><input id="adminDoorPassword" type="password" placeholder="Введите пароль"><div id="adminDoorError" style="font-size:11px;color:#e69b9b;min-height:18px"></div><button type="button" style="width:100%" onclick="unlockAdminDoor()">Открыть дверь</button></div></div></div>
+<div id="mAdminPanel" class="hq-screen hidden"><div class="galma-hq-page"><div class="galma-hq-header"><h3 style="margin:0">✦ Штаб злых гениев</h3><button class="close-x" onclick="closeAdminDoor()">✕</button></div><div class="galma-hq-content"><section class="galma-admin-section" style="margin-bottom:12px"><h4 style="margin:0 0 8px">Показ раздела «Чемпионаты»</h4><label style="display:flex;align-items:center;justify-content:space-between;gap:12px;color:#ead7b8;font-size:13px"><span>Показывать чемпионаты всем участникам</span><input id="championshipsFeatureToggle" type="checkbox" onchange="galmaSetChampionshipsEnabled(this.checked)" style="width:22px;height:22px;accent-color:#7d1830"></label><div id="championshipsFeatureStatus" class="galma-admin-muted" style="margin-top:6px">Настройка клуба загружается…</div></section><div class="galma-admin-panel-grid galma-hq-doors"><button type="button" onclick="openAdminReports()">⚑ Жалобы участников <span id="adminReportsBadge" class="admin-reports-badge"></span></button><button type="button" onclick="openGazetteEditor()">🚪 Редакция Galma Gazette</button><button type="button" onclick="show('mExpressSchedule')">🗓 Календарь событий</button><button type="button" onclick="openClubLegends()">✦ Легенды клуба</button><button type="button" onclick="openGambitAdmin()">♟ Мастерская Золотого гамбита</button><button type="button" onclick="openShortGameReviews()">⚑ Накрутчики</button></div></div></div></div>
 <div id="mAdminReports" class="hq-screen hidden"><div class="galma-hq-page"><div class="galma-hq-header"><h3 style="margin:0">⚑ Жалобы участников</h3><div style="display:flex;gap:6px"><button type="button" class="sec" onclick="refreshAdminReports()">↻</button><button class="close-x" onclick="closeAdminReports()">← Назад</button></div></div><div id="adminReportsContent" class="galma-hq-content modal-scroll"><div class="galma-admin-muted">Откройте раздел, чтобы загрузить обращения.</div></div></div></div>
 <div id="mAdminShortGames" class="hq-screen hidden"><div class="galma-hq-page"><div class="galma-hq-header"><h3 style="margin:0">⚑ Подозрительные игроки</h3><button class="close-x" onclick="closeShortGameReviews()">← Назад</button></div><div id="shortGameReviewContent" class="galma-hq-content modal-scroll"><div class="galma-admin-muted">Загрузка списка…</div></div></div></div>
 <div id="mAdminGambit" class="hq-screen hidden"><div class="galma-hq-page"><div class="galma-hq-header"><h3 style="margin:0">✦ Золотой гамбит · штабной пульт</h3><button class="close-x" onclick="closeAdminGambitPanel()">← Назад</button></div><div id="mAdminGambitContent" class="galma-hq-content modal-scroll"><div class="galma-admin-section"><h4>Текущий этап</h4><div id="gambitAdminCurrent" class="galma-admin-muted"></div></div><div class="galma-admin-section"><h4>Победитель этапа</h4><div id="gambitAdminWinner" class="galma-admin-muted">Победитель пока не определён.</div><button class="sec" style="width:100%;margin-top:7px" onclick="showGambitWinnerMoves()">Просмотреть ходы победителя</button><button class="sec" style="width:100%;margin-top:7px" onclick="createGambitGazetteDraft()">Создать черновик новости Gazette</button><div id="gambitAdminMoves" class="galma-admin-section hidden"></div></div></div></div></div>
@@ -10558,7 +10558,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&window.re
 window.addEventListener('focus',()=>{if(window.refreshGalmaServerHall)window.refreshGalmaServerHall()});
 const oldCreate=window.createTable;window.createTable=function(){if($('crGameType')?.value==='gambit'){startGoldGambit();hide('mCreate');return}return oldCreate.apply(this,arguments)};
 window.openAdminDoor=()=>{if(!isGuest&&isReservedAdminNick(me.nick)){door=true;openAdminPanel();return}$('adminDoorPassword').value='';$('adminDoorError').textContent='';show('mAdminDoor')};
-window.unlockAdminDoor=()=>{$('adminDoorError').textContent='Доступ к штабу выдаётся только серверным аккаунтам с ролью admin.'};
+window.unlockAdminDoor=()=>{$('adminDoorError').textContent='Доступ к штабу выдаётся только администраторам клуба.'};
 window.openAdminPanel=()=>{if(!admin())return;refresh();show('mAdminPanel');document.body.classList.add('galma-hq-open')};
 window.closeAdminDoor=()=>{door=false;window.galmaAdminDoorUnlocked=false;hide('mAdminPanel');document.body.classList.remove('galma-hq-open')};
 window.openGambitAdmin=()=>{if(!admin())return;hide('mAdminPanel');refresh();show('mAdminGambit')};
@@ -18320,8 +18320,7 @@ html,body{
  function adminOnly(){
   try{
    if(typeof me==='undefined'||!me||isGuest)return false;
-   const nick=String(me.nick||'').trim().toLowerCase().replace(/[ё]/g,'е');
-   return ['ари','ari','морт','морти','morty'].includes(nick);
+   return String(me.id||'')==='a8f60528-510a-46cf-8d90-14aaa3c3ecce'||String(me.role||'').toLowerCase()==='admin';
   }catch(e){return false}
  }
  window.galmaCanAccessHQ=adminOnly;
@@ -18363,6 +18362,7 @@ html,body{
  }
  document.addEventListener('DOMContentLoaded',sync);
  window.addEventListener('pageshow',sync);
+ window.addEventListener('galma-profile-ready',()=>setTimeout(sync,0));
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
  const previousToggle=window.toggleMenu;
  if(typeof previousToggle==='function')window.toggleMenu=function(s){const result=previousToggle.apply(this,arguments);sync();return result};
@@ -19019,8 +19019,12 @@ html,body{
   const keepRosterOpen=Boolean(document.getElementById('casperPeekRoster')&&!document.getElementById('casperPeekRoster').classList.contains('hidden'));
   Array.from(host.children).forEach(el=>{const heading=el.querySelector('b')?.textContent?.trim()||'';if(el.dataset.casperCard==='1'||heading.startsWith('Каспер · 3×4'))el.remove();});
   const invite=canInviteFromCurrentTable();
+  const bot=GALMA_HOME_BLOCKER_BOT,player=me&&me.id?me:null;
+  const person=p=>p?'<span style="display:inline-flex;align-items:center;gap:7px;padding:5px 8px;border:1px solid rgba(212,175,55,.18);border-radius:9px;background:rgba(0,0,0,.18)"><span class="ava-xs '+(typeof publicRatingStyle==='function'?publicRatingStyle(p,'m3x4').c:'')+'" style="width:34px;height:34px;flex:0 0 34px">'+avaH(p)+'</span><b>'+esc(p.nick)+'</b></span>':'';
   const card=document.createElement('div');card.className='box';card.id='casperPeekCard';card.dataset.casperCard='1';card.style.padding='9px';
-  card.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px"><b style="color:#f3c677">👻 Каспер · 3×4</b><span style="font-size:11px;color:#d8bd8e">Сейчас играют: '+roster.length+'</span></div>'+
+  card.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px"><b style="color:#f3c677">Каспер · тренировочный стол</b><span style="font-size:11px;color:#d8bd8e">Играют: '+roster.length+'</span></div>'+
+   '<div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:7px 0 9px">'+person(player)+'<span style="color:#c9ad7a">✦</span>'+person(bot)+'</div>'+
+   '<div style="font-size:11px;line-height:1.55;color:#cbb99f;margin:0 0 8px">Формат 3×4 · личные параллельные партии · место доступно независимо от других игроков.</div>'+
    '<div style="display:flex;gap:7px;flex-wrap:wrap"><button type="button" style="flex:1;min-width:115px;padding:7px" onclick="switchPeekTable(\''+BOT_ID+'\',\'player\')">Сесть</button><button type="button" class="sec" style="flex:1;min-width:135px;padding:7px" onclick="galmaCasperTogglePeekRoster()">Кто играет</button></div>'+
    '<div id="casperPeekRoster" class="hidden" style="margin-top:7px">'+rosterMarkup(invite)+'</div>';
   host.appendChild(card);
@@ -19168,6 +19172,12 @@ html,body{
 })();
 </script>
 
+<style id="galma-champions-and-casper-card-fix">
+#tabTour .champ-feature-entry{display:flex!important;align-items:center!important;background:linear-gradient(115deg,#5a0c20 0%,#300813 58%,#17080d 100%)!important;border:1px solid rgba(214,70,88,.82)!important;color:#f5d9a9!important;box-shadow:inset 0 0 0 1px rgba(255,210,190,.09),0 5px 18px rgba(0,0,0,.35)!important}
+#tabTour .champ-feature-entry .champ-feature-crown{display:block!important;width:34px!important;height:34px!important;min-width:34px!important;object-fit:contain!important}
+#navChamp[hidden],#tabTour .champ-feature-entry[hidden]{display:none!important}
+#sideMenu .galma-admin-door-entry[hidden]{display:none!important}
+</style>
 <style id="galma-casper-controls-and-champions-icon">
 /* Карточка чемпионатов: единственная корона — загруженная эмблема, бордовая лакированная кнопка. */
 .champ-feature-entry{background:linear-gradient(115deg,#5a0c20 0%,#300813 58%,#17080d 100%)!important;border:1px solid rgba(214,70,88,.78)!important;color:#f5d9a9!important;box-shadow:inset 0 0 0 1px rgba(255,210,190,.09),0 5px 18px rgba(0,0,0,.35)!important}
@@ -19182,6 +19192,40 @@ html,body{
 .admin-report-card{padding:11px;margin:9px 0;border:1px solid rgba(211,166,91,.25);border-radius:10px;background:linear-gradient(145deg,rgba(42,24,18,.68),rgba(10,7,6,.75));color:#e8d7bb}
 .admin-report-head{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;margin-bottom:7px}.admin-report-meta{font-size:10px;color:#bda98d;line-height:1.5}.admin-report-text{white-space:pre-wrap;overflow-wrap:anywhere;margin:7px 0;color:#f2e2c8;font-size:13px}.admin-report-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}.admin-report-actions button{flex:1;min-width:110px;padding:7px 8px;font-size:11px}
 </style>
+<script id="galma-championships-global-feature">
+(function(){
+ 'use strict';
+ const KEY='championships_enabled';let enabled=false,loading=false;
+ const client=()=>window.galmaSupabase;
+ const admin=()=>typeof window.galmaCanAccessHQ==='function'&&window.galmaCanAccessHQ();
+ function paint(){
+  const nav=document.getElementById('navChamp'),entry=document.querySelector('#tabTour .champ-feature-entry');
+  if(nav){nav.hidden=!enabled;nav.style.display=enabled?'':'none';nav.setAttribute('aria-hidden',enabled?'false':'true');nav.tabIndex=enabled?0:-1;}
+  if(entry){entry.hidden=!enabled;entry.style.display=enabled?'':'none';}
+  const toggle=document.getElementById('championshipsFeatureToggle'),status=document.getElementById('championshipsFeatureStatus');
+  if(toggle){toggle.checked=enabled;toggle.disabled=!admin()||loading;}
+  if(status)status.textContent=loading?'Сохраняем настройку…':(enabled?'Раздел открыт всем участникам клуба.':'Раздел скрыт для всех участников.');
+ }
+ async function load(){
+  const sb=client();if(!sb){enabled=false;paint();return;}
+  try{const {data,error}=await sb.from('galma_settings').select('value').eq('key',KEY).maybeSingle();if(error)throw error;enabled=Boolean(data&&data.value===true);}
+  catch(error){console.warn('Championships feature flag load failed:',error);enabled=false;}
+  paint();
+ }
+ window.galmaSetChampionshipsEnabled=async function(value){
+  if(!admin()){paint();return false;}const sb=client();if(!sb)return false;
+  const toggle=document.getElementById('championshipsFeatureToggle');loading=true;paint();
+  try{const {data,error}=await sb.from('galma_settings').update({value:Boolean(value),updated_by:me.id,updated_at:new Date().toISOString()}).eq('key',KEY).select('key,value').single();if(error)throw error;if(!data)throw new Error('Сервер не подтвердил изменение настройки.');enabled=Boolean(data.value);loading=false;paint();return true;}
+  catch(error){console.error('Championships feature flag update failed:',error);loading=false;paint();if(toggle)toggle.checked=enabled;if(typeof pop==='function')pop('Не удалось изменить настройку','Сервер не сохранил показ чемпионатов. Попробуйте ещё раз.',true);return false;}
+ };
+ const originalGoTab=window.goTab;
+ if(typeof originalGoTab==='function')window.goTab=function(tab){if(tab==='champ'&&!enabled){if(typeof pop==='function')pop('Чемпионаты пока закрыты','Администрация клуба ещё не открыла этот раздел.',false);return false;}return originalGoTab.apply(this,arguments);};
+ window.addEventListener('galma-profile-ready',()=>{load();paint();});
+ document.addEventListener('DOMContentLoaded',load);window.addEventListener('focus',()=>{if(!document.hidden)load();});
+ setInterval(()=>{if(!document.hidden)load();},20000);paint();
+})();
+</script>
+
 <script id="galma-admin-reports-inbox">
 (function(){
  'use strict';
