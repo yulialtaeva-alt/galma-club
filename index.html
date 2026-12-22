@@ -19238,8 +19238,8 @@ html,body{
   if(!client()){formStatus('Нет соединения с сервером клуба. Попробуйте позже.',true);return false;}
   if(button){button.disabled=true;button.textContent='Отправляем…';}
   try{
-   const {data,error}=await client().from('club_support_requests').insert({user_id:String(me.id),nickname:String(me.nick||'Участник').slice(0,80),message}).select('id').single();
-   if(error)throw error;if(!data)throw new Error('Сервер не подтвердил получение обращения.');
+   const {error}=await client().from('club_support_requests').insert({user_id:String(me.id),nickname:String(me.nick||'Участник').slice(0,80),message});
+   if(error)throw error;
    $('helpT').value='';formStatus('Обращение доставлено в Штаб клуба. Спасибо!',false);
    if(typeof pop==='function')pop('Обращение отправлено','Сообщение сохранено в системе поддержки клуба.',false);
    return true;
@@ -19285,7 +19285,7 @@ html,body{
  function notice(message,error=false){const box=$id('adminReportsContent');if(box)box.innerHTML='<div class="galma-admin-muted" style="padding:12px;color:'+(error?'#ffaaa0':'#e5c994')+'">'+esc(message)+'</div>';}
  window.openAdminReports=async function(){
   if(!allowed())return false;
-  ['mAdminPanel','mAdminShortGames','mAdminGambit'].forEach(id=>$id(id)?.classList.add('hidden'));
+  ['mAdminPanel','mAdminShortGames','mAdminGambit','mAdminSupport'].forEach(id=>$id(id)?.classList.add('hidden'));
   $id('mAdminReports')?.classList.remove('hidden');
   await window.refreshAdminReports();
   return true;
