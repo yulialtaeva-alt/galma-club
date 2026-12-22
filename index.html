@@ -5822,7 +5822,7 @@ async function openCreate(){
   if(tbls.some(t=>t.owner==='me'))return pop('Внимание','У вас уже есть созданный стол!',true);
   const wrap=$('crDiagonalWrap'),toggle=$('crDiagonal'),home=$('crHomeLim'),mode=$('crMode');
   if(wrap){wrap.classList.add('hidden');wrap.dataset.eligible='0';}if(toggle)toggle.checked=false;if(home){home.disabled=false;home.value='40';}
-  if(mode&&!mode.dataset.diagonalModeBound){mode.addEventListener('change',()=>{if(mode.value==='tri'){if(toggle)toggle.checked=false;if(wrap)wrap.classList.add('hidden');}else if(wrap&&wrap.dataset.eligible==='1')wrap.classList.remove('hidden');});mode.dataset.diagonalModeBound='1';}
+  if(mode&&!mode.dataset.diagonalModeBound){mode.addEventListener('change',()=>{if(mode.value==='tri'){if(toggle)toggle.checked=false;if(home){home.disabled=false;home.value='40';}if(wrap)wrap.classList.add('hidden');}else if(wrap&&wrap.dataset.eligible==='1')wrap.classList.remove('hidden');});mode.dataset.diagonalModeBound='1';}
   show('mCreate');
   if(window.galmaSupabase&&me&&me.id&&!isGuest){try{const {data,error}=await window.galmaSupabase.rpc('galma_can_use_diagonal');if(!error&&data===true&&wrap){wrap.dataset.eligible='1';if(mode?.value!=='tri')wrap.classList.remove('hidden');}}catch(error){console.warn('Diagonal-corners eligibility check failed:',error);}}
 }
