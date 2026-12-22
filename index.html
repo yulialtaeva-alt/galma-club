@@ -3448,7 +3448,7 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
 @media(max-width:420px){#tabTour .raut-switch{flex-direction:column}#tabTour .raut-switch button{width:100%}}
 </style>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.1"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1"></script>
 
 <style id="galma-modal-mobile-and-layer-recovery">
 /* Keep the profile inside the mobile viewport and let its content scroll. */
@@ -12955,23 +12955,8 @@ if(window.galmaSupabase?.auth?.onAuthStateChange)window.galmaSupabase.auth.onAut
 
 <script id="galma-supabase-auth-bridge">
 window.GALMA_SUPABASE_CONFIG = { url: 'https://xglxikkyjmbtyctybvfq.supabase.co', anonKey: 'sb_publishable_v4G7FdiuHr987h6dEBPyNA_tiUNwSpj' };
-window.galmaAuthFetchDiagnostic = 'запрос ещё не начинался';
-const galmaAuthDiagnosticFetch = (...args) => {
-  const requestUrl = String(args[0] && args[0].url || args[0] || '');
-  const isAuthTokenRequest = requestUrl.includes('/auth/v1/token');
-  if (isAuthTokenRequest) window.galmaAuthFetchDiagnostic = 'запрос отправляется';
-  return window.fetch(...args).then(response => {
-    if (isAuthTokenRequest) window.galmaAuthFetchDiagnostic = 'HTTP ' + response.status;
-    return response;
-  }).catch(error => {
-    if (isAuthTokenRequest) window.galmaAuthFetchDiagnostic = String(error && error.name || 'Error') + ': ' + String(error && error.message || 'сетевая ошибка');
-    throw error;
-  });
-};
 window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonKey && window.supabase)
-  ? window.supabase.createClient(GALMA_SUPABASE_CONFIG.url, GALMA_SUPABASE_CONFIG.anonKey, {
-      global: { fetch: galmaAuthDiagnosticFetch }
-    })
+  ? window.supabase.createClient(GALMA_SUPABASE_CONFIG.url, GALMA_SUPABASE_CONFIG.anonKey)
   : null;
 
 (function () {
@@ -14056,8 +14041,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       if (!detail.startsWith('galma_timeout:') && !/Этап:/.test(message)) message += ' Этап: ' + authStage + '.';
       if (/fetch failed|failed to fetch|network|timeout|load failed/.test(detail)) {
         const technical = String(error && error.name || 'Error') + ': ' + String(error && error.message || 'без подробностей');
-        const fetchDiagnostic = String(window.galmaAuthFetchDiagnostic || 'нет данных');
-        message += ' Диагностика: ' + technical.slice(0, 120) + '; запрос авторизации: ' + fetchDiagnostic.slice(0, 90) + '.';
+        message += ' Диагностика: ' + technical.slice(0, 180) + '.';
       }
       pop('Не удалось выполнить операцию',message,true);
     } finally {
