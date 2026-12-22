@@ -13677,7 +13677,9 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       if (error) throw error;
       if (!data.user) throw new Error('Supabase не вернул пользователя.');
       authStage = 'проверка активной сессии';
-      const { error: sessionError } = await sb.rpc('galma_claim_active_session');
+      const { error: sessionError } = await withGalmaTimeout(
+        sb.rpc('galma_claim_active_session'), 20000, 'проверка активной сессии'
+      );
       if (sessionError) throw sessionError;
       // Start the already-preloaded chime as soon as authentication and the active-session claim succeed.
       playGalmaLoginChime();
@@ -13702,6 +13704,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       else if (/fetch failed|failed to fetch|network|timeout|load failed/.test(detail)) message='Не удалось связаться с сервером. Проверьте соединение и попробуйте ещё раз.';
       else if (/row-level security|permission denied|not allowed/.test(detail) || code==='42501') message='Сервер отклонил сохранение данных профиля. Проверьте настройки доступа.';
       if (/fetch failed|failed to fetch|network|timeout|load failed/.test(detail)) message += ' Этап: ' + authStage + '.';
+      if (!detail.startsWith('galma_timeout:') && !/Этап:/.test(message)) message += ' Этап: ' + authStage + '.';
       pop('Не удалось выполнить операцию',message,true);
     } finally {
       galmaAuthRequestInFlight = false;
