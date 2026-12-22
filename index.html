@@ -14500,7 +14500,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   }
   let liveRatingRefreshBusy=false,activeStateRefreshBusy=false,visibleRatingsRefreshBusy=false,lastVisibleRatingsRefresh=0,rosterHydrationVersion=0,visibleRatingRefreshVersion=0,matchRatingRefreshVersion=0;
   async function refreshVisibleServerRatings(){
-    if(visibleRatingsRefreshBusy||serverResultBusy||!me||!me.id||Date.now()-lastVisibleRatingsRefresh<3000)return;
+    // The local placeholder profile uses id='me'. Never send that sentinel to Supabase.
+    if(visibleRatingsRefreshBusy||serverResultBusy||!me||!me.id||String(me.id)==='me'||String(me.id)!==String(activeUid)||Date.now()-lastVisibleRatingsRefresh<3000)return;
     const ids=[...new Set([String(me.id),...tbls.filter(t=>t&&t.serverBacked).flatMap(t=>[t.p1,t.p2,...(t.sp||[])])
       .filter(id=>id&&id!=='me').map(String)])];
     if(!ids.length)return;
@@ -14601,6 +14602,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   window.addEventListener('pageshow',resumeHallSync);
   window.addEventListener('focus',resumeHallSync);
   function startRealtime(uid){
+    // 'me' is the local guest placeholder, not a Supabase auth user UUID.
+    if(!uid||String(uid)==='me')return;
     if(activeUid===uid&&channel){ensureHallPolling();return;}
     if(channel){sb.removeChannel(channel);channel=null;}
     activeUid=uid;
