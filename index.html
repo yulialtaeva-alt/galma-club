@@ -19175,7 +19175,7 @@ html,body{
 <style id="galma-champions-and-casper-card-fix">
 #tabTour .champ-feature-entry{display:flex!important;align-items:center!important;background:linear-gradient(115deg,#5a0c20 0%,#300813 58%,#17080d 100%)!important;border:1px solid rgba(214,70,88,.82)!important;color:#f5d9a9!important;box-shadow:inset 0 0 0 1px rgba(255,210,190,.09),0 5px 18px rgba(0,0,0,.35)!important}
 #tabTour .champ-feature-entry .champ-feature-crown{display:block!important;width:34px!important;height:34px!important;min-width:34px!important;object-fit:contain!important}
-#navChamp[hidden],#tabTour .champ-feature-entry[hidden]{display:none!important}
+#navChamp[hidden]{display:none!important}
 #sideMenu .galma-admin-door-entry[hidden]{display:none!important}
 </style>
 <style id="galma-casper-controls-and-champions-icon">
@@ -19199,9 +19199,8 @@ html,body{
  const client=()=>window.galmaSupabase;
  const admin=()=>typeof window.galmaCanAccessHQ==='function'&&window.galmaCanAccessHQ();
  function paint(){
-  const nav=document.getElementById('navChamp'),entry=document.querySelector('#tabTour .champ-feature-entry');
+  const nav=document.getElementById('navChamp');
   if(nav){nav.hidden=!enabled;nav.style.display=enabled?'':'none';nav.setAttribute('aria-hidden',enabled?'false':'true');nav.tabIndex=enabled?0:-1;}
-  if(entry){entry.hidden=!enabled;entry.style.display=enabled?'':'none';}
   const toggle=document.getElementById('championshipsFeatureToggle'),status=document.getElementById('championshipsFeatureStatus');
   if(toggle){toggle.checked=enabled;toggle.disabled=!admin()||loading;}
   if(status)status.textContent=loading?'Сохраняем настройку…':(enabled?'Раздел открыт всем участникам клуба.':'Раздел скрыт для всех участников.');
@@ -19218,8 +19217,6 @@ html,body{
   try{const {data,error}=await sb.from('galma_settings').update({value:Boolean(value),updated_by:me.id,updated_at:new Date().toISOString()}).eq('key',KEY).select('key,value').single();if(error)throw error;if(!data)throw new Error('Сервер не подтвердил изменение настройки.');enabled=Boolean(data.value);loading=false;paint();return true;}
   catch(error){console.error('Championships feature flag update failed:',error);loading=false;paint();if(toggle)toggle.checked=enabled;if(typeof pop==='function')pop('Не удалось изменить настройку','Сервер не сохранил показ чемпионатов. Попробуйте ещё раз.',true);return false;}
  };
- const originalGoTab=window.goTab;
- if(typeof originalGoTab==='function')window.goTab=function(tab){if(tab==='champ'&&!enabled){if(typeof pop==='function')pop('Чемпионаты пока закрыты','Администрация клуба ещё не открыла этот раздел.',false);return false;}return originalGoTab.apply(this,arguments);};
  window.addEventListener('galma-profile-ready',()=>{load();paint();});
  document.addEventListener('DOMContentLoaded',load);window.addEventListener('focus',()=>{if(!document.hidden)load();});
  setInterval(()=>{if(!document.hidden)load();},20000);paint();
