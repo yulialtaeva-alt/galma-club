@@ -13986,7 +13986,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         if (!/load failed|failed to fetch|fetch failed|network|galma_timeout|timeout/.test(reason)) throw primaryError;
         const tokenData = await new Promise((resolve, reject) => {
           const xhr = new XMLHttpRequest();
-          xhr.open('POST', GALMA_SUPABASE_CONFIG.url.replace(/\\/$/, '') + '/auth/v1/token?grant_type=password', true);
+          const authBaseUrl = GALMA_SUPABASE_CONFIG.url.endsWith('/') ? GALMA_SUPABASE_CONFIG.url.slice(0, -1) : GALMA_SUPABASE_CONFIG.url;
+          xhr.open('POST', authBaseUrl + '/auth/v1/token?grant_type=password', true);
           xhr.timeout = 12000;
           xhr.setRequestHeader('apikey', GALMA_SUPABASE_CONFIG.anonKey);
           xhr.setRequestHeader('Content-Type', 'application/json');
