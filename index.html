@@ -13660,6 +13660,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       const { data, error } = await sb.auth.signInWithPassword({ email, password });
       if (error) throw error;
       if (!data.user) throw new Error('Supabase не вернул пользователя.');
+      authStage = 'проверка активной сессии';
       const { error: sessionError } = await sb.rpc('galma_claim_active_session');
       if (sessionError) throw sessionError;
       // Start the already-preloaded chime as soon as authentication and the active-session claim succeed.
