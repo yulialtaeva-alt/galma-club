@@ -5514,16 +5514,10 @@ async function joinPreviewTable(newRole){
   if(isKasper){
     if(newRole!=='player')return;
     if(gameLive&&activeTableId&&role==='player')return pop('Партия ещё идёт','Сначала завершите текущую партию или выйдите из неё.',true);
-    const playerKey=String(me&&me.id||('guest:'+Date.now()));
-    const sessionId='galma_home_blocker_3x4:'+playerKey;
-    let session=tbls.find(t=>String(t.id)===sessionId);
-    if(!session){
-      session={...lobby,id:sessionId,owner:playerKey,n:'Каспер',p1:'me',p2:GALMA_HOME_BLOCKER_BOT.id,sp:[],state:null,isBotPractice:true,serverBacked:false};
-      tbls.push(session);
-    }else{
-      session.p1='me';session.p2=GALMA_HOME_BLOCKER_BOT.id;session.sp=(session.sp||[]).filter(x=>x!=='me');session.isBotPractice=true;session.serverBacked=false;
-    }
-    curT=session;hide('mPrev');return joinTable('player');
+    // Each visitor has their own browser-local hall state. Reuse the original
+    // Casper table ID so existing game state, resume checks and replay records
+    // continue to work; the server presence roster is shared separately.
+    curT=lobby;hide('mPrev');return joinTable('player');
   }
   if(gameLive&&activeTableId&&String(activeTableId)!==String(lobby.id)&&role==='player')return pop('Партия ещё идёт','Сначала завершите текущую партию или выйдите из неё.',true);
   let target=lobby;
