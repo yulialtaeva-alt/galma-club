@@ -14140,7 +14140,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
 
     const now = Date.now();
     if (GROS_LION_AVATARS.includes(dAva.avaV) && !isGrosNick(me.nick)) { pop('Личная коллекция','Эти аватарки принадлежат Большому Льву.',true); return false; }
-    if (!isAriAvatarAccount() && !isGrosNick(me.nick) && me.tAva && now - me.tAva < DAY14) {
+    if (RYBA_PILA_AVATARS.includes(dAva.avaV) && !isRybaPilaNick(me.nick)) { pop('Личная коллекция','Эти аватарки предназначены только для Рыбы-пилы.',true); return false; }
+    if (!isAriAvatarAccount() && !isGrosNick(me.nick) && !isRybaPilaNick(me.nick) && me.tAva && now - me.tAva < DAY14) {
       const left = Math.ceil((DAY14 - (now - me.tAva)) / 864e5);
       pop('Ограничение', 'Сменить аватарку можно через ' + left + ' дн.', true);
       return false;
