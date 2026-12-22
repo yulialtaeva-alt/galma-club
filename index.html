@@ -12955,40 +12955,8 @@ if(window.galmaSupabase?.auth?.onAuthStateChange)window.galmaSupabase.auth.onAut
 
 <script id="galma-supabase-auth-bridge">
 window.GALMA_SUPABASE_CONFIG = { url: 'https://xglxikkyjmbtyctybvfq.supabase.co', anonKey: 'sb_publishable_v4G7FdiuHr987h6dEBPyNA_tiUNwSpj' };
-// Temporary, privacy-safe diagnostics for the iPad sign-in timeout.
-// Record only whether the Auth request carries an apikey header and its HTTP outcome;
-// never record the key, credentials, request body, or tokens.
-window.galmaAuthDiagnostics = { last: null };
-const galmaAuthDiagnosticFetch = async (input, init = {}) => {
-  const requestUrl = typeof input === 'string' ? input : (input && input.url) || '';
-  if (!/\/auth\/v1\/token(?:[?]|$)/.test(requestUrl)) return window.fetch(input, init);
-  const headers = new Headers(input instanceof Request ? input.headers : undefined);
-  new Headers(init.headers || {}).forEach((value, key) => headers.set(key, value));
-  const diagnostic = {
-    startedAt: Date.now(),
-    apikeyPresent: headers.has('apikey'),
-    outcome: 'pending',
-    status: null,
-    durationMs: null
-  };
-  window.galmaAuthDiagnostics.last = diagnostic;
-  try {
-    const response = await window.fetch(input, init);
-    diagnostic.outcome = 'response';
-    diagnostic.status = response.status;
-    diagnostic.durationMs = Date.now() - diagnostic.startedAt;
-    return response;
-  } catch (error) {
-    diagnostic.outcome = 'network_error';
-    diagnostic.errorName = String(error && error.name || 'Error');
-    diagnostic.durationMs = Date.now() - diagnostic.startedAt;
-    throw error;
-  }
-};
 window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonKey && window.supabase)
-  ? window.supabase.createClient(GALMA_SUPABASE_CONFIG.url, GALMA_SUPABASE_CONFIG.anonKey, {
-      global: { fetch: galmaAuthDiagnosticFetch }
-    })
+  ? window.supabase.createClient(GALMA_SUPABASE_CONFIG.url, GALMA_SUPABASE_CONFIG.anonKey)
   : null;
 
 (function () {
@@ -14080,17 +14048,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       const detail=String(error && error.message || '').toLowerCase();
       let message='Не удалось выполнить операцию. Попробуйте ещё раз.';
       if (detail.startsWith('galma_timeout:')) message='Сервер не завершил этап «' + detail.slice('galma_timeout:'.length) + '» за отведённое время. Повторите вход позже.';
-      if (authStage === 'проверка логина и пароля' && window.galmaAuthDiagnostics && window.galmaAuthDiagnostics.last) {
-        const diagnostic = window.galmaAuthDiagnostics.last;
-        const apiKeyState = diagnostic.apikeyPresent ? 'присутствует' : 'отсутствует';
-        const resultState = diagnostic.outcome === 'response'
-          ? 'получен HTTP ' + diagnostic.status
-          : diagnostic.outcome === 'network_error'
-            ? 'сетевая ошибка (' + (diagnostic.errorName || 'неизвестно') + ')'
-            : 'ответ сервера не получен';
-        message += ' Диагностика: API-ключ в запросе ' + apiKeyState + '; ' + resultState + '.';
-      }
-      else if (/invalid login credentials|invalid_credentials|invalid password/.test(detail) || code==='invalid_credentials') message='Неверный ник или пароль.';
+      if (/invalid login credentials|invalid_credentials|invalid password/.test(detail) || code==='invalid_credentials') message='Неверный ник или пароль.';
       else if (/already registered|user already exists|duplicate key|unique constraint/.test(detail) || code==='23505') message='Этот ник уже занят или аккаунт уже зарегистрирован.';
       else if (/password.*(weak|short|least)|at least 6 characters/.test(detail)) message='Пароль слишком короткий или не соответствует требованиям. Используйте не менее 6 символов.';
       else if (/email.*confirm|confirm.*email/.test(detail)) message='Аккаунт создан. Подтвердите адрес электронной почты, затем войдите.';
