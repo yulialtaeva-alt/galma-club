@@ -14047,6 +14047,28 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       const { data, error } = await galmaSignInWithPassword(email, password);
       if (error) throw error;
       if (!data.user) throw new Error('Supabase не вернул пользователя.');
+      // iOS Safari recovery: explicitly hydrate and verify the SDK session before
+      // any Galma REST/RPC calls. Auth can return HTTP 200 while subsequent
+      // PostgREST requests still leave without the user's bearer token.
+      if (!data.session || !data.session.access_token || !data.session.refresh_token) {
+        throw new Error('Supabase подтвердил вход, но не вернул полноценную сессию.');
+      }
+      authStage = 'восстановление авторизованной сессии';
+      const { data: hydratedSession, error: hydrateError } = await withGalmaTimeout(
+        sb.auth.setSession({
+          access_token: data.session.access_token,
+          refresh_token: data.session.refresh_token
+        }),
+        15000,
+        'восстановление авторизованной сессии'
+      );
+      if (hydrateError) throw hydrateError;
+      const { data: verifiedSession, error: verifySessionError } = await sb.auth.getSession();
+      if (verifySessionError) throw verifySessionError;
+      if (!verifiedSession || !verifiedSession.session ||
+          String(verifiedSession.session.user && verifiedSession.session.user.id) !== String(data.user.id)) {
+        throw new Error('Сессия входа не закрепилась в браузере. Запросы клуба остановлены до восстановления авторизации.');
+      }
       authStage = 'проверка активной сессии';
       const { error: sessionError } = await withGalmaTimeout(
         sb.rpc('galma_claim_active_session'), 20000, 'проверка активной сессии'
