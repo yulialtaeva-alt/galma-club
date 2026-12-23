@@ -13398,6 +13398,7 @@ window.testGalmaConnection = async function () {
   };
 
   let rosterRefreshPromise = null;
+  window.galmaResetRosterRefresh = () => { rosterRefreshPromise = null; };
   async function loadRegisteredPlayers() {
     const requestedUid = String(me && me.id || '');
     if (!requestedUid || isGuest) return;
@@ -13459,13 +13460,19 @@ window.testGalmaConnection = async function () {
     const uid = String(me && me.id || '');
     if (!uid || isGuest || document.hidden || galmaPresenceHeartbeatBusy) return;
     galmaPresenceHeartbeatBusy = true;
+    let timeoutId = null;
     try {
-      const { data, error } = await sb.rpc('galma_touch_presence');
+      const request = sb.rpc('galma_touch_presence');
+      const timeout = new Promise((_, reject) => {
+        timeoutId = setTimeout(() => reject(new Error('Presence request timed out')), 8000);
+      });
+      const { data, error } = await Promise.race([request, timeout]);
       if (error) throw error;
       if (data && me && String(me.id) === uid) me.lastSeenAt = Date.parse(data) || Date.now();
     } catch (error) {
       console.warn('Galma presence heartbeat failed:', error);
     } finally {
+      if (timeoutId) clearTimeout(timeoutId);
       galmaPresenceHeartbeatBusy = false;
     }
   }
@@ -13474,6 +13481,8 @@ window.testGalmaConnection = async function () {
     touchGalmaPresence();
     galmaPresenceHeartbeatTimer = setInterval(touchGalmaPresence, 30000);
   }
+  window.galmaTouchPresenceNow = touchGalmaPresence;
+  window.galmaLoadRegisteredPlayersNow = loadRegisteredPlayers;
   window.addEventListener('focus', touchGalmaPresence);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) touchGalmaPresence();
@@ -14804,18 +14813,27 @@ window.testGalmaConnection = async function () {
       // Avoid a second overlapping match-only request that could overwrite newer values.
     },1000);
   }
-  function resumeHallSync(){
-    if(document.visibilityState==='hidden')return;
-    const uid=String(me&&me.id||'');
-    if(uid){
-      if(activeUid!==uid||!channel)startRealtime(uid);
-      else{ensureHallPolling();refreshServerHall();}
-      return;
-    }
-    sb.auth.getSession().then(({data})=>{
+  let lastHallResumeAt=0;
+  async function resumeHallSync(){
+    if(document.visibilityState==='hidden'||!navigator.onLine||Date.now()-lastHallResumeAt<1200)return;
+    lastHallResumeAt=Date.now();
+    try{
+      const {data,error}=await sb.auth.getSession();
+      if(error)throw error;
       const sessionUid=String(data&&data.session&&data.session.user&&data.session.user.id||'');
-      if(sessionUid)startRealtime(sessionUid);
-    }).catch(error=>console.warn('Galma hall resume failed:',error));
+      const uid=String(me&&me.id||sessionUid||'');
+      if(!uid||(sessionUid&&sessionUid!==uid))return;
+      // iOS may suspend an in-flight fetch indefinitely. Release stale UI locks
+      // and replace the old Realtime channel when Safari returns to the foreground.
+      loading=false;refreshQueued=false;activeStateRefreshBusy=false;
+      if(typeof window.galmaResetRosterRefresh==='function')window.galmaResetRosterRefresh();
+      if(channel){try{await sb.removeChannel(channel);}catch(e){}channel=null;}
+      activeUid=null;
+      startRealtime(uid);
+      if(typeof window.galmaTouchPresenceNow==='function')window.galmaTouchPresenceNow();
+      if(typeof window.galmaLoadRegisteredPlayersNow==='function')window.galmaLoadRegisteredPlayersNow();
+      if(typeof window.drawHall==='function')window.drawHall();
+    }catch(error){console.warn('Galma hall resume failed:',error);}
   }
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')resumeHallSync();});
   window.addEventListener('pageshow',resumeHallSync);
