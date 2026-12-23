@@ -7269,6 +7269,9 @@ updateSoundButton();
 window.prepareGalmaGambitAudio();
 preloadGambitCelebrationAudio();
 
+const GALMA_ANDROID_MOVE=/Android/i.test(navigator.userAgent||'');
+const GALMA_MOVE_STEP_MS=GALMA_ANDROID_MOVE?280:310;
+const GALMA_MOVE_HOLD_MS=GALMA_ANDROID_MOVE?55:65;
 function animateMovePath(path,index=0,token=moveToken,serverManaged=false){
   if(token!==moveToken)return;
   if(!sel||!path||!path.length){moveBusy=false;return;}
@@ -7281,7 +7284,7 @@ function animateMovePath(path,index=0,token=moveToken,serverManaged=false){
   const points=[from,...path.map(([r,c])=>({r,c}))];
   const cells=points.map(p=>boardGrid?.querySelector(`.cell[data-r="${p.r}"][data-c="${p.c}"]`));
   if(!piece||cells.some(x=>!x)){
-    const stepMs=310,holdMs=65,soundLeadMs=250;
+    const stepMs=GALMA_MOVE_STEP_MS,holdMs=GALMA_MOVE_HOLD_MS,soundLeadMs=250;
     for(let i=1;i<=path.length;i++){const landMs=i*stepMs+(i-1)*holdMs-soundLeadMs;playMoveSound(Math.max(0,landMs)/1000);}
     setTimeout(()=>{
       if(token!==moveToken)return;
@@ -7304,7 +7307,7 @@ function animateMovePath(path,index=0,token=moveToken,serverManaged=false){
   // Flush the fixed sprite's first layout before starting WAAPI; iPad Safari can otherwise skip to the last frame.
   void ghost.offsetWidth;
   moveGhost=ghost;piece.style.visibility='hidden';moveHiddenPiece=piece;
-  const stepMs=310,holdMs=65,leadMs=40,soundLeadMs=250,totalMs=path.length*stepMs+Math.max(0,path.length-1)*holdMs;
+  const stepMs=GALMA_MOVE_STEP_MS,holdMs=GALMA_MOVE_HOLD_MS,leadMs=40,soundLeadMs=250,totalMs=path.length*stepMs+Math.max(0,path.length-1)*holdMs;
   /* Schedule impact audio substantially ahead of landing; animation timing remains unchanged. */
   for(let i=1;i<=path.length;i++){const landMs=leadMs+i*stepMs+(i-1)*holdMs-soundLeadMs;playMoveSound(Math.max(0,landMs)/1000);}
   const offsets=cells.map(cell=>{const rect=cell.getBoundingClientRect();return{x:rect.left+rect.width/2-(base.left+base.width/2),y:rect.top+rect.height/2-(base.top+base.height/2)};});
@@ -14915,7 +14918,7 @@ window.testGalmaConnection = async function () {
       // Keep the source square hidden until the authoritative board is repainted.
       // Restoring it here can flash the checker back on its old square on iOS Safari.
       piece.style.visibility='hidden';
-      const stepMs=310,holdMs=65,soundLeadMs=250,totalMs=path.length*stepMs+Math.max(0,path.length-1)*holdMs;
+      const stepMs=GALMA_MOVE_STEP_MS,holdMs=GALMA_MOVE_HOLD_MS,soundLeadMs=250,totalMs=path.length*stepMs+Math.max(0,path.length-1)*holdMs;
       // Match the move sound to every landing in the remote RAF animation.
       for(let i=1;i<=path.length;i++){
         const landMs=i*stepMs+(i-1)*holdMs-soundLeadMs;
@@ -15466,7 +15469,7 @@ window.testGalmaConnection = async function () {
         const data=moveResult.data;
         // The animation already began on the tap; wait only for its remaining
         // time before painting the authoritative server position.
-        const duration=path.length*310+Math.max(0,path.length-1)*65+180;
+        const duration=path.length*GALMA_MOVE_STEP_MS+Math.max(0,path.length-1)*GALMA_MOVE_HOLD_MS+180;
         // Do not make the next tap wait for the optional move-history query.
         // Apply the confirmed server position as soon as the checker animation ends.
         if(!pendingServerRow||Number(data.revision||0)>=Number(pendingServerRow.revision||0))pendingServerRow=data;
