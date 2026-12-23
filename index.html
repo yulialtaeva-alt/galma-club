@@ -13482,6 +13482,7 @@ window.testGalmaConnection = async function () {
     galmaPresenceHeartbeatTimer = setInterval(touchGalmaPresence, 30000);
   }
   window.galmaTouchPresenceNow = touchGalmaPresence;
+  window.galmaResetPresenceHeartbeat = () => { galmaPresenceHeartbeatBusy = false; };
   window.galmaLoadRegisteredPlayersNow = loadRegisteredPlayers;
   window.addEventListener('focus', touchGalmaPresence);
   document.addEventListener('visibilitychange', () => {
@@ -14826,7 +14827,11 @@ window.testGalmaConnection = async function () {
       // iOS may suspend an in-flight fetch indefinitely. Release stale UI locks
       // and replace the old Realtime channel when Safari returns to the foreground.
       loading=false;refreshQueued=false;activeStateRefreshBusy=false;
+      serverCreatePending=false;
+      const createButton=document.querySelector('#mCreate button:not(.close-x)');
+      if(createButton)createButton.disabled=false;
       if(typeof window.galmaResetRosterRefresh==='function')window.galmaResetRosterRefresh();
+      if(typeof window.galmaResetPresenceHeartbeat==='function')window.galmaResetPresenceHeartbeat();
       if(channel){try{await sb.removeChannel(channel);}catch(e){}channel=null;}
       activeUid=null;
       startRealtime(uid);
