@@ -10335,7 +10335,7 @@ const labActivityHost=$('vLab');if(labActivityHost){['pointerdown','keydown','sc
     p1Id,p1Nick,p2Id,p2Nick,winnerId,baseBoard:Array.isArray(row.initial_board)?row.initial_board:homeBoard(row.mode||'m3x3'),
     moves,board:Array.isArray(row.initial_board)?row.initial_board:homeBoard(row.mode||'m3x3'),
     moveCount:Number(row.move_count)||0,durationMs:Number(row.duration_ms)||0,
-    result:row.result||null,retentionClass:row.retention_class||'hall_7d'
+    result:row.result||null,retentionClass:row.retention_class||'hall_7d',diagonal:Boolean(replaySettings.diagonal)
    };
   }
   async function loadServerReplayArchive(){
@@ -10399,12 +10399,16 @@ const labActivityHost=$('vLab');if(labActivityHost){['pointerdown','keydown','sc
    let serverGames=[];
    try{serverGames=await loadServerReplayArchive()}catch(error){console.warn('Galma server replay archive load failed:',error&&error.message||error)}
    let serverSaved=[];try{serverSaved=await loadServerPersonalRecords()}catch(error){console.warn('Galma Observatory personal records load failed:',error&&error.message||error)}
+   try{if(localStorage.getItem('galma_observatory_test_reset_v1')!=='1'){localStorage.removeItem('galma_my_game_records');localStorage.setItem('galma_observatory_test_reset_v1','1');saved=[]}}catch(e){}
    if(request!==archiveRequest)return;
    const serverSavedIds=new Set(serverSaved.map(x=>String(x.serverRecordId||'')));
    saved=saved.filter(x=>!x.serverRecordId||!serverSavedIds.has(String(x.serverRecordId))).concat(serverSaved);
    const isHomeBotRecord=g=>Boolean(g&&(String(g.p1Id||'')===String(GALMA_HOME_BLOCKER_BOT.id)||String(g.p2Id||'')===String(GALMA_HOME_BLOCKER_BOT.id)||/клубный страж/i.test(String(g.p1Nick||'')+' '+String(g.p2Nick||''))));
-   // Убираем и старые локальные копии тренировок: они больше не должны засорять архив.
-   games=games.filter(g=>!isHomeBotRecord(g));
+   // Тестовые записи очищены; партии с диагональным правилом в Обсерваторию не попадают.
+   const isDiagonalArchiveRecord=g=>Boolean(g&&(g.diagonal||(g.settings&&g.settings.diagonal)));
+   games=games.filter(g=>!isDiagonalArchiveRecord(g)&&!isHomeBotRecord(g));
+   serverGames=serverGames.filter(g=>!isDiagonalArchiveRecord(g));
+   saved=saved.filter(g=>!isDiagonalArchiveRecord(g));
    saved=saved.filter(g=>!isHomeBotRecord(g)).map(g=>Object.assign({},g,{category:'saved'}));
    games=cleanGameArchive(games).map(g=>Object.assign({},g,{category:normalizeArchiveCategory(g)}));
    const serverMatchIds=new Set(serverGames.map(game=>String(game.matchId||'')));
@@ -10450,6 +10454,7 @@ const labActivityHost=$('vLab');if(labActivityHost){['pointerdown','keydown','sc
   window.labSaveHallRecord=async function(id){
    const g=(window._labArchiveLookup||[]).find(x=>String(x.id)===String(id));
    if(!g||g.category!=='hall')return;
+   if(g.diagonal||(g.settings&&g.settings.diagonal))return pop('Запись не сохранена','Партии с правилом «Диагональные уголки» не сохраняются в Обсерватории.',true);
    const sb=window.galmaSupabase;
    if(!sb||!me||!me.id||isGuest)return pop('Вход необходим','Чтобы хранить запись на сервере, войдите в клуб.',true);
    const moves=Array.isArray(g.moves)?g.moves:[];
