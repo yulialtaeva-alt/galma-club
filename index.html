@@ -19652,7 +19652,7 @@ html,body{
   Array.from(host.children).forEach(el=>{const heading=el.querySelector('b')?.textContent?.trim()||'';if(el.dataset.casperCard==='1'||heading.startsWith('Каспер · 3×4'))el.remove();});
   const invite=canInviteFromCurrentTable();
   const bot=GALMA_HOME_BLOCKER_BOT,player=me&&me.id&&roster.some(p=>String(p.id)===String(me.id))?me:null;
-  const person=p=>p?'<span class="peek-casper-player"><span class="ava-xs peek-hall-avatar '+(p===bot?'':publicRatingStyle(p,'m3x4').c)+'"' style="width:48px;height:48px;min-width:48px;min-height:48px;flex:0 0 48px;padding:0">'+avaH(p)+'</span><b>'+esc(p.nick)+'</b></span>':'';
+  const person=p=>p?'<span class="peek-casper-player"><span class="ava-xs peek-hall-avatar '+(p===bot?'peek-casper-bot-avatar':publicRatingStyle(p,'m3x4').c)+'"' style="width:48px;height:48px;min-width:48px;min-height:48px;flex:0 0 48px;padding:0">'+avaH(p)+'</span><b>'+esc(p.nick)+'</b></span>':'';
   const card=document.createElement('div');card.className='box';card.id='casperPeekCard';card.dataset.casperCard='1';card.style.padding='9px';
   card.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px"><b style="color:#f3c677">Каспер — Клубный страж (бот)</b><span style="font-size:11px;color:#d8bd8e">Играют: '+roster.length+'</span></div>'+
    '<div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:7px 0 9px">'+person(player)+'<span style="color:#c9ad7a">✦</span>'+person(bot)+'</div>'+
@@ -20558,12 +20558,12 @@ body:has(#mainWrap > #vAuth:not(.hidden)) #vGame{
 #peekBox .peek-lab-card .peek-hall-spectator-list{display:flex!important;flex-wrap:wrap!important;gap:6px 10px!important}
 </style>
 <style id="galma-quick-preview-avatar-and-layer-polish">
-#peekBox .peek-casper-player>.ava-xs,#peekBox .gambit-quick-card .ava-xs{
+#peekBox .peek-casper-bot-avatar,#peekBox .gambit-quick-card .ava-xs{
  width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important;max-width:48px!important;max-height:48px!important;flex:0 0 48px!important;
  padding:0!important;border:0!important;outline:0!important;box-shadow:none!important;border-radius:50%!important;background:transparent!important;overflow:hidden!important;
 }
-#peekBox .gambit-quick-card .ava-xs:before,#peekBox .gambit-quick-card .ava-xs:after,#peekBox .peek-casper-player>.ava-xs:before,#peekBox .peek-casper-player>.ava-xs:after{content:none!important;display:none!important}
-#peekBox .gambit-quick-card .ava-xs img,#peekBox .peek-casper-player>.ava-xs img{display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;border:0!important;outline:0!important;box-shadow:none!important;border-radius:50%!important}
+#peekBox .gambit-quick-card .ava-xs:before,#peekBox .gambit-quick-card .ava-xs:after,#peekBox .peek-casper-bot-avatar:before,#peekBox .peek-casper-bot-avatar:after{content:none!important;display:none!important}
+#peekBox .gambit-quick-card .ava-xs img,#peekBox .peek-casper-bot-avatar img{display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;border:0!important;outline:0!important;box-shadow:none!important;border-radius:50%!important}
 #peekBox .gambit-quick-card{padding:12px!important;border-radius:13px!important}
 #peekBox .gambit-quick-head{margin-bottom:8px!important;padding-bottom:7px!important}
 #peekBox .gambit-quick-title{font-size:16px!important}
