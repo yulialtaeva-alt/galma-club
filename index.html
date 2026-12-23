@@ -10235,21 +10235,20 @@ window.addEventListener('galma-profile-ready',()=>setTimeout(restoreHomeBotAfter
      const isMyTable=seatedByMe||watchingByMe||currentById;
      const friendAction=p=>Array.isArray(me.contacts)&&me.contacts.some(cid=>same(cid,p.id))?'<img src="contact_icon.webp.webp" alt="Контакт" title="В контактах" style="width:22px;height:22px;object-fit:contain;margin-left:4px">':'';
      const safeId=p=>String(p&&p.id||'').replace(/[^a-zA-Z0-9_-]/g,'');
-     const playerLine=(p,g,side)=>p?'<div class="peek-hall-person"><span class="peek-hall-piece '+(side==='white'?'white':'black')+'" aria-label="'+(side==='white'?'Белые':'Чёрные')+'"></span><span class="ava-xs peek-hall-avatar '+g+'" role="button" tabindex="0" onclick="event.preventDefault();event.stopPropagation();openPeekHallPlayerCard(&quot;'+safeId(p)+'&quot;)" style="cursor:pointer">'+avaH(p)+'</span><span class="peek-hall-player-name" onclick="event.stopPropagation();openPeekHallPlayerCard(&quot;'+safeId(p)+'&quot;)">'+escChat(p.nick)+' <small>('+displayRating(p)+')</small></span>'+friendAction(p)+'</div>':'<div class="peek-hall-free">Место свободно</div>';
+     const playerLine=(p,g)=>p?'<div class="peek-hall-person"><span class="ava-xs peek-hall-avatar '+g+'" role="button" tabindex="0" onclick="event.preventDefault();event.stopPropagation();openPeekHallPlayerCard(&quot;'+safeId(p)+'&quot;)" style="cursor:pointer">'+avaH(p)+'</span><span class="peek-hall-player-name" onclick="event.stopPropagation();openPeekHallPlayerCard(&quot;'+safeId(p)+'&quot;)">'+escChat(p.nick)+' <small>('+displayRating(p)+')</small></span>'+friendAction(p)+'</div>':'<div class="peek-hall-free">Место свободно</div>';
      const spectators=(t.sp||[]).map(id=>id==='me'?me:findP(id)).filter(p=>p&&!isCloakHiddenFromCurrentPlayer(p));
      const specLine=spectators.length?'<div class="peek-hall-spectator-list">'+spectators.map(p=>'<span class="peek-hall-spectator"><img class="galma-ui-icon" src="galma_eye.webp" alt="Зритель"><span class="ava-xs peek-hall-avatar '+publicRatingStyle(p,t.m||'total').c+'" role="button" tabindex="0" onclick="event.preventDefault();event.stopPropagation();openPeekHallPlayerCard(&quot;'+safeId(p)+'&quot;)" style="cursor:pointer">'+avaH(p)+'</span><span class="peek-hall-player-name" onclick="event.stopPropagation();openPeekHallPlayerCard(&quot;'+safeId(p)+'&quot;)">'+escChat(p.nick)+'</span>'+friendAction(p)+'</span>').join('')+'</div>':'';
      const live=Boolean(ensureTableState(t).gameLive),canSit=free&&playerRating(me)>=t.min,canWatch=true;
      const tableKey=String(t.id).replace(/[^a-zA-Z0-9_-]/g,'');
      const actions=(canSit?'<button type="button" class="peek-hall-action" onclick="labPeekOpenRegular(&quot;'+tableKey+'&quot;)"><img class="galma-ui-icon" src="galma_club_chair.webp" alt=""> Перейти за стол</button>':'')+(canWatch?'<button type="button" class="sec peek-hall-action" onclick="labPeekOpenRegular(&quot;'+tableKey+'&quot;)"><img class="galma-ui-icon" src="galma_eye.webp" alt=""> Посмотреть стол</button>':'');
-     const format={m3x3:'3×3',m3x4:'3×4',tri:'Треугольник'}[t.m]||escChat(t.m||'Классика');
      const ratingHint='';
-     return '<section class="box peek-hall-table-card"><div class="peek-hall-card-head"><b>'+escChat(t.n)+'</b><span class="'+(live?'is-live':'')+'">'+(live?'Идёт партия':'Ожидание')+'</span></div><div class="peek-hall-format">Формат '+format+'</div><div class="peek-hall-players">'+playerLine(p1,g1,'white')+playerLine(p2,g2,'black')+'</div>+(spectators.length?'<div class="peek-hall-spectators"><b><img class="galma-ui-icon" src="galma_eye.webp" alt=""> Зрители ('+spectators.length+')</b>'+specLine+'</div>':'')+'<div class="peek-hall-actions">'+actions+'</div>'+ratingHint+'</section>';
+     return '<section class="box peek-hall-table-card"><div class="peek-hall-card-head"><b>'+escChat(t.n)+'</b><span class="'+(live?'is-live':'')+'">'+(live?'Идёт партия':'Ожидание')+'</span></div><div class="peek-hall-players">'+playerLine(p1,g1)+playerLine(p2,g2)+'</div>'+(spectators.length?'<div class="peek-hall-spectators"><b><img class="galma-ui-icon" src="galma_eye.webp" alt=""> Зрители ('+spectators.length+')</b>'+specLine+'</div>':'')+'<div class="peek-hall-actions">'+actions+'</div>'+ratingHint+'</section>';
    }).join('');
    const labRows=[...new Map(tables.filter(t=>!t.invisible).map(t=>[String(t.serverRoomId||t.id),t])).values()];
-   const labs=labRows.map((t,labIndex)=>{
+   const labs=labRows.map(t=>{
      const bot=t.readyBot?findP(t.readyBot):null,p1=bot||findP(t.ownerId)||bots.find(p=>p.nick===t.owner)||(t.owner===me.nick?me:null),p2=t.seat2?(t.seat2===me.nick?me:(t.seat2Id&&t.seat2Id===me.id?me:t.seat2Player||findP(t.seat2Id)||bots.find(p=>p.nick===t.seat2)||null)):null;
      const viewers=(Array.isArray(t.viewers)?t.viewers:[]).filter(v=>{const p=v&&(v.id?findP(v.id):findP(v.nick));return !p||!isCloakHiddenFromCurrentPlayer(p)}),already=(t.owner===me.nick&&t.ownerPresent!==false)||t.seat2===me.nick||(t.seat2Id&&t.seat2Id===me.id),canJoin=!t.locked&&!t.joinClosed&&!t.seat2&&!already,canWatch=!t.locked&&!already;
-     const labPlayer=(p,isSecond)=>p?'<div class="peek-hall-person"><span class="peek-hall-piece '+(isSecond?'black':'white')+'" aria-label="'+(isSecond?'Чёрные':'Белые')+'"></span><span class="ava-xs peek-hall-avatar '+publicRatingStyle(p,'total').c+'" onclick="event.stopPropagation();openPeekHallPlayerCard(\''+p.id+'\')" style="cursor:pointer">'+avaH(p)+'</span><span class="peek-hall-player-name" onclick="event.stopPropagation();openPeekHallPlayerCard(\''+p.id+'\')" style="cursor:pointer">'+escChat(p.nick)+' <small>('+displayRating(p)+')</small></span>'+friendAction(p)+'</div>':'<div class="peek-hall-free">'+(isSecond&&t.joinClosed?'Подсадка закрыта':isSecond&&t.locked?'Стол закрыт':'Место свободно')+'</div>';
+     const labPlayer=(p,isSecond)=>p?'<div class="peek-hall-person"><span class="ava-xs peek-hall-avatar '+publicRatingStyle(p,'total').c+'" onclick="event.stopPropagation();openPeekHallPlayerCard(\''+p.id+'\')" style="cursor:pointer">'+avaH(p)+'</span><span class="peek-hall-player-name" onclick="event.stopPropagation();openPeekHallPlayerCard(\''+p.id+'\')" style="cursor:pointer">'+escChat(p.nick)+' <small>('+displayRating(p)+')</small></span>'+friendAction(p)+'</div>':'<div class="peek-hall-free">'+(isSecond&&t.joinClosed?'Подсадка закрыта':isSecond&&t.locked?'Стол закрыт':'Место свободно')+'</div>';
      const viewerLine=viewers.length?'<div>'+viewers.map(v=>{const p=v&&(v.id?findP(v.id):null);return p?'<span class="peek-hall-spectator" style="display:inline-flex;align-items:center;gap:7px;margin:4px 12px 4px 0"><span class="ava-xs peek-hall-avatar '+publicRatingStyle(p,'total').c+'" role="button" tabindex="0" onclick="event.preventDefault();event.stopPropagation();openPeekHallPlayerCard(\''+p.id+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openPeekHallPlayerCard(\''+p.id+'\')}" style="cursor:pointer">'+avaH(p)+'</span><span onclick="event.stopPropagation();openPeekHallPlayerCard(\''+p.id+'\')" style="cursor:pointer">'+escChat(p.nick)+'</span>'+friendAction(p)+'</span>':escChat(v&&v.nick||'Зритель')}).join('')+'</div>':'';
      const actions='<button type="button" class="sec peek-hall-action" onclick="event.preventDefault();event.stopPropagation();openLabPreview(\''+esc(t.id)+'\')"><img class="galma-ui-icon" src="galma_info.webp" alt=""> Информация о столе</button>'+(canJoin?'<button type="button" class="peek-hall-action" onclick="enterLabAsPlayer(\''+esc(t.id)+'\')"><img class="galma-ui-icon" src="galma_club_chair.webp" alt=""> Присоединиться игроком</button>':'')+(canWatch?'<button type="button" class="sec peek-hall-action" onclick="enterLabAsSpectator(\''+esc(t.id)+'\')"><img class="galma-ui-icon" src="galma_eye.webp" alt=""> Перейти зрителем</button>':'');
      const hasLabContact=[p1,p2,...viewers.map(v=>v&&(v.id?findP(v.id):findP(v.nick)))].some(p=>p&&Array.isArray(me.contacts)&&me.contacts.some(cid=>String(cid)===String(p.id)));return '<section class="box peek-hall-table-card peek-lab-card">'+(hasLabContact?'<div class="table-contact-row"><img src="contact_icon.webp.webp" alt="Контакт за столом"></div>':'')+'<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px"><b style="display:flex;align-items:center;gap:7px;color:#f3c677"><img src="IMG_2315.webp" alt="" style="width:25px;height:25px;object-fit:contain;filter:drop-shadow(0 0 3px rgba(235,190,111,.55))">Обсерватория · '+modeName(t.mode)+'</b>'+(t.locked?'<img src="nav_lock.webp" alt="Закрыто" style="width:26px;height:26px;object-fit:contain;vertical-align:middle;margin-left:5px">':'')+(t.joinClosed?'<img src="nav_seat_closed.webp" alt="Посадка запрещена" title="Посадка запрещена" style="width:26px;height:26px;object-fit:contain;vertical-align:middle;margin-left:5px">':'')+'<span style="font-size:11px;color:#d1bfa7">Эксперимент</span></div><div style="font-size:12px;line-height:1.8">'+labPlayer(p1,false)+labPlayer(p2,true)+(viewers.length?'<div style="margin-top:5px;border-top:1px solid rgba(212,175,55,.18);padding-top:5px"><b>👁️ Зрители ('+viewers.length+'):</b>'+viewerLine+'</div>':'')+'</div><div class="peek-hall-actions">'+actions+'</div></section>';
@@ -11265,19 +11264,15 @@ body.galma-hq-open{overflow:hidden!important}
      const avatar=card.querySelector('.ava-big');
      const nick=card.querySelector('.table-nick');
      const rating=card.querySelector('.gold-gambit-card-rating');
-     const avatarImage=avatar?avatar.querySelector('img'):null;
-     const avatarNode=document.createElement('button');
-     avatarNode.type='button';
-     avatarNode.className='ava-xs peek-hall-avatar gambit-quick-avatar '+(avatar?Array.from(avatar.classList).filter(c=>/^ring-/.test(c)).join(' '):'');
-     avatarNode.setAttribute('aria-label','Профиль участника Гамбита');
-     avatarNode.setAttribute('onclick',"event.preventDefault();event.stopPropagation();openPeekHallPlayerCard('"+id+"')");
-     if(avatarImage){
-       const image=avatarImage.cloneNode(true);
-       image.removeAttribute('width');image.removeAttribute('height');
-       image.style.cssText='display:block;width:100%;height:100%;max-width:none;max-height:none;object-fit:cover;object-position:center;border:0;border-radius:50%;background:transparent;box-shadow:none;';
-       avatarNode.appendChild(image);
-     }else{
-       avatarNode.textContent='♟';
+     const avatarNode=avatar?avatar.cloneNode(true):null;
+     if(avatarNode){
+       avatarNode.classList.remove('ava-big');
+       avatarNode.classList.add('ava-xs');
+       avatarNode.setAttribute('role','button');
+       avatarNode.setAttribute('tabindex','0');
+       avatarNode.setAttribute('onclick',"event.preventDefault();event.stopPropagation();openPeekHallPlayerCard('"+id+"')");
+       avatarNode.setAttribute('onkeydown',"if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();openPeekHallPlayerCard('"+id+"')}");
+       avatarNode.style.cssText='width:58px;height:58px;min-width:58px;min-height:58px;flex:0 0 58px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;border-radius:50%;pointer-events:auto;position:relative;z-index:5;';
      }
      const isFriend=Boolean(id&&Array.isArray(me.contacts)&&me.contacts.some(cid=>String(cid)===String(id)));
      card.className='box gambit-quick-card gold-gambit-hall-card';
@@ -11288,7 +11283,7 @@ body.galma-hq-open{overflow:hidden!important}
      const status=document.createElement('span');status.className='gambit-quick-status';status.textContent='Индивидуальное испытание';
      head.appendChild(title);head.appendChild(status);
      const participant=document.createElement('div');participant.className='gambit-quick-participant';
-     participant.appendChild(avatarNode);
+     if(avatarNode)participant.appendChild(avatarNode);
      const details=document.createElement('div');details.className='gambit-quick-details';
      const name=document.createElement('b');name.className='gambit-quick-name';name.textContent=nick?nick.textContent:'Участник';
      const score=document.createElement('span');score.className='gambit-quick-rating';score.textContent=rating?rating.textContent:'';
@@ -11296,10 +11291,11 @@ body.galma-hq-open{overflow:hidden!important}
      details.appendChild(name);details.appendChild(score);details.appendChild(note);participant.appendChild(details);
      if(isFriend){
        const mark=document.createElement('img');mark.src='contact_icon.webp.webp';mark.alt='Друг';mark.title='Друг';
-       mark.className='gambit-quick-friend-mark';mark.style.cssText='width:22px;height:22px;min-width:22px;object-fit:contain;flex:0 0 22px;margin-left:auto;';
+       mark.className='gambit-quick-friend-mark';mark.style.cssText='width:24px;height:24px;min-width:24px;object-fit:contain;flex:0 0 24px;margin-left:auto;';
        participant.appendChild(mark);
      }
-     const more=document.createElement('button');more.type='button';more.className='sec gambit-quick-info';more.innerHTML='<img class="galma-ui-icon" src="galma_info.webp" alt=""> Подробнее о столе';
+     const more=document.createElement('button');more.type='button';more.className='sec';more.style.cssText='width:100%;margin-top:6px;padding:7px';
+     more.innerHTML='<img class="galma-ui-icon" src="galma_info.webp" alt=""> Подробнее о столе';
      more.setAttribute('onclick',"event.preventDefault();event.stopPropagation();openGambitCardInfo('"+id+"')");
      card.appendChild(head);card.appendChild(participant);card.appendChild(more);
      card.removeAttribute('onclick');card.removeAttribute('role');card.removeAttribute('tabindex');
@@ -20802,175 +20798,4 @@ body:has(#mainWrap > #vAuth:not(.hidden)) #vGame{
 #peekBox .gambit-quick-card button,#peekBox .gambit-quick-card .btn,#peekBox .gambit-quick-card [role="button"]{font-size:13px!important;line-height:1.2!important;min-height:36px!important;padding:7px 10px!important;gap:7px!important}
 #peekBox .gambit-quick-card button img,#peekBox .gambit-quick-card .btn img,#peekBox .gambit-quick-card [role="button"] img,#peekBox .gambit-quick-card button .galma-ui-icon{width:18px!important;height:18px!important;min-width:18px!important;min-height:18px!important;max-width:18px!important;max-height:18px!important;object-fit:contain!important}
 #peekBox .gambit-quick-title{font-size:14px!important}#peekBox .gambit-quick-name{font-size:13px!important}#peekBox .gambit-quick-rating{font-size:12px!important}
-</style>
-
-<style id="galma-quick-hall-compact-unified-v1">
-/* Compact unified quick-hall cards; all decorative layers are non-interactive. */
-#mPeek .peek-hall-window{width:min(94vw,760px)!important;max-height:88dvh!important}
-#peekBox{padding:7px 9px calc(12px + env(safe-area-inset-bottom))!important;overflow-y:auto!important;overscroll-behavior:contain!important}
-#peekBox .peek-hall-table-card,#peekBox .peek-lab-card,#peekBox .gambit-quick-card,#peekBox #casperPeekCard{
- position:relative!important;display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;
- height:auto!important;min-height:0!important;box-sizing:border-box!important;margin:7px 0!important;padding:9px 10px!important;
- border:0!important;border-radius:12px!important;overflow:visible!important;isolation:isolate!important;
- box-shadow:0 5px 14px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,235,194,.10)!important;
-}
-#peekBox .peek-hall-table-card{background:linear-gradient(145deg,rgba(35,21,17,.92),rgba(10,8,8,.95))!important}
-#peekBox .peek-lab-card{background-color:#07101d!important;background-image:linear-gradient(180deg,rgba(4,8,19,.25),rgba(4,7,16,.48)),url('./observatory_bg.webp')!important;background-position:center!important;background-size:cover!important;background-repeat:no-repeat!important}
-#peekBox .gambit-quick-card{background-color:#130b0b!important;background-image:linear-gradient(145deg,rgba(13,7,8,.22),rgba(8,5,6,.45)),url('./gambit_marble_bg.webp?v=2')!important;background-position:center!important;background-size:cover!important;background-repeat:no-repeat!important}
-#peekBox .peek-hall-table-card:before,#peekBox .peek-lab-card:before,#peekBox .gambit-quick-card:before,#peekBox #casperPeekCard:before{
- content:""!important;position:absolute!important;inset:1px!important;z-index:8!important;pointer-events:none!important;border-radius:inherit!important;
- border:1px solid rgba(235,197,125,.78)!important;box-shadow:inset 0 0 0 1px rgba(255,231,185,.24),inset 0 0 0 3px rgba(17,10,9,.62),0 0 8px rgba(235,190,111,.18)!important
-}
-#peekBox .peek-hall-table-card:after,#peekBox .peek-lab-card:after,#peekBox .gambit-quick-card:after,#peekBox #casperPeekCard:after{
- content:""!important;position:absolute!important;inset:0!important;z-index:9!important;pointer-events:none!important;border-radius:inherit!important;
- background:radial-gradient(circle at 2% 20%,rgba(255,236,190,.9) 0 1px,rgba(255,222,159,.38) 2px,transparent 7px),
- radial-gradient(circle at 98% 64%,rgba(255,236,190,.85) 0 1px,rgba(255,222,159,.32) 2px,transparent 7px),
- radial-gradient(circle at 42% 1%,rgba(255,238,200,.55) 0 1px,transparent 5px)!important;
- animation:galmaPeekCardGlint 4.8s ease-in-out infinite alternate!important
-}
-@keyframes galmaPeekCardGlint{0%,100%{opacity:.42}50%{opacity:1}}
-#peekBox .peek-hall-table-card>* ,#peekBox .peek-lab-card>* ,#peekBox .gambit-quick-card>* ,#peekBox #casperPeekCard>*{position:relative;z-index:10}
-#peekBox .peek-hall-card-head{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:7px!important;margin:0 0 5px!important;padding:0 0 6px!important;border-bottom:1px solid rgba(221,184,119,.2)!important}
-#peekBox .peek-hall-card-head>b{font:700 14px/1.25 Arial,sans-serif!important;color:#f3c677!important;min-width:0!important;overflow-wrap:anywhere!important}
-#peekBox .peek-hall-card-head>span{font-size:10px!important;white-space:nowrap!important;padding:3px 6px!important}
-#peekBox .peek-hall-format{font-size:10px!important;color:#cbb995!important;margin:0 0 5px!important}
-#peekBox .peek-hall-players{display:flex!important;flex-direction:column!important;gap:3px!important}
-#peekBox .peek-hall-person{display:flex!important;align-items:center!important;gap:7px!important;min-height:0!important;margin:3px 0!important;flex-wrap:wrap!important}
-#peekBox .peek-hall-avatar{width:38px!important;height:38px!important;min-width:38px!important;min-height:38px!important;flex:0 0 38px!important}
-#peekBox .peek-hall-player-name{font-size:13px!important;line-height:1.2!important}
-#peekBox .peek-hall-player-name small{display:inline!important;margin:0 0 0 3px!important;font-size:10px!important}
-#peekBox .peek-hall-free{min-height:0!important;padding:3px 0 3px 19px!important;font-size:11px!important}
-#peekBox .peek-hall-piece{display:inline-block!important;width:9px!important;height:9px!important;flex:0 0 9px!important;border-radius:50%!important;box-shadow:0 0 4px rgba(255,220,150,.25)!important}
-#peekBox .peek-hall-piece.white{background:#f5ead5!important;border:1px solid #bca77d!important}
-#peekBox .peek-hall-piece.black{background:#171313!important;border:1px solid #b99b6b!important}
-#peekBox .peek-hall-spectators{margin-top:6px!important;padding-top:5px!important}
-#peekBox .peek-hall-spectators>b{font-size:11px!important}
-#peekBox .peek-hall-spectator-list{gap:5px!important;margin-top:4px!important}
-#peekBox .peek-hall-spectator{gap:4px!important;margin:2px 7px 2px 0!important;font-size:10px!important}
-#peekBox .peek-hall-spectator .peek-hall-avatar{width:27px!important;height:27px!important;min-width:27px!important;min-height:27px!important;flex-basis:27px!important}
-#peekBox .peek-hall-actions{display:flex!important;flex-wrap:wrap!important;gap:5px!important;margin-top:7px!important}
-#peekBox .peek-hall-action{flex:1 1 125px!important;min-width:0!important;min-height:34px!important;padding:6px 8px!important;font-size:11px!important;line-height:1.2!important;white-space:normal!important}
-#peekBox .peek-lab-card .peek-hall-card-head{margin-bottom:5px!important}
-#peekBox .peek-lab-card .peek-hall-person{min-height:0!important}
-#peekBox .peek-lab-card .peek-hall-avatar{width:38px!important;height:38px!important;min-width:38px!important;min-height:38px!important;flex-basis:38px!important}
-#peekBox .peek-lab-card .peek-hall-actions{position:relative!important;z-index:12!important;margin-top:7px!important}
-#peekBox .peek-lab-card .peek-hall-action{position:relative!important;z-index:12!important;pointer-events:auto!important}
-#peekBox .gambit-quick-head{margin-bottom:6px!important;padding-bottom:5px!important}
-#peekBox .gambit-quick-title{font-size:14px!important}
-#peekBox .gambit-quick-status{font-size:10px!important}
-#peekBox .gambit-quick-participant{gap:8px!important;min-height:0!important}
-#peekBox .gambit-quick-card .ava-xs{width:38px!important;height:38px!important;min-width:38px!important;min-height:38px!important;flex:0 0 38px!important}
-#peekBox .gambit-quick-name{font-size:13px!important}
-#peekBox .gambit-quick-rating{font-size:11px!important}
-#peekBox .gambit-quick-note{font-size:9px!important}
-#peekBox .gambit-quick-card button{min-height:32px!important;padding:5px 8px!important;font-size:11px!important}
-#peekBox #casperPeekCard{background:linear-gradient(145deg,rgba(35,21,17,.94),rgba(10,8,8,.97))!important}
-#peekBox #casperPeekCard .casper-peek-person{display:inline-flex!important;align-items:center!important;gap:6px!important;min-width:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important}
-#peekBox #casperPeekCard .casper-peek-avatar{width:38px!important;height:38px!important;min-width:38px!important;height:38px!important;flex:0 0 38px!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;border-radius:50%!important;overflow:hidden!important}
-#peekBox #casperPeekCard .casper-peek-avatar img{width:100%!important;height:100%!important;object-fit:cover!important;border-radius:50%!important}
-#peekBox #casperPeekCard .casper-peek-person b{font-size:12px!important;color:#f4e5c9!important}
-#peekBox #casperPeekCard .casper-peek-person small{font-size:10px!important;color:#d8bd8e!important}
-#peekBox #casperPeekCard button{min-height:34px!important;padding:6px 8px!important;font-size:11px!important}
-@media(max-width:390px){
- #peekBox{padding-left:6px!important;padding-right:6px!important}
- #peekBox .peek-hall-table-card,#peekBox .peek-lab-card,#peekBox .gambit-quick-card,#peekBox #casperPeekCard{padding:8px!important}
- #peekBox .peek-hall-card-head>b{font-size:13px!important}
- #peekBox .peek-hall-action{flex-basis:110px!important}
-}
-@media(prefers-reduced-motion:reduce){#peekBox .peek-hall-table-card:after,#peekBox .peek-lab-card:after,#peekBox .gambit-quick-card:after,#peekBox #casperPeekCard:after{animation:none!important}}
-</style>
-
-<style id="galma-quick-peek-final-polish-observatory-gambit">
-/* Observatory: enlarge the whole avatar medallion, keeping the portrait proportionate
-   and the player's existing league ring visible. */
-#peekBox .t-card.lab-hall-card .table-players .ava-xs,
-#peekBox .t-card.lab-hall-card .table-players .peek-hall-avatar{
-  width:64px!important;height:64px!important;min-width:64px!important;min-height:64px!important;
-  flex:0 0 64px!important;padding:2px!important;box-sizing:border-box!important;
-  border-radius:50%!important;overflow:hidden!important;display:inline-flex!important;
-  align-items:center!important;justify-content:center!important;
-}
-#peekBox .t-card.lab-hall-card .table-players .ava-xs img,
-#peekBox .t-card.lab-hall-card .table-players .peek-hall-avatar img{
-  display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;
-  object-fit:cover!important;object-position:center!important;border-radius:50%!important;
-}
-#peekBox .peek-observatory-viewer .peek-hall-avatar{
-  width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important;
-  flex:0 0 32px!important;overflow:hidden!important;
-}
-#peekBox .peek-observatory-viewer .peek-hall-avatar img{width:100%!important;height:100%!important;object-fit:cover!important;border-radius:50%!important}
-
-/* Three-part league medallion: inner edge, dark separation ring, outer league contour and glow. */
-#peekBox .peek-hall-avatar.ring-red,#peekBox .gambit-quick-avatar.ring-red,
-#mGambitCardInfo .ava-xs.ring-red{
- border:1.5px solid #b52438!important;
- box-shadow:0 0 0 1.5px #16090d,0 0 0 3px #b52438,0 0 0 4.5px rgba(245,211,157,.78),0 0 12px 4px rgba(185,30,52,.42)!important;
-}
-#peekBox .peek-hall-avatar.ring-green,#peekBox .gambit-quick-avatar.ring-green,
-#mGambitCardInfo .ava-xs.ring-green{
- border:1.5px solid #1e8758!important;
- box-shadow:0 0 0 1.5px #16090d,0 0 0 3px #1e8758,0 0 0 4.5px rgba(245,211,157,.78),0 0 12px 4px rgba(28,138,88,.4)!important;
-}
-#peekBox .peek-hall-avatar.ring-purple,#peekBox .gambit-quick-avatar.ring-purple,
-#mGambitCardInfo .ava-xs.ring-purple{
- border:1.5px solid #8a4aa8!important;
- box-shadow:0 0 0 1.5px #16090d,0 0 0 3px #8a4aa8,0 0 0 4.5px rgba(245,211,157,.78),0 0 12px 4px rgba(138,72,170,.38)!important;
-}
-#peekBox .peek-hall-avatar.ring-blue,#peekBox .gambit-quick-avatar.ring-blue,
-#mGambitCardInfo .ava-xs.ring-blue{
- border:1.5px solid #2b64b0!important;
- box-shadow:0 0 0 1.5px #16090d,0 0 0 3px #2b64b0,0 0 0 4.5px rgba(245,211,157,.78),0 0 12px 4px rgba(40,100,180,.4)!important;
-}
-#peekBox .peek-hall-avatar.ring-cyan,#peekBox .gambit-quick-avatar.ring-cyan,
-#mGambitCardInfo .ava-xs.ring-cyan{
- border:1.5px solid #2296a1!important;
- box-shadow:0 0 0 1.5px #16090d,0 0 0 3px #2296a1,0 0 0 4.5px rgba(245,211,157,.78),0 0 12px 4px rgba(32,150,162,.38)!important;
-}
-#peekBox .peek-hall-avatar.ring-yellow,#peekBox .gambit-quick-avatar.ring-yellow,
-#mGambitCardInfo .ava-xs.ring-yellow{
- border:1.5px solid #d4a64e!important;
- box-shadow:0 0 0 1.5px #16090d,0 0 0 3px #d4a64e,0 0 0 4.5px rgba(245,211,157,.78),0 0 12px 4px rgba(212,166,78,.38)!important;
-}
-
-/* Gambit: rebuild the broken cloned avatar as one clean, properly cropped medallion;
-   align title, nickname and rating with the common card hierarchy. */
-#peekBox .gambit-quick-card{
- padding:9px 11px!important;margin:7px 0!important;border-radius:13px!important;
- background-image:linear-gradient(145deg,rgba(10,6,7,.30),rgba(8,5,6,.48)),url('./gambit_marble_bg.webp?v=2')!important;
- background-position:center!important;background-size:cover!important;
-}
-#peekBox .gambit-quick-head{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;margin:0 0 7px!important;padding:0 0 6px!important}
-#peekBox .gambit-quick-title{font:700 15px/1.2 Forum,Georgia,serif!important;color:#f3c677!important}
-#peekBox .gambit-quick-status{font-size:10px!important;line-height:1.2!important}
-#peekBox .gambit-quick-participant{display:flex!important;align-items:center!important;gap:10px!important;min-height:60px!important}
-#peekBox .gambit-quick-avatar{
- display:inline-flex!important;width:60px!important;height:60px!important;min-width:60px!important;min-height:60px!important;
- flex:0 0 60px!important;padding:3px!important;box-sizing:border-box!important;overflow:hidden!important;
- border-radius:50%!important;background:rgba(10,7,6,.6)!important;cursor:pointer!important;
-}
-#peekBox .gambit-quick-avatar img{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;object-position:center!important;border-radius:50%!important}
-#peekBox .gambit-quick-details{display:flex!important;flex:1 1 auto!important;min-width:0!important;gap:3px!important}
-#peekBox .gambit-quick-name{font-size:15px!important;line-height:1.2!important;color:#fff0d5!important;overflow-wrap:anywhere!important}
-#peekBox .gambit-quick-rating{font-size:13px!important;line-height:1.2!important;color:#e1c79d!important}
-#peekBox .gambit-quick-note{font-size:10px!important;line-height:1.25!important;color:#c8b18d!important}
-#peekBox .gambit-quick-info{width:100%!important;min-height:36px!important;margin-top:7px!important;padding:7px 10px!important;border-radius:10px!important}
-#peekBox .gambit-quick-info img{width:16px!important;height:16px!important;object-fit:contain!important}
-#mGambitCardInfo .ava-xs{box-sizing:content-box!important;border-radius:50%!important;overflow:visible!important}
-@media(max-width:420px){
- #peekBox .t-card.lab-hall-card .table-players .ava-xs{width:60px!important;height:60px!important;min-width:60px!important;min-height:60px!important;flex-basis:60px!important}
- #peekBox .gambit-quick-avatar{width:56px!important;height:56px!important;min-width:56px!important;min-height:56px!important;flex-basis:56px!important}
- #peekBox .gambit-quick-title{font-size:14px!important}
-}
-</style>
-
-<style id="galma-quick-peek-observatory-league-ring-targets">
-/* The Observatory renderer uses .table-player .ava-xs rather than .peek-hall-avatar. */
-#peekBox .lab-hall-card .table-players .ava-xs.ring-red{border:1.5px solid #b52438!important;box-shadow:0 0 0 1.5px #16090d,0 0 0 3px #b52438,0 0 0 4.5px rgba(245,211,157,.78),0 0 12px 4px rgba(185,30,52,.42)!important}
-#peekBox .lab-hall-card .table-players .ava-xs.ring-green{border:1.5px solid #1e8758!important;box-shadow:0 0 0 1.5px #16090d,0 0 0 3px #1e8758,0 0 0 4.5px rgba(245,211,157,.78),0 0 12px 4px rgba(28,138,88,.4)!important}
-#peekBox .lab-hall-card .table-players .ava-xs.ring-purple{border:1.5px solid #8a4aa8!important;box-shadow:0 0 0 1.5px #16090d,0 0 0 3px #8a4aa8,0 0 0 4.5px rgba(245,211,157,.78),0 0 12px 4px rgba(138,72,170,.38)!important}
-#peekBox .lab-hall-card .table-players .ava-xs.ring-blue{border:1.5px solid #2b64b0!important;box-shadow:0 0 0 1.5px #16090d,0 0 0 3px #2b64b0,0 0 0 4.5px rgba(245,211,157,.78),0 0 12px 4px rgba(40,100,180,.4)!important}
-#peekBox .lab-hall-card .table-players .ava-xs.ring-cyan{border:1.5px solid #2296a1!important;box-shadow:0 0 0 1.5px #16090d,0 0 0 3px #2296a1,0 0 0 4.5px rgba(245,211,157,.78),0 0 12px 4px rgba(32,150,162,.38)!important}
-#peekBox .lab-hall-card .table-players .ava-xs.ring-yellow{border:1.5px solid #d4a64e!important;box-shadow:0 0 0 1.5px #16090d,0 0 0 3px #d4a64e,0 0 0 4.5px rgba(245,211,157,.78),0 0 12px 4px rgba(212,166,78,.38)!important}
-#peekBox .lab-hall-card .table-players .ava-xs.ring-black,#peekBox .lab-hall-card .table-players .ava-xs.ring-joker{border:1.5px solid #77706a!important;box-shadow:0 0 0 1.5px #16090d,0 0 0 3px #77706a,0 0 0 4.5px rgba(245,211,157,.72),0 0 12px 4px rgba(80,75,70,.34)!important}
 </style>
