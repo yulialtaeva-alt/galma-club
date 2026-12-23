@@ -7281,7 +7281,7 @@ function animateMovePath(path,index=0,token=moveToken,serverManaged=false){
   const points=[from,...path.map(([r,c])=>({r,c}))];
   const cells=points.map(p=>boardGrid?.querySelector(`.cell[data-r="${p.r}"][data-c="${p.c}"]`));
   if(!piece||cells.some(x=>!x)){
-    const stepMs=310,holdMs=65,soundLeadMs=350;
+    const stepMs=210,holdMs=25,soundLeadMs=250;
     for(let i=1;i<=path.length;i++){const landMs=i*stepMs+(i-1)*holdMs-soundLeadMs;playMoveSound(Math.max(0,landMs)/1000);}
     setTimeout(()=>{
       if(token!==moveToken)return;
@@ -7304,13 +7304,14 @@ function animateMovePath(path,index=0,token=moveToken,serverManaged=false){
   // Flush the fixed sprite's first layout before starting WAAPI; iPad Safari can otherwise skip to the last frame.
   void ghost.offsetWidth;
   moveGhost=ghost;piece.style.visibility='hidden';moveHiddenPiece=piece;
-  const stepMs=310,holdMs=65,leadMs=60,soundLeadMs=350,totalMs=path.length*stepMs+Math.max(0,path.length-1)*holdMs;
+  const stepMs=210,holdMs=25,leadMs=40,soundLeadMs=250,totalMs=path.length*stepMs+Math.max(0,path.length-1)*holdMs;
   /* Schedule impact audio substantially ahead of landing; animation timing remains unchanged. */
   for(let i=1;i<=path.length;i++){const landMs=leadMs+i*stepMs+(i-1)*holdMs-soundLeadMs;playMoveSound(Math.max(0,landMs)/1000);}
   const offsets=cells.map(cell=>{const rect=cell.getBoundingClientRect();return{x:rect.left+rect.width/2-(base.left+base.width/2),y:rect.top+rect.height/2-(base.top+base.height/2)};});
-  let finished=false,anim=null,frameId=0;
+  let finished=false,anim=null,frameId=0,fallbackTimer=null;
   const cleanup=()=>{
     if(frameId){cancelAnimationFrame(frameId);frameId=0;}
+    if(fallbackTimer){clearTimeout(fallbackTimer);fallbackTimer=null;}
     if(moveAnim===anim)moveAnim=null;
     if(moveGhost===ghost)moveGhost=null;
     if(moveHiddenPiece===piece)moveHiddenPiece=null;
@@ -7320,6 +7321,7 @@ function animateMovePath(path,index=0,token=moveToken,serverManaged=false){
   const commit=()=>{
     if(finished)return;finished=true;
     if(frameId){cancelAnimationFrame(frameId);frameId=0;}
+    if(fallbackTimer){clearTimeout(fallbackTimer);fallbackTimer=null;}
     if(token!==moveToken){cleanup();return;}
     // Server moves keep the travelling checker visible until the authoritative
     // board has been painted; removing it here creates a visible rollback/gap.
@@ -7349,6 +7351,8 @@ function animateMovePath(path,index=0,token=moveToken,serverManaged=false){
   }};
   moveAnim=anim;
   frameId=requestAnimationFrame(paint);
+  // Android browsers can occasionally pause RAF under load; never leave a move locked forever.
+  fallbackTimer=setTimeout(()=>{if(finished)return;const last=offsets[offsets.length-1];ghost.style.transform='translate3d('+last.x+'px,'+last.y+'px,0) scale('+(serverManaged?1:1.035)+')';commit();},totalMs+1100);
 }
 function mirrorMove(move){
   if(!move||typeof move.from!=='string'||typeof move.to!=='string')return null;
@@ -14911,17 +14915,19 @@ window.testGalmaConnection = async function () {
       // Keep the source square hidden until the authoritative board is repainted.
       // Restoring it here can flash the checker back on its old square on iOS Safari.
       piece.style.visibility='hidden';
-      const stepMs=310,holdMs=65,soundLeadMs=350,totalMs=path.length*stepMs+Math.max(0,path.length-1)*holdMs;
+      const stepMs=210,holdMs=25,soundLeadMs=250,totalMs=path.length*stepMs+Math.max(0,path.length-1)*holdMs;
       // Match the move sound to every landing in the remote RAF animation.
       for(let i=1;i<=path.length;i++){
         const landMs=i*stepMs+(i-1)*holdMs-soundLeadMs;
         playMoveSound(Math.max(0,landMs)/1000);
       }
-      let done=false,frameId=0;
+      let done=false,frameId=0,watchdog=null;
       const finish=()=>{
         if(done)return;
         done=true;
         if(frameId)cancelAnimationFrame(frameId);
+        if(watchdog){clearTimeout(watchdog);watchdog=null;}
+        const last=offsets[offsets.length-1];ghost.style.transform='translate3d('+last.x+'px,'+last.y+'px,0)';
         // Keep the final animation frame on screen until applyServerState
         // has painted the authoritative destination square.
         if(moveGhost&&moveGhost!==ghost)moveGhost.remove();
@@ -14944,6 +14950,8 @@ window.testGalmaConnection = async function () {
         frameId=requestAnimationFrame(paint);
       };
       frameId=requestAnimationFrame(paint);
+      // A stalled animation frame must not block the authoritative server snapshot.
+      watchdog=setTimeout(finish,totalMs+1100);
     });
   }
   function finishServerMoveGhost(){
@@ -15871,6 +15879,13 @@ window.testGalmaConnection = async function () {
         ?'Победа присуждена '+(winner===1?'Белым':'Чёрным')+' — соперник '+(reason==='surrender'?'сдался.':'покинул партию.')
         :(winner===0?'Ничья':('Победили '+(winner===1?'Белые':'Чёрные')));
     gameLive=false;stopOpponentWait();hide('mMatchReply');
+    // The server result is final: clear the visible board and any travelling ghost.
+    brd=emptyBoard();sel=null;hints=[];moveBusy=false;
+    if(curT&&curT.serverBacked&&String(curT.serverId||curT.id)===String(row.id)){
+      if(curT.state){curT.state.board=emptyBoard();curT.state.gameLive=false;}
+      drawBoard();
+      if(typeof finishServerMoveGhost==='function')finishServerMoveGhost();
+    }
     const resultIds=serverMatchPlayerIds(row);
     const resultP1=result.player1_id||row.player1_id||resultIds.p1;
     const resultP2=result.player2_id||row.player2_id||resultIds.p2;
@@ -20862,4 +20877,20 @@ body:has(#mainWrap > #vAuth:not(.hidden)) #vGame{
 #peekBox .peek-hall-card:not(.peek-bot-table-card) .peek-hall-actions button{flex:1 1 0!important;min-width:0!important;min-height:35px!important;padding:7px 9px!important;border:1px solid rgba(207,174,115,.5)!important;border-radius:9px!important;background:linear-gradient(145deg,#5b4630,#30251b)!important;color:#f4e6cd!important;font-family:inherit!important;font-size:12px!important;font-weight:600!important;line-height:1.2!important;box-shadow:inset 0 1px 0 rgba(255,235,196,.12),0 2px 5px rgba(0,0,0,.28)!important}
 #peekBox .peek-hall-card:not(.peek-bot-table-card) .peek-hall-actions button.sec{background:linear-gradient(145deg,#29251f,#171512)!important;border-color:rgba(207,174,115,.3)!important;color:#e5d5b9!important}
 #peekBox .peek-hall-card:not(.peek-bot-table-card) .peek-hall-actions button img{width:16px!important;height:16px!important;object-fit:contain!important}
+</style>
+
+
+<style id="galma-mobile-result-fit-and-android-move-guard">
+/* Keep the result dialog inside the phone viewport; let its contents scroll. */
+#mRes .modal-win{box-sizing:border-box!important;display:flex!important;flex-direction:column!important;width:min(92vw,430px)!important;max-height:calc(100vh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;max-height:calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;overflow:hidden!important}
+#mRes .modal-head{flex:0 0 auto!important}
+#mRes #resB{min-height:0!important;max-height:calc(100vh - 150px)!important;max-height:calc(100dvh - 150px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;padding:0 2px 8px!important}
+#mRes .galma-server-result-note{font-size:12px!important;line-height:1.45!important;overflow-wrap:anywhere!important}
+#mRes .galma-server-result-note div[style*="display:flex"]{flex-wrap:wrap!important;align-items:flex-start!important;gap:3px 8px!important}
+#mRes .galma-server-result-note b{white-space:normal!important;text-align:right!important;font-size:12px!important}
+@media(max-width:520px){
+ #mRes .modal-win{width:calc(100vw - 24px)!important;max-width:430px!important;max-height:calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;padding:11px 12px 10px!important}
+ #mRes #resB{max-height:calc(100dvh - 125px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;font-size:12px!important}
+ #mRes .galma-server-result-note{font-size:12px!important}
+}
 </style>
