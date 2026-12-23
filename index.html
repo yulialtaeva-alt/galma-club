@@ -20488,6 +20488,57 @@ body:has(#mainWrap > #vAuth:not(.hidden)) #vGame{
 #mGambitRules .lab-guide-controls button{pointer-events:auto!important;flex:1 1 0!important;min-width:0!important;width:auto!important;margin:0!important;white-space:nowrap!important}
 #mGambitRules .lab-guide-controls button[onclick*="closeGambitRules"]{flex:0 0 auto!important;min-width:92px!important}
 </style>
+<style id="galma-quick-hall-final-card-repair">
+/* The actual Observatory cards in the unified preview use .peek-lab-card, not .t-card. */
+#peekBox .peek-lab-card{
+ position:relative!important;isolation:isolate!important;overflow:hidden!important;
+ box-sizing:border-box!important;width:100%!important;max-width:100%!important;
+ padding:12px 13px!important;border:0!important;border-radius:13px!important;
+ background-color:#10101a!important;
+ background-image:linear-gradient(180deg,rgba(5,8,20,.20),rgba(5,7,16,.38)),url('./observatory_bg.webp')!important;
+ background-position:center!important;background-size:100% 100%!important;background-repeat:no-repeat!important;
+ box-shadow:0 6px 17px rgba(0,0,0,.46)!important;
+}
+#peekBox .peek-lab-card:before{
+ content:""!important;display:block!important;position:absolute!important;inset:2px!important;
+ z-index:8!important;pointer-events:none!important;border-radius:11px!important;
+ border:1px solid rgba(235,197,125,.82)!important;
+ box-shadow:inset 0 0 0 1px rgba(255,231,185,.24),inset 0 0 0 3px rgba(17,10,9,.62),0 0 8px rgba(235,190,111,.18)!important;
+}
+#peekBox .peek-lab-card:after{
+ content:""!important;display:block!important;position:absolute!important;inset:0!important;
+ z-index:9!important;pointer-events:none!important;border-radius:13px!important;
+ background:radial-gradient(ellipse 38px 2px at 50% 1px,rgba(255,231,178,.9),transparent 78%),
+ radial-gradient(ellipse 2px 17px at 100% 36%,rgba(255,224,164,.75),transparent 78%),
+ radial-gradient(ellipse 2px 15px at 0% 72%,rgba(232,176,94,.7),transparent 78%),
+ radial-gradient(circle at 8% 12%,rgba(255,231,185,.85) 0 1px,transparent 2px),
+ radial-gradient(circle at 92% 18%,rgba(255,221,165,.75) 0 1px,transparent 2px)!important;
+ filter:drop-shadow(0 0 4px rgba(255,194,98,.42))!important;
+}
+#peekBox .peek-lab-card>*{position:relative!important;z-index:10!important}
+#peekBox .gambit-quick-card{
+ background-size:100% 100%!important;background-position:center!important;background-repeat:no-repeat!important;
+}
+#peekBox .gambit-quick-card:before{
+ border:1px solid rgba(235,197,125,.82)!important;
+ box-shadow:inset 0 0 0 1px rgba(255,231,185,.24),inset 0 0 0 3px rgba(17,10,9,.62),0 0 8px rgba(235,190,111,.18)!important;
+}
+#peekBox .gambit-quick-card:after{
+ background:radial-gradient(ellipse 38px 2px at 50% 1px,rgba(255,231,178,.9),transparent 78%),
+ radial-gradient(ellipse 2px 17px at 100% 36%,rgba(255,224,164,.75),transparent 78%),
+ radial-gradient(ellipse 2px 15px at 0% 72%,rgba(232,176,94,.7),transparent 78%),
+ radial-gradient(circle at 8% 12%,rgba(255,231,185,.85) 0 1px,transparent 2px),
+ radial-gradient(circle at 92% 18%,rgba(255,221,165,.75) 0 1px,transparent 2px)!important;
+}
+#peekBox .peek-lab-card .peek-hall-actions,
+#peekBox .gambit-quick-card button{position:relative!important;z-index:12!important;pointer-events:auto!important;touch-action:manipulation!important}
+#peekBox .peek-lab-card .peek-hall-action{min-height:36px!important;padding:7px 10px!important;font-size:12px!important}
+#peekBox .peek-lab-card .peek-hall-players{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:8px!important}
+#peekBox .peek-lab-card .peek-hall-person{min-width:0!important;flex-wrap:wrap!important}
+#peekBox .peek-lab-card .peek-hall-avatar{width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important;flex:0 0 48px!important}
+#peekBox .peek-lab-card .peek-hall-spectators{margin-top:7px!important;padding-top:6px!important;border-top:1px solid rgba(212,175,55,.2)!important}
+#peekBox .peek-lab-card .peek-hall-spectator-list{display:flex!important;flex-wrap:wrap!important;gap:6px 10px!important}
+</style>
 <script id="galma-gambit-popup-layer-repair-runtime">
 (function(){
  'use strict';
@@ -20544,6 +20595,27 @@ body:has(#mainWrap > #vAuth:not(.hidden)) #vGame{
   var hall=ev.target&&ev.target.closest?ev.target.closest('#mGoldGambit button[onclick*="openGambitHallPeek"]'):null;
   if(hall){ev.preventDefault();ev.stopPropagation();if(ev.stopImmediatePropagation)ev.stopImmediatePropagation();window.openGambitHallPeek();}
  },true);
+})();
+</script>
+<script id="galma-quick-hall-unified-open-repair">
+(function(){
+ 'use strict';
+ /* Clear the inline display:none!important left by the close handler before every reopen. */
+ const previousLabOpen=window.openLabPeekHall;
+ if(typeof previousLabOpen==='function'){
+  window.openLabPeekHall=function(){
+   const modal=document.getElementById('mPeek');
+   if(modal){modal.style.removeProperty('display');modal.style.removeProperty('position');modal.style.removeProperty('inset');modal.style.removeProperty('z-index');}
+   const result=previousLabOpen.apply(this,arguments);
+   if(modal){modal.classList.remove('hidden');modal.style.setProperty('display','flex','important');}
+   return result;
+  };
+ }
+ /* Every "Hall" button now opens the same complete preview, including from ordinary tables. */
+ window.openPeekHall=function(){
+  if(typeof window.openGambitHallPeek==='function')return window.openGambitHallPeek();
+  if(typeof window.openLabPeekHall==='function')return window.openLabPeekHall();
+ };
 })();
 </script>
 
