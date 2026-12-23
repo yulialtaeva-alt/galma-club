@@ -15467,13 +15467,19 @@ window.testGalmaConnection = async function () {
         // The animation already began on the tap; wait only for its remaining
         // time before painting the authoritative server position.
         const duration=path.length*310+Math.max(0,path.length-1)*65+180;
-        const enriched=await withServerMoveHistory(data);
-        if(!pendingServerRow||Number(enriched.revision||0)>=Number(pendingServerRow.revision||0))pendingServerRow=enriched;
+        // Do not make the next tap wait for the optional move-history query.
+        // Apply the confirmed server position as soon as the checker animation ends.
+        if(!pendingServerRow||Number(data.revision||0)>=Number(pendingServerRow.revision||0))pendingServerRow=data;
         setTimeout(()=>{
-          const latest=pendingServerRow||enriched;pendingServerRow=null;
+          const latest=pendingServerRow||data;pendingServerRow=null;
           moveBusy=false;applyServerState(latest);
           if(latest.status==='postgame')showServerChallengeResult(latest);
         },Math.max(0,duration-(performance.now()-animationStartedAt)));
+        // Load the full move history in the background; it must not block play.
+        withServerMoveHistory(data).then(enriched=>{
+          if(Number(enriched.revision||0)!==Number(data.revision||0))return;
+          if(pendingServerRow&&Number(enriched.revision||0)>=Number(pendingServerRow.revision||0))pendingServerRow=enriched;
+        }).catch(error=>console.warn('Galma move history sync failed:',error));
       }catch(error){
         console.error('Galma server move failed:',error);
         // If the server rejects the optimistic move, restore the source checker
