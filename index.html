@@ -6443,7 +6443,7 @@ function renderPersonalChats(){if(me&&me.id&&!isGuest&&window.galmaLoadPrivateCh
 window.notifyPrivateMessage=function(peerId,nick){if(!peerId)return;window._galmaPendingPM={id:String(peerId),nick:nick||findP(peerId)?.nick||'Игрок'};const env=$('pmEnvelopeWrap');if(env)env.classList.remove('hidden');};
 
 function openPeekHall(){
-  if(!curT||gameLive)return;
+  if(!curT)return;
   const regular=tbls.filter(t=>!t.isBotPractice).map(t=>{
     const p1=t.p1?(t.p1==='me'?me:findP(t.p1)):null,p2=t.p2?(t.p2==='me'?me:findP(t.p2)):null,free=!p1||!p2,g1=p1?publicRatingStyle(p1,'total').c:'',g2=p2?publicRatingStyle(p2,'total').c:'';
     const r1=p1?'<div class="peek-hall-person" style="display:flex;align-items:center;gap:10px;margin:5px 0"><div class="ava-xs peek-hall-avatar '+g1+'" role="button" tabindex="0" onclick="event.preventDefault();event.stopPropagation();openCard(\''+p1.id+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openCard(\''+p1.id+'\')}" style="cursor:pointer">'+avaH(p1)+'</div><span onclick="event.stopPropagation();openCard(\''+p1.id+'\')" style="cursor:pointer">'+escChat(p1.nick)+' ('+displayRating(p1)+')</span></div>':'⚪ Свободно';
@@ -19485,7 +19485,7 @@ html,body{
   window.openLabPeekHall=function(){const out=oldLabPeek.apply(this,arguments);refreshRosterAndPaint(true);setTimeout(addPeekDetails,0);return out;};
  }
  if(typeof oldPeek==='function'){
-  window.openPeekHall=function(){if(!curT||gameLive)return;const out=oldPeek.apply(this,arguments);refreshRosterAndPaint(true);setTimeout(addPeekDetails,0);return out;};
+  window.openPeekHall=function(){if(!curT)return;const out=oldPeek.apply(this,arguments);refreshRosterAndPaint(true);setTimeout(addPeekDetails,0);return out;};
  }
  function addPeekDetails(){
   const host=document.getElementById('peekBox');if(!host||!curT)return;
