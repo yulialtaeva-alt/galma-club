@@ -11272,7 +11272,7 @@ body.galma-hq-open{overflow:hidden!important}
        avatarNode.setAttribute('tabindex','0');
        avatarNode.setAttribute('onclick',"event.preventDefault();event.stopPropagation();openPeekHallPlayerCard('"+id+"')");
        avatarNode.setAttribute('onkeydown',"if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();openPeekHallPlayerCard('"+id+"')}");
-       avatarNode.style.cssText='width:36px;height:36px;min-width:36px;min-height:36px;flex:0 0 36px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;border-radius:50%;pointer-events:auto;position:relative;z-index:5;';
+       avatarNode.style.cssText='width:58px;height:58px;min-width:58px;min-height:58px;flex:0 0 58px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;border-radius:50%;pointer-events:auto;position:relative;z-index:5;';
      }
      const isFriend=Boolean(id&&Array.isArray(me.contacts)&&me.contacts.some(cid=>String(cid)===String(id)));
      card.className='box gambit-quick-card gold-gambit-hall-card';
@@ -20021,7 +20021,62 @@ html,body{
 #mLabPreview{position:fixed!important;inset:0!important;z-index:2147483002!important;pointer-events:auto!important}
 #mLabPreview.hidden{display:none!important}
 </style>
-</body>
+<style id="galma-quick-hall-avatar-and-type-final">
+/* Final shared card typography: overrides earlier compact legacy rules. */
+#peekBox .peek-lab-card .peek-hall-person,
+#peekBox .gambit-quick-participant,
+#peekBox #casperPeekCard .peek-casper-player{display:flex!important;align-items:center!important;gap:12px!important;min-width:0!important;flex-wrap:nowrap!important}
+#peekBox .peek-lab-card .peek-hall-avatar,
+#peekBox .gambit-quick-card .ava-xs,
+#peekBox #casperPeekCard .peek-hall-avatar{
+ width:58px!important;height:58px!important;min-width:58px!important;min-height:58px!important;
+ max-width:58px!important;max-height:58px!important;flex:0 0 58px!important;
+ border-radius:50%!important;overflow:hidden!important;box-sizing:border-box!important;
+}
+#peekBox .peek-lab-card .peek-hall-avatar img,
+#peekBox .gambit-quick-card .ava-xs img,
+#peekBox #casperPeekCard .peek-hall-avatar img{
+ display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;
+ object-fit:cover!important;object-position:center!important;border:0!important;border-radius:50%!important;
+}
+#peekBox .gambit-quick-card .ava-xs{padding:0!important;outline:0!important;box-shadow:none!important;background:transparent!important}
+#peekBox .gambit-quick-card .ava-xs:before,#peekBox .gambit-quick-card .ava-xs:after{content:none!important;display:none!important}
+#peekBox .peek-lab-card .peek-hall-person .peek-hall-player-name,
+#peekBox .gambit-quick-card .gambit-quick-name,
+#peekBox #casperPeekCard .peek-casper-player-copy b{
+ display:block!important;font-size:17px!important;line-height:1.25!important;font-weight:700!important;color:#fff0d8!important;
+}
+#peekBox .peek-lab-card .peek-hall-person .peek-hall-player-name small,
+#peekBox .gambit-quick-card .gambit-quick-rating,
+#peekBox #casperPeekCard .peek-casper-player-copy strong{
+ display:block!important;font-size:15px!important;line-height:1.3!important;font-weight:600!important;color:#e9c98f!important;
+}
+#peekBox .gambit-quick-card .gambit-quick-note{font-size:13px!important;line-height:1.35!important;color:#d8c6a8!important}
+#peekBox .gambit-quick-card .gambit-quick-title,
+#peekBox .peek-lab-card>div:first-of-type b{font-size:17px!important;line-height:1.25!important}
+#peekBox .peek-lab-card .peek-hall-actions button,
+#peekBox .gambit-quick-card button{font-size:14px!important;line-height:1.25!important;min-height:40px!important}
+#mLabPreview #labPreviewContent .obs-player-avatar,
+#mLabPreview #labPreviewContent .obs-viewer .ava-xs{
+ width:58px!important;height:58px!important;min-width:58px!important;min-height:58px!important;
+ max-width:58px!important;max-height:58px!important;flex:0 0 58px!important;
+ border-radius:50%!important;overflow:hidden!important;
+}
+#mLabPreview #labPreviewContent .obs-player-avatar:before,
+#mLabPreview #labPreviewContent .obs-player-avatar:after,
+#mLabPreview #labPreviewContent .obs-viewer .ava-xs:before,
+#mLabPreview #labPreviewContent .obs-viewer .ava-xs:after{content:none!important;display:none!important}
+#mLabPreview #labPreviewContent .obs-player-avatar img,
+#mLabPreview #labPreviewContent .obs-viewer .ava-xs img{
+ display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;
+ object-fit:cover!important;object-position:center!important;border-radius:50%!important;
+}
+#mLabPreview #labPreviewContent .obs-player-row{align-items:center!important;gap:12px!important;min-height:70px!important}
+#mLabPreview #labPreviewContent .obs-player-row>b,
+#mLabPreview #labPreviewContent .obs-player-row>span:nth-of-type(2)>b{font-size:17px!important;line-height:1.25!important}
+#mLabPreview #labPreviewContent .obs-player-row>span:nth-of-type(2)>span{font-size:15px!important;line-height:1.3!important}
+#mLabPreview #labPreviewContent .obs-viewer>span:not(.ava-xs){font-size:15px!important}
+</style></body>
 </html>
 
 <style id="galma-gazette-precise-layout-repair">
@@ -20594,9 +20649,9 @@ body:has(#mainWrap > #vAuth:not(.hidden)) #vGame{
 #peekBox .peek-lab-card .peek-hall-actions{display:flex!important;flex-wrap:wrap!important}
 #peekBox .peek-lab-card .peek-hall-action{flex:1 1 135px!important;min-width:0!important}
 #mLabPreview{z-index:2147483002!important}
-#mLabPreview .obs-player-avatar,#mLabPreview .obs-viewer .ava-xs{border:0!important;outline:0!important;box-shadow:none!important;border-radius:50%!important;overflow:hidden!important}
+#mLabPreview .obs-player-avatar,#mLabPreview .obs-viewer .ava-xs{outline:0!important;border-radius:50%!important;overflow:hidden!important}
 #mLabPreview .obs-player-avatar:before,#mLabPreview .obs-player-avatar:after,#mLabPreview .obs-viewer .ava-xs:before,#mLabPreview .obs-viewer .ava-xs:after{content:none!important;display:none!important}
-#mLabPreview .obs-player-avatar img,#mLabPreview .obs-viewer .ava-xs img{width:100%!important;height:100%!important;object-fit:contain!important;border:0!important;border-radius:50%!important}
+#mLabPreview .obs-player-avatar img,#mLabPreview .obs-viewer .ava-xs img{display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:cover!important;object-position:center!important;border:0!important;border-radius:50%!important}
 </style>
 <script id="galma-quick-preview-layer-raise">
 (function(){
