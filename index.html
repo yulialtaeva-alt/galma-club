@@ -4107,6 +4107,38 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
 @media(max-width:480px){#peekBox .peek-hall-players{grid-template-columns:1fr!important;gap:3px!important}#peekBox .peek-hall-card-head>b{font-size:15px!important}#peekBox .peek-hall-avatar{width:50px!important;height:50px!important;min-width:50px!important;min-height:50px!important;flex-basis:50px!important}}
 </style>
 
+
+<style id="galma-player-strip-restore-size-and-league-rings">
+#vGame .player-strip .ava-xs{
+  width:clamp(70px,10vw,82px)!important;
+  height:clamp(70px,10vw,82px)!important;
+  min-width:clamp(70px,10vw,82px)!important;
+  min-height:clamp(70px,10vw,82px)!important;
+  max-width:clamp(70px,10vw,82px)!important;
+  max-height:clamp(70px,10vw,82px)!important;
+  flex:0 0 clamp(70px,10vw,82px)!important;
+  filter:none!important;
+  transform:none!important;
+  border-width:2.5px!important;
+  box-sizing:border-box!important;
+}
+#vGame .player-strip .ava-xs img{
+  width:100%!important;height:100%!important;object-fit:cover!important;border-radius:50%!important;
+}
+#vGame .player-strip .ava-xs.ring-red{border:2.5px solid #b52438!important;box-shadow:0 0 0 2px #16090d,0 0 0 4px #b52438,0 0 12px 4px rgba(185,30,52,.42)!important}
+#vGame .player-strip .ava-xs.ring-green{border:2.5px solid #1e8758!important;box-shadow:0 0 0 2px #16090d,0 0 0 4px #1e8758,0 0 12px 4px rgba(28,138,88,.4)!important}
+#vGame .player-strip .ava-xs.ring-purple{border:2.5px solid #8a4aa8!important;box-shadow:0 0 0 2px #16090d,0 0 0 4px #8a4aa8,0 0 12px 4px rgba(138,72,170,.39)!important}
+#vGame .player-strip .ava-xs.ring-blue{border:2.5px solid #2b64b0!important;box-shadow:0 0 0 2px #16090d,0 0 0 4px #2b64b0,0 0 12px 4px rgba(40,100,180,.41)!important}
+#vGame .player-strip .ava-xs.ring-cyan{border:2.5px solid #2296a1!important;box-shadow:0 0 0 2px #16090d,0 0 0 4px #2296a1,0 0 12px 4px rgba(32,150,162,.39)!important}
+#vGame .player-strip .ava-xs.ring-yellow{border:2.5px solid #d4a64e!important;box-shadow:0 0 0 2px #16090d,0 0 0 4px #d4a64e,0 0 12px 4px rgba(229,189,119,.39)!important}
+#vGame .player-strip #topNick,#vGame .player-strip #botNick{font-size:clamp(14px,2vw,17px)!important;line-height:1.15!important}
+#vGame .player-strip .game-player-rating{font-size:clamp(13px,1.8vw,15px)!important;line-height:1.15!important;min-height:15px!important}
+#vGame .player-strip #topRoleCol,#vGame .player-strip #botRoleCol{font-size:clamp(11px,1.5vw,13px)!important}
+#vGame .player-strip .clock-panel{font-size:clamp(11px,1.6vw,13px)!important;line-height:1.2!important}
+#vGame .player-strip .clock-panel .bar-bg{height:5px!important}
+#vGame .player-strip .ava-xs.active-avatar{filter:none!important;transform:none!important}
+</style>
+
 </head>
 <body>
 <script id="galma-legacy-league-data-migration">
@@ -10307,7 +10339,7 @@ window.addEventListener('galma-profile-ready',()=>setTimeout(restoreHomeBotAfter
      const specLine=spectators.length?'<div class="peek-hall-spectator-list">'+spectators.map(p=>'<span class="peek-hall-spectator"><img class="galma-ui-icon" src="galma_eye.webp" alt="Зритель"><span class="ava-xs peek-hall-avatar '+publicRatingStyle(p,t.m||'total').c+'" role="button" tabindex="0" onclick="event.preventDefault();event.stopPropagation();openPeekHallPlayerCard(&quot;'+safeId(p)+'&quot;)" style="cursor:pointer">'+avaH(p)+'</span><span class="peek-hall-player-name" onclick="event.stopPropagation();openPeekHallPlayerCard(&quot;'+safeId(p)+'&quot;)">'+escChat(p.nick)+'</span>'+friendAction(p)+'</span>').join('')+'</div>':'';
      const live=Boolean(ensureTableState(t).gameLive),canSit=free&&!isMyTable&&playerRating(me)>=t.min,canWatch=!isMyTable;
      const tableKey=String(t.id).replace(/[^a-zA-Z0-9_-]/g,'');
-     const actions=(canSit?'<button type="button" class="peek-hall-action" onclick="labPeekOpenRegular(&quot;'+tableKey+'&quot;)"><img class="galma-ui-icon" src="galma_club_chair.webp" alt=""> Перейти за стол</button>':'')+(canWatch?'<button type="button" class="sec peek-hall-action" onclick="labPeekOpenRegular(&quot;'+tableKey+'&quot;)"><img class="galma-ui-icon" src="galma_eye.webp" alt=""> Посмотреть стол</button>':'')+(isMyTable?'<span class="peek-hall-current">'+(watchingByMe&&!seatedByMe?'Вы зритель этого стола':'Вы уже за этим столом')+'</span>':'');
+     const actions=(canSit?'<button type="button" class="peek-hall-action" onclick="labPeekOpenRegular(&quot;'+tableKey+'&quot;)"><img class="galma-ui-icon" src="galma_club_chair.webp" alt=""> Перейти за стол</button>':'')+(canWatch?'<button type="button" class="sec peek-hall-action" onclick="labPeekOpenRegular(&quot;'+tableKey+'&quot;)"><img class="galma-ui-icon" src="galma_eye.webp" alt=""> Посмотреть стол</button>':'');
      const ratingHint=free&&!isMyTable&&playerRating(me)<t.min?'<div class="peek-hall-rating-hint">Для посадки нужен рейтинг '+t.min+'. Ваш рейтинг: '+playerRating(me)+'.</div>':'';
      return '<section class="box peek-hall-table-card"><div class="peek-hall-card-head"><b>'+escChat(t.n)+'</b><span class="'+(live?'is-live':'')+'">'+(live?'Идёт партия':'Ожидание')+'</span></div><div class="peek-hall-players">'+playerLine(p1,g1)+playerLine(p2,g2)+'</div>'+(spectators.length?'<div class="peek-hall-spectators"><b><img class="galma-ui-icon" src="galma_eye.webp" alt=""> Зрители ('+spectators.length+')</b>'+specLine+'</div>':'')+'<div class="peek-hall-actions">'+actions+'</div>'+ratingHint+'</section>';
    }).join('');
