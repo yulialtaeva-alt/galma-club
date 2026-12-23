@@ -19652,7 +19652,7 @@ html,body{
   Array.from(host.children).forEach(el=>{const heading=el.querySelector('b')?.textContent?.trim()||'';if(el.dataset.casperCard==='1'||heading.startsWith('Каспер · 3×4'))el.remove();});
   const invite=canInviteFromCurrentTable();
   const bot=GALMA_HOME_BLOCKER_BOT,player=me&&me.id&&roster.some(p=>String(p.id)===String(me.id))?me:null;
-  const person=p=>p?'<span style="display:inline-flex;align-items:center;gap:7px;padding:5px 8px;border:1px solid rgba(212,175,55,.18);border-radius:9px;background:rgba(0,0,0,.18)"><span class="ava-xs '+(typeof publicRatingStyle==='function'?publicRatingStyle(p,'m3x4').c:'')+'" style="width:34px;height:34px;flex:0 0 34px">'+avaH(p)+'</span><b>'+esc(p.nick)+'</b></span>':'';
+  const person=p=>p?'<span class="peek-casper-player"><span class="ava-xs peek-hall-avatar '+(typeof publicRatingStyle==='function'?publicRatingStyle(p,'m3x4').c:'')+'" style="width:48px;height:48px;min-width:48px;min-height:48px;flex:0 0 48px;padding:0">'+avaH(p)+'</span><b>'+esc(p.nick)+'</b></span>':'';
   const card=document.createElement('div');card.className='box';card.id='casperPeekCard';card.dataset.casperCard='1';card.style.padding='9px';
   card.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px"><b style="color:#f3c677">Каспер · тренировочный стол</b><span style="font-size:11px;color:#d8bd8e">Играют: '+roster.length+'</span></div>'+
    '<div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:7px 0 9px">'+person(player)+'<span style="color:#c9ad7a">✦</span>'+person(bot)+'</div>'+
@@ -20489,6 +20489,24 @@ body:has(#mainWrap > #vAuth:not(.hidden)) #vGame{
 #mGambitRules .lab-guide-controls button[onclick*="closeGambitRules"]{flex:0 0 auto!important;min-width:92px!important}
 </style>
 <style id="galma-quick-hall-final-card-repair">
+#peekBox #casperPeekCard .peek-casper-player{
+ display:inline-flex!important;align-items:center!important;gap:8px!important;
+ padding:0!important;margin:4px 8px 4px 0!important;border:0!important;
+ border-radius:0!important;background:transparent!important;box-shadow:none!important;
+}
+#peekBox #casperPeekCard .peek-casper-player>.ava-xs{
+ width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important;
+ flex:0 0 48px!important;border:0!important;outline:0!important;border-radius:50%!important;
+ background:transparent!important;box-shadow:none!important;overflow:hidden!important;
+ -webkit-appearance:none!important;appearance:none!important;
+}
+#peekBox #casperPeekCard .peek-casper-player>.ava-xs img{
+ display:block!important;width:100%!important;height:100%!important;max-width:100%!important;
+ max-height:100%!important;object-fit:contain!important;border:0!important;border-radius:50%!important;
+ background:transparent!important;box-shadow:none!important;
+}
+#peekBox #casperPeekCard .peek-casper-player>b{font-size:13px!important;color:#f1e2ca!important}
+
 /* The actual Observatory cards in the unified preview use .peek-lab-card, not .t-card. */
 #peekBox .peek-lab-card{
  position:relative!important;isolation:isolate!important;overflow:hidden!important;
