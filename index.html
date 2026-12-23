@@ -5819,7 +5819,7 @@ async function joinPreviewTable(newRole){
     // continue to work; the server presence roster is shared separately.
     curT=lobby;hide('mPrev');return joinTable('player');
   }
-  if(gameLive&&activeTableId&&String(activeTableId)!==String(lobby.id)&&role==='player')return pop('Партия ещё идёт','Сначала завершите текущую партию или выйдите из неё.',true);
+  if(!lobby.serverBacked&&gameLive&&activeTableId&&String(activeTableId)!==String(lobby.id)&&role==='player')return pop('Партия ещё идёт','Сначала завершите текущую партию или выйдите из неё.',true);
   // Server-backed seats are validated atomically by galma_join_table.
   // Do not preflight with a separate SELECT: a transient read/RLS/network failure
   // must not block the authoritative join RPC from deciding whether a seat is free.
@@ -15311,8 +15311,6 @@ window.testGalmaConnection = async function () {
     if(!target||!target.serverBacked)return false;
     locallyExitedServerTables.delete(String(target.serverId));
     if(!me||!me.id||isGuest)return pop('Вход необходим','Для серверного стола войдите в клуб.',true);
-    if(gameLive&&activeTableId&&String(activeTableId)!==String(target.id)&&role==='player')
-      return pop('Партия ещё идёт','Сначала завершите текущую партию или выйдите из неё.',true);
     if(requestedRole==='player'&&ratingGate(target))return;
     try{
       const {data,error}=await sb.rpc('galma_join_table',{p_table_id:target.serverId,p_as_spectator:requestedRole==='spectator'});
