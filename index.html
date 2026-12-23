@@ -3935,6 +3935,22 @@ if (!window.supabase) document.write('<script src="https://unpkg.com/@supabase/s
 #peekBox .peek-lab-card .peek-hall-actions{position:relative!important;z-index:12!important}
 #peekBox .peek-lab-card .peek-hall-action{pointer-events:auto!important;position:relative!important;z-index:12!important}
 </style>
+
+<style id="galma-quick-peek-observatory-miniature-code-frame">
+#peekBox .t-card.lab-hall-card{position:relative!important;display:block!important;width:100%!important;height:auto!important;min-height:0!important;margin:9px 0!important;padding:15px 16px 13px!important;box-sizing:border-box!important;overflow:hidden!important;border:0!important;border-radius:13px!important;background-color:#080d19!important;background-image:linear-gradient(180deg,rgba(5,8,20,.22),rgba(5,7,16,.42)),url('./observatory_bg.webp')!important;background-position:center center!important;background-size:230px auto!important;background-repeat:repeat!important;box-shadow:0 7px 18px rgba(0,0,0,.48),inset 0 0 0 1px rgba(231,192,126,.12)!important;isolation:isolate!important}
+#peekBox .t-card.lab-hall-card:before{content:""!important;position:absolute!important;inset:2px!important;z-index:7!important;pointer-events:none!important;border-radius:11px!important;background:linear-gradient(135deg,rgba(255,231,185,.72),transparent 16%,transparent 83%,rgba(255,218,158,.58)),linear-gradient(90deg,rgba(168,119,61,.78),rgba(246,218,161,.9) 24%,rgba(116,72,38,.82) 51%,rgba(238,203,135,.82) 77%,rgba(128,77,43,.86));padding:1px;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+#peekBox .t-card.lab-hall-card:after{content:""!important;position:absolute!important;inset:0!important;z-index:6!important;pointer-events:none!important;border-radius:13px!important;background:radial-gradient(circle at 8% 12%,rgba(255,231,185,.78) 0 1px,transparent 2px),radial-gradient(circle at 91% 18%,rgba(255,221,165,.65) 0 1px,transparent 2px),radial-gradient(circle at 78% 88%,rgba(255,227,181,.5) 0 1px,transparent 2px),radial-gradient(circle at 20% 92%,rgba(255,221,165,.4) 0 1px,transparent 2px);box-shadow:inset 0 0 0 1px rgba(225,183,112,.55),inset 0 0 0 3px rgba(15,11,10,.65),inset 0 0 12px rgba(255,218,156,.08)}
+#peekBox .t-card.lab-hall-card>*{position:relative!important;z-index:9!important}
+#peekBox .t-card.lab-hall-card .lab-card-frame-overlay{display:none!important}
+#peekBox .t-card.lab-hall-card .table-topline{margin-bottom:9px!important}
+#peekBox .t-card.lab-hall-card .table-players{min-height:74px!important;gap:10px!important}
+#peekBox .peek-observatory-meta{position:relative!important;z-index:10!important;margin:9px 0 2px!important;padding:7px 8px 2px!important;border-top:1px solid rgba(225,190,132,.25)!important;color:#e3cfaa!important;font-size:11px!important;line-height:1.5!important;white-space:normal!important;overflow:visible!important}
+#peekBox .peek-observatory-meta-line{overflow-wrap:anywhere!important}
+#peekBox .peek-observatory-viewers{display:flex!important;flex-wrap:wrap!important;gap:6px 12px!important;margin-top:6px!important}
+#peekBox .peek-observatory-viewer{display:inline-flex!important;align-items:center!important;gap:6px!important;min-height:34px!important;cursor:pointer!important;color:#f1dfbd!important}
+#peekBox .peek-observatory-viewer .ava-xs{width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;flex:0 0 30px!important}
+#peekBox .t-card.lab-hall-card .lab-viewer-eye{z-index:12!important;pointer-events:auto!important}
+</style>
 </head>
 <body>
 <script id="galma-legacy-league-data-migration">
@@ -6584,6 +6600,16 @@ function openPeekHall(){
   const gambits=window.galmaGoldGambitQuickPeekMarkup&&typeof window.galmaGoldGambitQuickPeekMarkup==='function'?window.galmaGoldGambitQuickPeekMarkup():'';
   const empty=!regular&&!gambits&&!labs?'<div class="box" style="padding:16px;text-align:center;color:#d8c4a5">В зале пока нет открытых столов.</div>':'';
   $('peekBox').innerHTML=regular+gambits+labs+empty;
+  $('peekBox').querySelectorAll('.lab-hall-card[data-observatory-id]').forEach(card=>{
+    const room=tables.find(x=>String(x.id)===String(card.dataset.observatoryId));if(!room)return;
+    card.querySelector('.lab-card-frame-overlay')?.remove();
+    const meta=document.createElement('div');meta.className='peek-observatory-meta';
+    const viewers=(Array.isArray(room.viewers)?room.viewers:[]).filter(v=>{const p=v&&(v.id?findP(v.id):findP(v.nick));return !p||!isCloakHiddenFromCurrentPlayer(p)});
+    const line=document.createElement('div');line.className='peek-observatory-meta-line';
+    line.textContent=modeName(room.mode)+' · '+(room.locked?'Стол закрыт':room.joinClosed?'Подсадка закрыта':room.seat2?'Оба места заняты':'Ожидает игрока')+' · Зрителей: '+viewers.length;meta.appendChild(line);
+    if(viewers.length){const list=document.createElement('div');list.className='peek-observatory-viewers';viewers.forEach(v=>{const p=v&&(v.id?findP(v.id):findP(v.nick));const item=document.createElement('span');item.className='peek-observatory-viewer';if(p){const avatar=document.createElement('span');avatar.className='ava-xs peek-hall-avatar '+publicRatingStyle(p,'total').c;avatar.innerHTML=avaH(p);item.appendChild(avatar);const nick=document.createElement('span');nick.textContent=p.nick||'Зритель';item.appendChild(nick);item.addEventListener('click',ev=>{ev.stopPropagation();openPeekHallPlayerCard(p.id)});}else item.textContent=String(v&&v.nick||'Зритель');list.appendChild(item)});meta.appendChild(list)}
+    const players=card.querySelector('.table-players');if(players)players.insertAdjacentElement('afterend',meta);else card.appendChild(meta);
+  });
   labDiag('Отрисовка зала','Карточек Обсерватории в окне обзора: '+(labs.match(/class="t-card lab-hall-card/g)||[]).length);
   show('mPeek');
 }
@@ -10154,7 +10180,7 @@ window.addEventListener('galma-profile-ready',()=>setTimeout(restoreHomeBotAfter
     const viewers=(Array.isArray(t.viewers)?t.viewers:[]).filter(v=>{const p=v&&(v.id?findP(v.id):findP(v.nick));return !p||!isCloakHiddenFromCurrentPlayer(p)}).length;
     const contacts=[p1,p2,...(t.viewers||[]).map(v=>v&&(v.id?findP(v.id):findP(v.nick))||v)];
     const hasContact=contacts.some(p=>p&&Array.isArray(me.contacts)&&me.contacts.some(cid=>String(cid)===String(p.id)));
-    return '<div class="t-card lab-hall-card skin-'+(idx%2)+' rot-'+(idx%4)+(hasContact?' has-contact-spectator':'')+'" onclick="openLabCard(\''+esc(t.id)+'\')">'+(hasContact?'<div class="table-contact-row"><img src="contact_icon.webp.webp" alt="Контакт за столом"></div>':'')+'<div class="table-topline"><div class="table-title"><img class="lab-hall-type-icon" src="IMG_2315.webp" alt="" aria-hidden="true">Обсерватория · '+modeName(t.mode)+'</div>'+marker+'</div><div class="table-players">'+labHallPlayer(p1,t.owner,t.id)+'<span class="table-duel-mark">✦</span>'+labHallPlayer(p2,t.seat2,t.id)+'</div>'+(viewers?'<button type="button" class="eye lab-viewer-eye" aria-label="Зрители Обсерватории" onclick="event.stopPropagation();openLabPeekHall()"><span aria-hidden="true" style="font-size:16px;line-height:1;display:inline-block">👁️</span> '+viewers+'</button>':'')+'<img class="lab-card-frame-overlay" src="observatory_card_frame.webp?v=7" alt="" aria-hidden="true"></div>';
+    return '<div class="t-card lab-hall-card skin-'+(idx%2)+' rot-'+(idx%4)+(hasContact?' has-contact-spectator':'')+'" data-observatory-id="'+esc(t.id)+'" onclick="openLabCard(\''+esc(t.id)+'\')">'+(hasContact?'<div class="table-contact-row"><img src="contact_icon.webp.webp" alt="Контакт за столом"></div>':'')+'<div class="table-topline"><div class="table-title"><img class="lab-hall-type-icon" src="IMG_2315.webp" alt="" aria-hidden="true">Обсерватория · '+modeName(t.mode)+'</div>'+marker+'</div><div class="table-players">'+labHallPlayer(p1,t.owner,t.id)+'<span class="table-duel-mark">✦</span>'+labHallPlayer(p2,t.seat2,t.id)+'</div>'+(viewers?'<button type="button" class="eye lab-viewer-eye" aria-label="Зрители Обсерватории" onclick="event.stopPropagation();openLabPeekHall()"><span aria-hidden="true" style="font-size:16px;line-height:1;display:inline-block">👁️</span> '+viewers+'</button>':'')+'<img class="lab-card-frame-overlay" src="observatory_card_frame.webp?v=7" alt="" aria-hidden="true"></div>';
   }).join('');
 }
  window.labLeaveForPeekSwitch=async function(nextId){if(!state)return;const current=state;const next=String(nextId??'');if(String(current.id)===next||String(current.serverRoomId||'')===next||String(current.id||'').replace(/^obsroom_/,'')===next.replace(/^obsroom_/,''))return;return window.labLeave()};
