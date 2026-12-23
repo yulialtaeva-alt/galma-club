@@ -20274,15 +20274,18 @@ body:has(#mainWrap > #vAuth:not(.hidden)) #vGame{
 <script id="galma-gambit-popup-layer-repair-runtime">
 (function(){
  'use strict';
- function closeGambitHallPeek(){
-  var el=document.getElementById('mPeek');if(!el)return;
-  el.classList.add('hidden');
-  el.style.setProperty('display','none','important');
-  el.style.removeProperty('z-index');
-  el.style.removeProperty('inset');
-  el.style.removeProperty('position');
+ var gambitWasVisible=false;
+ function suspendGambit(){
+  var g=document.getElementById('mGoldGambit');
+  gambitWasVisible=!!(g&&!g.classList.contains('hidden'));
+  if(gambitWasVisible)g.classList.add('hidden');
  }
- window.closeGambitHallPeek=closeGambitHallPeek;
+ function restoreGambit(){
+  if(!gambitWasVisible)return;
+  var g=document.getElementById('mGoldGambit');
+  if(g)g.classList.remove('hidden');
+  gambitWasVisible=false;
+ }
  function raise(id,z){
   var el=document.getElementById(id);if(!el)return null;
   if(el.parentElement!==document.body)document.body.appendChild(el);
@@ -20294,28 +20297,35 @@ body:has(#mainWrap > #vAuth:not(.hidden)) #vGame{
   el.style.setProperty('pointer-events','auto','important');
   return el;
  }
+ window.closeGambitHallPeek=function(){
+  var el=document.getElementById('mPeek');
+  if(el){el.classList.add('hidden');el.style.setProperty('display','none','important');el.style.removeProperty('z-index');el.style.removeProperty('inset');el.style.removeProperty('position');}
+  restoreGambit();
+ };
  window.openGambitHallPeek=function(){
+  suspendGambit();
   if(typeof window.openLabPeekHall==='function')window.openLabPeekHall();
-  raise('mPeek',999998);
+  raise('mPeek',2147483000);
   return false;
  };
- var originalShowGambitRules=window.showGambitRules;
+ var originalShow=window.showGambitRules;
  window.showGambitRules=function(){
-  /* Сначала запускаем штатный обработчик: он сбрасывает шаги и вызывает gambitRulesPaint(). */
-  if(typeof originalShowGambitRules==='function')originalShowGambitRules.apply(this,arguments);
-  raise('mGambitRules',999999);
+  suspendGambit();
+  if(typeof originalShow==='function')originalShow.apply(this,arguments);
+  raise('mGambitRules',2147483001);
   return false;
+ };
+ var originalClose=window.closeGambitRules;
+ window.closeGambitRules=function(){
+  if(typeof originalClose==='function')originalClose.apply(this,arguments);
+  else {var el=document.getElementById('mGambitRules');if(el){el.classList.add('hidden');el.style.setProperty('display','none','important');}}
+  restoreGambit();
  };
  document.addEventListener('click',function(ev){
-  var btn=ev.target&&ev.target.closest?ev.target.closest('#mGoldGambit button[onclick*="showGambitRules"]'):null;
-  if(!btn)return;
-  ev.preventDefault();ev.stopPropagation();
-  if(ev.stopImmediatePropagation)ev.stopImmediatePropagation();
-  window.showGambitRules();
+  var rules=ev.target&&ev.target.closest?ev.target.closest('#mGoldGambit button[onclick*="showGambitRules"]'):null;
+  if(rules){ev.preventDefault();ev.stopPropagation();if(ev.stopImmediatePropagation)ev.stopImmediatePropagation();window.showGambitRules();return;}
+  var hall=ev.target&&ev.target.closest?ev.target.closest('#mGoldGambit button[onclick*="openGambitHallPeek"]'):null;
+  if(hall){ev.preventDefault();ev.stopPropagation();if(ev.stopImmediatePropagation)ev.stopImmediatePropagation();window.openGambitHallPeek();}
  },true);
- var hall=document.querySelector('#mGoldGambit button[onclick*="openGambitHallPeek"]');
- var rules=document.querySelector('#mGoldGambit button[onclick*="showGambitRules"]');
- if(hall)hall.onclick=function(ev){ev.preventDefault();ev.stopPropagation();return window.openGambitHallPeek();};
- if(rules)rules.onclick=function(ev){ev.preventDefault();ev.stopPropagation();return window.showGambitRules();};
 })();
 </script>
