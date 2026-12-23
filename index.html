@@ -14386,11 +14386,25 @@ window.testGalmaConnection = async function () {
     const logoutButton = document.activeElement && document.activeElement.tagName === 'BUTTON' ? document.activeElement : null;
     const logoutButtonLabel = logoutButton ? logoutButton.textContent : '';
     if (logoutButton) { logoutButton.disabled = true; logoutButton.textContent = 'Выходим…'; }
-    stopGalmaLobbyChat();
-    stopGalmaPrivateMessages();
     try {
-      const { error } = await sb.auth.signOut();
-      if (error) console.warn('Supabase sign-out failed:', error);
+      try { stopGalmaLobbyChat(); } catch (error) { console.warn('Galma lobby stop failed:', error); }
+      try { stopGalmaPrivateMessages(); } catch (error) { console.warn('Galma private-message stop failed:', error); }
+      // Local sign-out must not wait for a network round-trip: the app may be
+      // returning from iOS background with a stale or unavailable connection.
+      let signOutTimer = null;
+      try {
+        const signOutTask = sb.auth.signOut({ scope: 'local' });
+        const result = await Promise.race([
+          signOutTask,
+          new Promise(resolve => { signOutTimer = setTimeout(() => resolve({ timedOut: true }), 1800); })
+        ]);
+        if (result && result.error) console.warn('Supabase local sign-out failed:', result.error);
+        if (result && result.timedOut) console.warn('Supabase local sign-out timed out; returning to login anyway.');
+      } catch (error) {
+        console.warn('Supabase local sign-out failed:', error);
+      } finally {
+        if (signOutTimer) clearTimeout(signOutTimer);
+      }
     } finally {
       try {
         return localLogout.apply(this, arguments);
