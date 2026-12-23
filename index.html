@@ -14259,15 +14259,12 @@ window.testGalmaConnection = async function () {
       if (!data.user) throw new Error('Supabase не вернул пользователя.');
       if (!data.session || !data.session.access_token || !data.session.refresh_token)
         throw new Error('Supabase подтвердил пароль, но не выдал активную сессию.');
-      // signInWithPassword already persists the session through galmaAuthStorage.
-      // Calling setSession again reuses the same rotating refresh token and can invalidate it.
-      const { data: restoredSessionData, error: restoredSessionError } = await withGalmaTimeout(
-        sb.auth.getSession(), 15000, 'проверка сохранённой сессии'
-      );
-      if (restoredSessionError) throw restoredSessionError;
-      const restoredSession = restoredSessionData && restoredSessionData.session;
-      if (!restoredSession || !restoredSession.user || String(restoredSession.user.id) !== String(data.user.id))
-        throw new Error('Сессия не восстановилась после успешной авторизации. Повторите вход.');
+      // Supabase signInWithPassword returns only after it has saved the session
+      // through the configured storage adapter. Do not immediately call getSession()
+      // here: on iOS Safari it can contend with the auth lock while the sign-in
+      // transition is still settling, even though the password request succeeded.
+      // The following authenticated RPC is the real session check; it uses the
+      // saved session and avoids rotating/re-applying the refresh token.
       authStage = 'проверка активной сессии';
       const { error: sessionError } = await withGalmaTimeout(
         sb.rpc('galma_claim_active_session'), 20000, 'проверка активной сессии'
