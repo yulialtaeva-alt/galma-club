@@ -13141,7 +13141,7 @@ window.testGalmaConnection = async function () {
       GALMA_SUPABASE_CONFIG.url + '/auth/v1/settings',
       {
         method: 'GET',
-        headers: { apikey: GALMA_SUPABASE_CONFIG.anonKey, Accept: 'application/json' },
+        headers: { Accept: 'application/json' }, // No apikey: avoid a CORS preflight in this connectivity-only diagnostic.
         cache: 'no-store',
         signal: controller.signal
       }
