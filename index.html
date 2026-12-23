@@ -4514,7 +4514,7 @@ if(me.nick&&!localStorage.getItem('g_profileCooldownV2')){me.tNick=0;me.tAva=0;l
 const bots=[];
 const GALMA_TEST_BOT={id:'demo19',nick:'Орхидея',name:'Орхидея',role:'bot',isBot:true,city:'Клуб Гальма',reg:'12.12.2026',avaT:'e',avaV:'🌺',hide:false,rat:{total:{r:1500,w:0,l:0,d:0},m3x3:{r:1500,w:0,l:0,d:0},m3x4:{r:1500,w:0,l:0,d:0},tri:{r:1500,w:0,l:0,d:0}},ch:{total:[],m3x3:[],m3x4:[],tri:[]},tr:{total:{a:0,b:0,c:0},m3x3:{a:0,b:0,c:0},m3x4:{a:0,b:0,c:0},tri:{a:0,b:0,c:0}}};
 const GALMA_HOME_BLOCKER_AVATAR='10_chameleon_monocle (╤ä╨╛╨╜ ╤â╨┤╨░╨╗╨╡╨╜)-Photoroom_cropped.webp';
-const GALMA_HOME_BLOCKER_BOT={id:'galma_home_blocker_3x4',nick:'Каспер',name:'Каспер',role:'bot',isBot:true,city:'Клуб Гальма',reg:'19.12.2026',avaT:'i',avaV:GALMA_HOME_BLOCKER_AVATAR,hide:false,rat:{total:{r:1800,w:0,l:0,d:0},m3x3:{r:50,w:0,l:0,d:0},m3x4:{r:1800,w:0,l:0,d:0},tri:{r:50,w:0,l:0,d:0}},ch:{total:[],m3x3:[],m3x4:[],tri:[]},tr:{total:{a:0,b:0,c:0},m3x3:{a:0,b:0,c:0},m3x4:{a:0,b:0,c:0},tri:{a:0,b:0,c:0}}};
+const GALMA_HOME_BLOCKER_BOT={id:'galma_home_blocker_3x4',nick:'Каспер',name:'Каспер',role:'bot',isBot:true,city:'Клуб Гальма',reg:'19.12.2026',avaT:'i',avaV:GALMA_HOME_BLOCKER_AVATAR,hide:false,rat:{total:{r:1800,w:0,l:0,d:0},m3x3:{r:1800,w:0,l:0,d:0},m3x4:{r:1800,w:0,l:0,d:0},tri:{r:1800,w:0,l:0,d:0}},ch:{total:[],m3x3:[],m3x4:[],tri:[]},tr:{total:{a:0,b:0,c:0},m3x3:{a:0,b:0,c:0},m3x4:{a:0,b:0,c:0},tri:{a:0,b:0,c:0}}};
 let tbls=[];
 const GALMA_LEAGUE_RULES=[
  {rank:3,key:'third',name:'Третья лига',color:'ring-yellow',stages:[{key:'thirdBronze',name:'Бронза',rating:200,icon:'🥉'},{key:'thirdSilver',name:'Серебро',rating:300,icon:'🥈'},{key:'thirdGold',name:'Золото',rating:400,icon:'🥇'}],promotion:{key:'secondLeague',rating:450,name:'Вторая лига'}},
@@ -19652,9 +19652,9 @@ html,body{
   Array.from(host.children).forEach(el=>{const heading=el.querySelector('b')?.textContent?.trim()||'';if(el.dataset.casperCard==='1'||heading.startsWith('Каспер · 3×4'))el.remove();});
   const invite=canInviteFromCurrentTable();
   const bot=GALMA_HOME_BLOCKER_BOT,player=me&&me.id&&roster.some(p=>String(p.id)===String(me.id))?me:null;
-  const person=p=>p?'<span class="peek-casper-player"><span class="ava-xs peek-hall-avatar '+(p===bot?'peek-casper-bot-avatar':publicRatingStyle(p,'m3x4').c)+'"' style="width:48px;height:48px;min-width:48px;min-height:48px;flex:0 0 48px;padding:0">'+avaH(p)+'</span><b>'+esc(p.nick)+'</b></span>':'';
+  const person=p=>p?'<span class="peek-casper-player"><span class="ava-xs peek-hall-avatar '+(p===bot?'peek-casper-bot-avatar ring-blue':publicRatingStyle(p,'m3x4').c)+'" style="width:58px;height:58px;min-width:58px;min-height:58px;flex:0 0 58px;padding:0">'+avaH(p)+'</span><span class="peek-hall-player-copy"><b>'+esc(p.nick)+'</b><strong>'+(p===bot?'1800':displayRating(p))+'</strong></span></span>':'';
   const card=document.createElement('div');card.className='box';card.id='casperPeekCard';card.dataset.casperCard='1';card.style.padding='9px';
-  card.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px"><b style="color:#f3c677">Каспер — Клубный страж (бот)</b><span style="font-size:11px;color:#d8bd8e">Играют: '+roster.length+'</span></div>'+
+  card.innerHTML='<div class="peek-hall-card-head"><b>Каспер · Клубный страж</b><span>Играют: '+roster.length+'</span></div>'+
    '<div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:7px 0 9px">'+person(player)+'<span style="color:#c9ad7a">✦</span>'+person(bot)+'</div>'+
    '<div style="font-size:11px;line-height:1.55;color:#cbb99f;margin:0 0 8px">Формат 3×4 · личная тренировочная партия. Вы отображаетесь здесь только пока действительно играете с Каспером.</div>'+
    '<div style="display:flex;gap:7px;flex-wrap:wrap"><button type="button" style="flex:1;min-width:115px;padding:7px" onclick="switchPeekTable(\''+BOT_ID+'\',\'player\')">Сесть</button><button type="button" class="sec" style="flex:1;min-width:135px;padding:7px" onclick="galmaCasperTogglePeekRoster()">Кто играет</button></div>'+
@@ -19707,7 +19707,7 @@ html,body{
  const oldPeek=window.openPeekHall;
  const oldLabPeek=window.openLabPeekHall;
  if(typeof oldLabPeek==='function'){
-  window.openLabPeekHall=function(){const out=oldLabPeek.apply(this,arguments);refreshRosterAndPaint(true);setTimeout(addPeekDetails,0);return out;};
+  window.openLabPeekHall=function(){const out=oldLabPeek.apply(this,arguments);renderPeek();refreshRosterAndPaint(true).then(()=>{if(document.getElementById('mPeek')&&!document.getElementById('mPeek').classList.contains('hidden'))renderPeek();});setTimeout(addPeekDetails,0);return out;};
  }
  if(typeof oldPeek==='function'){
   window.openPeekHall=function(){if(!curT||gameLive)return;const out=oldPeek.apply(this,arguments);refreshRosterAndPaint(true);setTimeout(addPeekDetails,0);return out;};
@@ -20557,6 +20557,24 @@ body:has(#mainWrap > #vAuth:not(.hidden)) #vGame{
 #peekBox .peek-lab-card .peek-hall-spectators{margin-top:7px!important;padding-top:6px!important;border-top:1px solid rgba(212,175,55,.2)!important}
 #peekBox .peek-lab-card .peek-hall-spectator-list{display:flex!important;flex-wrap:wrap!important;gap:6px 10px!important}
 </style>
+<style id="galma-quick-hall-unified-typography">/* Shared typography and avatar proportions for every quick-hall card. */
+#peekBox .peek-hall-card-head,#peekBox .gambit-quick-head,#peekBox #casperPeekCard>.peek-hall-card-head{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;margin:0 0 10px!important;padding:0 0 8px!important;border-bottom:1px solid rgba(222,184,112,.25)!important}
+#peekBox .peek-hall-card-head b,#peekBox .gambit-quick-title{font-size:17px!important;line-height:1.25!important;font-weight:700!important;color:#f3d9ad!important}
+#peekBox .peek-hall-card-head span,#peekBox .gambit-quick-status{font-size:13px!important;line-height:1.3!important;color:#e1c99f!important}
+#peekBox .peek-hall-player-name,#peekBox .gambit-quick-name,#peekBox #casperPeekCard .peek-hall-player-copy b{font-size:17px!important;line-height:1.25!important;font-weight:700!important;color:#fff0d8!important}
+#peekBox .peek-hall-player-name small,#peekBox .peek-hall-player-copy strong,#peekBox .gambit-quick-rating{display:block!important;font-size:15px!important;line-height:1.3!important;font-weight:600!important;color:#e9c98f!important}
+#peekBox .peek-hall-avatar,#peekBox .gambit-quick-card .ava-xs{width:58px!important;height:58px!important;min-width:58px!important;min-height:58px!important;max-width:58px!important;max-height:58px!important;flex:0 0 58px!important;border-radius:50%!important;overflow:hidden!important;box-sizing:border-box!important}
+#peekBox .peek-hall-avatar img,#peekBox .gambit-quick-card .ava-xs img{width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:cover!important;object-position:center!important;border-radius:50%!important}
+#peekBox .peek-hall-person{align-items:center!important;gap:10px!important;min-width:0!important}
+#peekBox .peek-hall-player-copy{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:3px!important;min-width:0!important}
+#peekBox .gambit-quick-participant{align-items:center!important;gap:12px!important;min-height:66px!important}
+#peekBox .gambit-quick-name{font-size:17px!important}#peekBox .gambit-quick-rating{font-size:15px!important}#peekBox .gambit-quick-note{font-size:13px!important;line-height:1.35!important}
+#peekBox .peek-lab-card .peek-hall-player-name{font-size:16px!important}#peekBox .peek-lab-card .peek-hall-player-name small{font-size:14px!important}
+#peekBox .peek-lab-card .peek-hall-players{gap:12px!important}
+#peekBox .peek-lab-card .peek-hall-actions button,#peekBox .gambit-quick-card button{font-size:14px!important;min-height:40px!important}
+#peekBox #casperPeekCard .peek-casper-player{align-items:center!important;gap:10px!important}
+#peekBox #casperPeekCard .peek-casper-player>.peek-hall-player-copy{display:flex!important;flex-direction:column!important;gap:3px!important}
+#peekBox #casperPeekCard .peek-casper-player>.peek-hall-player-copy strong{font-size:15px!important;color:#e9c98f!important}</style>
 <style id="galma-quick-preview-avatar-and-layer-polish">
 #peekBox .peek-casper-bot-avatar,#peekBox .gambit-quick-card .ava-xs{
  width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important;max-width:48px!important;max-height:48px!important;flex:0 0 48px!important;
