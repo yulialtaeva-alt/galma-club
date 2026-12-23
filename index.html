@@ -6927,9 +6927,11 @@ function playGalmaUiSound(kind){
  if(!audioCtx||audioCtx.state==='closed')initMoveAudio();
  const ac=audioCtx;if(!ac)return;
  if(ac.state!=='running'){
-  pendingGalmaUiSounds.push({kind,at:Date.now()});
-  while(pendingGalmaUiSounds.length>12)pendingGalmaUiSounds.shift();
-  ac.resume().then(()=>flushPendingGalmaUiSounds(ac)).catch(()=>{});
+  const requestedAt=Date.now();
+  ac.resume().then(()=>{
+   /* Не воспроизводим устаревший звук входа после поздней разблокировки Safari. */
+   if(Date.now()-requestedAt<=700)playGalmaUiSoundNow(kind,ac);
+  }).catch(()=>{});
   return;
  }
  playGalmaUiSoundNow(kind,ac);
@@ -6948,7 +6950,7 @@ function initMoveAudio(){
   }
   if(!moveAudioLoadPromise){
     const ac=audioCtx;
-    moveAudioLoadPromise=fetch('move.mp3?v=5').then(r=>{if(!r.ok)throw new Error('move.mp3?v=5');return r.arrayBuffer();})
+    moveAudioLoadPromise=fetch('move.mp3?v=6').then(r=>{if(!r.ok)throw new Error('move.mp3?v=5');return r.arrayBuffer();})
       .then(data=>ac.decodeAudioData(data))
       .then(buf=>{if(ac===audioCtx){moveAudioBuffer=buf;moveAttackOffset=0;}return buf;})
       .catch(error=>{
@@ -7012,6 +7014,8 @@ function playMoveSound(delaySec = 0){
   if(!audioCtx||!moveAudioBuffer){initMoveAudio().then(buf=>{if(buf&&soundEnabled)playMoveSound(delaySec)});return;}
   play();
 }
+/* Загружаем звук хода заранее, чтобы первый ход не ждал сетевой загрузки mp3. */
+initMoveAudio();
 let gambitBonusAudioBuffer=null,gambitBonusAudioLoading=false,gambitBonusAudioPending=0;
 const gambitCelebrationAudioBuffers={record:null,award:null},gambitCelebrationAudioLoading={record:false,award:false};
 window.prepareGalmaGambitAudio=function(){
@@ -20295,11 +20299,20 @@ body:has(#mainWrap > #vAuth:not(.hidden)) #vGame{
   raise('mPeek',999998);
   return false;
  };
+ var originalShowGambitRules=window.showGambitRules;
  window.showGambitRules=function(){
-  if(typeof window.gambitRulesPaint==='function')window.gambitRulesPaint();
+  /* Сначала запускаем штатный обработчик: он сбрасывает шаги и вызывает gambitRulesPaint(). */
+  if(typeof originalShowGambitRules==='function')originalShowGambitRules.apply(this,arguments);
   raise('mGambitRules',999999);
   return false;
  };
+ document.addEventListener('click',function(ev){
+  var btn=ev.target&&ev.target.closest?ev.target.closest('#mGoldGambit button[onclick*="showGambitRules"]'):null;
+  if(!btn)return;
+  ev.preventDefault();ev.stopPropagation();
+  if(ev.stopImmediatePropagation)ev.stopImmediatePropagation();
+  window.showGambitRules();
+ },true);
  var hall=document.querySelector('#mGoldGambit button[onclick*="openGambitHallPeek"]');
  var rules=document.querySelector('#mGoldGambit button[onclick*="showGambitRules"]');
  if(hall)hall.onclick=function(ev){ev.preventDefault();ev.stopPropagation();return window.openGambitHallPeek();};
