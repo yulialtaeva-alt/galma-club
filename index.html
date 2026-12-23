@@ -7281,7 +7281,7 @@ function animateMovePath(path,index=0,token=moveToken,serverManaged=false){
   const points=[from,...path.map(([r,c])=>({r,c}))];
   const cells=points.map(p=>boardGrid?.querySelector(`.cell[data-r="${p.r}"][data-c="${p.c}"]`));
   if(!piece||cells.some(x=>!x)){
-    const stepMs=210,holdMs=25,soundLeadMs=250;
+    const stepMs=310,holdMs=65,soundLeadMs=250;
     for(let i=1;i<=path.length;i++){const landMs=i*stepMs+(i-1)*holdMs-soundLeadMs;playMoveSound(Math.max(0,landMs)/1000);}
     setTimeout(()=>{
       if(token!==moveToken)return;
@@ -7304,7 +7304,7 @@ function animateMovePath(path,index=0,token=moveToken,serverManaged=false){
   // Flush the fixed sprite's first layout before starting WAAPI; iPad Safari can otherwise skip to the last frame.
   void ghost.offsetWidth;
   moveGhost=ghost;piece.style.visibility='hidden';moveHiddenPiece=piece;
-  const stepMs=210,holdMs=25,leadMs=40,soundLeadMs=250,totalMs=path.length*stepMs+Math.max(0,path.length-1)*holdMs;
+  const stepMs=310,holdMs=65,leadMs=40,soundLeadMs=250,totalMs=path.length*stepMs+Math.max(0,path.length-1)*holdMs;
   /* Schedule impact audio substantially ahead of landing; animation timing remains unchanged. */
   for(let i=1;i<=path.length;i++){const landMs=leadMs+i*stepMs+(i-1)*holdMs-soundLeadMs;playMoveSound(Math.max(0,landMs)/1000);}
   const offsets=cells.map(cell=>{const rect=cell.getBoundingClientRect();return{x:rect.left+rect.width/2-(base.left+base.width/2),y:rect.top+rect.height/2-(base.top+base.height/2)};});
@@ -14915,7 +14915,7 @@ window.testGalmaConnection = async function () {
       // Keep the source square hidden until the authoritative board is repainted.
       // Restoring it here can flash the checker back on its old square on iOS Safari.
       piece.style.visibility='hidden';
-      const stepMs=210,holdMs=25,soundLeadMs=250,totalMs=path.length*stepMs+Math.max(0,path.length-1)*holdMs;
+      const stepMs=310,holdMs=65,soundLeadMs=250,totalMs=path.length*stepMs+Math.max(0,path.length-1)*holdMs;
       // Match the move sound to every landing in the remote RAF animation.
       for(let i=1;i<=path.length;i++){
         const landMs=i*stepMs+(i-1)*holdMs-soundLeadMs;
@@ -15434,7 +15434,12 @@ window.testGalmaConnection = async function () {
     }
     if(!hints.includes(r+','+c))return;
     const from={...sel},to={r,c},revision=Number(curT.serverRevision)||0,tableId=curT.serverId;
-    moveBusy=true;sel=null;hints=[];
+    moveBusy=true;hints=[];
+    // Begin the familiar checker animation immediately on the tap; do not
+    // make the player wait for the network round-trip before seeing movement.
+    const animationStartedAt=performance.now();
+    animateMovePath(path,0,++moveToken,true);
+    const optimisticHiddenPiece=moveHiddenPiece;
     (async()=>{
       try{
         let moveResult=await sb.rpc('galma_submit_move',{
@@ -15459,11 +15464,8 @@ window.testGalmaConnection = async function () {
         }
         if(moveResult.error)throw moveResult.error;
         const data=moveResult.data;
-        // Start the local animation as soon as the move RPC confirms the move.
-        // Loading the move-history rows must not delay the player's own animation.
-        sel=from;
-        const animationStartedAt=performance.now();
-        animateMovePath(path,0,++moveToken,true);
+        // The animation already began on the tap; wait only for its remaining
+        // time before painting the authoritative server position.
         const duration=path.length*310+Math.max(0,path.length-1)*65+180;
         const enriched=await withServerMoveHistory(data);
         if(!pendingServerRow||Number(enriched.revision||0)>=Number(pendingServerRow.revision||0))pendingServerRow=enriched;
@@ -15474,6 +15476,11 @@ window.testGalmaConnection = async function () {
         },Math.max(0,duration-(performance.now()-animationStartedAt)));
       }catch(error){
         console.error('Galma server move failed:',error);
+        // If the server rejects the optimistic move, restore the source checker
+        // and cancel its travelling ghost before refreshing the real position.
+        if(optimisticHiddenPiece)optimisticHiddenPiece.style.visibility='';
+        if(moveAnim&&typeof moveAnim.cancel==='function')moveAnim.cancel();
+        ++moveToken;
         moveBusy=false;sel=null;hints=[];pendingServerRow=null;drawBoard();
         await refreshServerHall();
         const detail=String(error&&error.message||'');
