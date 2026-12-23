@@ -19807,7 +19807,7 @@ html,body{
   card.innerHTML='<div class="peek-hall-card-head"><b>Каспер · Клубный страж</b><span>Играют: '+roster.length+'</span></div>'+
    '<div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:7px 0 9px">'+person(player)+'<span style="color:#c9ad7a">✦</span>'+person(bot)+'</div>'+
    '<div style="font-size:11px;line-height:1.55;color:#cbb99f;margin:0 0 8px">Формат 3×4 · личная тренировочная партия. Вы отображаетесь здесь только пока действительно играете с Каспером.</div>'+
-   '<div style="display:flex;gap:7px;flex-wrap:wrap"><button type="button" style="flex:1;min-width:115px;padding:7px" onclick="switchPeekTable(\''+BOT_ID+'\',\'player\')">Сесть</button><button type="button" class="sec" style="flex:1;min-width:135px;padding:7px" onclick="galmaCasperTogglePeekRoster()">Кто играет</button></div>'+
+   '<div style="display:flex;gap:7px;flex-wrap:wrap"><button type="button" style="flex:1;min-width:115px;padding:7px" onclick="galmaCasperSeatFromPeek()">Сесть</button><button type="button" class="sec" style="flex:1;min-width:135px;padding:7px" onclick="galmaCasperTogglePeekRoster()">Кто играет</button></div>'+
    '<div id="casperPeekRoster" class="hidden" style="margin-top:7px">'+rosterMarkup(invite)+'</div>';
   host.appendChild(card);
   if(keepRosterOpen){const list=document.getElementById('casperPeekRoster');if(list)list.classList.remove('hidden');const toggle=card.querySelector('button.sec');if(toggle)toggle.textContent='Скрыть список';}
@@ -20240,6 +20240,65 @@ html,body{
 .lab-mode-picker-label{align-self:center;color:#d6c3a7;font-size:11px;font-weight:700}
 .lab-mode-picker{min-width:88px;max-width:125px;padding:7px 22px 7px 8px!important;color:#f3d6a0!important;background:rgba(35,20,16,.94)!important;border:1px solid rgba(212,175,55,.42)!important}
 </style>
+
+<style id="galma-quick-peek-raut-final-polish">
+/* League rings: two fine concentric lines plus one soft halo. */
+#peekBox .peek-hall-avatar.ring-red,#peekBox .gambit-quick-card .ava-xs.ring-red{border:1px solid #b52438!important;box-shadow:0 0 0 1px #130b0c,0 0 0 2px #b52438,0 0 9px 3px rgba(185,30,52,.34)!important}
+#peekBox .peek-hall-avatar.ring-green,#peekBox .gambit-quick-card .ava-xs.ring-green{border:1px solid #1e8758!important;box-shadow:0 0 0 1px #130b0c,0 0 0 2px #1e8758,0 0 9px 3px rgba(28,138,88,.32)!important}
+#peekBox .peek-hall-avatar.ring-purple,#peekBox .gambit-quick-card .ava-xs.ring-purple{border:1px solid #8a4aa8!important;box-shadow:0 0 0 1px #130b0c,0 0 0 2px #8a4aa8,0 0 9px 3px rgba(138,72,170,.30)!important}
+#peekBox .peek-hall-avatar.ring-blue,#peekBox .gambit-quick-card .ava-xs.ring-blue{border:1px solid #2b64b0!important;box-shadow:0 0 0 1px #130b0c,0 0 0 2px #2b64b0,0 0 9px 3px rgba(40,100,180,.32)!important}
+#peekBox .peek-hall-avatar.ring-cyan,#peekBox .gambit-quick-card .ava-xs.ring-cyan{border:1px solid #2296a1!important;box-shadow:0 0 0 1px #130b0c,0 0 0 2px #2296a1,0 0 9px 3px rgba(32,150,162,.30)!important}
+#peekBox .peek-hall-avatar.ring-yellow,#peekBox .gambit-quick-card .ava-xs.ring-yellow{border:1px solid #d4a64e!important;box-shadow:0 0 0 1px #130b0c,0 0 0 2px #d4a64e,0 0 9px 3px rgba(229,189,119,.32)!important}
+#peekBox .peek-hall-avatar.ring-black,#peekBox .gambit-quick-card .ava-xs.ring-black{border:1px solid #2b2623!important;box-shadow:0 0 0 1px #090808,0 0 0 2px #2b2623,0 0 9px 3px rgba(0,0,0,.58)!important}
+#peekBox .peek-hall-avatar.ring-joker,#peekBox .gambit-quick-card .ava-xs.ring-joker{border:1px solid #2b2623!important;box-shadow:0 0 0 1px #090808,0 0 0 2px #2b2623,0 0 10px 4px rgba(0,0,0,.62)!important}
+/* Gambit portrait is a true circle with a dark inset, never a stretched oval. */
+#peekBox .gambit-quick-card .gambit-quick-participant>.ava-xs{width:58px!important;height:58px!important;min-width:58px!important;min-height:58px!important;max-width:58px!important;max-height:58px!important;flex:0 0 58px!important;aspect-ratio:1/1!important;box-sizing:border-box!important;border-radius:50%!important;overflow:hidden!important;background:#100b09!important;padding:2px!important}
+#peekBox .gambit-quick-card .gambit-quick-participant>.ava-xs>img{display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;object-position:center!important;border-radius:50%!important;clip-path:circle(50% at 50% 50%)!important;background:#100b09!important}
+#peekBox .gambit-quick-participant{justify-content:flex-start!important;text-align:left!important}
+#peekBox .gambit-quick-details{flex:1 1 auto!important;align-items:flex-start!important;text-align:left!important}
+#peekBox .gambit-quick-name,#peekBox .gambit-quick-rating{text-align:left!important}
+#peekBox .gambit-quick-title{font-family:inherit!important;font-size:13px!important;font-weight:700!important;letter-spacing:0!important}
+#peekBox .gambit-quick-status{display:inline-flex!important;align-items:center!important;justify-content:center!important;padding:5px 9px!important;border:1px solid rgba(202,158,96,.30)!important;border-radius:20px!important;background:rgba(9,8,8,.5)!important;font-size:11px!important;line-height:1.2!important;white-space:nowrap!important}
+#peekBox .gambit-quick-note{display:none!important}
+#peekBox .gambit-quick-card .gambit-quick-more{width:auto!important;min-width:112px!important;margin:8px 0 0 71px!important;padding:6px 12px!important}
+</style>
+<script id="galma-quick-peek-raut-runtime">
+window.galmaCasperSeatFromPeek=async function(){
+  const id=String(typeof BOT_ID!=='undefined'?BOT_ID:(window.GALMA_HOME_BLOCKER_BOT&&window.GALMA_HOME_BLOCKER_BOT.id)||'');
+  if(!id||typeof switchPeekTable!=='function')return;
+  if(typeof gameLive!=='undefined'&&gameLive){if(typeof pop==='function')pop('Партия ещё идёт','Сначала завершите текущую партию, затем можно пересесть к Касперу.',true);return;}
+  switchPeekTable(id,'player');
+  /* The hall peek can be restored by the table refresh that follows the seat change.
+     Close it again only after the actual game view has taken over. */
+  const started=Date.now();
+  const settle=()=>{
+    const target=typeof curT!=='undefined'&&curT;
+    const game=document.getElementById('vGame');
+    if(target&&String(target.id)===id&&game&&!game.classList.contains('hidden')){
+      if(typeof hide==='function')hide('mPeek');
+      return;
+    }
+    if(Date.now()-started<1800)setTimeout(settle,100);
+  };
+  setTimeout(settle,100);
+};
+(function(){
+ const old=window.galmaGoldGambitQuickPeekMarkup;
+ if(typeof old!=='function')return;
+ window.galmaGoldGambitQuickPeekMarkup=function(){
+   const html=old();
+   const holder=document.createElement('div');holder.innerHTML=html;
+   holder.querySelectorAll('.gambit-quick-card').forEach(card=>{
+     const note=card.querySelector('.gambit-quick-note');if(note)note.remove();
+     const title=card.querySelector('.gambit-quick-title');
+     if(title){title.style.fontFamily='inherit';title.style.fontSize='13px';title.style.fontWeight='700';}
+     const more=card.querySelector('button');
+     if(more){more.classList.add('gambit-quick-more');more.textContent='О столе';}
+   });
+   return holder.innerHTML;
+ };
+})();
+</script>
 </body>
 </html>
 
