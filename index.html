@@ -11265,15 +11265,19 @@ body.galma-hq-open{overflow:hidden!important}
      const avatar=card.querySelector('.ava-big');
      const nick=card.querySelector('.table-nick');
      const rating=card.querySelector('.gold-gambit-card-rating');
-     const avatarNode=avatar?avatar.cloneNode(true):null;
-     if(avatarNode){
-       avatarNode.classList.remove('ava-big');
-       avatarNode.classList.add('ava-xs');
-       avatarNode.setAttribute('role','button');
-       avatarNode.setAttribute('tabindex','0');
-       avatarNode.setAttribute('onclick',"event.preventDefault();event.stopPropagation();openPeekHallPlayerCard('"+id+"')");
-       avatarNode.setAttribute('onkeydown',"if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();openPeekHallPlayerCard('"+id+"')}");
-       avatarNode.style.cssText='width:36px;height:36px;min-width:36px;min-height:36px;flex:0 0 36px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;border-radius:50%;pointer-events:auto;position:relative;z-index:5;';
+     const avatarImage=avatar?avatar.querySelector('img'):null;
+     const avatarNode=document.createElement('button');
+     avatarNode.type='button';
+     avatarNode.className='ava-xs peek-hall-avatar gambit-quick-avatar '+(avatar?Array.from(avatar.classList).filter(c=>/^ring-/.test(c)).join(' '):'');
+     avatarNode.setAttribute('aria-label','Профиль участника Гамбита');
+     avatarNode.setAttribute('onclick',"event.preventDefault();event.stopPropagation();openPeekHallPlayerCard('"+id+"')");
+     if(avatarImage){
+       const image=avatarImage.cloneNode(true);
+       image.removeAttribute('width');image.removeAttribute('height');
+       image.style.cssText='display:block;width:100%;height:100%;max-width:none;max-height:none;object-fit:cover;object-position:center;border:0;border-radius:50%;background:transparent;box-shadow:none;';
+       avatarNode.appendChild(image);
+     }else{
+       avatarNode.textContent='♟';
      }
      const isFriend=Boolean(id&&Array.isArray(me.contacts)&&me.contacts.some(cid=>String(cid)===String(id)));
      card.className='box gambit-quick-card gold-gambit-hall-card';
@@ -11284,7 +11288,7 @@ body.galma-hq-open{overflow:hidden!important}
      const status=document.createElement('span');status.className='gambit-quick-status';status.textContent='Индивидуальное испытание';
      head.appendChild(title);head.appendChild(status);
      const participant=document.createElement('div');participant.className='gambit-quick-participant';
-     if(avatarNode)participant.appendChild(avatarNode);
+     participant.appendChild(avatarNode);
      const details=document.createElement('div');details.className='gambit-quick-details';
      const name=document.createElement('b');name.className='gambit-quick-name';name.textContent=nick?nick.textContent:'Участник';
      const score=document.createElement('span');score.className='gambit-quick-rating';score.textContent=rating?rating.textContent:'';
@@ -11292,11 +11296,10 @@ body.galma-hq-open{overflow:hidden!important}
      details.appendChild(name);details.appendChild(score);details.appendChild(note);participant.appendChild(details);
      if(isFriend){
        const mark=document.createElement('img');mark.src='contact_icon.webp.webp';mark.alt='Друг';mark.title='Друг';
-       mark.className='gambit-quick-friend-mark';mark.style.cssText='width:24px;height:24px;min-width:24px;object-fit:contain;flex:0 0 24px;margin-left:auto;';
+       mark.className='gambit-quick-friend-mark';mark.style.cssText='width:22px;height:22px;min-width:22px;object-fit:contain;flex:0 0 22px;margin-left:auto;';
        participant.appendChild(mark);
      }
-     const more=document.createElement('button');more.type='button';more.className='sec';more.style.cssText='width:100%;margin-top:6px;padding:7px';
-     more.innerHTML='<img class="galma-ui-icon" src="galma_info.webp" alt=""> Подробнее о столе';
+     const more=document.createElement('button');more.type='button';more.className='sec gambit-quick-info';more.innerHTML='<img class="galma-ui-icon" src="galma_info.webp" alt=""> Подробнее о столе';
      more.setAttribute('onclick',"event.preventDefault();event.stopPropagation();openGambitCardInfo('"+id+"')");
      card.appendChild(head);card.appendChild(participant);card.appendChild(more);
      card.removeAttribute('onclick');card.removeAttribute('role');card.removeAttribute('tabindex');
@@ -20646,4 +20649,89 @@ body:has(#mainWrap > #vAuth:not(.hidden)) #vGame{
  #peekBox .peek-hall-action{flex-basis:110px!important}
 }
 @media(prefers-reduced-motion:reduce){#peekBox .peek-hall-table-card:after,#peekBox .peek-lab-card:after,#peekBox .gambit-quick-card:after,#peekBox #casperPeekCard:after{animation:none!important}}
+</style>
+
+
+<style id="galma-quick-peek-final-polish-observatory-gambit">
+/* Observatory: enlarge the whole avatar medallion, keeping the portrait proportionate
+   and the player's existing league ring visible. */
+#peekBox .t-card.lab-hall-card .table-players .ava-xs,
+#peekBox .t-card.lab-hall-card .table-players .peek-hall-avatar{
+  width:64px!important;height:64px!important;min-width:64px!important;min-height:64px!important;
+  flex:0 0 64px!important;padding:2px!important;box-sizing:border-box!important;
+  border-radius:50%!important;overflow:hidden!important;display:inline-flex!important;
+  align-items:center!important;justify-content:center!important;
+}
+#peekBox .t-card.lab-hall-card .table-players .ava-xs img,
+#peekBox .t-card.lab-hall-card .table-players .peek-hall-avatar img{
+  display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;
+  object-fit:cover!important;object-position:center!important;border-radius:50%!important;
+}
+#peekBox .peek-observatory-viewer .peek-hall-avatar{
+  width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important;
+  flex:0 0 32px!important;overflow:hidden!important;
+}
+#peekBox .peek-observatory-viewer .peek-hall-avatar img{width:100%!important;height:100%!important;object-fit:cover!important;border-radius:50%!important}
+
+/* Three-part league medallion: inner edge, dark separation ring, outer league contour and glow. */
+#peekBox .peek-hall-avatar.ring-red,#peekBox .gambit-quick-avatar.ring-red,
+#mGambitCardInfo .ava-xs.ring-red{
+ border:1.5px solid #b52438!important;
+ box-shadow:0 0 0 1.5px #16090d,0 0 0 3px #b52438,0 0 0 4.5px rgba(245,211,157,.78),0 0 12px 4px rgba(185,30,52,.42)!important;
+}
+#peekBox .peek-hall-avatar.ring-green,#peekBox .gambit-quick-avatar.ring-green,
+#mGambitCardInfo .ava-xs.ring-green{
+ border:1.5px solid #1e8758!important;
+ box-shadow:0 0 0 1.5px #16090d,0 0 0 3px #1e8758,0 0 0 4.5px rgba(245,211,157,.78),0 0 12px 4px rgba(28,138,88,.4)!important;
+}
+#peekBox .peek-hall-avatar.ring-purple,#peekBox .gambit-quick-avatar.ring-purple,
+#mGambitCardInfo .ava-xs.ring-purple{
+ border:1.5px solid #8a4aa8!important;
+ box-shadow:0 0 0 1.5px #16090d,0 0 0 3px #8a4aa8,0 0 0 4.5px rgba(245,211,157,.78),0 0 12px 4px rgba(138,72,170,.38)!important;
+}
+#peekBox .peek-hall-avatar.ring-blue,#peekBox .gambit-quick-avatar.ring-blue,
+#mGambitCardInfo .ava-xs.ring-blue{
+ border:1.5px solid #2b64b0!important;
+ box-shadow:0 0 0 1.5px #16090d,0 0 0 3px #2b64b0,0 0 0 4.5px rgba(245,211,157,.78),0 0 12px 4px rgba(40,100,180,.4)!important;
+}
+#peekBox .peek-hall-avatar.ring-cyan,#peekBox .gambit-quick-avatar.ring-cyan,
+#mGambitCardInfo .ava-xs.ring-cyan{
+ border:1.5px solid #2296a1!important;
+ box-shadow:0 0 0 1.5px #16090d,0 0 0 3px #2296a1,0 0 0 4.5px rgba(245,211,157,.78),0 0 12px 4px rgba(32,150,162,.38)!important;
+}
+#peekBox .peek-hall-avatar.ring-yellow,#peekBox .gambit-quick-avatar.ring-yellow,
+#mGambitCardInfo .ava-xs.ring-yellow{
+ border:1.5px solid #d4a64e!important;
+ box-shadow:0 0 0 1.5px #16090d,0 0 0 3px #d4a64e,0 0 0 4.5px rgba(245,211,157,.78),0 0 12px 4px rgba(212,166,78,.38)!important;
+}
+
+/* Gambit: rebuild the broken cloned avatar as one clean, properly cropped medallion;
+   align title, nickname and rating with the common card hierarchy. */
+#peekBox .gambit-quick-card{
+ padding:9px 11px!important;margin:7px 0!important;border-radius:13px!important;
+ background-image:linear-gradient(145deg,rgba(10,6,7,.30),rgba(8,5,6,.48)),url('./gambit_marble_bg.webp?v=2')!important;
+ background-position:center!important;background-size:cover!important;
+}
+#peekBox .gambit-quick-head{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;margin:0 0 7px!important;padding:0 0 6px!important}
+#peekBox .gambit-quick-title{font:700 15px/1.2 Forum,Georgia,serif!important;color:#f3c677!important}
+#peekBox .gambit-quick-status{font-size:10px!important;line-height:1.2!important}
+#peekBox .gambit-quick-participant{display:flex!important;align-items:center!important;gap:10px!important;min-height:60px!important}
+#peekBox .gambit-quick-avatar{
+ display:inline-flex!important;width:60px!important;height:60px!important;min-width:60px!important;min-height:60px!important;
+ flex:0 0 60px!important;padding:3px!important;box-sizing:border-box!important;overflow:hidden!important;
+ border-radius:50%!important;background:rgba(10,7,6,.6)!important;cursor:pointer!important;
+}
+#peekBox .gambit-quick-avatar img{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;object-position:center!important;border-radius:50%!important}
+#peekBox .gambit-quick-details{display:flex!important;flex:1 1 auto!important;min-width:0!important;gap:3px!important}
+#peekBox .gambit-quick-name{font-size:15px!important;line-height:1.2!important;color:#fff0d5!important;overflow-wrap:anywhere!important}
+#peekBox .gambit-quick-rating{font-size:13px!important;line-height:1.2!important;color:#e1c79d!important}
+#peekBox .gambit-quick-note{font-size:10px!important;line-height:1.25!important;color:#c8b18d!important}
+#peekBox .gambit-quick-info{width:100%!important;min-height:36px!important;margin-top:7px!important;padding:7px 10px!important;border-radius:10px!important}
+#peekBox .gambit-quick-info img{width:16px!important;height:16px!important;object-fit:contain!important}
+#mGambitCardInfo .ava-xs{box-sizing:content-box!important;border-radius:50%!important;overflow:visible!important}
+@media(max-width:420px){
+ #peekBox .t-card.lab-hall-card .table-players .ava-xs{width:60px!important;height:60px!important;min-width:60px!important;min-height:60px!important;flex-basis:60px!important}
+ #peekBox .gambit-quick-avatar{width:56px!important;height:56px!important;min-width:56px!important;min-height:56px!important;flex-basis:56px!important}
+ #peekBox .gambit-quick-title{font-size:14px!important}
+}
 </style>
