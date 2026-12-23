@@ -13138,10 +13138,10 @@ window.testGalmaConnection = async function () {
   const timer = window.setTimeout(() => controller.abort(), 12000);
   try {
     const response = await window.fetch(
-      GALMA_SUPABASE_CONFIG.url + '/auth/v1/settings',
+      GALMA_SUPABASE_CONFIG.url + '/auth/v1/health',
       {
         method: 'GET',
-        headers: { Accept: 'application/json' }, // No apikey: avoid a CORS preflight in this connectivity-only diagnostic.
+        headers: { apikey: GALMA_SUPABASE_CONFIG.anonKey, Accept: 'application/json' },
         cache: 'no-store',
         signal: controller.signal
       }
