@@ -9805,7 +9805,7 @@ window.addEventListener('galma-profile-ready',()=>setTimeout(restoreHomeBotAfter
 <script id="galma-lab-engine">
 (function(){
  const KEY='galma_lab_tables_v2',OLD='galma_lab_table_v1',INACTIVE=5*60*1000;
- let tables=[],state=null,selected=null,role='owner',idleTimer=null,stealthVeilTimer=null,stealthVeilLastRunAt=0;
+ let tables=[],state=null,labPreviewTableId=null,selected=null,role='owner',idleTimer=null,stealthVeilTimer=null,stealthVeilLastRunAt=0;
  let labInviteTimer=null,labInviteBotTimer=null,labPendingInvite=null;
  window.labOpenInvite=function(){
   if(!state)return pop('Недоступно','Сначала откройте Обсерваторию.',true);
@@ -10099,7 +10099,8 @@ window.addEventListener('galma-profile-ready',()=>setTimeout(restoreHomeBotAfter
      const ratingHint=free&&!isMyTable&&playerRating(me)<t.min?'<div class="peek-hall-rating-hint">Для посадки нужен рейтинг '+t.min+'. Ваш рейтинг: '+playerRating(me)+'.</div>':'';
      return '<section class="box peek-hall-table-card"><div class="peek-hall-card-head"><b>'+escChat(t.n)+'</b><span class="'+(live?'is-live':'')+'">'+(live?'Идёт партия':'Ожидание')+'</span></div><div class="peek-hall-players">'+playerLine(p1,g1)+playerLine(p2,g2)+'</div>'+(spectators.length?'<div class="peek-hall-spectators"><b><img class="galma-ui-icon" src="galma_eye.webp" alt=""> Зрители ('+spectators.length+')</b>'+specLine+'</div>':'')+'<div class="peek-hall-actions">'+actions+'</div>'+ratingHint+'</section>';
    }).join('');
-   const labs=tables.filter(t=>!t.invisible).map(t=>{
+   const labRows=[...new Map(tables.filter(t=>!t.invisible).map(t=>[String(t.serverRoomId||t.id),t])).values()];
+   const labs=labRows.map(t=>{
      const bot=t.readyBot?findP(t.readyBot):null,p1=bot||findP(t.ownerId)||bots.find(p=>p.nick===t.owner)||(t.owner===me.nick?me:null),p2=t.seat2?(t.seat2===me.nick?me:(t.seat2Id&&t.seat2Id===me.id?me:t.seat2Player||findP(t.seat2Id)||bots.find(p=>p.nick===t.seat2)||null)):null;
      const viewers=(Array.isArray(t.viewers)?t.viewers:[]).filter(v=>{const p=v&&(v.id?findP(v.id):findP(v.nick));return !p||!isCloakHiddenFromCurrentPlayer(p)}),already=(t.owner===me.nick&&t.ownerPresent!==false)||t.seat2===me.nick||(t.seat2Id&&t.seat2Id===me.id),canJoin=!t.locked&&!t.joinClosed&&!t.seat2&&!already,canWatch=!t.locked&&!already;
      const labPlayer=(p,isSecond)=>p?'<div style="display:flex;align-items:center;gap:5px;margin:2px 0"><div class="ava-xs '+publicRatingStyle(p,'total').c+'" onclick="event.stopPropagation();openPeekHallPlayerCard(\''+p.id+'\')" style="cursor:pointer">'+avaH(p)+'</div><span onclick="event.stopPropagation();openPeekHallPlayerCard(\''+p.id+'\')" style="cursor:pointer">'+escChat(p.nick)+' ('+displayRating(p)+')</span>'+friendAction(p)+'</div>':'<div>'+(isSecond&&t.joinClosed?'Подсадка закрыта':isSecond&&t.locked?'Стол закрыт':'Место свободно')+'</div>';
@@ -10115,7 +10116,7 @@ window.addEventListener('galma-profile-ready',()=>setTimeout(restoreHomeBotAfter
  window.openLabCard=function(id){const t=tables.find(x=>String(x.id)===String(id));if(!t)return;if((t.owner===me.nick&&t.ownerPresent!==false)||t.seat2===me.nick||(t.seat2Id&&t.seat2Id===me.id)){openLabTable(id);return}openLabPreview(id)};
   window.openLabPreview=function(id){
     const t=tables.find(x=>String(x.id)===String(id));if(!t||t.invisible)return;
-    state=t;
+    labPreviewTableId=String(t.id);
     const owner=t.ownerPlayer||(t.readyBot?findP(t.readyBot):(findP(t.ownerId)||(t.owner===me.nick?me:bots.find(p=>p.nick===t.owner)||null)));
     const second=t.seat2?(t.seat2===me.nick?me:(t.seat2Id&&t.seat2Id===me.id?me:(t.seat2Player||findP(t.seat2Id)||findP(t.seat2)||bots.find(p=>p.nick===t.seat2)||null))):null;
     const playerRow=(p,nick,seat,isSecond)=>p
@@ -10135,7 +10136,7 @@ window.addEventListener('galma-profile-ready',()=>setTimeout(restoreHomeBotAfter
     show('mLabPreview');
   };
   window.enterLabFromPreview=async function(newRole){
-    const id=state&&state.id;
+    const id=labPreviewTableId;
     const t=tables.find(x=>String(x.id)===String(id));
     if(!t||t.invisible){hide('mLabPreview');return}if(newRole==='spectator'&&t.locked)return pop('Вход закрыт','Создатель закрыл Обсерваторию для игроков и зрителей.',true);
     if(newRole==='player'){
@@ -10323,7 +10324,7 @@ const labActivityHost=$('vLab');if(labActivityHost){['pointerdown','keydown','sc
  window.labSeekEnd=function(){if(replay&&role==='owner')labSeek(labActiveMoves().length)};
  window.labTogglePlay=function(){if(!replay||role!=='owner')return;if(replayTimer){labStopReplay();return}if(replay.step>=labActiveMoves().length)labSeek(0);$('labPlayBtn').textContent='⏸';replayTimer=setInterval(()=>{if(!replay){labStopReplay();return}const max=labActiveMoves().length;if(replay.step>=max){labStopReplay();return}labSeek(replay.step+1,true)},1100)};
  window.labReturnBase=function(){if(!replay||role!=='owner')return;labStopReplay();replay.activeBranch=false;replay.branchMoves=[];replay.step=replay.branchOrigin;state.board=labBuildBoard(replay.baseMoves,replay.step,replay.mode,replay.baseBoard);state.moves=replay.step;selected=null;state.hints=[];render();labQueueSharedReplayStep(replay.step)};
- function labLoadGame(g){if(!g||!state)return;labStopReplay();const base=Array.isArray(g.moves)?g.moves.map(m=>({side:Number(m.side)||1,from:String(m.from),to:String(m.to)})):[];replay={id:g.id,mode:g.mode||state.mode,baseBoard:g.baseBoard?labCloneBoard(g.baseBoard):homeBoard(g.mode||state.mode),baseMoves:base,branchMoves:[],branchOrigin:0,activeBranch:false,fromArchive:true,step:0};if(!base.length&&g.board)replay.baseBoard=labCloneBoard(g.board);state.mode=replay.mode;state.board=labCloneBoard(replay.baseBoard);state.moves=0;state.plyCounts={1:0,2:0};state.lastPlySide=0;selected=null;state.hints=[];render();labUpdateReplayUI();$('labStatus').textContent='Разбор: '+(g.p1Nick||'Игрок 1')+' — '+(g.p2Nick||'Игрок 2');hide('mLabArchive')}
+ function labLoadGame(g){if(!g||!state)return;labStopReplay();const mode=normalizeArchiveMode(g.mode||state.mode);const base=Array.isArray(g.moves)?g.moves.map(m=>({side:Number(m.side)||1,from:String(m.from),to:String(m.to)})):[];replay={id:g.id,mode,baseBoard:g.baseBoard?labCloneBoard(g.baseBoard):homeBoard(mode),baseMoves:base,branchMoves:[],branchOrigin:0,activeBranch:false,fromArchive:true,step:0};if(!base.length&&g.board)replay.baseBoard=labCloneBoard(g.board);state.mode=replay.mode;state.board=labCloneBoard(replay.baseBoard);state.moves=0;state.plyCounts={1:0,2:0};state.lastPlySide=0;selected=null;state.hints=[];render();labUpdateReplayUI();$('labStatus').textContent='Разбор: '+(g.p1Nick||'Игрок 1')+' — '+(g.p2Nick||'Игрок 2');hide('mLabArchive')}
  window.labOpenRecordEntry = async function(g) { if(!g||!me||!me.id)return pop('Не удалось открыть запись','Профиль игрока ещё не загружен. Обновите страницу и попробуйте снова.',true);if(state&&state.serverRoomId){if(role!=='owner')return pop('Подождите ведущего','Общую запись выбирает первый севший за стол.',true);return labPublishSharedReplay(g)}try{let t=tables.find(x=>x.ownerId===me.id&&x.privateRecordTable&&!x.observatoryGuest);if(!t){const mode=g.mode||'m3x3';t={id:'lab_record_'+Date.now().toString(36),active:true,mode,board:homeBoard(mode),moves:0,locked:true,joinClosed:true,invisible:true,ownerPresent:true,ownerId:me.id,viewers:[],createdAt:Date.now(),lastMoveAt:Date.now(),owner:me.nick,seat2:null,seat2Id:null,hints:[],messages:[],privateRecordTable:true};tables.push(t)}t.mode=g.mode||t.mode||'m3x3';t.board=homeBoard(t.mode);t.moves=0;save();openLabTable(t.id);requestAnimationFrame(()=>{if(state!==t)openLabTable(t.id);labLoadGame(g);labUpdateReplayUI()})}catch(error){console.error('Archive record open failed:',error);pop('Не удалось открыть партию','Просмотрщик не смог загрузить запись. '+String(error&&error.message||''),true)} };
  window.labArchiveFilter=function(f){const allowed=['all','hall','tour','champ','raut','league','saved','gambit'];archiveFilter=allowed.includes(String(f))?String(f):'all';document.querySelectorAll('#mLabArchive [data-filter]').forEach(b=>{const active=b.dataset.filter===archiveFilter;b.classList.toggle('active',active);b.setAttribute('aria-pressed',active?'true':'false')});const search=$('labArchiveSearch');if(search)search.value='';const day=$('labArchiveDay');if(day)day.value='all';labRenderArchive()};window.labArchiveModeFilter=function(mode){const allowed=['all','m3x3','m3x4','tri'];archiveModeFilter=allowed.includes(String(mode))?String(mode):'all';document.querySelectorAll('#mLabArchive [data-mode-filter]').forEach(b=>{const active=b.dataset.modeFilter===archiveModeFilter;b.classList.toggle('active',active);b.setAttribute('aria-pressed',active?'true':'false')});labRenderArchive()};
   window.labCloseArchive=function(){hide('mLabArchive')};
@@ -10349,8 +10350,8 @@ const labActivityHost=$('vLab');if(labActivityHost){['pointerdown','keydown','sc
    return {
     id:'server_'+String(row.match_id),matchId:String(row.match_id),serverReplayId:String(row.match_id),
     ts,dateStr:new Date(ts).toLocaleString('ru-RU'),category:normalizeArchiveCategory({category:row.category,title:replayTitle}),
-    mode:row.mode||'m3x3',title:replayTitle,resultText:replayTitle,
-    p1Id,p1Nick,p2Id,p2Nick,winnerId,baseBoard:Array.isArray(row.initial_board)?row.initial_board:homeBoard(row.mode||'m3x3'),
+    mode:normalizeArchiveMode(row.mode),title:replayTitle,resultText:replayTitle,
+    p1Id,p1Nick,p2Id,p2Nick,winnerId,baseBoard:Array.isArray(row.initial_board)?row.initial_board:homeBoard(normalizeArchiveMode(row.mode)),
     moves,board:Array.isArray(row.initial_board)?row.initial_board:homeBoard(row.mode||'m3x3'),
     moveCount:Number(row.move_count)||0,durationMs:Number(row.duration_ms)||0,
     result:row.result||null,retentionClass:row.retention_class||'hall_7d',diagonal:Boolean(replaySettings.diagonal)
@@ -10395,7 +10396,7 @@ const labActivityHost=$('vLab');if(labActivityHost){['pointerdown','keydown','sc
     return {
      id:'obsrec_'+String(row.id),serverRecordId:String(row.id),
      ts,dateStr:new Date(ts).toLocaleString('ru-RU'),category:'saved',
-     mode:row.mode||'m3x3',title:row.title||'Моя запись',
+     mode:normalizeArchiveMode(row.mode),title:row.title||'Моя запись',
      resultText:row.title||'Моя запись',p1Id:me.id,p1Nick:me.nick,
      p2Id:null,p2Nick:row.record_type==='saved_match'?'Партия из зала':'Личный разбор',
      baseBoard:Array.isArray(row.base_board)?row.base_board:homeBoard(row.mode||'m3x3'),
