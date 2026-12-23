@@ -8434,6 +8434,7 @@ function beginMatchInvite(direction){
 
 
 function requestMatchInvite(){
+  if(role==='spectator')return pop('Вызов недоступен','Зритель не может отправлять вызов сопернику. Сначала займите игровое место.',true);
   if(curT&&curT.isBotPractice===true){
     // Каспер — отдельный одиночный режим: «Ещё» не вызывает обычный протокол приглашения.
     curT.p1='me';curT.p2=GALMA_HOME_BLOCKER_BOT.id;myCol=1;vSide=1;role='player';
@@ -9960,12 +9961,11 @@ window.addEventListener('galma-profile-ready',()=>setTimeout(restoreHomeBotAfter
  let labInviteTimer=null,labInviteBotTimer=null,labPendingInvite=null;
  window.labOpenInvite=function(){
   if(!state)return pop('Недоступно','Сначала откройте Обсерваторию.',true);
-  if(role!=='owner')return pop('Вызовы недоступны','Приглашать игроков в Обсерваторию может только создатель стола.',true);
   const host=$('labInviteList');const friends=(me.contacts||[]).map(id=>findP(id)).filter(Boolean);
   host.innerHTML=friends.length?friends.map(p=>{const st=getPlayerPresence(p.id),label=st==='playing'?'В партии':st==='online'?'В сети':'Не в сети';return '<button type="button" class="sec" style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;margin:6px 0;padding:10px 12px;border:1px solid rgba(211,174,111,.22);border-radius:12px" onclick="labChooseInviteFriend(\''+String(p.id).replace(/[^a-zA-Z0-9_-]/g,'')+'\')"><span style="display:flex;align-items:center;gap:10px;min-width:0"><span style="width:38px;height:38px;flex:0 0 38px;border-radius:50%;overflow:hidden;border:1px solid rgba(211,174,111,.55);display:grid;place-items:center;background:#170d13">'+avaH(p)+'</span><span style="text-align:left;min-width:0"><b style="display:block">'+escChat(p.nick)+'</b><small style="color:#c9ad7a">'+label+'</small></span></span><span style="color:#d8b77c">›</span></button>'}).join(''):'<div style="padding:14px;text-align:center;color:#c9ad7a">В контактах пока нет друзей</div>';
   show('mLabInvite');
  };
- window.labChooseInviteFriend=async function(id){const p=findP(id);if(!p||!state)return;if(role!=='owner')return pop('Вызовы недоступны','Приглашать игроков в Обсерваторию может только создатель стола.',true);if(state.locked||state.invisible)return pop('Приглашение недоступно','Сначала откройте Обсерваторию для приглашений.',true);const status=getPlayerPresence(id);if(status==='playing')return pop('Друг занят','Игрок сейчас играет за другим столом.',true);if(status!=='online')return pop('Не в сети','Сейчас пригласить этого игрока нельзя.',true);try{const roomId=await labEnsureServerRoom(state),sb=window.galmaSupabase,createdAt=new Date(),expiresAt=new Date(createdAt.getTime()+30000);const {data,error}=await sb.from('galma_observatory_invites').insert({room_id:roomId,inviter_id:me.id,invitee_id:p.id,status:'pending',created_at:createdAt.toISOString(),expires_at:expiresAt.toISOString()}).select('id').single();if(error)throw error;hide('mLabInvite');pop('Приглашение отправлено','');labWatchInvite(data.id,p.nick,expiresAt.toISOString())}catch(error){console.error('Observatory invite send failed:',error);pop('Не удалось пригласить','Сервер не принял приглашение. Попробуйте ещё раз.',true)}};
+ window.labChooseInviteFriend=async function(id){const p=findP(id);if(!p||!state)return;if(state.locked||state.invisible)return pop('Приглашение недоступно','Сначала откройте Обсерваторию для приглашений.',true);const status=getPlayerPresence(id);if(status==='playing')return pop('Друг занят','Игрок сейчас играет за другим столом.',true);if(status!=='online')return pop('Не в сети','Сейчас пригласить этого игрока нельзя.',true);try{const roomId=await labEnsureServerRoom(state),sb=window.galmaSupabase,createdAt=new Date(),expiresAt=new Date(createdAt.getTime()+30000);const {data,error}=await sb.from('galma_observatory_invites').insert({room_id:roomId,inviter_id:me.id,invitee_id:p.id,status:'pending',created_at:createdAt.toISOString(),expires_at:expiresAt.toISOString()}).select('id').single();if(error)throw error;hide('mLabInvite');pop('Приглашение отправлено','');labWatchInvite(data.id,p.nick,expiresAt.toISOString())}catch(error){console.error('Observatory invite send failed:',error);pop('Не удалось пригласить','Сервер не принял приглашение. Попробуйте ещё раз.',true)}};
  function labStartInviteCountdown(){
   if(labInviteTimer)clearInterval(labInviteTimer);
   const tick=()=>{if(!labPendingInvite)return;if(Date.now()>=labPendingInvite.expires){clearInterval(labInviteTimer);labInviteTimer=null;labPendingInvite=null;hide('mLabIncomingInvite');}};
@@ -15373,6 +15373,7 @@ window.testGalmaConnection = async function () {
   };
   const localRequestMatchInvite=window.requestMatchInvite;
   window.requestMatchInvite=async function(){
+    if(role==='spectator')return pop('Вызов недоступен','Зритель не может отправлять вызов сопернику. Сначала займите игровое место.',true);
     // Одиночная тренировка со Касперем всегда использует локальный перезапуск,
     // даже если сама тренировочная запись помечена serverBacked.
     if(curT&&curT.isBotPractice===true)return localRequestMatchInvite.apply(this,arguments);
