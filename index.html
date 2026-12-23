@@ -14283,7 +14283,10 @@ window.testGalmaConnection = async function () {
       console.error('Galma Supabase authentication failed at stage:', authStage, error);
       // Temporary on-device diagnostic: show the exact Auth failure on tablets
       // without exposing passwords, tokens, or the Supabase API key.
-      if (authStage === 'проверка логина и пароля') {
+      const authErrorCode = String(error && (error.code || error.status) || '').toLowerCase();
+      const authErrorDetail = String(error && error.message || '').toLowerCase();
+      const isInvalidCredentials = /invalid login credentials|invalid_credentials|invalid password/.test(authErrorDetail) || authErrorCode === 'invalid_credentials';
+      if (authStage === 'проверка логина и пароля' && !isInvalidCredentials) {
         const diagnostic = window.galmaAuthDiagnostics && window.galmaAuthDiagnostics.last;
         const exactName = String(error && error.name || 'Error');
         const exactMessage = String(error && error.message || error || 'Нет текста ошибки');
@@ -14306,7 +14309,8 @@ window.testGalmaConnection = async function () {
       const detail=String(error && error.message || '').toLowerCase();
       let message='Не удалось выполнить операцию. Попробуйте ещё раз.';
       if (detail.startsWith('galma_timeout:')) message='Сервер не завершил этап «' + detail.slice('galma_timeout:'.length) + '» за отведённое время. Повторите вход позже.';
-      if (authStage === 'проверка логина и пароля' && window.galmaAuthDiagnostics && window.galmaAuthDiagnostics.last) {
+      if (isInvalidCredentials) message='Неверный ник или пароль.';
+      else if (authStage === 'проверка логина и пароля' && window.galmaAuthDiagnostics && window.galmaAuthDiagnostics.last) {
         const diagnostic = window.galmaAuthDiagnostics.last;
         const apiKeyState = diagnostic.apikeyPresent ? 'присутствует' : 'отсутствует';
         const resultState = diagnostic.outcome === 'response'
@@ -14316,7 +14320,6 @@ window.testGalmaConnection = async function () {
             : 'ответ сервера не получен';
         message += ' Диагностика: API-ключ в запросе ' + apiKeyState + '; ' + resultState + '.';
       }
-      else if (/invalid login credentials|invalid_credentials|invalid password/.test(detail) || code==='invalid_credentials') message='Неверный ник или пароль.';
       else if (/already registered|user already exists|duplicate key|unique constraint/.test(detail) || code==='23505') message='Этот ник уже занят или аккаунт уже зарегистрирован.';
       else if (/password.*(weak|short|least)|at least 6 characters/.test(detail)) message='Пароль слишком короткий или не соответствует требованиям. Используйте не менее 6 символов.';
       else if (/email.*confirm|confirm.*email/.test(detail)) message='Аккаунт создан. Подтвердите адрес электронной почты, затем войдите.';
