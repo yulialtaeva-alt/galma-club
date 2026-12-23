@@ -6280,7 +6280,19 @@ async function toggleInvisibilityCloak(enabled){
  const normalPlayer=Boolean(curT&&role==='player'&&!curT.isObservatory&&!curT.isLabTable&&!curT.observatory);
  if(enabled&&normalPlayer){$('cloakGiftToggle').checked=false;return pop('Плащ пока недоступен','За обычным игровым столом плащ снимается. Включить его можно после выхода из партии.',true);}
  try{
-  const {data,error}=await window.galmaSupabase.from('profiles').update({invisibility_cloak:Boolean(enabled)}).eq('id',me.id).select('id,invisibility_cloak').single();
+  const sb=window.galmaSupabase;if(!sb)throw new Error('Сервер клуба сейчас недоступен.');
+  let {data:sessionData,error:sessionError}=await sb.auth.getSession();
+  if(sessionError)throw sessionError;
+  let session=sessionData&&sessionData.session;
+  if(!session||!session.user||String(session.user.id)!==String(me.id)){
+   const refreshed=await sb.auth.refreshSession();
+   if(refreshed.error)throw refreshed.error;
+   session=refreshed.data&&refreshed.data.session;
+  }
+  if(!session||!session.access_token||!session.user||String(session.user.id)!==String(me.id)){
+   throw new Error('Сессия входа не подтверждена. Выйдите из аккаунта и войдите снова, затем повторите попытку.');
+  }
+  const {data,error}=await sb.from('profiles').update({invisibility_cloak:Boolean(enabled)}).eq('id',me.id).select('id,invisibility_cloak').single();
   if(error)throw error;if(!data||String(data.id)!==String(me.id))throw new Error('Сервер не подтвердил настройку.');
   me.invisibilityCloak=Boolean(data.invisibility_cloak);saveM();renderCloakGiftSettings();drawHall();
   if(typeof loadRegisteredPlayers==='function')loadRegisteredPlayers();
