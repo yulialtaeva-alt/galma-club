@@ -3851,6 +3851,34 @@ if (!window.supabase) document.write('<script src="https://unpkg.com/@supabase/s
 
 
 
+
+<style id="galma-quick-hall-club-redesign">
+#mPeek .modal-win{background:linear-gradient(180deg,rgba(17,10,10,.98),rgba(8,7,7,.99))!important}
+#peekBox{padding:5px 3px 18px!important}
+#peekBox .peek-hall-table-card{position:relative!important;margin:12px 0!important;padding:15px!important;border:1px solid rgba(202,158,96,.48)!important;border-radius:17px!important;background:radial-gradient(ellipse at 10% 0,rgba(111,47,52,.25),transparent 55%),linear-gradient(145deg,rgba(42,25,24,.97),rgba(13,10,10,.99))!important;box-shadow:0 8px 22px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,225,177,.08)!important;overflow:hidden!important}
+#peekBox .peek-hall-card-head{margin-bottom:13px!important;padding-bottom:9px!important;border-bottom:1px solid rgba(205,163,105,.18)!important}
+#peekBox .peek-hall-card-head>b{font-family:Forum,Georgia,serif!important;font-size:20px!important;letter-spacing:.25px!important;color:#f1d39c!important}
+#peekBox .peek-hall-card-head>span{padding:5px 9px!important;border:1px solid rgba(202,158,96,.25)!important;border-radius:20px!important;background:rgba(9,8,8,.5)!important;font-size:11px!important}
+#peekBox .peek-hall-card-head>span.is-live{color:#a9dfb9!important;border-color:rgba(126,214,165,.35)!important}
+#peekBox .peek-hall-player-name{font-size:15px!important;line-height:1.2!important;color:#f5e8d2!important}
+#peekBox .peek-hall-player-name small{display:block!important;margin-top:4px!important;font-size:12px!important;color:#d0b991!important}
+#peekBox .peek-hall-free{min-height:62px!important;padding-left:5px!important;color:#b9a58b!important;font-size:13px!important}
+#peekBox .peek-hall-spectators{margin-top:12px!important;padding-top:10px!important;border-top:1px solid rgba(205,163,105,.2)!important}
+#peekBox .peek-hall-spectators>b{font-size:13px!important;color:#e7c995!important}
+#peekBox .peek-hall-actions{margin-top:13px!important;gap:9px!important}
+#peekBox .peek-hall-action{min-height:44px!important;border:1px solid rgba(205,163,105,.42)!important;border-radius:12px!important;background:linear-gradient(145deg,rgba(104,54,47,.9),rgba(42,25,24,.96))!important;color:#f4e3c8!important;font-size:13px!important}
+#peekBox .peek-hall-action.sec{background:rgba(15,12,11,.75)!important;border-color:rgba(205,163,105,.27)!important}
+#peekBox .peek-lab-card{background:radial-gradient(ellipse at 90% 0,rgba(179,137,74,.15),transparent 48%),linear-gradient(145deg,rgba(24,23,23,.98),rgba(10,10,11,.99))!important;border-color:rgba(204,171,112,.58)!important}
+#peekBox .gambit-quick-card{padding:15px!important;border-radius:16px!important}
+#peekBox .gambit-quick-head{margin-bottom:13px!important;padding-bottom:9px!important;border-bottom:1px solid rgba(222,183,121,.2)!important}
+#peekBox .gambit-quick-title{font-family:Forum,Georgia,serif!important;font-size:19px!important;letter-spacing:.25px!important;color:#f4d39a!important}
+#peekBox .gambit-quick-status{font-size:11px!important;color:#e2c9a4!important}
+#peekBox .gambit-quick-participant{gap:13px!important;min-height:60px!important}
+#peekBox .gambit-quick-name{font-size:16px!important;color:#fff0d5!important}
+#peekBox .gambit-quick-rating{font-size:13px!important;color:#e1c79d!important}
+#peekBox .gambit-quick-note{font-size:11px!important;color:#c8b18d!important}
+@media(max-width:480px){#peekBox .peek-hall-table-card{padding:13px!important}#peekBox .peek-hall-players{grid-template-columns:1fr!important;gap:5px!important}#peekBox .peek-hall-avatar{width:54px!important;height:54px!important;min-width:54px!important;min-height:54px!important;flex-basis:54px!important}#peekBox .gambit-quick-title{font-size:17px!important}#peekBox .gambit-quick-card .ava-xs{width:52px!important;height:52px!important;min-width:52px!important;min-height:52px!important;flex-basis:52px!important}}
+</style>
 </head>
 <body>
 <script id="galma-legacy-league-data-migration">
@@ -10106,7 +10134,7 @@ window.addEventListener('galma-profile-ready',()=>setTimeout(restoreHomeBotAfter
      const labPlayer=(p,isSecond)=>p?'<div style="display:flex;align-items:center;gap:5px;margin:2px 0"><div class="ava-xs '+publicRatingStyle(p,'total').c+'" onclick="event.stopPropagation();openPeekHallPlayerCard(\''+p.id+'\')" style="cursor:pointer">'+avaH(p)+'</div><span onclick="event.stopPropagation();openPeekHallPlayerCard(\''+p.id+'\')" style="cursor:pointer">'+escChat(p.nick)+' ('+displayRating(p)+')</span>'+friendAction(p)+'</div>':'<div>'+(isSecond&&t.joinClosed?'Подсадка закрыта':isSecond&&t.locked?'Стол закрыт':'Место свободно')+'</div>';
      const viewerLine=viewers.length?'<div>'+viewers.map(v=>{const p=v&&(v.id?findP(v.id):null);return p?'<span class="peek-hall-spectator" style="display:inline-flex;align-items:center;gap:7px;margin:4px 12px 4px 0"><span class="ava-xs peek-hall-avatar '+publicRatingStyle(p,'total').c+'" role="button" tabindex="0" onclick="event.preventDefault();event.stopPropagation();openPeekHallPlayerCard(\''+p.id+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openPeekHallPlayerCard(\''+p.id+'\')}" style="cursor:pointer">'+avaH(p)+'</span><span onclick="event.stopPropagation();openPeekHallPlayerCard(\''+p.id+'\')" style="cursor:pointer">'+escChat(p.nick)+'</span>'+friendAction(p)+'</span>':escChat(v&&v.nick||'Зритель')}).join('')+'</div>':'';
      const actions=(canJoin?'<button style="flex:1;min-width:125px;margin-top:6px;padding:7px" onclick="enterLabAsPlayer(\''+esc(t.id)+'\')" ><img class="galma-ui-icon" src="galma_club_chair.webp" alt=""> Присоединиться игроком</button>':'')+(canWatch?'<button class="sec" style="flex:1;min-width:125px;margin-top:6px;padding:7px" onclick="enterLabAsSpectator(\''+esc(t.id)+'\')" ><img class="galma-ui-icon" src="galma_eye.webp" alt=""> Перейти зрителем</button>':'');
-     const hasLabContact=[p1,p2,...viewers.map(v=>v&&(v.id?findP(v.id):findP(v.nick)))].some(p=>p&&Array.isArray(me.contacts)&&me.contacts.some(cid=>String(cid)===String(p.id)));return '<div class="box" style="padding:8px">'+(hasLabContact?'<div class="table-contact-row"><img src="contact_icon.webp.webp" alt="Контакт за столом"></div>':'')+'<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px"><b style="color:#f3c677">Обсерватория · '+modeName(t.mode)+'</b>'+(t.locked?'<img src="nav_lock.webp" alt="Закрыто" style="width:26px;height:26px;object-fit:contain;vertical-align:middle;margin-left:5px">':'')+(t.joinClosed?'<img src="nav_seat_closed.webp" alt="Посадка запрещена" title="Посадка запрещена" style="width:26px;height:26px;object-fit:contain;vertical-align:middle;margin-left:5px">':'')+'<span style="font-size:11px;color:#d1bfa7">Эксперимент</span></div><div style="font-size:12px;line-height:1.8">'+labPlayer(p1,false)+labPlayer(p2,true)+(viewers.length?'<div style="margin-top:5px;border-top:1px solid rgba(212,175,55,.18);padding-top:5px"><b>👁️ Зрители ('+viewers.length+'):</b>'+viewerLine+'</div>':'')+'</div><div style="display:flex;flex-wrap:wrap;gap:5px">'+actions+'</div></div>';
+     const hasLabContact=[p1,p2,...viewers.map(v=>v&&(v.id?findP(v.id):findP(v.nick)))].some(p=>p&&Array.isArray(me.contacts)&&me.contacts.some(cid=>String(cid)===String(p.id)));return '<section class="box peek-hall-table-card peek-lab-card">'+(hasLabContact?'<div class="table-contact-row"><img src="contact_icon.webp.webp" alt="Контакт за столом"></div>':'')+'<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px"><b style="color:#f3c677">Обсерватория · '+modeName(t.mode)+'</b>'+(t.locked?'<img src="nav_lock.webp" alt="Закрыто" style="width:26px;height:26px;object-fit:contain;vertical-align:middle;margin-left:5px">':'')+(t.joinClosed?'<img src="nav_seat_closed.webp" alt="Посадка запрещена" title="Посадка запрещена" style="width:26px;height:26px;object-fit:contain;vertical-align:middle;margin-left:5px">':'')+'<span style="font-size:11px;color:#d1bfa7">Эксперимент</span></div><div style="font-size:12px;line-height:1.8">'+labPlayer(p1,false)+labPlayer(p2,true)+(viewers.length?'<div style="margin-top:5px;border-top:1px solid rgba(212,175,55,.18);padding-top:5px"><b>👁️ Зрители ('+viewers.length+'):</b>'+viewerLine+'</div>':'')+'</div><div class="peek-hall-actions">'+actions+'</div></section>';
    }).join('');
    const gambits=window.galmaGoldGambitQuickPeekMarkup&&typeof window.galmaGoldGambitQuickPeekMarkup==='function'?window.galmaGoldGambitQuickPeekMarkup():'';
    $('peekBox').innerHTML=regular+gambits+labs;show('mPeek');
@@ -11804,22 +11832,24 @@ body.galma-hq-open{overflow:hidden!important}
 
 
 <style id="galma-quick-hall-avatar-fix">
-#peekBox .peek-hall-avatar{width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;flex:0 0 36px!important;box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;border-radius:50%!important;overflow:visible!important;position:relative!important;z-index:2!important;pointer-events:auto!important;font-size:17px!important}
-#peekBox .peek-hall-person{min-height:40px!important;gap:10px!important}
-#peekBox .peek-hall-spectator{vertical-align:middle!important;gap:8px!important;margin:5px 13px 5px 0!important;min-height:38px}
+#peekBox .peek-hall-avatar{width:56px!important;height:56px!important;min-width:56px!important;min-height:56px!important;flex:0 0 56px!important;box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;border-radius:50%!important;overflow:hidden!important;position:relative!important;z-index:2!important;pointer-events:auto!important;font-size:22px!important;border:2px solid rgba(220,180,103,.9)!important;box-shadow:0 0 0 2px rgba(18,12,8,.9),0 0 12px rgba(214,169,87,.28)!important}
+#peekBox .peek-hall-avatar img{width:100%!important;height:100%!important;object-fit:cover!important;border-radius:50%!important}
+#peekBox .peek-hall-person{min-height:62px!important;gap:11px!important}
+#peekBox .peek-hall-spectator{vertical-align:middle!important;gap:8px!important;margin:6px 13px 6px 0!important;min-height:44px}
+#peekBox .peek-hall-spectator .peek-hall-avatar{width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;flex-basis:42px!important}
 #peekBox .peek-hall-avatar:focus-visible{outline:1px solid #e7c47d!important;outline-offset:3px}
 </style>
 
 <style id="galma-quick-peek-gambit-compact">
-#peekBox .gambit-quick-card{display:block!important;position:relative!important;width:100%!important;min-height:0!important;height:auto!important;margin:7px 0!important;padding:8px 10px!important;border-radius:10px!important;box-sizing:border-box!important;overflow:hidden!important;cursor:pointer!important;background:linear-gradient(145deg,rgba(37,29,21,.96),rgba(15,12,10,.98))!important;border:1px solid rgba(211,174,105,.55)!important;box-shadow:0 3px 9px rgba(0,0,0,.38)!important}
-#peekBox .gambit-quick-card::before,#peekBox .gambit-quick-card::after{display:none!important;content:none!important}
+#peekBox .gambit-quick-card{display:block!important;position:relative!important;width:100%!important;min-height:0!important;height:auto!important;margin:7px 0!important;padding:8px 10px!important;border-radius:10px!important;box-sizing:border-box!important;overflow:hidden!important;cursor:pointer!important;background:linear-gradient(145deg,rgba(28,17,15,.72),rgba(10,8,8,.88)),url('gambit_marble_bg.webp?v=2') center/cover!important;border:1px solid rgba(220,180,125,.72)!important;box-shadow:0 7px 20px rgba(0,0,0,.42),inset 0 0 24px rgba(210,165,95,.10)!important}
+#peekBox .gambit-quick-card::before,#peekBox .gambit-quick-card::after{content:""!important;display:block!important;pointer-events:none!important}
 #peekBox .gambit-quick-card>*{position:relative!important;z-index:1!important}
 #peekBox .gambit-quick-row{display:grid!important;grid-template-columns:minmax(0,1fr) auto auto!important;align-items:center!important;gap:9px!important}
 #peekBox .gambit-quick-title{font-size:12px!important;color:#f3c677!important;font-weight:700!important}
 #peekBox .gambit-quick-player{display:flex!important;align-items:center!important;gap:7px!important;min-width:0!important}
 #peekBox .gambit-quick-name{font-size:12px!important;color:#f1e2ca!important;white-space:nowrap!important}
 #peekBox .gambit-quick-rating{font-size:11px!important;color:#d8c4a5!important;white-space:nowrap!important}
-#peekBox .gambit-quick-card .ava-xs{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;flex:0 0 34px!important}
+#peekBox .gambit-quick-card .ava-xs{width:56px!important;height:56px!important;min-width:56px!important;min-height:56px!important;flex:0 0 56px!important;border:2px solid rgba(230,190,126,.92)!important;box-shadow:0 0 0 2px rgba(14,9,7,.92),0 0 13px rgba(220,170,95,.3)!important}
 @media(max-width:390px){#peekBox .gambit-quick-row{grid-template-columns:1fr auto!important}#peekBox .gambit-quick-title{grid-column:1/-1}}
 </style>
 <style id="galma-gambit-celebration-brighter">
