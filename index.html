@@ -10757,24 +10757,9 @@ window.openGambitCardInfo=function(id){
 window.galmaChooseTableType=(v)=>{const el=$('crGameType');if(el)el.value=v;document.querySelectorAll('.galma-table-type').forEach(b=>b.classList.toggle('active',b.dataset.gameType===v));window.syncCreateGameType();};
 window.syncCreateGameType=()=>{const v=$('crGameType')?.value;document.querySelectorAll('.galma-table-type').forEach(b=>b.classList.toggle('active',b.dataset.gameType===v));const g=$('crGambitIntro');if(g)g.classList.toggle('hidden',v!=='gambit');document.querySelectorAll('#mCreate .modal-win > label,#mCreate .modal-win > select:not(#crGameType),#mCreate .modal-win > input,#mCreate .modal-win > button[onclick="createTable()"]').forEach(x=>x.classList.toggle('hidden',v==='gambit'))};
 const oldOpen=window.openCreate;
-function syncCreateHallHint(){
-  const modal=$('mCreate')?.querySelector('.modal-win');if(!modal)return;
-  let hint=$('serverHallOpenTableHint');
-  if(!hint){hint=document.createElement('div');hint.id='serverHallOpenTableHint';hint.style.cssText='display:none;margin:8px 0 12px;padding:10px 12px;border:1px solid rgba(190,157,103,.45);border-radius:10px;background:rgba(80,20,35,.28);font-size:12px;line-height:1.45;color:#e8d8c2';const head=modal.querySelector('.modal-head');if(head)head.insertAdjacentElement('afterend',hint);}
-  const uid=String(me&&me.id||'');
-  const available=tbls.filter(t=>t.serverBacked&&t.serverStatus==='waiting'&&
-    ((t.p1==='me'&&!t.p2)||(t.p2==='me'&&!t.p1)||(!t.p1&&t.p2!=='me')||(!t.p2&&t.p1!=='me'))&&
-    t.p1!=='me'&&t.p2!=='me'&&t.owner!=='me');
-  if(!available.length){hint.style.display='none';hint.innerHTML='';return;}
-  const target=available[0],p=target.p1?findP(target.p1):findP(target.p2);
-  hint.style.display='block';
-  hint.innerHTML='<div>В зале уже есть свободный стол'+(p?' · '+escChat(p.nick):'')+'. Возможно, соперник ждёт вас там.</div><button type="button" class="sec" style="margin-top:7px;padding:6px 10px" id="serverHallOpenTableBtn">Посмотреть стол</button>';
-  $('serverHallOpenTableBtn')?.addEventListener('click',()=>{hide('mCreate');openPrev(target.id)});
-}
 window.openCreate=async function(){
   if($('crGameType'))$('crGameType').value='match';syncCreateGameType();
   try{if(window.refreshGalmaServerHall)await window.refreshGalmaServerHall()}catch(e){console.warn('Hall refresh before create failed:',e)}
-  syncCreateHallHint();
   return oldOpen.apply(this,arguments);
 };
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&window.refreshGalmaServerHall)window.refreshGalmaServerHall()});
