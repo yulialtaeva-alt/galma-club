@@ -14160,6 +14160,27 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       );
     } catch (error) {
       console.error('Galma Supabase authentication failed at stage:', authStage, error);
+      // Temporary on-device diagnostic: show the exact Auth failure on tablets
+      // without exposing passwords, tokens, or the Supabase API key.
+      if (authStage === 'проверка логина и пароля') {
+        const diagnostic = window.galmaAuthDiagnostics && window.galmaAuthDiagnostics.last;
+        const exactName = String(error && error.name || 'Error');
+        const exactMessage = String(error && error.message || error || 'Нет текста ошибки');
+        const exactCode = String(error && (error.code || error.status) || 'нет');
+        const httpResult = diagnostic
+          ? (diagnostic.outcome === 'response'
+              ? 'HTTP ' + diagnostic.status + ', ' + diagnostic.durationMs + ' мс'
+              : diagnostic.outcome === 'network_error'
+                ? 'Сетевая ошибка: ' + (diagnostic.errorName || 'неизвестно') + ', ' + diagnostic.durationMs + ' мс'
+                : 'Ответ Auth не получен')
+          : 'Диагностика HTTP отсутствует';
+        window.alert('Точная ошибка входа\\nЭтап: ' + authStage +
+          '\\nТип: ' + exactName +
+          '\\nСообщение: ' + exactMessage +
+          '\\nКод: ' + exactCode +
+          '\\nЗапрос Auth: ' + httpResult +
+          (diagnostic ? '\\nAPI-ключ в запросе: ' + (diagnostic.apikeyPresent ? 'есть' : 'нет') : ''));
+      }
       const code=String(error && (error.code || error.status) || '').toLowerCase();
       const detail=String(error && error.message || '').toLowerCase();
       let message='Не удалось выполнить операцию. Попробуйте ещё раз.';
