@@ -14216,9 +14216,39 @@ window.testGalmaConnection = async function () {
       }
 
       authStage = 'проверка логина и пароля';
-      const { data, error } = await withGalmaTimeout(
-        sb.auth.signInWithPassword({ email, password }), 20000, 'проверка логина и пароля'
-      );
+      // Keep the original sign-in request alive if the network is slow.
+      // A timeout must not immediately trigger a second password request:
+      // Supabase may still complete the first request and persist its session.
+      const signInPromise = sb.auth.signInWithPassword({ email, password });
+      let signInResult;
+      try {
+        signInResult = await withGalmaTimeout(
+          signInPromise, 60000, 'проверка логина и пароля'
+        );
+      } catch (authError) {
+        if (!String(authError && authError.message || '').startsWith('GALMA_TIMEOUT:')) throw authError;
+        // Give the same request a short grace period to deliver its response.
+        const settled = await Promise.race([
+          signInPromise.then(value => ({ kind:'success', value }), failure => ({ kind:'failure', failure })),
+          new Promise(resolve => window.setTimeout(() => resolve({ kind:'pending' }), 15000))
+        ]);
+        if (settled.kind === 'success') signInResult = settled.value;
+        else if (settled.kind === 'failure') throw settled.failure;
+        else {
+          // If Auth completed but its original response was delayed/lost,
+          // recover only the session belonging to the nickname just submitted.
+          const { data: recoveryData, error: recoveryError } = await withGalmaTimeout(
+            sb.auth.getSession(), 12000, 'восстановление ответа авторизации'
+          );
+          if (recoveryError) throw recoveryError;
+          const recoveredSession = recoveryData && recoveryData.session;
+          if (!recoveredSession || !recoveredSession.user ||
+              String(recoveredSession.user.email || '').toLowerCase() !== String(email).toLowerCase() ||
+              !recoveredSession.access_token || !recoveredSession.refresh_token) throw authError;
+          signInResult = { data:{ user:recoveredSession.user, session:recoveredSession }, error:null };
+        }
+      }
+      const { data, error } = signInResult;
       if (error) throw error;
       if (!data.user) throw new Error('Supabase не вернул пользователя.');
       if (!data.session || !data.session.access_token || !data.session.refresh_token)
