@@ -9921,7 +9921,7 @@ window.addEventListener('galma-profile-ready',()=>setTimeout(restoreHomeBotAfter
    });
    // Ignore an older in-flight refresh if visibility/controls changed while it was loading.
    if(refreshVersion!==labRoomRefreshVersion)return;
-   const before=tables.length;tables=tables.filter(t=>!t.serverRoomId||remoteIds.has(String(t.serverRoomId))||(t.privateRecordTable&&state===t)||(state===t&&t.serverRoomId));if(tables.length!==before)changed=true;for(const leavingId of Array.from(labLeavingRoomIds)){if(!remoteIds.has(leavingId))labLeavingRoomIds.delete(leavingId)}
+   const before=tables.length;tables=tables.filter(t=>t.serverRoomId?remoteIds.has(String(t.serverRoomId)):(Boolean(t.privateRecordTable)||state===t));if(tables.length!==before)changed=true;for(const leavingId of Array.from(labLeavingRoomIds)){if(!remoteIds.has(leavingId))labLeavingRoomIds.delete(leavingId)}
    // Leave the current table only after the server explicitly reports it closed.
    if(state&&state.serverRoomId&&currentRoomStatus==='closed'&&!state.privateRecordTable){const closedId=String(state.serverRoomId);tables=tables.filter(t=>String(t.serverRoomId)!==closedId);state=null;selected=null;if(!$('vLab').classList.contains('hidden')){hide('vLab');show('vClub')}changed=true}
    labDiag('Локальный список Обсерватории','Комнат в памяти: '+tables.filter(t=>t.observatoryServerPublic).length+'; изменений в этом цикле: '+changed);
