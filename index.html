@@ -6702,8 +6702,8 @@ function updBars(){
   const bG=botP.id?publicRatingStyle(botP,curT.m).c:'ring-yellow';
   const tG=topP.id?publicRatingStyle(topP,curT.m).c:'ring-yellow';
   const bT=vSide===1?tms.t1:tms.t2,bR=vSide===1?tms.r1:tms.r2,tT=vSide===1?tms.t2:tms.t1,tR=vSide===1?tms.r2:tms.r1;
-  $('botNick').innerText=botP.nick;$('botRating').innerText=botP.id?(displayTableRating(botP,curT?.m)===''?'':displayTableRating(botP,curT?.m)):'';$('botAva').className='ava-xs '+bG;$('botAva').innerHTML=avaH(botP);$('botAva').onclick=()=>botP.id&&openCard(botP.id);$('botAva').style.cursor=botP.id?'pointer':'default';$('botRoleCol').innerText=vSide===1?'⚪ Белые':'🟢 Черные';
-  $('topNick').innerText=topP.nick;$('topRating').innerText=topP.id?(displayTableRating(topP,curT?.m)===''?'':displayTableRating(topP,curT?.m)):'';$('topAva').className='ava-xs '+tG;$('topAva').innerHTML=avaH(topP);$('topAva').onclick=()=>topP.id&&openCard(topP.id);$('topAva').style.cursor=topP.id?'pointer':'default';$('topRoleCol').innerText=vSide===1?'🟢 Черные':'⚪ Белые';
+  $('botNick').innerText=botP.nick;$('botRating').innerText=botP.id?(displayTableRating(botP,curT?.m)===''?'':displayTableRating(botP,curT?.m)):'';$('botAva').className='ava-xs '+bG;$('botAva').innerHTML=avaH(botP);$('botAva').onclick=()=>botP.id&&openCard(botP.id);$('botAva').style.cursor=botP.id?'pointer':'default';$('botRoleCol').innerText=vSide===1?'⚪ Белые':'⚫ Черные';
+  $('topNick').innerText=topP.nick;$('topRating').innerText=topP.id?(displayTableRating(topP,curT?.m)===''?'':displayTableRating(topP,curT?.m)):'';$('topAva').className='ava-xs '+tG;$('topAva').innerHTML=avaH(topP);$('topAva').onclick=()=>topP.id&&openCard(topP.id);$('topAva').style.cursor=topP.id?'pointer':'default';$('topRoleCol').innerText=vSide===1?'⚫ Черные':'⚪ Белые';
   const topTurn=(vSide===1?2:1),bottomTurn=(vSide===1?1:2);
   /* Stage49: active-turn state belongs to the avatar only, never to the player row. */
   $('topStrip').classList.remove('active-turn');
@@ -20259,40 +20259,39 @@ body:has(#mainWrap > #vAuth:not(.hidden)) #vGame{
 </style>
 
 <style id="galma-gambit-popup-layer-repair">
-/* Попапы Гамбита должны находиться выше полноэкранного игрового слоя. */
-#mPeek{z-index:60010!important;pointer-events:auto!important}
-#mGambitRules{z-index:60020!important;pointer-events:auto!important}
+#mPeek{position:fixed!important;inset:0!important;z-index:999998!important;pointer-events:auto!important}
+#mGambitRules{position:fixed!important;inset:0!important;z-index:999999!important;pointer-events:auto!important}
 #mGambitRules #gambitRulesNext{display:inline-flex!important}
 #mGambitRules #gambitRulesPrev[hidden]{display:none!important}
-#mGambitRules .lab-guide-controls{display:flex!important;pointer-events:auto!important}
-#mGambitRules .lab-guide-controls button{pointer-events:auto!important}
+#mGambitRules .lab-guide-controls,#mGambitRules .lab-guide-controls button{pointer-events:auto!important}
 </style>
 <script id="galma-gambit-popup-layer-repair-runtime">
 (function(){
  'use strict';
- const oldHall=window.openGambitHallPeek;
+ function raise(id,z){
+  var el=document.getElementById(id);if(!el)return null;
+  if(el.parentElement!==document.body)document.body.appendChild(el);
+  el.classList.remove('hidden');
+  el.style.setProperty('display','flex','important');
+  el.style.setProperty('position','fixed','important');
+  el.style.setProperty('inset','0','important');
+  el.style.setProperty('z-index',String(z),'important');
+  el.style.setProperty('pointer-events','auto','important');
+  return el;
+ }
  window.openGambitHallPeek=function(){
-   if(typeof oldHall==='function')oldHall.apply(this,arguments);
-   else if(typeof window.openLabPeekHall==='function')window.openLabPeekHall();
-   const peek=document.getElementById('mPeek');
-   if(peek){
-     peek.style.setProperty('position','fixed','important');
-     peek.style.setProperty('z-index','60010','important');
-   }
-   return false;
+  if(typeof window.openLabPeekHall==='function')window.openLabPeekHall();
+  raise('mPeek',999998);
+  return false;
  };
- const oldRules=window.showGambitRules;
  window.showGambitRules=function(){
-   if(typeof oldRules==='function')oldRules.apply(this,arguments);
-   const modal=document.getElementById('mGambitRules');
-   if(modal){
-     if(modal.parentElement!==document.body)document.body.appendChild(modal);
-     modal.classList.remove('hidden');
-     modal.style.setProperty('display','flex','important');
-     modal.style.setProperty('position','fixed','important');
-     modal.style.setProperty('z-index','60020','important');
-   }
-   return false;
+  if(typeof window.gambitRulesPaint==='function')window.gambitRulesPaint();
+  raise('mGambitRules',999999);
+  return false;
  };
+ var hall=document.querySelector('#mGoldGambit button[onclick*="openGambitHallPeek"]');
+ var rules=document.querySelector('#mGoldGambit button[onclick*="showGambitRules"]');
+ if(hall)hall.onclick=function(ev){ev.preventDefault();ev.stopPropagation();return window.openGambitHallPeek();};
+ if(rules)rules.onclick=function(ev){ev.preventDefault();ev.stopPropagation();return window.showGambitRules();};
 })();
 </script>
