@@ -20527,55 +20527,67 @@ window.galmaCasperSeatFromPeek=async function(){
   #mTop #top20List .top20-rating{font-size:clamp(15px,4.2vw,18px)!important}
 }
 
-/* Final portrait and podium alignment corrections based on the mobile render. */
-#mTop #top20Podium .top20-avatar{
+/* TOP-20 mobile refinement v2: podium spacing and avatar-specific fitting. */
+/* First and second portraits have transparent backgrounds: use black behind them.
+   Third place is a real photo and must keep its own background. */
+#mTop #top20Podium .top20-place-1 .top20-avatar,
+#mTop #top20Podium .top20-place-2 .top20-avatar{
   background:#050505!important;
 }
-#mTop #top20Podium .top20-avatar>img{
-  object-fit:contain!important;
-  object-position:center center!important;
-  background:#050505!important;
-  padding:4%!important;
+#mTop #top20Podium .top20-place-1 .top20-avatar>img,
+#mTop #top20Podium .top20-place-2 .top20-avatar>img{
+  object-fit:contain!important;object-position:center!important;
+  background:#050505!important;padding:0!important;
 }
-#mTop #top20Podium .top20-place-2 .top20-avatar,
 #mTop #top20Podium .top20-place-3 .top20-avatar{
-  top:-13px!important;
+  background:transparent!important;
 }
-#mTop #top20Podium .top20-place-1 .top20-rank{bottom:116px!important}
-#mTop #top20Podium .top20-place-1 .top20-player{bottom:79px!important}
-#mTop #top20Podium .top20-place-1 .top20-score{bottom:43px!important}
-#mTop #top20Podium .top20-place-2 .top20-rank,
-#mTop #top20Podium .top20-place-3 .top20-rank{bottom:105px!important}
-#mTop #top20Podium .top20-place-2 .top20-player,
-#mTop #top20Podium .top20-place-3 .top20-player{bottom:69px!important}
-#mTop #top20Podium .top20-place-2 .top20-score,
-#mTop #top20Podium .top20-place-3 .top20-score{bottom:33px!important}
-#mTop #top20Podium .top20-player{z-index:6!important}
-#mTop #top20Podium .top20-score{z-index:6!important}
-#mTop #top20Podium .top20-rank{z-index:6!important}
+#mTop #top20Podium .top20-place-3 .top20-avatar>img{
+  object-fit:cover!important;object-position:center 42%!important;
+  background:transparent!important;padding:0!important;
+}
+/* Lift second and third medallions without changing their horizontal centering. */
+#mTop #top20Podium .top20-place-2 .top20-avatar,
+#mTop #top20Podium .top20-place-3 .top20-avatar{top:-20px!important}
+/* Bring every podium label up and close the excessive gaps between its lines. */
+#mTop #top20Podium .top20-rank{bottom:116px!important}
+#mTop #top20Podium .top20-player{bottom:82px!important;gap:0!important}
+#mTop #top20Podium .top20-player>b{line-height:1!important}
+#mTop #top20Podium .top20-player>span{line-height:1!important}
+#mTop #top20Podium .top20-score{bottom:47px!important}
+#mTop #top20Podium .top20-player,
+#mTop #top20Podium .top20-score,
+#mTop #top20Podium .top20-rank{z-index:7!important}
+/* List avatars: keep the original proportions, but enlarge the transparent artwork
+   inside the ring so it reads as a portrait rather than a tiny sticker. */
 #mTop #top20List .top20-avatar{
-  background:#050505!important;
-  padding:4px!important;
+  background:#050505!important;padding:0!important;
+  overflow:hidden!important;border-radius:50%!important;
 }
 #mTop #top20List .top20-avatar>img{
-  object-fit:contain!important;
-  object-position:center center!important;
-  background:#050505!important;
-  border-radius:50%!important;
+  position:absolute!important;left:50%!important;top:50%!important;
+  width:125%!important;height:125%!important;max-width:none!important;max-height:none!important;
+  transform:translate(-50%,-50%)!important;
+  object-fit:contain!important;object-position:center!important;
+  padding:0!important;margin:0!important;background:transparent!important;
+  border-radius:0!important;
+}
+#mTop #top20List .top20-avatar>img[src^="data:image/jpeg"]{
+  width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;
+  object-fit:cover!important;object-position:center!important;
+  transform:translate(-50%,-50%)!important;
 }
 @media(max-width:600px){
-  #mTop #top20Podium .top20-place-1 .top20-rank{bottom:108px!important}
-  #mTop #top20Podium .top20-place-1 .top20-player{bottom:73px!important}
-  #mTop #top20Podium .top20-place-1 .top20-score{bottom:39px!important}
-  #mTop #top20Podium .top20-place-2 .top20-rank,
-  #mTop #top20Podium .top20-place-3 .top20-rank{bottom:94px!important}
-  #mTop #top20Podium .top20-place-2 .top20-player,
-  #mTop #top20Podium .top20-place-3 .top20-player{bottom:60px!important}
-  #mTop #top20Podium .top20-place-2 .top20-score,
-  #mTop #top20Podium .top20-place-3 .top20-score{bottom:27px!important}
   #mTop #top20Podium .top20-place-2 .top20-avatar,
-  #mTop #top20Podium .top20-place-3 .top20-avatar{top:-17px!important}
-  #mTop #top20List .top20-avatar{width:50px!important;height:50px!important;padding:5px!important}
+  #mTop #top20Podium .top20-place-3 .top20-avatar{top:-22px!important}
+  #mTop #top20Podium .top20-rank{bottom:108px!important}
+  #mTop #top20Podium .top20-player{bottom:77px!important}
+  #mTop #top20Podium .top20-score{bottom:43px!important}
+  #mTop #top20Podium .top20-player>b{font-size:clamp(10px,2.9vw,13px)!important}
+  #mTop #top20Podium .top20-player>span{font-size:clamp(7px,2.1vw,9px)!important}
+  #mTop #top20List .top20-avatar{width:50px!important;height:50px!important}
+  #mTop #top20List .top20-avatar>img{width:130%!important;height:130%!important}
+  #mTop #top20List .top20-avatar>img[src^="data:image/jpeg"]{width:100%!important;height:100%!important}
 }</style>
 
 </body>
