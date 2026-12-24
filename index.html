@@ -8431,7 +8431,7 @@ function endG(w,rsn){
   const actionHtml=role==='player'&&curT.p1&&curT.p2?`<button style="width:100%;margin-top:12px" onclick="requestMatchInvite()">${actionLabel}</button>`:'';
   const drawP1=w===0?findP(curT.p1):null,drawP2=w===0?findP(curT.p2):null;
   const drawP1Delta=String(drawP1?.id)===String(me.id)?formatDelta:opponentFormatDelta,drawP2Delta=String(drawP2?.id)===String(me.id)?formatDelta:opponentFormatDelta;
-  const drawPlayerHtml=(p,delta)=>p?`<div class="draw-player"><div class="ava-big ${publicRatingStyle(p,curT.m).c}" onclick="openCard('${p.id}')" style="width:112px;height:112px;font-size:46px;border-width:3px;cursor:pointer">${avaH(p)}</div><div class="draw-rating-delta" data-result-rating-for="${escChat(String(p.id))}">${delta>0?'+':''}${Number(delta)||0}</div></div>`:'';
+  const drawPlayerHtml=(p,delta)=>p?`<div class="draw-player"><div class="ava-big ${publicRatingStyle(p,curT.m).c}" onclick="openCard('${p.id}')" style="width:112px;height:112px;font-size:46px;border-width:3px;cursor:pointer">${avaH(p)}</div><b class="draw-player-name" data-result-player-name="${escChat(String(p.id))}" onclick="openCard('${p.id}')">${escChat(p.nick||'Игрок')}</b><div class="draw-rating-delta" data-result-rating-for="${escChat(String(p.id))}">${delta>0?'+':''}${Number(delta)||0}</div><small class="draw-total-rating" data-result-total-for="${escChat(String(p.id))}">(общий: ${Math.round(Number(p.rat?.total?.r)||0)})</small></div>`:'';
   const drawScoreHtml=`<div class="draw-match-score">${scoreNums}<span>(${matchScore.games} ${gamesLabel})</span></div>`;
   const drawHtml=w===0?`<div class="galma-draw-result">${drawScoreHtml}<div class="draw-players-row">${drawPlayerHtml(drawP1,drawP1Delta)}<span class="draw-handshake">🤝</span>${drawPlayerHtml(drawP2,drawP2Delta)}</div><div class="draw-result-title">НИЧЬЯ</div></div>`:'';
   const resultVoice=curT.m==='m3x3'||curT.m==='m3x4'?(w===0?'Ничья. На этот раз никто не уступил.':w===myCol?'Красиво сыграно. Но не расслабляйся — следующий стол уже ждёт.':'Сегодня очко ушло сопернику. Реванш никто не отменял.'):(w===0?'Зафиксирована ничья. Результат внесён в протокол.':w===myCol?'Победа зафиксирована. Результат внесён в протокол.':'Поражение зафиксировано. Можно запросить следующую партию.');
@@ -16208,8 +16208,9 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const profileById=Object.fromEntries((profileRows||[]).map(profile=>[String(profile.id),profile]));
     const recordP1=String(record.player1_id||ids.p1),recordP2=String(record.player2_id||ids.p2);
     const deltaById={[recordP1]:Number(deltas.player1_mode)||0,[recordP2]:Number(deltas.player2_mode)||0};
-    const ratingById={};
+    const ratingById={},totalRatingById={};
     (ratingRows||[]).forEach(item=>{
+      if(String(item.mode)==='total')totalRatingById[String(item.player_id)]=Number(item.rating);
       if(String(item.player_id)===String(me&&me.id)){
         const key=String(item.mode||'');
         if(['total','m3x3','m3x4','tri'].includes(key)){
@@ -16243,8 +16244,23 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       return '<div style="display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid rgba(212,175,55,.18)"><span>'+escChat(nick)+'</span><b style="white-space:nowrap">'+before+' → '+now+' <span style="font-size:13px;color:'+color+'">('+sign+delta+')</span></b></div>';
     };
     const box=$('resB');if(!box)return;
-    const deltaText=id=>{const delta=Number(deltaById[String(id)])||0,sign=delta>0?'+':'';return sign+delta;};
-    box.querySelectorAll('[data-result-rating-for]').forEach(node=>{const id=node.getAttribute('data-result-rating-for');if(id)node.textContent=deltaText(id);});
+    const hasConfirmedDeltas=Boolean(record.rating_deltas);
+    box.querySelectorAll('[data-result-player-name]').forEach(node=>{
+      const id=node.getAttribute('data-result-player-name'),p=String(id)===String(me&&me.id)?me:findP(id),profile=profileById[String(id)]||{};
+      node.textContent=p?.nick||profile.nickname||profile.nick||profile.display_name||'Игрок';
+    });
+    box.querySelectorAll('[data-result-rating-for]').forEach(node=>{
+      const id=node.getAttribute('data-result-rating-for'),p=String(id)===String(me&&me.id)?me:findP(id);
+      const current=Number.isFinite(ratingById[String(id)])?Math.round(ratingById[String(id)]):Math.round(Number(p?.rat?.[mode]?.r)||0);
+      const delta=Number(deltaById[String(id)])||0,sign=delta>0?'+':'';
+      node.textContent=String(current)+(hasConfirmedDeltas?' ('+sign+delta+')':'');
+    });
+    box.querySelectorAll('[data-result-total-for]').forEach(node=>{
+      const id=node.getAttribute('data-result-total-for'),p=String(id)===String(me&&me.id)?me:findP(id);
+      const total=Number.isFinite(totalRatingById[String(id)])?Math.round(totalRatingById[String(id)]):Math.round(Number(p?.rat?.total?.r)||0);
+      node.textContent='(общий: '+total+')';
+    });
+    const notice=box.querySelector('.galma-server-result-note');if(notice)notice.remove();
   }
   function stopServerResultPolling(){
     if(serverResultPoll){clearInterval(serverResultPoll);serverResultPoll=null;}
@@ -16398,7 +16414,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
      const voiceHtml='<div class="galma-result-voice"><b>Результат</b><span>'+voice+'</span></div>';
     const drawSeries=serverMatchSeriesScore(row),drawFmt=n=>Number.isInteger(n)?String(n):n.toFixed(1).replace('.',',');
     const drawScoreText=drawFmt(drawSeries.p1+drawSeries.draws*.5)+' : '+drawFmt(drawSeries.p2+drawSeries.draws*.5);
-    const playerAvatar=p=>'<div class="draw-player"><div class="ava-big '+publicRatingStyle(p,tableMode).c+'" style="width:112px;height:112px;font-size:46px;border-width:3px;cursor:pointer" onclick="openCard(\''+p.id+'\')">'+avaH(p)+'</div><div class="draw-rating-delta" data-result-rating-for="'+escChat(String(p.id))+'">+0</div></div>';
+    const playerAvatar=p=>'<div class="draw-player"><div class="ava-big '+publicRatingStyle(p,tableMode).c+'" style="width:112px;height:112px;font-size:46px;border-width:3px;cursor:pointer" onclick="openCard(\\''+p.id+'\\')">'+avaH(p)+'</div><b class="draw-player-name" data-result-player-name="'+escChat(String(p.id))+'" onclick="openCard(\\''+p.id+'\\')">'+escChat(p.nick||'Игрок')+'</b><div class="draw-rating-delta" data-result-rating-for="'+escChat(String(p.id))+'">+0</div><small class="draw-total-rating" data-result-total-for="'+escChat(String(p.id))+'">(общий: '+Math.round(Number(p.rat?.total?.r)||0)+')</small></div>';
     const drawHtml=winner===0?'<div class="galma-draw-result"><div class="draw-match-score">'+drawScoreText+'<span>('+drawSeries.games+' '+(drawSeries.games===1?'партия':drawSeries.games>=2&&drawSeries.games<=4?'партии':'партий')+')</span></div><div class="draw-players-row">'+playerAvatar(p1)+'<span class="draw-handshake">🤝</span>'+playerAvatar(p2)+'</div><div class="draw-result-title">НИЧЬЯ</div></div>':'';
     const winnerHtml=winnerPlayer?'<div style="display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:10px"><div class="ava-big '+publicRatingStyle(winnerPlayer,'total').c+'" onclick="openCard(\''+winnerPlayer.id+'\')" style="width:116px;height:116px;font-size:48px;border-width:3px;cursor:pointer">'+avaH(winnerPlayer)+'</div><b onclick="openCard(\''+winnerPlayer.id+'\')" style="font-size:17px;color:#f3c677;cursor:pointer">'+escChat(winnerPlayer.nick)+'</b><div>Поздравляем с победой!</div></div>':'';
     const loserHtml=loserPlayer?'<div style="display:flex;align-items:center;justify-content:center;gap:8px;margin:8px 0;opacity:.65;filter:grayscale(1)"><div class="ava-sm" onclick="openCard(\''+loserPlayer.id+'\')" style="width:54px;height:54px;font-size:24px;cursor:pointer">'+avaH(loserPlayer)+'</div><span onclick="openCard(\''+loserPlayer.id+'\')" style="cursor:pointer">'+escChat(loserPlayer.nick)+'</span></div>':'';
