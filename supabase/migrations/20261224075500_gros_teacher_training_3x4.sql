@@ -28,7 +28,7 @@ begin
   if v_reason ~ '(timeout|time.?out|flag|disconnect|connection|left|abandon|покинул|вышло время|истекло|флаг|соединени|досрочно)' then
     return new;
   end if;
-  if v_reason not in ('home','race','surrender','resign','draw','goal','') then
+  if v_reason not in ('home','race','surrender','resign','resignation','draw','goal','') then
     return new;
   end if;
 
