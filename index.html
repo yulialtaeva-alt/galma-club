@@ -8532,6 +8532,10 @@ body:has(#mainWrap > #vAuth:not(.hidden)) #vGame{
 #mRes.galma-draw-result .draw-rating-delta{font:600 17px Georgia,serif;color:#e5cda8;min-height:21px}
 #mRes.galma-draw-result .draw-result-title{font:700 clamp(27px,8vw,36px) Georgia,serif;letter-spacing:.13em;color:#f0d2a0;text-shadow:0 2px 9px rgba(0,0,0,.7);margin-top:1px}
 @media(max-width:350px){#mRes.galma-draw-result .draw-players-row{gap:8px}#mRes.galma-draw-result .draw-player .ava-big{width:88px!important;height:88px!important}}
+
+#mRes.galma-draw-result .draw-player-loser .ava-big{filter:grayscale(1)!important}
+#mRes.galma-draw-result .draw-player-winner .ava-big{filter:none!important}
+#mRes.galma-draw-result .draw-winner-name{font:700 clamp(17px,5vw,21px) Georgia,serif;color:#f3c677;letter-spacing:.04em;text-align:center;margin-top:-5px}
 </style>
 
 </head>
@@ -18481,6 +18485,17 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       return row;
     }
   }
+  async function refreshActiveServerTable(tableId){
+    const id=String(tableId||'');
+    if(!id||!curT||!curT.serverBacked||String(curT.serverId||curT.id)!==id)return;
+    try{
+      const {data,error}=await sb.from('galma_tables').select('*').eq('id',id).maybeSingle();
+      if(error)throw error;
+      if(!data||!curT||String(curT.serverId||curT.id)!==id)return;
+      const enriched=await withServerMoveHistory(data);
+      if(curT&&String(curT.serverId||curT.id)===id)syncServerActive([enriched]);
+    }catch(error){console.warn('Galma active move confirmation failed:',error);}
+  }
   let serverRosterCacheKey='',serverRosterHydratedAt=0;
   async function hydrateServerHallRoster(rows){
     const ids=[...new Set((rows||[]).filter(row=>row&&row.status!=='closed').flatMap(row=>[
@@ -18818,9 +18833,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         refreshTimer=setTimeout(refreshServerHall,80);
       })
       .on('postgres_changes',{event:'INSERT',schema:'public',table:'galma_table_moves'},payload=>{
-        if(curT&&curT.serverBacked&&String(payload.new?.table_id||'')===String(curT.id)){
-          clearTimeout(refreshTimer);refreshTimer=setTimeout(refreshServerHall,80);
-        }
+        if(curT&&curT.serverBacked&&String(payload.new?.table_id||'')===String(curT.id))
+          refreshActiveServerTable(curT.serverId||curT.id);
       })
       .on('postgres_changes',{event:'*',schema:'public',table:'ratings'},()=>{
         refreshVisibleServerRatings();
@@ -19901,6 +19915,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const profileById=Object.fromEntries((profileRows||[]).map(profile=>[String(profile.id),profile]));
     const recordP1=String(record.player1_id||ids.p1),recordP2=String(record.player2_id||ids.p2);
     const deltaById={[recordP1]:Number(deltas.player1_mode)||0,[recordP2]:Number(deltas.player2_mode)||0};
+    const totalDeltaById={[recordP1]:Number(deltas.player1_total)||0,[recordP2]:Number(deltas.player2_total)||0};
     const ratingById={},totalRatingById={};
     (ratingRows||[]).forEach(item=>{
       if(String(item.mode)==='total')totalRatingById[String(item.player_id)]=Number(item.rating);
@@ -19951,7 +19966,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     box.querySelectorAll('[data-result-total-for]').forEach(node=>{
       const id=node.getAttribute('data-result-total-for'),p=String(id)===String(me&&me.id)?me:findP(id);
       const total=Number.isFinite(totalRatingById[String(id)])?Math.round(totalRatingById[String(id)]):Math.round(Number(p?.rat?.total?.r)||0);
-      node.textContent='(общий: '+total+')';
+      const totalDelta=Number(totalDeltaById[String(id)])||0,sign=totalDelta>0?'+':'';
+      node.textContent='(общий: '+total+(hasConfirmedDeltas?' · '+sign+totalDelta:'')+')';
     });
     const notice=box.querySelector('.galma-server-result-note');if(notice)notice.remove();
   }
@@ -20106,16 +20122,15 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
      const voiceHtml='<div class="galma-result-voice"><b>Результат</b><span>'+voice+'</span></div>';
     const drawSeries=serverMatchSeriesScore(row),drawFmt=n=>Number.isInteger(n)?String(n):n.toFixed(1).replace('.',',');
     const drawScoreText=drawFmt(drawSeries.p1+drawSeries.draws*.5)+' : '+drawFmt(drawSeries.p2+drawSeries.draws*.5);
-    const playerAvatar=p=>'<div class="draw-player"><div class="ava-big '+publicRatingStyle(p,tableMode).c+'" style="width:112px;height:112px;font-size:46px;border-width:3px;cursor:pointer" onclick="openCard(\''+p.id+'\')">'+avaH(p)+'</div><b class="draw-player-name" data-result-player-name="'+escChat(String(p.id))+'" onclick="openCard(\''+p.id+'\')">'+escChat(p.nick||'Игрок')+'</b><div class="draw-rating-delta" data-result-rating-for="'+escChat(String(p.id))+'">+0</div><small class="draw-total-rating" data-result-total-for="'+escChat(String(p.id))+'">(общий: '+Math.round(Number(p.rat?.total?.r)||0)+')</small></div>';
+    const playerAvatar=(p,appearance='')=>'<div class="draw-player '+appearance+'"><div class="ava-big '+publicRatingStyle(p,tableMode).c+'" style="width:112px;height:112px;font-size:46px;border-width:3px;cursor:pointer" onclick="openCard(\''+p.id+'\')">'+avaH(p)+'</div><b class="draw-player-name" data-result-player-name="'+escChat(String(p.id))+'" onclick="openCard(\''+p.id+'\')">'+escChat(p.nick||'Игрок')+'</b><div class="draw-rating-delta" data-result-rating-for="'+escChat(String(p.id))+'">+0</div><small class="draw-total-rating" data-result-total-for="'+escChat(String(p.id))+'">(общий: '+Math.round(Number(p.rat?.total?.r)||0)+')</small></div>';
     const drawHtml=winner===0?'<div class="galma-draw-result"><div class="draw-match-score">'+drawScoreText+'<span>('+drawSeries.games+' '+(drawSeries.games===1?'партия':drawSeries.games>=2&&drawSeries.games<=4?'партии':'партий')+')</span></div><div class="draw-players-row">'+playerAvatar(p1)+'<span class="draw-handshake">🤝</span>'+playerAvatar(p2)+'</div><div class="draw-result-title">НИЧЬЯ</div></div>'+resultActions:'';
-    const winnerHtml=winnerPlayer?'<div style="display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:10px"><div class="ava-big '+publicRatingStyle(winnerPlayer,'total').c+'" onclick="openCard(\''+winnerPlayer.id+'\')" style="width:116px;height:116px;font-size:48px;border-width:3px;cursor:pointer">'+avaH(winnerPlayer)+'</div><b onclick="openCard(\''+winnerPlayer.id+'\')" style="font-size:17px;color:#f3c677;cursor:pointer">'+escChat(winnerPlayer.nick)+'</b><div>Поздравляем с победой!</div></div>':'';
-    const loserHtml=loserPlayer?'<div style="display:flex;align-items:center;justify-content:center;gap:8px;margin:8px 0;opacity:.65;filter:grayscale(1)"><div class="ava-sm" onclick="openCard(\''+loserPlayer.id+'\')" style="width:54px;height:54px;font-size:24px;cursor:pointer">'+avaH(loserPlayer)+'</div><span onclick="openCard(\''+loserPlayer.id+'\')" style="cursor:pointer">'+escChat(loserPlayer.nick)+'</span></div>':'';
+    const winnerHtml=winnerPlayer?'<div class="galma-draw-result"><div class="draw-match-score">'+drawScoreText+'<span>('+drawSeries.games+' '+(drawSeries.games===1?'партия':drawSeries.games>=2&&drawSeries.games<=4?'партии':'партий')+')</span></div><div class="draw-players-row">'+playerAvatar(loserPlayer,'draw-player-loser')+playerAvatar(winnerPlayer,'draw-player-winner')+'</div><div class="draw-result-title">ПОБЕДА</div><b class="draw-winner-name" data-result-player-name="'+escChat(String(winnerPlayer.id))+'" onclick="openCard(\''+winnerPlayer.id+'\')">'+escChat(winnerPlayer.nick||'Игрок')+'</b></div>':'';
     if($('resT'))$('resT').innerText=winner===0?'Ничья':'Победа '+(winnerPlayer?winnerPlayer.nick:(winner===1?'Белых ⚪':'Черных 🟢'));
     const spectator=role==='spectator';
     const details='<div style="margin-bottom:8px;font-weight:700">'+escChat(text)+'</div>'+serverMatchScoreHtml(row);
-    const resultActions=(spectator||reason==='resignation'?'':'<button type="button" id="serverRematchBtn" onclick="requestMatchInvite()" style="width:100%;margin-top:12px">'+(winner===0?'Ещё':won?'Ещё':'Реванш')+'</button>');
-    if($('mRes'))$('mRes').classList.toggle('galma-draw-result',winner===0);
-    if($('resB'))$('resB').innerHTML=winner===0?drawHtml:voiceHtml+winnerHtml+loserHtml+details+resultActions;
+    const resultActions=(spectator?'':'<button type="button" id="serverRematchBtn" onclick="requestMatchInvite()" style="width:100%;margin-top:12px">'+(winner===0?'Ещё':won?'Ещё':'Реванш')+'</button>');
+    if($('mRes'))$('mRes').classList.toggle('galma-draw-result',winner===0||winnerPlayer!==null);
+    if($('resB'))$('resB').innerHTML=winner===0?drawHtml:winnerHtml+resultActions;
     serverResultModalDismissed=false;
     show('mRes');
     if(row.status==='waiting'&&reason==='resignation'&&role==='player'){
