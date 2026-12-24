@@ -15187,7 +15187,21 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       if(typeof window.createLabTable==='function')return window.createLabTable();
       return pop('Обсерватория','Не удалось открыть создание стола Обсерватории. Обновите страницу и попробуйте снова.',true);
     }
-    if(!me||!me.id||isGuest||!activeUid)return localCreateTable.apply(this,arguments);
+    if(!me||!me.id||isGuest)return localCreateTable.apply(this,arguments);
+    // A registered player must never silently fall back to a device-local table.
+    // Safari can briefly restore the profile before the server-hall bridge has
+    // attached its authenticated Realtime session; recover it before creating.
+    if(!activeUid){
+      try{
+        const {data,error}=await sb.auth.getSession();
+        if(error)throw error;
+        const sessionUid=String(data&&data.session&&data.session.user&&data.session.user.id||'');
+        if(sessionUid&&sessionUid===String(me.id))startRealtime(sessionUid);
+      }catch(sessionError){console.warn('Galma server session unavailable before table creation:',sessionError);}
+    }
+    if(!activeUid||activeUid!==String(me.id)){
+      return pop('Сервер ещё подключается','Стол пока не создан. Подождите пару секунд и попробуйте ещё раз.',true);
+    }
     if(serverCreatePending)return;
     if(tbls.some(t=>t.serverBacked&&(t.owner==='me'||t.p1==='me'||t.p2==='me'||(t.sp||[]).includes('me'))))
       return pop('Стол уже существует','Сначала выйдите из текущего стола.',true);
