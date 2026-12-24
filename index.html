@@ -14255,14 +14255,14 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     hide('vGame');
     show('vClub');
     if (typeof drawHall === 'function') drawHall();
+    // Start the server-hall bridge as soon as the authenticated profile is installed.
+    // Roster/chat startup may be slow or hang on mobile networks; it must never
+    // postpone loading and publishing ordinary server tables.
+    window.galmaProfileReady = true;
+    window.dispatchEvent(new Event('galma-profile-ready'));
     await loadRegisteredPlayers();
     await startGalmaLobbyChat();
     await startGalmaPrivateMessages();
-    // Profile restoration may finish after the hall bridge's first table restore.
-    // Signal that the authenticated profile is now authoritative so the bridge
-    // performs one final server-table restore and cannot leave this client in the hall.
-    window.galmaProfileReady = true;
-    window.dispatchEvent(new Event('galma-profile-ready'));
     // Personal gifts and private welcome notes belong only to permanent club accounts.
     // Anonymous guests receive the mask and temporary table access, never gift claims.
     if (!isGuest) {
