@@ -93,6 +93,18 @@ create trigger galma_match_replays_gros_teacher
 after insert or update on public.galma_match_replays
 for each row execute function galma_private.publish_gros_teacher_replay();
 
+-- The teacher feed includes every normally completed game, not only 20+ move games.
+-- Keep the existing nightly analyzer's threshold aligned with that policy.
+do $
+declare
+  v_def text;
+begin
+  select pg_get_functiondef('private.galma_home_blocker_nightly_train()'::regprocedure) into v_def;
+  v_def := replace(v_def, 'and r.move_count >= 20', 'and r.move_count >= 1');
+  execute v_def;
+end;
+$;
+
 -- Backfill already archived Gros 3x4 games; deterministic replay IDs prevent duplicates.
 update public.galma_match_replays
 set archived_at = archived_at
