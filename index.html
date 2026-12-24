@@ -22084,6 +22084,21 @@ window.galmaCasperSeatFromPeek=async function(){
 
 
 
+<script id="galma-top20-tablet-scroll-lock">
+/* On iOS, prevent touch gestures from reaching the page behind the Top 20.
+   Keep native vertical scrolling only inside the modal's own scroll region. */
+(function(){
+  if(window.__galmaTop20ScrollLockInstalled)return;
+  window.__galmaTop20ScrollLockInstalled=true;
+  document.addEventListener('touchmove',function(event){
+    const modal=document.getElementById('mTop');
+    if(!modal||modal.classList.contains('hidden'))return;
+    const target=event.target;
+    if(!(target instanceof Element))return;
+    if(!target.closest('#mTop .top20-window .modal-scroll'))event.preventDefault();
+  },{capture:true,passive:false});
+})();
+</script>
 </body>
 </html>
 
