@@ -14215,6 +14215,8 @@ window.testGalmaConnection = async function () {
     const authButtonLabel = authButton ? authButton.textContent : '';
     if (authButton) { authButton.disabled = true; authButton.textContent = 'Входим…'; }
     const email = technicalEmail(nickname);
+    const urlZebraInvite = new URLSearchParams(window.location.search).get('zebra_invite');
+    if(urlZebraInvite) localStorage.setItem('galma_pending_zebra_invite',urlZebraInvite);
     let authStage = 'подготовка входа';
     // Shared by registration and login; define before either branch can use it.
     const withGalmaTimeout = (promise, ms, label) => Promise.race([
@@ -14225,7 +14227,7 @@ window.testGalmaConnection = async function () {
       if (authMode === 'reg') {
         authStage = 'регистрация';
         const firstAvatar = await chooseRareFirstAvatar(nickname);
-        const inviteToken = new URLSearchParams(window.location.search).get('zebra_invite');
+        const inviteToken = urlZebraInvite || localStorage.getItem('galma_pending_zebra_invite');
         const { data, error } = await sb.auth.signUp({ email, password });
         if (error) throw error;
         const user = data && data.user;
@@ -14314,7 +14316,7 @@ window.testGalmaConnection = async function () {
         sb.rpc('galma_claim_active_session'), 20000, 'проверка активной сессии'
       );
       if (sessionError) throw sessionError;
-      const pendingZebraInvite=localStorage.getItem('galma_pending_zebra_invite');
+      const pendingZebraInvite=urlZebraInvite||localStorage.getItem('galma_pending_zebra_invite');
       if(pendingZebraInvite){
         try{
           const {data:claimData,error:claimError}=await sb.rpc('galma_claim_zebra_invite',{p_token:pendingZebraInvite});
