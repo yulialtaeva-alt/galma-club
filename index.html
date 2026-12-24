@@ -19179,6 +19179,12 @@ html,body{
     }
     event.preventDefault();
   },{passive:false,capture:true});
+  /* Блокируем только multi-touch pinch-жесты; однопальцевую прокрутку не затрагиваем. */
+  document.addEventListener('touchmove',function(event){
+    if(event.cancelable&&event.touches&&event.touches.length>1){
+      event.preventDefault();
+    }
+  },{passive:false,capture:true});
 })();
 </script>
 
