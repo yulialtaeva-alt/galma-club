@@ -16301,6 +16301,12 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   async function showServerChallengeResult(row){
     const requestedMatchId=String(row&&row.state&&row.state.match_id||'');
     if(!requestedMatchId||shownPostgameMatchId===requestedMatchId)return;
+    // Result cards belong only to players who are still viewing this table.
+    // Hall polling still refreshes the departed player's rating separately.
+    const resultTableId=String(row&&row.id||'');
+    if(!curT||!curT.serverBacked||String(curT.serverId||curT.id)!==resultTableId||
+       role!=='player'||$('vGame').classList.contains('hidden')||
+       locallyExitedServerTables.has(resultTableId))return;
     const seenKey='galma_result_seen:'+requestedMatchId;
     try{
       if(sessionStorage.getItem(seenKey)==='1'){shownPostgameMatchId=requestedMatchId;return;}
