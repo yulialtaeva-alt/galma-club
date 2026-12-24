@@ -15532,19 +15532,24 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     return localSitAtCurrentTable.apply(this,arguments);
   };
   const localRequestMatchInvite=window.requestMatchInvite;
+  let rematchRequestPending=false;
   window.requestMatchInvite=async function(){
     if(role==='spectator')return pop('Вызов недоступен','Зритель не может отправлять вызов сопернику. Сначала займите игровое место.',true);
     // Одиночная тренировка со Касперем всегда использует локальный перезапуск,
     // даже если сама тренировочная запись помечена serverBacked.
     if(curT&&curT.isBotPractice===true)return localRequestMatchInvite.apply(this,arguments);
     if(!curT||!curT.serverBacked)return localRequestMatchInvite.apply(this,arguments);
+    if(rematchRequestPending||matchInvitePending)return;
     if(curT.isLeagueMatch&&curT.leagueChallengeId){
       const {data:leagueChallenge,error:leagueError}=await sb.from('galma_league_challenges').select('status').eq('id',curT.leagueChallengeId).single();
       if(leagueError)return pop('Матч за кресло',leagueError.message||'Не удалось проверить статус серии.',true);
       if(leagueChallenge.status!=='playing')return pop('Серия завершена','Результат защитного матча уже зафиксирован сервером.',false);
     }
     if(curT.serverStatus!=='postgame')return pop('Следующая партия','Новый вызов можно отправить после завершения партии.',true);
-    if(matchInvitePending)return;
+    const requestButtons=['btnContinueMatch','serverRematchBtn'].map(id=>$(id)).filter(Boolean);
+    const originalLabels=requestButtons.map(button=>button.innerText);
+    rematchRequestPending=true;
+    requestButtons.forEach(button=>{button.disabled=true;button.innerText='Отправляем вызов…';});
     try{
       const {data,error}=await sb.rpc('galma_request_table_rematch',{p_table_id:curT.serverId});
       if(error)throw error;
@@ -15552,6 +15557,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       hide('mRes');
       applyServerState(data);
       showServerChallenge(data);
+      rematchRequestPending=false;
       await refreshServerHall();
     }catch(error){
       console.error('Galma rematch challenge failed:',error);
@@ -15559,6 +15565,12 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       const message=/expired|not ready/i.test(detail)?'Время для нового вызова истекло.':'Не удалось отправить вызов сопернику. Обновите стол и попробуйте ещё раз.';
       pop('Новый вызов',message,true);
       await refreshServerHall();
+    }finally{
+      rematchRequestPending=false;
+      requestButtons.forEach((button,index)=>{
+        button.disabled=false;
+        button.innerText=originalLabels[index];
+      });
     }
   };
   window.answerMatchInvite=async function(accepted){
