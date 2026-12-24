@@ -6633,23 +6633,32 @@ function openSharedGameRecord(id){
  let list=[];try{list=JSON.parse(localStorage.getItem('galma_my_game_records')||'[]')}catch(e){}list.push(g);try{localStorage.setItem('galma_my_game_records',JSON.stringify(list))}catch(e){}
  const recId=g.id;hide('mPM');openMySavedGame(recId);
 }
+let pmSendBusy=false,pmLastSendAttempt=null;
 async function sendPM(){
-  const v=$('pmIn').value.trim();if(!v)return;
-  if(me&&me.id&&!isGuest&&window.galmaPrivateChatSend){
-    const peer=String(pmPeerId||''),nick=String($('pmH').innerText||'').replace(/^Чат:\s*/,'');
-    try{
+  const input=$('pmIn'),sendButton=$('pmSend')&&$('pmSend').querySelector('button[onclick="sendPM()"]');
+  const v=input&&input.value.trim();if(!v||pmSendBusy)return;
+  pmSendBusy=true;
+  if(sendButton){sendButton.disabled=true;sendButton.dataset.originalText=sendButton.textContent;sendButton.textContent='…';}
+  try{
+    if(me&&me.id&&!isGuest&&window.galmaPrivateChatSend){
+      const peer=String(pmPeerId||'');
       await window.galmaPrivateChatSend(peer,v);
-      $('pmIn').value='';
-      await window.galmaPrivateChatOpen(peer,nick,{quiet:true});
-    }catch(error){
-      console.warn('Galma private message send failed:',error);
-      pop('Сообщение не отправлено',String(error&&error.message||'Сервер не принял личное сообщение. Текст оставлен в поле.'),true);
+      if(input&&input.value.trim()===v)input.value='';
+      return;
     }
-    return;
+    const list=Reflect.get(me.pm,pmPeerId)||new Array();
+    const cutoff=Date.now()-30*86400000,now=Date.now();
+    const recent=list.filter(m=>m&&Number(m.ts)>=cutoff);
+    recent.push({messageId:'pm-'+now+'-'+Math.random().toString(36).slice(2,8),authorId:String(me.id||'me'),recipientId:String(pmPeerId),s:me.nick,t:v.slice(0,500),ts:now,createdAt:now,expiresAt:now+30*86400000});
+    Reflect.set(me.pm,pmPeerId,recent);if(input&&input.value.trim()===v)input.value='';saveM();
+    openPM(pmPeerId,$('pmH').innerText.replace('Чат: ',''));
+  }catch(error){
+    console.warn('Galma private message send failed:',error);
+    pop('Не удалось подтвердить отправку',String(error&&error.message||'Проверьте соединение. Текст оставлен в поле; перед повтором сайт проверит, не сохранилось ли сообщение.'),true);
+  }finally{
+    pmSendBusy=false;
+    if(sendButton){sendButton.disabled=false;sendButton.textContent=sendButton.dataset.originalText||'Отпр';delete sendButton.dataset.originalText;}
   }
-  const list=Reflect.get(me.pm,pmPeerId)||new Array();
-  const cutoff=Date.now()-30*86400000,now=Date.now();const recent=list.filter(m=>m&&Number(m.ts)>=cutoff);recent.push({messageId:'pm-'+now+'-'+Math.random().toString(36).slice(2,8),authorId:String(me.id||'me'),recipientId:String(pmPeerId),s:me.nick,t:v.slice(0,500),ts:now,createdAt:now,expiresAt:now+30*86400000});Reflect.set(me.pm,pmPeerId,recent);$('pmIn').value='';saveM();
-  openPM(pmPeerId,$('pmH').innerText.replace('Чат: ',''));
 }
 function saveM(){if(!isGuest){try{localStorage.setItem('g_full3',JSON.stringify(me));}catch(e){console.warn('Player profile storage unavailable',e);}if(typeof window.galmaQueueAchievementSync==='function')window.galmaQueueAchievementSync();}updateHdr()}
 function minimizePM(){hide('mPM');if($('pmEnvelopeWrap'))$('pmEnvelopeWrap').classList.remove('hidden');}
@@ -13825,7 +13834,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
 
   // Личные сообщения: серверное хранение, RLS по двум участникам, Realtime для получателя.
   let galmaPrivateChannel=null,galmaPrivateUid='',galmaPrivateReady=false;
-  let galmaPrivateConnectPromise=null;
+  let galmaPrivateConnectPromise=null,galmaPrivateThreadLoadSeq=0;
   const galmaPrivateHandlers=new Set(),galmaPrivateRecordCache=new Map();
   let galmaPrivateUnreadCount=0,galmaPrivateUnreadRefreshAt=0,galmaPrivateUnreadRefreshPromise=null;
   window.galmaRefreshPrivateUnreadBadge=async(force=false)=>{
@@ -13923,7 +13932,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   }
   function renderGalmaPrivateRows(peerId,rows){
     const uid=String(me&&me.id||'');
-    const html=(rows||[]).map(row=>{
+    const uniqueRows=[...new Map((rows||[]).filter(row=>row&&row.id).map(row=>[String(row.id),row])).values()];
+    const html=uniqueRows.map(row=>{
       const mine=String(row.sender_id||'')===uid;
       const author=mine?(me&&me.nick||'Вы'):(findP(row.sender_id)&&findP(row.sender_id).nick||'Игрок');
       const at=Date.parse(row.created_at||'')||Date.now();
@@ -14024,36 +14034,59 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     return all;
   }
   async function loadGalmaPrivateThread(peerId,nick,quiet){
-    if(!me||!me.id||!peerId)return;
-    const uid=String(me.id),peer=String(peerId),cutoff=new Date(Date.now()-30*86400000).toISOString();
+    if(!me||!me.id||!peerId)return false;
+    const uid=String(me.id),peer=String(peerId),requestId=++galmaPrivateThreadLoadSeq;
+    const cutoff=new Date(Date.now()-30*86400000).toISOString();
     const columns='id,sender_id,recipient_id,message,kind,metadata,read_at,created_at';
-    const [sentRows,receivedRows]=await Promise.all([
-      fetchAllGalmaPrivateRows(()=>sb.from('galma_private_messages').select(columns)
-        .eq('sender_id',uid).eq('recipient_id',peer).gte('created_at',cutoff)
-        .order('created_at',{ascending:true}).order('id',{ascending:true})),
-      fetchAllGalmaPrivateRows(()=>sb.from('galma_private_messages').select(columns)
-        .eq('sender_id',peer).eq('recipient_id',uid).gte('created_at',cutoff)
-        .order('created_at',{ascending:true}).order('id',{ascending:true}))
-    ]);
-    const sent={data:sentRows},received={data:receivedRows};
-    const rows=[...sentRows,...receivedRows].sort((a,b)=>(Date.parse(a.created_at)||0)-(Date.parse(b.created_at)||0)||String(a.id).localeCompare(String(b.id)));
     pmPeerId=peer;
     const player=findP(peer);$('pmH').innerText='Чат: '+(player&&player.nick||nick||'Игрок');
-    window.galmaPrivateRowsCache=rows;
-    renderGalmaPrivateRows(peer,rows);
-    const unread=(received.data||[]).filter(row=>!row.read_at).map(row=>row.id);
-    if(unread.length)sb.from('galma_private_messages').update({read_at:new Date().toISOString()})
-      .eq('recipient_id',uid).in('id',unread).then(({error})=>{if(error)console.warn('Galma private read receipt failed:',error);else window.galmaRefreshPrivateUnreadBadge(true);});
     if(!quiet){
       const modal=$('mPM');if(modal)modal.style.zIndex='1360';
       if($('pmEnvelopeWrap'))$('pmEnvelopeWrap').classList.add('hidden');
+      const log=$('pmRead');if(log)log.innerHTML='<div style="color:#d1bfa7;padding:12px;text-align:center">Загружаем переписку…</div>';
       show('mPM');
+    }
+    let loadTimer=null;
+    try{
+      const results=await Promise.race([
+        Promise.all([
+          fetchAllGalmaPrivateRows(()=>sb.from('galma_private_messages').select(columns)
+            .eq('sender_id',uid).eq('recipient_id',peer).gte('created_at',cutoff)
+            .order('created_at',{ascending:true}).order('id',{ascending:true})),
+          fetchAllGalmaPrivateRows(()=>sb.from('galma_private_messages').select(columns)
+            .eq('sender_id',peer).eq('recipient_id',uid).gte('created_at',cutoff)
+            .order('created_at',{ascending:true}).order('id',{ascending:true}))
+        ]),
+        new Promise((_,reject)=>{loadTimer=setTimeout(()=>reject(new Error('Превышено время ожидания ответа сервера.')),12000);})
+      ]);
+      if(loadTimer)clearTimeout(loadTimer);
+      if(requestId!==galmaPrivateThreadLoadSeq||String(pmPeerId||'')!==peer)return false;
+      const [sentRows,receivedRows]=results;
+      const rows=[...new Map([...sentRows,...receivedRows].filter(row=>row&&row.id).map(row=>[String(row.id),row])).values()]
+        .sort((a,b)=>(Date.parse(a.created_at)||0)-(Date.parse(b.created_at)||0)||String(a.id).localeCompare(String(b.id)));
+      window.galmaPrivateRowsCache=rows;
+      renderGalmaPrivateRows(peer,rows);
+      const unread=(receivedRows||[]).filter(row=>!row.read_at).map(row=>row.id);
+      if(unread.length)sb.from('galma_private_messages').update({read_at:new Date().toISOString()})
+        .eq('recipient_id',uid).in('id',unread).then(({error})=>{if(error)console.warn('Galma private read receipt failed:',error);else window.galmaRefreshPrivateUnreadBadge(true);});
+      return true;
+    }catch(error){
+      if(loadTimer)clearTimeout(loadTimer);
+      if(requestId===galmaPrivateThreadLoadSeq)galmaPrivateThreadLoadSeq++;
+      throw error;
     }
   }
   window.galmaPrivateGetRecord=id=>galmaPrivateRecordCache.get(String(id))||null;
   window.galmaPrivateChatOpen=async(peerId,nick,options)=>{
-    try{await loadGalmaPrivateThread(peerId,nick,Boolean(options&&options.quiet));}
-    catch(error){console.warn('Galma private thread load failed:',error);if(!options||!options.quiet)pop('Не удалось загрузить переписку','Проверьте соединение и попробуйте ещё раз.',true);}
+    try{return await loadGalmaPrivateThread(peerId,nick,Boolean(options&&options.quiet));}
+    catch(error){
+      console.warn('Galma private thread load failed:',error);
+      if(!options||!options.quiet){
+        const log=$('pmRead');if(log)log.innerHTML='<div style="color:#ffb4a8;padding:12px;text-align:center">Не удалось загрузить сообщения. Проверьте соединение и нажмите на чат ещё раз.</div>';
+        pop('Не удалось загрузить переписку','Проверьте соединение и попробуйте ещё раз.',true);
+      }
+      return false;
+    }
   };
   window.galmaPrivateChatSend=async(peerId,textValue,record)=>{
     if(!galmaPrivateUid||String(me&&me.id||'')!==galmaPrivateUid||!galmaPrivateReady){
@@ -14062,13 +14095,36 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     }
     const peer=String(peerId||''),body=String(textValue||'').trim().slice(0,500);
     if(!peer||peer===galmaPrivateUid)throw new Error('Неверный получатель сообщения.');
-    const row={sender_id:galmaPrivateUid,recipient_id:peer,message:body||'Отправлена запись',
-      kind:record?'game-record':'message',metadata:record?{record}:{}};
+    const messageBody=body||'Отправлена запись',kind=record?'game-record':'message';
+    const startedAt=Date.now();
+    // If the previous insert response was lost, check whether that exact attempt
+    // already reached the database before creating another row.
+    if(pmLastSendAttempt&&pmLastSendAttempt.peer===peer&&pmLastSendAttempt.body===messageBody&&
+      pmLastSendAttempt.kind===kind&&Date.now()-pmLastSendAttempt.startedAt<120000){
+      try{
+        const prior=await sb.from('galma_private_messages')
+          .select('id,sender_id,recipient_id,message,kind,metadata,read_at,created_at')
+          .eq('sender_id',galmaPrivateUid).eq('recipient_id',peer).eq('message',messageBody).eq('kind',kind)
+          .gte('created_at',new Date(pmLastSendAttempt.startedAt-2000).toISOString())
+          .order('created_at',{ascending:false}).limit(1).maybeSingle();
+        if(!prior.error&&prior.data){pmLastSendAttempt=null;return prior.data;}
+      }catch(checkError){console.warn('Galma private send confirmation check failed:',checkError);}
+    }
+    pmLastSendAttempt={peer,body:messageBody,kind,startedAt};
+    const row={sender_id:galmaPrivateUid,recipient_id:peer,message:messageBody,
+      kind,metadata:record?{record}:{}};
     const {data,error}=await sb.from('galma_private_messages').insert(row)
       .select('id,sender_id,recipient_id,message,kind,metadata,read_at,created_at').single();
     if(error)throw error;
+    pmLastSendAttempt=null;
     const isOpen=Boolean($('mPM')&&!$('mPM').classList.contains('hidden'));
-    if(String(pmPeerId||'')===peer&&isOpen)await loadGalmaPrivateThread(peer,findP(peer)&&findP(peer).nick,true);
+    if(String(pmPeerId||'')===peer&&isOpen){
+      const rows=window.galmaPrivateRowsCache||[];
+      if(!rows.some(item=>String(item.id)===String(data.id))){
+        rows.push(data);rows.sort((a,b)=>(Date.parse(a.created_at)||0)-(Date.parse(b.created_at)||0));
+        window.galmaPrivateRowsCache=rows;renderGalmaPrivateRows(peer,rows);
+      }
+    }
     return data;
   };
   window.galmaLoadPrivateChatList=async()=>{
