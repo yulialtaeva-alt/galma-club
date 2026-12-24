@@ -18,7 +18,7 @@ declare
 begin
   if new.mode <> 'm3x4'
      or (new.player1_id <> v_teacher_id and new.player2_id <> v_teacher_id)
-     or coalesce(new.move_count,0) < 20
+     or coalesce(new.move_count,0) < 1
      or jsonb_typeof(new.initial_board) <> 'array'
      or jsonb_typeof(new.moves) <> 'array' then
     return new;
