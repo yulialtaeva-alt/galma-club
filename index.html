@@ -12662,7 +12662,7 @@ function chooseHomeBlockerMove(){
   if(!blockadeHeld&&best&&isRepeatedMove(2,best.from,best.to)){const alternative=scored.filter(x=>!isRepeatedMove(2,x.move.from,x.move.to)).sort((a,b)=>b.score-a.score)[0];if(alternative)best=alternative.move;}
   return best;
 }
-let galmaHomeBotTimer=null,galmaHomeBotGeneration=0;
+let galmaHomeBotTimer=null,galmaHomeBotGeneration=0,galmaHomeBotRetryCount=0;
 function scheduleHomeBlockerMove(){
   if(!curT||curT.isBotPractice!==true||!gameLive||role!=='player'||turn!==2||moveBusy)return;
   if(galmaHomeBotTimer)clearTimeout(galmaHomeBotTimer);
@@ -12672,26 +12672,30 @@ function scheduleHomeBlockerMove(){
     const stillCurrent=()=>generation===galmaHomeBotGeneration&&curT&&curT.id===tableId&&gameLive&&turn===2&&!moveBusy;
     if(!stillCurrent())return;
     try{
-      // Выбор хода не зависит от фоновой загрузки или обучения: страница остаётся отзывчивой.
+      // Решение принимает серверная функция; браузер только отображает подтверждённый ход.
+      const sb=window.galmaSupabase;
+      if(!sb||!sb.functions)throw new Error('Серверный расчёт Каспера временно недоступен');
+      const {data,error}=await sb.functions.invoke('galma-home-blocker-move',{
+        body:{board:brd.map(row=>row.slice()),moveHistory:Array.isArray(moveHistory)?moveHistory.slice(-100):[]}
+      });
+      if(error)throw error;
       if(!stillCurrent())return;
-      const choice=chooseHomeBlockerMove();
-      if(!stillCurrent())return;
+      const choice=data&&data.move;
       if(!choice){endG(1,'Каспер не нашёл допустимого хода.');return;}
+      galmaHomeBotRetryCount=0;
       const path=findMovePath(choice.from.r,choice.from.c,choice.to.r,choice.to.c);
       if(!path.length){endG(1,'Каспер не смог выполнить ход.');return;}
       sel={r:choice.from.r,c:choice.from.c};hints=moves(choice.from.r,choice.from.c);moveBusy=true;
       animateMovePath(path,0,++moveToken);
     }catch(error){
-      console.error('Каспер не смог рассчитать ход:',error);
+      // Не подменяем серверное решение локальным: при сбое ждём и повторяем запрос.
+      console.warn('Серверный расчёт хода Каспера временно недоступен:',error);
       moveBusy=false;sel=null;hints=[];drawBoard();
-      try{
-        const fallback=galmaBotCandidates(brd,2,1)[0];
-        if(fallback&&stillCurrent()){
-          const move=fallback.m,path=findMovePath(move.from.r,move.from.c,move.to.r,move.to.c);
-          if(path.length){sel={r:move.from.r,c:move.from.c};hints=moves(sel.r,sel.c);moveBusy=true;animateMovePath(path,0,++moveToken);return;}
-        }
-      }catch(fallbackError){console.error('Резервный ход Клубного стража не найден:',fallbackError);}
-      if(stillCurrent())endG(1,'Каспер не смог продолжить партию.');
+      if(stillCurrent()){
+        galmaHomeBotRetryCount++;
+        const delay=Math.min(8000,1200*galmaHomeBotRetryCount);
+        setTimeout(()=>{if(stillCurrent())scheduleHomeBlockerMove();},delay);
+      }
     }
   },220);
 }
