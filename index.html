@@ -8532,7 +8532,11 @@ body:has(#mainWrap > #vAuth:not(.hidden)) #vGame{
   #mTop #top20Podium .top20-place-1 .top20-avatar{width:clamp(70px,9vw,92px)!important;height:clamp(70px,9vw,92px)!important}
 }
 @media (min-width:601px) and (max-width:1024px) and (orientation:portrait){
-  #mTop .top20-window{background-size:100% 100%!important;background-position:center center!important}
+  /* Preserve the artwork's proportions; remove the extra outer halo that reads as a second frame. */
+  #mTop .top20-window{
+    background-size:cover!important;background-position:center center!important;
+    box-shadow:0 22px 70px #000!important;
+  }
   #mTop #top20Podium{min-height:220px!important;padding:clamp(20px,3vh,30px) 0 0!important}
   #mTop #top20Podium .top20-avatar{width:66px!important;height:66px!important;top:-8px!important}
   #mTop #top20Podium .top20-place-1 .top20-avatar{width:76px!important;height:76px!important;top:-12px!important}
