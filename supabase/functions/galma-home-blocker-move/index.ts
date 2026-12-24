@@ -150,6 +150,24 @@ function hash36(value:string):string{
 function actionKey(board:Board,move:Move):string{
   return hash36(board.map(row=>row.join("")).join("")+"|"+key(move.from.r,move.from.c)+">"+key(move.to.r,move.to.c));
 }
+function generalizedDefenseKey(board:Board,move:Move,history:any[]):string{
+  const {p2S}=homeSets();
+  const fromZone=p2S.has(key(move.from.r,move.from.c))?"home":"outside";
+  const toZone=p2S.has(key(move.to.r,move.to.c))?"home":"outside";
+  const last=history[history.length-1];
+  let attack=false;
+  if(Number(last?.side)===1){
+    const [r,c]=String(last.to||"").split(",").map(Number);
+    if(Number.isInteger(r)&&Number.isInteger(c)&&r>=0&&r<8&&c>=0&&c<8){
+      attack=(r===3&&c>=4)||(c===3&&r<=2);
+      if(!attack)for(const [dr,dc] of DIRS){
+        const nr=r+dr,nc=c+dc;
+        if(nr>=0&&nr<8&&nc>=0&&nc<8&&board[nr][nc]===2)attack=true;
+      }
+    }
+  }
+  return "g"+hash36("gros-defense|"+(attack?"attack":"quiet")+"|"+fromZone+">"+toZone+"|"+key(move.to.r,move.to.c));
+}
 function learnedPenalty(row:any):number{
   if(!row)return 0;const w=Math.max(0,Number(row.weight_sum)||0);
   const regret=Math.max(0,Math.min(1,(Number(row.regret_sum)||0)/Math.max(w,1e-9)));
@@ -174,7 +192,7 @@ Deno.serve(async (req:Request)=>{
   const roots=legalMoves(board,2).map(m=>({m,board:applyMove(board,m)})).sort((a,b)=>positionScore(b.board,history)-positionScore(a.board,history)).slice(0,10);
   if(!roots.length)return new Response(JSON.stringify({move:null,source:"server"}),{headers:{...cors,"Content-Type":"application/json"}});
   const serviceClient=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
-  const keys=roots.map(x=>actionKey(board,x.m));
+  const keys=[...roots.map(x=>actionKey(board,x.m)),...roots.map(x=>generalizedDefenseKey(board,x.m,history))];
   const {data:memory,error:memoryError}=await serviceClient.from("galma_home_blocker_strategy_memory").select("action_key,regret_sum,reward_sum,weight_sum").in("action_key",keys);
   if(memoryError)return fail("Strategy memory unavailable",503);
   const memoryMap=new Map((memory||[]).map((row:any)=>[row.action_key,row]));
@@ -190,7 +208,9 @@ Deno.serve(async (req:Request)=>{
     const repeated=recent.some(x=>String(x.from)+">"+String(x.to)===moveKey);
     const reversed=recent.some(x=>String(x.from)+">"+String(x.to)===reverseKey);
     const loopPenalty=blockadeHeld?0:((repeated?1800:0)+(reversed?1250:0));
-    return {move:root.m,score:search(root.board,1,3,-Infinity,Infinity,history)-learnedPenalty(memoryMap.get(actionKey(board,root.m)))-loopPenalty+pairExitBonus(board,root.m)};
+    const exactPenalty=learnedPenalty(memoryMap.get(actionKey(board,root.m)));
+    const generalPenalty=learnedPenalty(memoryMap.get(generalizedDefenseKey(board,root.m,history)))*0.7;
+    return {move:root.m,score:search(root.board,1,3,-Infinity,Infinity,history)-exactPenalty-generalPenalty-loopPenalty+pairExitBonus(board,root.m)};
   }).sort((a,b)=>b.score-a.score);
   const bestScore=scored[0].score,near=scored.filter(x=>bestScore-x.score<=18);
   const boardKey=hash36(board.map(row=>row.join("")).join("")+"|"+history.length);
