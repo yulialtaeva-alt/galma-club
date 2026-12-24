@@ -8532,12 +8532,30 @@ body:has(#mainWrap > #vAuth:not(.hidden)) #vGame{
   #mTop #top20Podium .top20-place-1 .top20-avatar{width:clamp(70px,9vw,92px)!important;height:clamp(70px,9vw,92px)!important}
 }
 @media (min-width:601px) and (max-width:1024px) and (orientation:portrait){
-  /* Fit the complete artwork to the tablet width; do not zoom/crop its sides to fill the tall modal. */
+  /* The artwork has its own painted frame. Oversize it slightly beneath the real
+     modal frame, lift it, and dissolve its lower edge into the dark window base. */
+  #mTop.modal-bg{
+    overflow:hidden!important;overscroll-behavior:none!important;
+  }
   #mTop .top20-window{
-    background-size:100% auto!important;background-position:center top!important;
-    background-repeat:no-repeat!important;
+    background-image:none!important;background-color:#100506!important;
+    overflow:hidden!important;overscroll-behavior:contain!important;
     box-shadow:0 22px 70px #000!important;
   }
+  #mTop .top20-window:before{
+    content:"";position:absolute;z-index:0;pointer-events:none;
+    top:-22px;left:-22px;right:-22px;height:88%;
+    background-image:url('assets/galma-top20-background.webp');
+    background-repeat:no-repeat;background-position:center top;
+    background-size:100% auto;
+    -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 70%,rgba(0,0,0,.72) 84%,transparent 100%);
+    mask-image:linear-gradient(to bottom,#000 0%,#000 70%,rgba(0,0,0,.72) 84%,transparent 100%);
+  }
+  #mTop .top20-window>*{position:relative;z-index:1}
+  #mTop .top20-window .modal-scroll{
+    overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch;
+  }
+}
   #mTop #top20Podium{min-height:220px!important;padding:clamp(20px,3vh,30px) 0 0!important}
   #mTop #top20Podium .top20-avatar{width:66px!important;height:66px!important;top:-8px!important}
   #mTop #top20Podium .top20-place-1 .top20-avatar{width:76px!important;height:76px!important;top:-12px!important}
