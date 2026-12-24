@@ -4516,7 +4516,7 @@ try {
 <div id="mDrawAsk" class="modal-bg hidden" style="z-index:1110"><div class="modal-win" style="height:auto;text-align:center">
   <div class="modal-head"><h3 style="margin:0">🤝 Ничья</h3><button class="close-x" onclick="hide('mDrawAsk')">✕</button></div>
   <p style="font-size:13px;color:#d1bfa7;margin:6px 0 12px">Предложить сопернику завершить партию вничью?</p>
-  <button style="width:100%" onclick="hide('mDrawAsk');offerDraw()">Предложить ничью</button>
+  <button style="width:100%" onclick="offerDraw()">Предложить ничью</button>
 </div></div>
 
 <div id="mConv" class="modal-bg hidden" style="z-index:1050"><div class="modal-win" style="height:auto;max-width:340px"><div class="modal-head"><h3 style="margin:0">Конвенции</h3><button class="close-x" onclick="hide('mConv')">✕</button></div><div id="convBody" style="font-size:13px;line-height:1.7"></div></div></div>
@@ -15879,26 +15879,58 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       }
     })();
   };
+  let serverDrawOfferBusy=false;
   window.offerDraw=async function(){
     if(!curT||!curT.serverBacked)return localOfferDraw.apply(this,arguments);
     if(Number(turn)!==Number(myCol))return;
-    if(!gameLive||moveBusy||role!=='player'||drawOfferPending)return;
-    hide('mDrawAsk');
+    if(!gameLive||moveBusy||role!=='player'||drawOfferPending||serverDrawOfferBusy)return;
+    const tableId=String(curT.serverId);
+    const offerButton=$('mDrawAsk')&&$('mDrawAsk').querySelector('button[onclick*="offerDraw"]');
+    serverDrawOfferBusy=true;
+    if(offerButton){offerButton.disabled=true;offerButton.textContent='Отправляем предложение…';}
     try{
-      const {data,error}=await sb.rpc('galma_offer_table_draw',{p_table_id:curT.serverId});
+      const {data,error}=await sb.rpc('galma_offer_table_draw',{p_table_id:tableId});
       if(error)throw error;
+      if(!data)throw new Error('Empty draw offer response from server');
+      hide('mDrawAsk');
       applyServerState(data);
       syncServerDrawOffer(data);
       await refreshServerHall();
     }catch(error){
-      console.error('Galma server draw offer failed:',error);
-      const detail=String(error&&error.message||'');
-      const message=/not your turn/i.test(detail)?'Предложить ничью можно только в свой ход.':
-        /cooldown/i.test(detail)?'После отказа соперника можно предложить ничью только после следующего своего хода.':
-        /already pending/i.test(detail)?'Предложение ничьей уже ожидает ответа.':
-        'Не удалось отправить предложение ничьей. Проверьте соединение.';
-      pop('Ничья',message,true);
+      console.error('Galma server draw offer failed; reconciling authoritative table state:',error);
+      let reconciled=false;
+      try{
+        const check=await sb.from('galma_tables').select('*').eq('id',tableId).single();
+        if(check.error)throw check.error;
+        const latest=check.data;
+        if(latest){
+          applyServerState(latest);
+          const offer=latest.state&&latest.state.draw_offer;
+          if(latest.status==='playing'&&offer&&offer.status==='pending'&&String(offer.proposer_id||'')===String(me&&me.id||'')){
+            hide('mDrawAsk');
+            syncServerDrawOffer(latest);
+            reconciled=true;
+          }else if(latest.status==='postgame'){
+            hide('mDrawAsk');
+            await showServerChallengeResult(latest);
+            reconciled=true;
+          }
+        }
+      }catch(recoveryError){
+        console.warn('Galma draw offer reconciliation failed:',recoveryError);
+      }
+      if(!reconciled){
+        const detail=String(error&&error.message||'');
+        const message=/not your turn/i.test(detail)?'Предложить ничью можно только в свой ход.':
+          /cooldown/i.test(detail)?'После отказа соперника можно предложить ничью только после следующего своего хода.':
+          /already pending/i.test(detail)?'Предложение ничьей уже ожидает ответа.':
+          'Не удалось подтвердить отправку. Проверьте состояние стола и попробуйте ещё раз.';
+        pop('Ничья',message,true);
+      }
       await refreshServerHall();
+    }finally{
+      serverDrawOfferBusy=false;
+      if(offerButton){offerButton.disabled=false;offerButton.textContent='Предложить ничью';}
     }
   };
   let serverDrawResponseBusy=false;
