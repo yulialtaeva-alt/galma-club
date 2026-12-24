@@ -15187,20 +15187,25 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       if(typeof window.createLabTable==='function')return window.createLabTable();
       return pop('Обсерватория','Не удалось открыть создание стола Обсерватории. Обновите страницу и попробуйте снова.',true);
     }
-    if(!me||!me.id||isGuest)return localCreateTable.apply(this,arguments);
-    // A registered player must never silently fall back to a device-local table.
-    // Safari can briefly restore the profile before the server-hall bridge has
-    // attached its authenticated Realtime session; recover it before creating.
-    if(!activeUid){
-      try{
-        const {data,error}=await sb.auth.getSession();
-        if(error)throw error;
-        const sessionUid=String(data&&data.session&&data.session.user&&data.session.user.id||'');
-        if(sessionUid&&sessionUid===String(me.id))startRealtime(sessionUid);
-      }catch(sessionError){console.warn('Galma server session unavailable before table creation:',sessionError);}
+    // Only a profile without a server identity may use a device-local table.
+    // Anonymous club guests also have a real Supabase session and must publish
+    // ordinary tables to the shared hall just like permanent members.
+    if(!me||!me.id)return localCreateTable.apply(this,arguments);
+    let sessionUid='';
+    try{
+      const {data,error}=await sb.auth.getSession();
+      if(error)throw error;
+      sessionUid=String(data&&data.session&&data.session.user&&data.session.user.id||'');
+    }catch(sessionError){
+      console.warn('Galma server session unavailable before table creation:',sessionError);
+      return pop('Нет связи с клубом','Стол не создан. Проверьте соединение и попробуйте ещё раз.',true);
     }
-    if(!activeUid||activeUid!==String(me.id)){
-      return pop('Сервер ещё подключается','Стол пока не создан. Подождите пару секунд и попробуйте ещё раз.',true);
+    if(!sessionUid||sessionUid!==String(me.id)){
+      return pop('Сессия обновляется','Стол пока не создан. Войдите в клуб ещё раз.',true);
+    }
+    if(activeUid!==sessionUid||!channel)startRealtime(sessionUid);
+    if(!activeUid||activeUid!==sessionUid){
+      return pop('Сервер ещё подключается','Стол пока не создан. Попробуйте ещё раз через несколько секунд.',true);
     }
     if(serverCreatePending)return;
     if(tbls.some(t=>t.serverBacked&&(t.owner==='me'||t.p1==='me'||t.p2==='me'||(t.sp||[]).includes('me'))))
