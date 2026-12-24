@@ -8717,6 +8717,7 @@ body:has(#mainWrap > #vAuth:not(.hidden)) #vGame{
     </div>
     <label class="fld-lbl">Пароль *</label>
     <div style="display:flex;align-items:flex-start;gap:6px"><input id="inPass" type="password" placeholder="Введите пароль" style="flex:1;min-width:0"><button id="authPassToggle" type="button" class="sec" onclick="toggleAuthPassword()" aria-label="Показать пароль" title="Показать пароль" style="width:42px;min-width:42px;flex:0 0 42px;margin-bottom:8px;padding:8px 0;font-size:17px;line-height:1"><img class="galma-ui-icon" src="galma_eye.webp" alt=""></button></div>
+    <div id="authPassHint" style="margin:-3px 2px 10px;color:#d6b77e;font:11px/1.4 Forum,Georgia,serif;letter-spacing:.025em">✦ Для входа в клуб нужен пароль не короче 6 символов.</div>
     <button id="btnAuthGo" style="width:100%" onclick="doAuth()">Стать своим</button>
     <button class="sec" style="width:100%;margin-top:8px" onclick="showGuestRules()">Войти инкогнито</button>
   </div>
@@ -9937,7 +9938,7 @@ function setAuthMode(m){
   authMode=m;$('authTabReg').classList.toggle('active',m==='reg');$('authTabLog').classList.toggle('active',m==='log');
   $('authNickLabel').innerText=m==='reg'?'Какой ваш ник войдёт в историю клуба?':'Ваш ник';
   $('inNick').placeholder='Ваш ник';
-  $('regExtra').classList.toggle('hidden',m==='log');$('btnAuthGo').innerText=m==='reg'?'Стать своим':'Войти в клуб';
+  $('regExtra').classList.toggle('hidden',m==='log');$('authPassHint').classList.toggle('hidden',m==='log');$('btnAuthGo').innerText=m==='reg'?'Стать своим':'Войти в клуб';
 }
 function toggleAuthPassword(){
   const input=$('inPass'),button=$('authPassToggle'),visible=input.type==='password';
@@ -18139,6 +18140,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const password = $('inPass').value;
     if (!nickname) return pop('Ошибка','У каждого гостя должно быть имя. Как к вам обращаться?',true);
     if (!password) return pop('Ошибка','Введите пароль',true);
+    if (authMode === 'reg' && password.length < 6) return pop('Пароль слишком короткий','Для регистрации пароль должен содержать не менее 6 символов.',true);
     if (galmaAuthRequestInFlight) return;
     // Unlock this exact media element during the submit tap, before auth awaits
     // detach playback from iPad Safari's short-lived user-activation window.
