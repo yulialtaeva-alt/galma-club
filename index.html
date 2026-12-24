@@ -20592,8 +20592,12 @@ window.galmaCasperSeatFromPeek=async function(){
 
 
 <style id="galma-top20-mobile-refinement-v3">
-/* 4–20: one consistent circular crop for every avatar asset and uploaded photo. */
+/* 4–20: show the complete avatar artwork inside its circular viewport.
+   'cover' was cropping ears and bodies; repository character assets need 'contain'. */
 #mTop #top20List .top20-avatar{
+  position:relative!important;
+  width:clamp(52px,5.4vw,62px)!important;
+  height:clamp(52px,5.4vw,62px)!important;
   background:#050505!important;
   padding:0!important;
   overflow:hidden!important;
@@ -20605,39 +20609,48 @@ window.galmaCasperSeatFromPeek=async function(){
   width:100%!important;height:100%!important;
   min-width:100%!important;min-height:100%!important;
   max-width:100%!important;max-height:100%!important;
+  box-sizing:border-box!important;
   margin:0!important;padding:0!important;
   transform:none!important;
-  object-fit:cover!important;
-  object-position:center 45%!important;
-  border-radius:50%!important;
+  object-fit:contain!important;
+  object-position:center center!important;
+  border-radius:0!important;
   background:transparent!important;
 }
-/* Make all three ornamental frames a little tighter around the portraits. */
-#mTop #top20Podium .top20-avatar:after{
-  inset:-24%!important;
+/* Real uploaded photographs retain a full-bleed circular crop. */
+#mTop #top20List .top20-avatar>img[src^="data:image/jpeg"]{
+  object-fit:cover!important;
+  object-position:center center!important;
+  border-radius:50%!important;
 }
-/* Second place: a small lift. Third place: a more noticeable lift. */
-#mTop #top20Podium .top20-place-2 .top20-avatar{top:-28px!important}
-#mTop #top20Podium .top20-place-3 .top20-avatar{top:-38px!important}
-/* Compact the three text lines on each pedestal. */
-#mTop #top20Podium .top20-rank{bottom:94px!important}
-#mTop #top20Podium .top20-player{bottom:72px!important;gap:0!important}
+/* Reduce the decorative frames themselves; they were oversized relative to portraits. */
+#mTop #top20Podium .top20-avatar:after{
+  inset:-12%!important;
+}
+/* Lift second slightly and third noticeably. */
+#mTop #top20Podium .top20-place-2 .top20-avatar{top:-31px!important}
+#mTop #top20Podium .top20-place-3 .top20-avatar{top:-45px!important}
+/* Raise all podium lettering and tighten the three lines into one compact group. */
+#mTop #top20Podium .top20-rank{bottom:111px!important}
+#mTop #top20Podium .top20-player{bottom:88px!important;gap:0!important}
 #mTop #top20Podium .top20-player>b,
-#mTop #top20Podium .top20-player>span{line-height:1!important}
-#mTop #top20Podium .top20-score{bottom:51px!important}
+#mTop #top20Podium .top20-player>span{line-height:.98!important;margin:0!important}
+#mTop #top20Podium .top20-score{bottom:66px!important}
 @media(max-width:600px){
+  #mTop #top20List .top20-avatar{width:50px!important;height:50px!important}
   #mTop #top20List .top20-avatar>img{
     width:100%!important;height:100%!important;
     min-width:100%!important;min-height:100%!important;
     max-width:100%!important;max-height:100%!important;
-    transform:none!important;object-fit:cover!important;
-    object-position:center 45%!important;
+    transform:none!important;object-fit:contain!important;
+    object-position:center center!important;
   }
-  #mTop #top20Podium .top20-place-2 .top20-avatar{top:-28px!important}
-  #mTop #top20Podium .top20-place-3 .top20-avatar{top:-38px!important}
-  #mTop #top20Podium .top20-rank{bottom:94px!important}
-  #mTop #top20Podium .top20-player{bottom:72px!important}
-  #mTop #top20Podium .top20-score{bottom:51px!important}
+  #mTop #top20List .top20-avatar>img[src^="data:image/jpeg"]{object-fit:cover!important}
+  #mTop #top20Podium .top20-place-2 .top20-avatar{top:-31px!important}
+  #mTop #top20Podium .top20-place-3 .top20-avatar{top:-45px!important}
+  #mTop #top20Podium .top20-rank{bottom:111px!important}
+  #mTop #top20Podium .top20-player{bottom:88px!important}
+  #mTop #top20Podium .top20-score{bottom:66px!important}
 }
 </style>
 </body>
