@@ -8433,7 +8433,7 @@ function endG(w,rsn){
   const drawP1Delta=String(drawP1?.id)===String(me.id)?formatDelta:opponentFormatDelta,drawP2Delta=String(drawP2?.id)===String(me.id)?formatDelta:opponentFormatDelta;
   const drawPlayerHtml=(p,delta)=>p?`<div class="draw-player"><div class="ava-big ${publicRatingStyle(p,curT.m).c}" onclick="openCard('${p.id}')" style="width:112px;height:112px;font-size:46px;border-width:3px;cursor:pointer">${avaH(p)}</div><b class="draw-player-name" data-result-player-name="${escChat(String(p.id))}" onclick="openCard('${p.id}')">${escChat(p.nick||'Игрок')}</b><div class="draw-rating-delta" data-result-rating-for="${escChat(String(p.id))}">${delta>0?'+':''}${Number(delta)||0}</div><small class="draw-total-rating" data-result-total-for="${escChat(String(p.id))}">(общий: ${Math.round(Number(p.rat?.total?.r)||0)})</small></div>`:'';
   const drawScoreHtml=`<div class="draw-match-score">${scoreNums}<span>(${matchScore.games} ${gamesLabel})</span></div>`;
-  const drawHtml=w===0?`<div class="galma-draw-result">${drawScoreHtml}<div class="draw-players-row">${drawPlayerHtml(drawP1,drawP1Delta)}<span class="draw-handshake">🤝</span>${drawPlayerHtml(drawP2,drawP2Delta)}</div><div class="draw-result-title">НИЧЬЯ</div></div>`:'';
+  const drawHtml=w===0?`<div class="galma-draw-result">${drawScoreHtml}<div class="draw-players-row">${drawPlayerHtml(drawP1,drawP1Delta)}<span class="draw-handshake">🤝</span>${drawPlayerHtml(drawP2,drawP2Delta)}</div><div class="draw-result-title">НИЧЬЯ</div></div>${actionHtml}`:'';
   const resultVoice=curT.m==='m3x3'||curT.m==='m3x4'?(w===0?'Ничья. На этот раз никто не уступил.':w===myCol?'Красиво сыграно. Но не расслабляйся — следующий стол уже ждёт.':'Сегодня очко ушло сопернику. Реванш никто не отменял.'):(w===0?'Зафиксирована ничья. Результат внесён в протокол.':w===myCol?'Победа зафиксирована. Результат внесён в протокол.':'Поражение зафиксировано. Можно запросить следующую партию.');
   $('mRes').classList.toggle('galma-draw-result',w===0);
   $('resB').innerHTML=w===0?drawHtml:`<div class="galma-result-voice"><b>Результат</b><span>${resultVoice}</span></div>${winner?`<div style="display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:10px"><div class="ava-big ${publicRatingStyle(winner,'total').c}" onclick="openCard('${winner.id}')" style="width:116px;height:116px;font-size:48px;border-width:3px;cursor:pointer">${avaH(winner)}</div><b onclick="openCard('${winner.id}')" style="font-size:17px;color:#f3c677;cursor:pointer">${escChat(winner.nick)}</b><div>Поздравляем с победой!</div></div>`:''}${loser?`<div style="display:flex;align-items:center;justify-content:center;gap:8px;margin:8px 0;opacity:.65;filter:grayscale(1)"><div class="ava-sm" onclick="openCard('${loser.id}')" style="width:54px;height:54px;font-size:24px;cursor:pointer">${avaH(loser)}</div><span onclick="openCard('${loser.id}')" style="cursor:pointer">${escChat(loser.nick)}</span></div>`:''}${escChat(rsn)}<div class="galma-result-score">${scoreHtml}</div>${ratingLine}${actionHtml}`;
@@ -15554,6 +15554,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const seated=uid===String(row.player1_id||'')||uid===String(row.player2_id||'');
     if(role!=='player'||!seated)return;
     const key=String(row.id)+'|'+proposer+'|'+String(offer.created_at||'');
+    if(serverDrawResponseLockedKey&&serverDrawResponseLockedKey!==key)serverDrawResponseLockedKey='';
     window.galmaServerDrawOfferUiKey=key;
     if(uid===proposer){
       drawOfferPending=true;
@@ -15955,6 +15956,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     }
   };
   let serverDrawResponseBusy=false;
+  let serverDrawResponseLockedKey='';
   window.ansDraw=async function(accepted){
     if(!curT||!curT.serverBacked)return localAnsDraw.apply(this,arguments);
     if(!gameLive||role!=='player'||serverDrawResponseBusy)return;
@@ -15990,8 +15992,13 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
             hide('mDraw');hide('mDrawSent');
             await showServerChallengeResult(latest);
             reconciled=true;
-          }else if(!pending){
+          }else if(pending){
+            // An uncertain response must not be sent repeatedly for the same offer.
+            serverDrawResponseLockedKey=String(tableId)+'|'+String(latest.state.draw_offer.proposer_id||'')+'|'+String(latest.state.draw_offer.created_at||'');
+            reconciled=true;
+          }else{
             // The server cleared the offer (for example, after a refusal).
+            serverDrawResponseLockedKey='';
             drawOfferPending=false;window.galmaServerDrawOfferUiKey='';
             hide('mDraw');hide('mDrawSent');
             reconciled=true;
@@ -16001,15 +16008,13 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         console.warn('Galma draw response reconciliation failed:',recoveryError);
       }
       if(!reconciled){
-        // Keep the offer visible when the server still reports it as pending,
-        // so the player can retry instead of silently losing the response.
-        pop('Ничья','Сервер пока не подтвердил ответ. Предложение оставлено открытым — попробуйте ещё раз.',true);
+        // Leave the offer visible without a technical popup; the buttons remain guarded.
       }
       await refreshServerHall();
     }finally{
       serverDrawResponseBusy=false;
       const buttons=$('mDraw')&&$('mDraw').querySelectorAll('button');
-      if(buttons)buttons.forEach(button=>button.disabled=false);
+      if(buttons)buttons.forEach(button=>button.disabled=Boolean(serverDrawResponseLockedKey));
     }
   };
   window.checkEnd=function(){
@@ -16295,8 +16300,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     serverResultMatchId=meta.matchId;
     stopServerResultPolling();
     try{
-      // Show a visible placeholder immediately; never leave the result card silently without rating.
-      updateServerResultNotice('Загружаем подтверждённый рейтинг…');
+      // Refresh ratings silently; the result card should never flash a loading message.
       const ids=[String(me.id),String(meta.opponentId)];
       const [profilesResult,ratingsResult,ownRatingsResult]=await Promise.all([
         sb.from('profiles').select('*').in('id',ids),
@@ -16325,7 +16329,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       catch(cacheError){console.warn('Galma result rating cache refresh failed:',cacheError);}
     }catch(error){
       console.error('Automatic server match rating refresh failed:',error);
-      updateServerResultNotice('Не удалось загрузить рейтинг. Он сохранён на сервере; попробуем обновить его ещё раз.');
+      // Keep the result card clean; retry the confirmed rating refresh silently.
       window.setTimeout(()=>{
         if(serverResultMatchId===meta.matchId&&$('mRes')&&!$('mRes').classList.contains('hidden')){
           serverResultBusy=false;
@@ -16415,7 +16419,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const drawSeries=serverMatchSeriesScore(row),drawFmt=n=>Number.isInteger(n)?String(n):n.toFixed(1).replace('.',',');
     const drawScoreText=drawFmt(drawSeries.p1+drawSeries.draws*.5)+' : '+drawFmt(drawSeries.p2+drawSeries.draws*.5);
     const playerAvatar=p=>'<div class="draw-player"><div class="ava-big '+publicRatingStyle(p,tableMode).c+'" style="width:112px;height:112px;font-size:46px;border-width:3px;cursor:pointer" onclick="openCard(\''+p.id+'\')">'+avaH(p)+'</div><b class="draw-player-name" data-result-player-name="'+escChat(String(p.id))+'" onclick="openCard(\''+p.id+'\')">'+escChat(p.nick||'Игрок')+'</b><div class="draw-rating-delta" data-result-rating-for="'+escChat(String(p.id))+'">+0</div><small class="draw-total-rating" data-result-total-for="'+escChat(String(p.id))+'">(общий: '+Math.round(Number(p.rat?.total?.r)||0)+')</small></div>';
-    const drawHtml=winner===0?'<div class="galma-draw-result"><div class="draw-match-score">'+drawScoreText+'<span>('+drawSeries.games+' '+(drawSeries.games===1?'партия':drawSeries.games>=2&&drawSeries.games<=4?'партии':'партий')+')</span></div><div class="draw-players-row">'+playerAvatar(p1)+'<span class="draw-handshake">🤝</span>'+playerAvatar(p2)+'</div><div class="draw-result-title">НИЧЬЯ</div></div>':'';
+    const drawHtml=winner===0?'<div class="galma-draw-result"><div class="draw-match-score">'+drawScoreText+'<span>('+drawSeries.games+' '+(drawSeries.games===1?'партия':drawSeries.games>=2&&drawSeries.games<=4?'партии':'партий')+')</span></div><div class="draw-players-row">'+playerAvatar(p1)+'<span class="draw-handshake">🤝</span>'+playerAvatar(p2)+'</div><div class="draw-result-title">НИЧЬЯ</div></div>'+resultActions:'';
     const winnerHtml=winnerPlayer?'<div style="display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:10px"><div class="ava-big '+publicRatingStyle(winnerPlayer,'total').c+'" onclick="openCard(\''+winnerPlayer.id+'\')" style="width:116px;height:116px;font-size:48px;border-width:3px;cursor:pointer">'+avaH(winnerPlayer)+'</div><b onclick="openCard(\''+winnerPlayer.id+'\')" style="font-size:17px;color:#f3c677;cursor:pointer">'+escChat(winnerPlayer.nick)+'</b><div>Поздравляем с победой!</div></div>':'';
     const loserHtml=loserPlayer?'<div style="display:flex;align-items:center;justify-content:center;gap:8px;margin:8px 0;opacity:.65;filter:grayscale(1)"><div class="ava-sm" onclick="openCard(\''+loserPlayer.id+'\')" style="width:54px;height:54px;font-size:24px;cursor:pointer">'+avaH(loserPlayer)+'</div><span onclick="openCard(\''+loserPlayer.id+'\')" style="cursor:pointer">'+escChat(loserPlayer.nick)+'</span></div>':'';
     if($('resT'))$('resT').innerText=winner===0?'Ничья':'Победа '+(winnerPlayer?winnerPlayer.nick:(winner===1?'Белых ⚪':'Черных 🟢'));
