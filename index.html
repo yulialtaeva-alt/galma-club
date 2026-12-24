@@ -4501,7 +4501,9 @@ const boardThemes=new Array(
   {k:'th-madem',t:'Рубин и оникс',d:'Личный подарок Мадему · доступ Ари для тестирования',img:'board-madem-preview.webp',c1:'#ead8bf',c2:'#34221b'}
 );
 const GROS_LION_AVATARS=["01_Король_самодовольный-cropped-compressed.webp","03_Испуганный-compressed-cropped.webp","04_VIP_в_кресле-cropped-compressed.webp","05_Победитель_с_кубком-compressed-cropped-compressed.webp","06_Сердитый-compressed-cropped.webp","08_Селфи-cropped-compressed.webp","09_Плачущий-compressed-cropped.webp","10_Задумчивый-cropped-compressed.webp","IMG_2695-cropped (фон удален) 2-compressed.webp","IMG_2695-cropped 2 (фон удален) 2-compressed.webp","IMG_2695-cropped 2 (фон удален)-compressed.webp","IMG_2695-cropped 3 (фон удален) 2-compressed.webp","IMG_2695-cropped 3 (фон удален)-compressed.webp","IMG_2695-cropped 6 (фон удален)-compressed.webp","IMG_2696-cropped 2 (фон удален)-compressed.webp","IMG_2696-cropped 4 (фон удален)-compressed.webp","IMG_2696-cropped 5 (фон удален)-compressed.webp","IMG_2696-cropped 6 (фон удален)-compressed.webp","IMG_2696-cropped 7 (фон удален)-compressed.webp","IMG_2697-compressed-cropped-622x500 (фон удален)-compressed.webp","IMG_2697-compressed-cropped-compressed 2 (фон удален)-compressed.webp","IMG_2697-compressed-cropped-compressed 3-compressed.webp","IMG_2697-compressed-cropped-compressed-compressed.webp","IMG_2698-500x492.webp"];
-const RYBA_PILA_AVATARS=["02_zhenskaya_ryba-pila_diva-compressed.webp","04_zhenskaya_ryba-pila_rozovaya-compressed.webp","05_muzhskaya_ryba-pila_khuligan-compressed.webp","06_zhenskaya_ryba-pila_svetskaya-compressed.webp","07_muzhskaya_ryba-pila_umnik-compressed.webp","08_zhenskaya_ryba-pila_leopard-compressed.webp","09_muzhskaya_ryba-pila_gonshchik-compressed.webp","10_zhenskaya_ryba-pila_milya-compressed.webp","11_muzhskaya_ryba-pila_panama_adidas-compressed.webp","12_zhenskaya_ryba-pila_koroleva-compressed.webp","IMG_2874 (фон удален)-compressed.webp","IMG_2875 (фон удален)-compressed.webp"];
+const RYBA_PILA_AVATARS=["02_zhenskaya_ryba-pila_diva-compressed.webp","04_zhenskaya_ryba-pila_rozovaya-compressed.webp","05_muzhskaya_ryba-pila_khuligan-compressed.webp","06_zhenskaya_ryba-pila_svetskaya-compressed.webp","07_muzhskaya_ryba-pila_umnik-compressed.webp","08_zhenskaya_ryba-pila_leopard-compressed.webp","09_zhenskaya_ryba-pila_gonshchik-compressed.webp","10_zhenskaya_ryba-pila_milya-compressed.webp","11_muzhskaya_ryba-pila_panama_adidas-compressed.webp","12_zhenskaya_ryba-pila_koroleva-compressed.webp","IMG_2874 (фон удален)-compressed.webp","IMG_2875 (фон удален)-compressed.webp"];
+const ZEBRA_AVATARS=["zebra_01_champagne-compressed.webp","zebra_02_shocked-compressed.webp","zebra_03_commander (фон удален)-compressed.webp","zebra_04_tea-compressed.webp","zebra_05_bored-compressed.webp","zebra_06_lovestruck-compressed.webp","zebra_07_dandy-compressed.webp","zebra_08_angry-compressed.webp"];
+function isZebraAvatar(file){return ZEBRA_AVATARS.includes(String(file||''));}
 function isRybaPilaNick(nick){return ['рыба пила','рыба-пила'].includes(String(nick||'').trim().toLocaleLowerCase('ru-RU'));}
 function isGrosNick(nick){return String(nick||'').trim().toLocaleLowerCase('ru-RU')==='gros';}
 function isMademNick(nick){return String(nick||'').trim().toLocaleLowerCase('ru-RU')==='мадем';}
@@ -6008,6 +6010,23 @@ async function loadPrivateGiftMessage(playerKey){
   try{const {data,error}=await window.galmaSupabase.from('galma_private_gift_messages').select('message').eq('player_nickname',String(cur.nick)).maybeSingle();if(error||!data?.message)return;const host=$('giftsBox');if(!host||!cur||normalizeGiftPlayer(cur.nick)!==playerKey)return;let note=host.querySelector('.private-gift-note');if(!note){note=document.createElement('div');note.className='private-gift-note';note.style.cssText='margin-top:10px;padding:10px 11px;border:1px solid rgba(212,175,55,.35);border-radius:8px;background:rgba(35,17,15,.55);color:#ead7b7;font-size:12px;line-height:1.55;white-space:pre-wrap';host.appendChild(note);}note.textContent=data.message;}catch(error){console.warn('Private gift message could not be loaded:',error);}
 }
 
+async function showZebraWelcomeOnce(){
+  if(isGuest||!me||!me.id||!me.zebraGiftAccess||!window.galmaSupabase||document.getElementById('mZebraWelcome'))return;
+  try{
+    const {data,error}=await window.galmaSupabase.rpc('galma_claim_zebra_welcome');
+    if(error)throw error;
+    if(!data||typeof data!=='object')return;
+    const overlay=document.createElement('div');overlay.id='mZebraWelcome';
+    overlay.style.cssText='position:fixed;inset:0;z-index:6100;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(7,4,4,.88);backdrop-filter:blur(6px)';
+    const card=document.createElement('div');card.style.cssText='width:min(470px,100%);max-height:90dvh;overflow:auto;box-sizing:border-box;padding:22px 19px;border:1px solid rgba(201,173,122,.85);border-radius:16px;background:linear-gradient(145deg,#351b1b,#130d0c);color:#f1e2cf;box-shadow:0 18px 60px #000b';
+    const brand=document.createElement('div');brand.style.cssText='font-size:10px;letter-spacing:2px;color:#c9ad7a;text-align:center';brand.textContent='GALMA CLUB PRIVÉ · ЛИЧНО ОТ АРИ';card.appendChild(brand);
+    const heading=document.createElement('h3');heading.style.cssText='margin:10px 0 16px;color:#f3c677;text-align:center;font:25px Georgia,serif';heading.textContent=String(data.title||'Добро пожаловать, красотка! 😁');card.appendChild(heading);
+    (Array.isArray(data.paragraphs)?data.paragraphs:[]).forEach(value=>{const p=document.createElement('p');p.style.cssText='font-size:13px;line-height:1.62;margin:0 0 12px';p.textContent=String(value);card.appendChild(p);});
+    const footer=document.createElement('p');footer.style.cssText='font-size:14px;line-height:1.5;margin:15px 0;color:#f3c677;text-align:center;font-weight:700';footer.textContent=String(data.footer||'Обживайся, красотка! ❤️');card.appendChild(footer);
+    const close=document.createElement('button');close.type='button';close.style.cssText='width:100%;padding:12px;border-radius:9px;background:linear-gradient(180deg,#e1c18b,#b88a51);color:#211510;border:1px solid #d8bd8e;font-weight:700';close.textContent=String(data.button||'Войти в Гальму');close.addEventListener('click',()=>overlay.remove());card.appendChild(close);
+    overlay.appendChild(card);document.body.appendChild(overlay);
+  }catch(error){console.warn('Zebra private welcome could not be shown:',error);}
+}
 async function showMademWelcomeOnce(){
   if(isGuest||!me||!me.id||!isMademNick(me.nick)||!window.galmaSupabase)return;
   if(document.getElementById('mMademWelcome'))return;
@@ -6210,6 +6229,14 @@ function openAvatarBank(){
  }else{
   grid.querySelectorAll('.preset-item').forEach(el=>{if(GROS_LION_AVATARS.includes(el.dataset.file)||RYBA_PILA_AVATARS.includes(el.dataset.file))el.remove();});
  }
+ grid.querySelectorAll('.zebra-avatar-heading').forEach(el=>el.remove());
+ grid.querySelectorAll('.preset-item').forEach(el=>{if(isZebraAvatar(el.dataset.file))el.remove();});
+ if(me&&me.zebraGiftAccess){
+  const heading=document.createElement('div');heading.className='zebra-avatar-heading';heading.textContent='ЛИЧНЫЙ ПОДАРОК · НАБОР АВАТАРОК ЗЕБР';
+  heading.style.cssText='grid-column:1/-1;width:100%;padding:9px 4px 5px;margin-top:8px;border-top:1px solid rgba(212,175,55,.45);color:#f3c677;font-size:10px;letter-spacing:1px;text-align:center';
+  grid.appendChild(heading);
+  ZEBRA_AVATARS.forEach((file,index)=>{const button=document.createElement('button');button.type='button';button.className='preset-item preset-portrait';button.dataset.file=file;button.setAttribute('aria-label','Выбрать личную аватарку зебру');button.onclick=()=>selectPresetAvatar(file,button);const img=document.createElement('img');img.loading=index<4?'eager':'lazy';img.decoding='async';img.src=encodeURI('assets/'+file);img.alt='';button.appendChild(img);grid.appendChild(button);});
+ }
  if(bank.parentElement!==document.body)document.body.appendChild(bank);
  bank.style.zIndex='3000';grid.classList.add('open');bank.classList.remove('hidden');
  const current=dAva||{avaT:me.avaT,avaV:me.avaV};
@@ -6227,7 +6254,8 @@ function saveAvatarSelection(options={}){
  const now=Date.now();
  if(GROS_LION_AVATARS.includes(dAva.avaV)&&!isGrosNick(me.nick))return pop('Личная коллекция','Эти аватарки принадлежат Большому Льву.',true);
  if(RYBA_PILA_AVATARS.includes(dAva.avaV)&&!isRybaPilaNick(me.nick))return pop('Личная коллекция','Эти аватарки предназначены только для Рыбы-пилы.',true);
- if(!isAriAvatarAccount()&&!isGrosNick(me.nick)&&!isRybaPilaNick(me.nick)&&me.tAva&&now-me.tAva<DAY14)return pop('Ограничение',`Сменить аватарку можно через ${Math.ceil((DAY14-(now-me.tAva))/864e5)} дн.`,true);
+ if(isZebraAvatar(dAva.avaV)&&!me.zebraGiftAccess)return pop('Личная коллекция','Набор аватарок зебр доступен только по личному приглашению.',true);
+ if(!me.zebraGiftAccess&&!isAriAvatarAccount()&&!isGrosNick(me.nick)&&!isRybaPilaNick(me.nick)&&me.tAva&&now-me.tAva<DAY14)return pop('Ограничение',`Сменить аватарку можно через ${Math.ceil((DAY14-(now-me.tAva))/864e5)} дн.`,true);
  me.avaT=dAva.avaT;me.avaV=dAva.avaV;me.tAva=now;dAva=null;
  saveM();hide('mAvatarBank');p1();
  const notice=$('avatarBankNotice');if(notice)notice.textContent='Выберите портрет и нажмите «Сохранить».';
@@ -6308,10 +6336,10 @@ function saveP(options={}){
   const nickChanged=nn!==me.nick,avaChanged=Boolean(dAva);
   if(dTheme==='th-madem'&&!canUseRubyOnyx({...me,nick:nn}))return (pop('Тема недоступна','Рубиновая тема доступна Мадему и Ари для тестирования.',true), false);
   if(nickChanged){
-    if(me.tNick&&now-me.tNick<DAY14)return (pop('Ограничение',`Сменить ник можно через ${Math.ceil((DAY14-(now-me.tNick))/864e5)} дн.`,true), false);
+    if(!me.zebraGiftAccess&&me.tNick&&now-me.tNick<DAY14)return (pop('Ограничение',`Сменить ник можно через ${Math.ceil((DAY14-(now-me.tNick))/864e5)} дн.`,true), false);
     if(isReservedAdminNick(nn)||isNickOccupied(nn))return (pop('Занято','Ники Ари и Морти зарезервированы администрацией и недоступны для смены.',true), false);
   }
-  if(avaChanged&&!isAriAvatarAccount()&&!isGrosNick(me.nick)&&!isRybaPilaNick(me.nick)&&me.tAva&&now-me.tAva<DAY14)return (pop('Ограничение',`Сменить аватарку можно через ${Math.ceil((DAY14-(now-me.tAva))/864e5)} дн.`,true), false);
+  if(avaChanged&&!me.zebraGiftAccess&&!isAriAvatarAccount()&&!isGrosNick(me.nick)&&!isRybaPilaNick(me.nick)&&me.tAva&&now-me.tAva<DAY14)return (pop('Ограничение',`Сменить аватарку можно через ${Math.ceil((DAY14-(now-me.tAva))/864e5)} дн.`,true), false);
   // Commit only after every validation passed; failed saves leave the profile and cooldowns untouched.
   if(nickChanged){me.nick=nn;me.tNick=now;if(!canUseRubyOnyx(me)&&me.bTheme==='th-madem')me.bTheme='th-classic';}
   if(avaChanged){me.avaT=dAva.avaT;me.avaV=dAva.avaV;me.tAva=now;}
@@ -13298,6 +13326,7 @@ window.testGalmaConnection = async function () {
     if (profileResult.error) throw profileResult.error;
     if (ratingsResult.error) throw ratingsResult.error;
     const player = profileToPlayer(profileResult.data, ratingsResult.data || []);
+    try { const {data:zebraStatus,error:zebraStatusError}=await sb.rpc('galma_get_zebra_gift_status'); if(!zebraStatusError) player.zebraGiftAccess=Boolean(zebraStatus&&zebraStatus.zebra_access); } catch(error) { console.warn('Galma zebra gift status unavailable:',error); }
     const serverAchievements = profileResult.data.achievements && typeof profileResult.data.achievements === 'object' ? profileResult.data.achievements : {};
     const localAchievements = galmaLocalAchievementSnapshot(userId);
     const hasServerAchievements = Object.keys(serverAchievements).some(key => serverAchievements[key] != null && (typeof serverAchievements[key] !== 'object' || Object.keys(serverAchievements[key]).length));
@@ -14100,6 +14129,7 @@ window.testGalmaConnection = async function () {
     // Personal gifts and private welcome notes belong only to permanent club accounts.
     // Anonymous guests receive the mask and temporary table access, never gift claims.
     if (!isGuest) {
+      if (typeof showZebraWelcomeOnce === 'function') window.setTimeout(() => showZebraWelcomeOnce(), 250);
       if (typeof showMademWelcomeOnce === 'function') showMademWelcomeOnce();
       if (typeof showGrosWelcomeOnce === 'function') window.setTimeout(() => showGrosWelcomeOnce(), 350);
       if (typeof showRybaPilaWelcomeOnce === 'function') window.setTimeout(() => showRybaPilaWelcomeOnce(), 450);
@@ -14195,6 +14225,7 @@ window.testGalmaConnection = async function () {
       if (authMode === 'reg') {
         authStage = 'регистрация';
         const firstAvatar = await chooseRareFirstAvatar(nickname);
+        const inviteToken = new URLSearchParams(window.location.search).get('zebra_invite');
         const { data, error } = await sb.auth.signUp({ email, password });
         if (error) throw error;
         const user = data && data.user;
@@ -14209,6 +14240,15 @@ window.testGalmaConnection = async function () {
           modes.map(mode => ({ player_id:user.id, mode, rating:50 }))
         );
         if (ratingsError) throw ratingsError;
+        let zebraGiftClaimed=false;
+        if(inviteToken){
+          localStorage.setItem('galma_pending_zebra_invite',inviteToken);
+          if(data.session){
+            const {data:claimData,error:claimError}=await sb.rpc('galma_claim_zebra_invite',{p_token:inviteToken});
+            if(!claimError&&claimData&&claimData.ok){zebraGiftClaimed=true;localStorage.removeItem('galma_pending_zebra_invite');}
+            else console.warn('Zebra invitation claim will be retried after sign-in:',claimError||claimData);
+          }
+        }
         if (data.session) {
           authStage = 'проверка активной сессии';
       const { error: sessionError } = await withGalmaTimeout(
@@ -14217,6 +14257,7 @@ window.testGalmaConnection = async function () {
           if (sessionError) throw sessionError;
         }
         const player = profileToPlayer(profile, modes.map(mode => ({mode,rating:50})));
+        player.zebraGiftAccess=Boolean(zebraGiftClaimed);
         player.tNick = 0; player.tAva = 0;
         await beginGalmaWelcomeTransition(()=>enterServerPlayer(player));
         if (data.session) playGalmaLoginChime();
@@ -14273,6 +14314,14 @@ window.testGalmaConnection = async function () {
         sb.rpc('galma_claim_active_session'), 20000, 'проверка активной сессии'
       );
       if (sessionError) throw sessionError;
+      const pendingZebraInvite=localStorage.getItem('galma_pending_zebra_invite');
+      if(pendingZebraInvite){
+        try{
+          const {data:claimData,error:claimError}=await sb.rpc('galma_claim_zebra_invite',{p_token:pendingZebraInvite});
+          if(!claimError&&claimData&&claimData.ok)localStorage.removeItem('galma_pending_zebra_invite');
+          else console.warn('Pending zebra invitation could not be claimed yet:',claimError||claimData);
+        }catch(claimError){console.warn('Pending zebra invitation claim failed:',claimError);}
+      }
       // Start the already-preloaded chime as soon as authentication and the active-session claim succeed.
       playGalmaLoginChime();
       authStage = 'загрузка профиля и рейтингов';
@@ -14386,7 +14435,8 @@ window.testGalmaConnection = async function () {
     const now = Date.now();
     if (GROS_LION_AVATARS.includes(dAva.avaV) && !isGrosNick(me.nick)) { pop('Личная коллекция','Эти аватарки принадлежат Большому Льву.',true); return false; }
     if (RYBA_PILA_AVATARS.includes(dAva.avaV) && !isRybaPilaNick(me.nick)) { pop('Личная коллекция','Эти аватарки предназначены только для Рыбы-пилы.',true); return false; }
-    if (!isAriAvatarAccount() && !isGrosNick(me.nick) && !isRybaPilaNick(me.nick) && me.tAva && now - me.tAva < DAY14) {
+    if (isZebraAvatar(dAva.avaV) && !me.zebraGiftAccess) { pop('Личная коллекция','Набор аватарок зебр доступен только по личному приглашению.',true); return false; }
+    if (!me.zebraGiftAccess && !isAriAvatarAccount() && !isGrosNick(me.nick) && !isRybaPilaNick(me.nick) && me.tAva && now - me.tAva < DAY14) {
       const left = Math.ceil((DAY14 - (now - me.tAva)) / 864e5);
       pop('Ограничение', 'Сменить аватарку можно через ' + left + ' дн.', true);
       return false;
