@@ -6631,7 +6631,9 @@ function getPlayerPresence(id){
  // Registered-player presence is shared through profiles.last_seen_at,
  // never inferred from this browser's private localStorage registry.
  const seen=Number(known&&known.lastSeenAt)||0;
- return seen>0&&Date.now()-seen<90000?'online':'offline';
+ // Mobile browsers can suspend a tab and delay one or more heartbeat cycles.
+ // Keep a player online through a short background/network pause; expire after 3 minutes.
+ return seen>0&&Date.now()-seen<180000?'online':'offline';
 }
 async function openMySavedGame(id){
  if(!isOwnProfileCard()||isGuest)return;
