@@ -3987,6 +3987,15 @@ if (!window.supabase) document.write('<script src="https://unpkg.com/@supabase/s
  #peekBox .peek-hall-card .peek-hall-person .peek-hall-avatar{width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important;flex-basis:48px!important}
 }
 </style>
+<script id="galma-zebra-invite-capture">
+/* Save a personal invite immediately on landing, before the visitor opens the auth form. */
+try {
+  const zebraInviteOnArrival = new URLSearchParams(window.location.search).get('zebra_invite');
+  if (zebraInviteOnArrival) localStorage.setItem('galma_pending_zebra_invite', zebraInviteOnArrival);
+} catch (inviteCaptureError) {
+  console.warn('Could not preserve the personal Galma invitation on arrival:', inviteCaptureError);
+}
+</script>
 </head>
 <body>
 <script id="galma-legacy-league-data-migration">
