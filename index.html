@@ -8532,39 +8532,46 @@ body:has(#mainWrap > #vAuth:not(.hidden)) #vGame{
   #mTop #top20Podium .top20-place-1 .top20-avatar{width:clamp(70px,9vw,92px)!important;height:clamp(70px,9vw,92px)!important}
 }
 @media (min-width:601px) and (max-width:1024px) and (orientation:portrait){
-  /* The artwork has its own painted frame. Oversize it slightly beneath the real
-     modal frame, lift it, and dissolve its lower edge into the dark window base. */
-  #mTop.modal-bg{
+  /* Keep the page underneath stationary while the Top 20 modal is open. */
+  body:has(#mTop:not(.hidden)){
     overflow:hidden!important;overscroll-behavior:none!important;
+    touch-action:none!important;
+  }
+  #mTop.modal-bg{
+    position:fixed!important;inset:0!important;overflow:hidden!important;
+    overscroll-behavior:none!important;touch-action:none!important;
   }
   #mTop .top20-window{
     background-image:none!important;background-color:#100506!important;
     overflow:hidden!important;overscroll-behavior:contain!important;
-    box-shadow:0 22px 70px #000!important;
+    touch-action:pan-y!important;box-shadow:0 22px 70px #000!important;
   }
+  /* Wider and higher artwork; its own frame slips behind the modal frame.
+     A longer lower fade blends the artwork into the dark table backing. */
   #mTop .top20-window:before{
     content:"";position:absolute;z-index:0;pointer-events:none;
-    top:-22px;left:-22px;right:-22px;height:88%;
+    top:-32px;left:-30px;right:-30px;height:96%;
     background-image:url('assets/galma-top20-background.webp');
     background-repeat:no-repeat;background-position:center top;
-    background-size:100% auto;
-    -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 70%,rgba(0,0,0,.72) 84%,transparent 100%);
-    mask-image:linear-gradient(to bottom,#000 0%,#000 70%,rgba(0,0,0,.72) 84%,transparent 100%);
+    background-size:106% auto;
+    -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 52%,rgba(0,0,0,.82) 68%,rgba(0,0,0,.38) 84%,transparent 100%);
+    mask-image:linear-gradient(to bottom,#000 0%,#000 52%,rgba(0,0,0,.82) 68%,rgba(0,0,0,.38) 84%,transparent 100%);
   }
   #mTop .top20-window>*{position:relative;z-index:1}
   #mTop .top20-window .modal-scroll{
     overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch;
+    touch-action:pan-y!important;
   }
-}
   #mTop #top20Podium{min-height:220px!important;padding:clamp(20px,3vh,30px) 0 0!important}
   #mTop #top20Podium .top20-avatar{width:66px!important;height:66px!important;top:-8px!important}
-  #mTop #top20Podium .top20-place-1 .top20-avatar{width:76px!important;height:76px!important;top:-12px!important}
-  #mTop #top20Podium .top20-place-2 .top20-avatar{top:-13px!important}
-  #mTop #top20Podium .top20-place-3 .top20-avatar{top:-17px!important}
+  #mTop #top20Podium .top20-place-1 .top20-avatar{width:76px!important;height:76px!important;top:-37px!important}
+  #mTop #top20Podium .top20-place-2 .top20-avatar{top:-63px!important}
+  #mTop #top20Podium .top20-place-3 .top20-avatar{top:-83px!important}
   #mTop #top20Podium .top20-avatar:after{inset:-12%!important}
-  #mTop #top20Podium .top20-rank{bottom:119px!important}
-  #mTop #top20Podium .top20-player{bottom:96px!important}
-  #mTop #top20Podium .top20-score{bottom:70px!important}
+  /* Pull each place's labels up under its avatar, leaving roughly one text line. */
+  #mTop #top20Podium .top20-rank{bottom:163px!important}
+  #mTop #top20Podium .top20-player{bottom:140px!important}
+  #mTop #top20Podium .top20-score{bottom:114px!important}
 }
 @media (min-width:601px) and (max-width:1024px) and (orientation:landscape){
   #mTop #top20Podium{min-height:185px!important;padding:clamp(12px,2vh,20px) 0 0!important}
