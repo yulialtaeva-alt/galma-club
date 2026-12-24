@@ -21521,3 +21521,139 @@ body:has(#mainWrap > #vAuth:not(.hidden)) #vGame{
 #mTop #top20List .top20-avatar.ring-black{border:1px solid #2b2623!important;box-shadow:0 0 0 1px #0a0909,0 0 0 2px #2b2623,0 0 11px 3px rgba(0,0,0,.75),0 0 16px 4px rgba(0,0,0,.92)!important}
 #mTop #top20List .top20-avatar.ring-joker{border:1px solid #2b2623!important;box-shadow:0 0 0 1px #0a0909,0 0 0 2px #2b2623,0 0 14px 5px rgba(0,0,0,.82),0 0 24px 9px rgba(0,0,0,.92)!important}
 </style>
+
+
+<style id="galma-top20-final-spacing-and-scroll-v5">
+/* TOP 3: lift the portraits by roughly one portrait-height; enlarge the existing
+   uploaded medallion artwork so its rim fully surrounds the avatar. */
+#mTop #top20Podium .top20-avatar{
+  top:clamp(0px,.6vh,7px)!important;
+  width:clamp(70px,18vw,86px)!important;
+  height:clamp(70px,18vw,86px)!important;
+  z-index:8!important;
+}
+#mTop #top20Podium .top20-place-1 .top20-avatar{
+  top:0!important;
+  width:clamp(78px,20vw,96px)!important;
+  height:clamp(78px,20vw,96px)!important;
+}
+#mTop #top20Podium .top20-place-2 .top20-avatar,
+#mTop #top20Podium .top20-place-3 .top20-avatar{
+  top:clamp(0px,.6vh,7px)!important;
+}
+#mTop #top20Podium .top20-avatar:after{
+  inset:-16%!important;
+  background-size:contain!important;
+}
+#mTop #top20Podium .top20-avatar>img{
+  width:100%!important;height:100%!important;
+  object-fit:contain!important;object-position:center!important;
+  border-radius:50%!important;
+}
+/* Compact the place, nickname, role and score into the visible front face. */
+#mTop #top20Podium .top20-rank{
+  bottom:clamp(94px,11vh,108px)!important;
+  font:400 clamp(14px,4vw,18px) Forum,Georgia,serif!important;
+  line-height:1!important;letter-spacing:0!important;
+}
+#mTop #top20Podium .top20-place-1 .top20-rank{
+  bottom:clamp(98px,11.5vh,112px)!important;
+  font-size:clamp(15px,4.2vw,19px)!important;
+}
+#mTop #top20Podium .top20-player{
+  bottom:clamp(43px,5.6vh,54px)!important;
+  left:2px!important;right:2px!important;
+  gap:1px!important;
+}
+#mTop #top20Podium .top20-player>b{
+  max-width:100%!important;
+  font:400 clamp(10px,3vw,13px) Forum,Georgia,serif!important;
+  line-height:1.05!important;letter-spacing:0!important;
+}
+#mTop #top20Podium .top20-player>span{
+  display:block!important;
+  font:400 clamp(7px,2.15vw,9px) Forum,Georgia,serif!important;
+  line-height:1!important;
+}
+#mTop #top20Podium .top20-score{
+  bottom:clamp(12px,1.9vh,18px)!important;
+  gap:4px!important;
+}
+#mTop #top20Podium .top20-score img{
+  width:clamp(10px,2.8vw,13px)!important;
+  height:clamp(10px,2.8vw,13px)!important;
+}
+#mTop #top20Podium .top20-rating{
+  font:400 clamp(14px,4vw,18px) Forum,Georgia,serif!important;
+  line-height:1!important;
+}
+/* Places 4–20: larger portraits and matching larger multi-ring treatment.
+   This is the only independently scrollable ranking section. */
+#mTop #top20Grid{overflow:hidden!important;min-height:0!important}
+#mTop #top20Podium{flex:0 0 43%!important;min-height:225px!important}
+#mTop #top20List{
+  display:block!important;flex:1 1 57%!important;min-height:0!important;
+  max-height:none!important;overflow-y:auto!important;overflow-x:hidden!important;
+  overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;
+  scrollbar-width:thin!important;scrollbar-color:rgba(207,164,101,.65) rgba(20,8,10,.25)!important;
+  padding-bottom:12px!important;
+}
+#mTop #top20List .top20-row{
+  min-height:76px!important;
+  grid-template-columns:clamp(26px,7vw,34px) 58px minmax(0,1fr) auto!important;
+  gap:clamp(7px,1.8vw,11px)!important;
+  padding:7px 8px!important;
+}
+#mTop #top20List .top20-avatar{
+  width:52px!important;height:52px!important;
+  min-width:52px!important;min-height:52px!important;
+  flex:0 0 52px!important;overflow:visible!important;
+  border-radius:50%!important;box-sizing:border-box!important;
+  box-shadow:0 0 0 2px #090706,0 0 0 4.5px var(--top20-ring,#c99a45),
+             0 0 0 6px #090706,0 0 0 8.5px var(--top20-ring,#c99a45)!important;
+}
+#mTop #top20List .top20-avatar>img{
+  display:block!important;width:100%!important;height:100%!important;
+  max-width:100%!important;max-height:100%!important;
+  object-fit:contain!important;object-position:center!important;
+  border-radius:50%!important;overflow:hidden!important;
+}
+#mTop #top20List .top20-rank{font-size:clamp(14px,3.8vw,18px)!important}
+#mTop #top20List .top20-player>b{font-size:clamp(13px,3.6vw,16px)!important}
+#mTop #top20List .top20-rating{font-size:clamp(16px,4.3vw,20px)!important}
+@media(max-width:600px){
+  #mTop #top20Podium{flex:0 0 43%!important;min-height:230px!important}
+  #mTop #top20Podium .top20-avatar{
+    top:0!important;width:clamp(68px,18vw,82px)!important;
+    height:clamp(68px,18vw,82px)!important;
+  }
+  #mTop #top20Podium .top20-place-1 .top20-avatar{
+    top:0!important;width:clamp(76px,20vw,92px)!important;
+    height:clamp(76px,20vw,92px)!important;
+  }
+  #mTop #top20Podium .top20-place-2 .top20-avatar,
+  #mTop #top20Podium .top20-place-3 .top20-avatar{top:0!important}
+  #mTop #top20Podium .top20-avatar:after{inset:-16%!important}
+  #mTop #top20Podium .top20-rank{bottom:clamp(90px,11vh,102px)!important;font-size:clamp(13px,4vw,16px)!important}
+  #mTop #top20Podium .top20-place-1 .top20-rank{bottom:clamp(94px,11.5vh,106px)!important}
+  #mTop #top20Podium .top20-player{bottom:clamp(41px,5.4vh,50px)!important}
+  #mTop #top20Podium .top20-player>b{font-size:clamp(9px,2.9vw,12px)!important}
+  #mTop #top20Podium .top20-player>span{font-size:clamp(7px,2.1vw,8px)!important}
+  #mTop #top20Podium .top20-score{bottom:clamp(11px,1.8vh,16px)!important;gap:3px!important}
+  #mTop #top20Podium .top20-score img{width:10px!important;height:10px!important}
+  #mTop #top20Podium .top20-rating{font-size:clamp(13px,3.9vw,17px)!important}
+  #mTop #top20List{flex:1 1 57%!important;padding:0 4px 10px!important}
+  #mTop #top20List .top20-row{
+    min-height:72px!important;
+    grid-template-columns:25px 56px minmax(0,1fr) auto!important;
+    gap:6px!important;padding:6px 4px!important;
+  }
+  #mTop #top20List .top20-avatar{
+    width:50px!important;height:50px!important;
+    min-width:50px!important;min-height:50px!important;flex-basis:50px!important;
+  }
+  #mTop #top20List .top20-rank{font-size:14px!important}
+  #mTop #top20List .top20-player>b{font-size:clamp(12px,3.6vw,15px)!important}
+  #mTop #top20List .top20-rating{font-size:clamp(15px,4.2vw,18px)!important}
+}
+</style>
