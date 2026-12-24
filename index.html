@@ -383,9 +383,9 @@ body::before{content:"";position:fixed;inset:-1px;z-index:-1;pointer-events:none
 <style id="stage49-visual-stability-and-hall-colors">
 /* The moving sprite is deliberately not a .p-img: no board-piece !important sizing can leak onto it. */
 .moving-piece-ghost{
-  position:fixed!important;display:block!important;box-sizing:border-box!important;
+  position:absolute!important;display:block!important;box-sizing:border-box!important;
   object-fit:contain!important;max-width:none!important;max-height:none!important;
-  border-radius:0!important;pointer-events:none!important;z-index:99999!important;
+  border-radius:0!important;pointer-events:none!important;z-index:20!important;
   transform-origin:center center!important;backface-visibility:hidden!important;
 }
 /* Turn changes must not alter the player-row box model or its background. */
@@ -7362,17 +7362,20 @@ function animateMovePath(path,index=0,token=moveToken,serverManaged=false){
     },path.length*stepMs+Math.max(0,path.length-1)*holdMs);return;
   }
   const a=piece.getBoundingClientRect(),base=cells[0].getBoundingClientRect();
+  const boardHost=boardGrid.closest('.board-wrap')||$('boardWrap');
+  if(!boardHost){moveBusy=false;return;}
+  const hostRect=boardHost.getBoundingClientRect();
   const ghost=piece.cloneNode(true);ghost.removeAttribute('id');
-  /* Stage49: do not let .p-img/.glam-piece sizing rules affect the fixed animation sprite. */
+  /* Keep the moving checker in board coordinates so scrolling moves the board and checker together. */
   ghost.className='moving-piece-ghost';
-  ghost.style.position='fixed';ghost.style.left=a.left+'px';ghost.style.top=a.top+'px';
+  ghost.style.position='absolute';ghost.style.left=(a.left-hostRect.left-boardHost.clientLeft+boardHost.scrollLeft)+'px';ghost.style.top=(a.top-hostRect.top-boardHost.clientTop+boardHost.scrollTop)+'px';
   ghost.style.width=a.width+'px';ghost.style.height=a.height+'px';ghost.style.minWidth=a.width+'px';ghost.style.minHeight=a.height+'px';
   ghost.style.maxWidth=a.width+'px';ghost.style.maxHeight=a.height+'px';ghost.style.margin='0';
   ghost.style.zIndex='99999';ghost.style.pointerEvents='none';ghost.style.transform='translate3d(0,0,0)';
   ghost.style.willChange='transform';ghost.style.visibility='visible';ghost.style.objectFit='contain';
   ghost.style.filter=getComputedStyle(piece).filter;ghost.style.borderRadius=getComputedStyle(piece).borderRadius;
-  document.body.appendChild(ghost);
-  // Flush the fixed sprite's first layout before starting WAAPI; iPad Safari can otherwise skip to the last frame.
+  boardHost.appendChild(ghost);
+  // Flush the board-relative sprite's first layout before starting animation.
   void ghost.offsetWidth;
   moveGhost=ghost;piece.style.visibility='hidden';moveHiddenPiece=piece;
   const stepMs=GALMA_MOVE_STEP_MS,holdMs=GALMA_MOVE_HOLD_MS,leadMs=40,soundLeadMs=250,totalMs=path.length*stepMs+Math.max(0,path.length-1)*holdMs;
@@ -15116,14 +15119,17 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       const piece=cells[0]?.querySelector('.p-img,.p-fb');
       if(!piece||cells.some(cell=>!cell)){resolve(false);return;}
       const start=piece.getBoundingClientRect();
+      const boardHost=boardGrid.closest('.board-wrap')||$('boardWrap');
+      if(!boardHost){resolve(false);return;}
+      const hostRect=boardHost.getBoundingClientRect();
       const originX=start.left+start.width/2,originY=start.top+start.height/2;
       const offsets=cells.map(cell=>{
         const rect=cell.getBoundingClientRect();
         return {x:rect.left+rect.width/2-originX,y:rect.top+rect.height/2-originY};
       });
       const ghost=piece.cloneNode(true);ghost.removeAttribute('id');ghost.className='moving-piece-ghost';
-      Object.assign(ghost.style,{position:'fixed',left:start.left+'px',top:start.top+'px',width:start.width+'px',height:start.height+'px',minWidth:start.width+'px',minHeight:start.height+'px',maxWidth:start.width+'px',maxHeight:start.height+'px',margin:'0',zIndex:'99999',pointerEvents:'none',transform:'translate3d(0,0,0)',willChange:'transform',visibility:'visible',objectFit:'contain',filter:getComputedStyle(piece).filter,borderRadius:getComputedStyle(piece).borderRadius});
-      document.body.appendChild(ghost);
+      Object.assign(ghost.style,{position:'absolute',left:(start.left-hostRect.left-boardHost.clientLeft+boardHost.scrollLeft)+'px',top:(start.top-hostRect.top-boardHost.clientTop+boardHost.scrollTop)+'px',width:start.width+'px',height:start.height+'px',minWidth:start.width+'px',minHeight:start.height+'px',maxWidth:start.width+'px',maxHeight:start.height+'px',margin:'0',zIndex:'20',pointerEvents:'none',transform:'translate3d(0,0,0)',willChange:'transform',visibility:'visible',objectFit:'contain',filter:getComputedStyle(piece).filter,borderRadius:getComputedStyle(piece).borderRadius});
+      boardHost.appendChild(ghost);
       // Flush the first composited frame before RAF starts on iPad Safari.
       void ghost.offsetWidth;
       // Keep the source square hidden until the authoritative board is repainted.
@@ -15707,8 +15713,30 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         }).catch(error=>console.warn('Galma move history sync failed:',error));
       }catch(error){
         console.error('Galma server move failed:',error);
-        // If the server rejects the optimistic move, restore the source checker
-        // and cancel its travelling ghost before refreshing the real position.
+        // The RPC can commit on the server while its response is lost. Verify
+        // the authoritative board before telling the player that the move failed.
+        let recoveredRow=null;
+        try{
+          const check=await sb.from('galma_tables').select('*').eq('id',tableId).single();
+          if(!check.error){
+            const row=check.data,board=row&&row.state&&row.state.board;
+            const accepted=Number(row&&row.revision)>revision&&Array.isArray(board)&&
+              Number(board[from.r]?.[from.c])===0&&Number(board[to.r]?.[to.c])===Number(myCol)&&
+              ['playing','postgame'].includes(String(row.status||''));
+            if(accepted)recoveredRow=row;
+          }
+        }catch(checkError){console.warn('Galma move confirmation recovery failed:',checkError);}
+        if(recoveredRow){
+          if(moveAnim&&typeof moveAnim.cancel==='function')moveAnim.cancel();
+          ++moveToken;
+          moveBusy=false;sel=null;hints=[];pendingServerRow=null;
+          applyServerState(recoveredRow);
+          finishServerMoveGhost();
+          if(recoveredRow.status==='postgame')showServerChallengeResult(recoveredRow);
+          return;
+        }
+        // The authoritative board did not confirm the move: restore the source
+        // checker, cancel its travelling ghost, and refresh the real position.
         if(optimisticHiddenPiece)optimisticHiddenPiece.style.visibility='';
         if(moveAnim&&typeof moveAnim.cancel==='function')moveAnim.cancel();
         ++moveToken;
@@ -15719,7 +15747,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         const message=/outdated|revision/i.test(detail)?'Позиция уже изменилась. Доска обновлена.':
           /mirror reply/i.test(detail)?'Зеркальный ответ на этом ходу запрещён.':
           /illegal move/i.test(detail)?'Сервер отклонил этот ход.':
-          'Не удалось отправить ход. Проверьте соединение.';
+          'Не удалось подтвердить ход. Доска обновлена, попробуйте ещё раз.';
         pop('Ход не принят',message,true);
       }
     })();
