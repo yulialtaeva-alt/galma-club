@@ -19602,6 +19602,15 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     // Anonymous club guests also have a real Supabase session and must publish
     // ordinary tables to the shared hall just like permanent members.
     if(!me||!me.id)return localCreateTable.apply(this,arguments);
+    if(serverCreatePending)return;
+    serverCreatePending=true;
+    const button=$('mCreate')?.querySelector('button:not(.close-x)');
+    const originalButtonText=button?.textContent||'Создать стол';
+    if(button){button.disabled=true;button.textContent='Создаём стол…';}
+    const releaseCreateLock=()=>{
+      if(button){button.disabled=false;button.textContent=originalButtonText;}
+      serverCreatePending=false;
+    };
     let sessionUid='';
     try{
       const {data,error}=await sb.auth.getSession();
@@ -19609,32 +19618,29 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       sessionUid=String(data&&data.session&&data.session.user&&data.session.user.id||'');
     }catch(sessionError){
       console.warn('Galma server session unavailable before table creation:',sessionError);
-      return pop('Нет связи с клубом','Стол не создан. Проверьте соединение и попробуйте ещё раз.',true);
+      releaseCreateLock();return pop('Нет связи с клубом','Стол не создан. Проверьте соединение и попробуйте ещё раз.',true);
     }
     if(!sessionUid||sessionUid!==String(me.id)){
-      return pop('Сессия обновляется','Стол пока не создан. Войдите в клуб ещё раз.',true);
+      releaseCreateLock();return pop('Сессия обновляется','Стол пока не создан. Войдите в клуб ещё раз.',true);
     }
     if(activeUid!==sessionUid||!channel)startRealtime(sessionUid);
     if(!activeUid||activeUid!==sessionUid){
-      return pop('Сервер ещё подключается','Стол пока не создан. Попробуйте ещё раз через несколько секунд.',true);
+      releaseCreateLock();return pop('Сервер ещё подключается','Стол пока не создан. Попробуйте ещё раз через несколько секунд.',true);
     }
-    if(serverCreatePending)return;
-    if(tbls.some(t=>t.serverBacked&&(t.owner==='me'||t.p1==='me'||t.p2==='me'||(t.sp||[]).includes('me'))))
-      return pop('Стол уже существует','Сначала выйдите из текущего стола.',true);
+    if(tbls.some(t=>t.serverBacked&&(t.owner==='me'||t.p1==='me'||t.p2==='me'||(t.sp||[]).includes('me')))){
+      releaseCreateLock();return pop('Стол уже существует','Сначала выйдите из текущего стола.',true);
+    }
     const m=$('crMode').value,timePreset=$('crTime').value,colorRaw=$('crColor').value;
     const diagonal=Boolean($('crDiagonal')?.checked),homeRaw=diagonal?'30':$('crHomeLim').value;
     const allowedModes=['m3x3','m3x4','tri'],allowedTimes=['5|1','10|2','15|3','20|5'],allowedColors=['1','2'],allowedHome=['30','40'];
-    if(!allowedModes.includes(m))return pop('Настройки стола','Выберите корректный режим расстановки.',true);
-    if(diagonal&&!['m3x3','m3x4','tri'].includes(m))return pop('Диагональные уголки','Выберите один из доступных режимов.',true);
-    if(!allowedTimes.includes(timePreset))return pop('Настройки стола','Выберите корректный контроль времени.',true);
-    if(!allowedColors.includes(colorRaw))return pop('Настройки стола','Выберите корректный цвет фишек.',true);
-    if(!allowedHome.includes(homeRaw))return pop('Настройки стола','Выберите корректное правило покидания дома.',true);
+    if(!allowedModes.includes(m)){releaseCreateLock();return pop('Настройки стола','Выберите корректный режим расстановки.',true);}
+    if(diagonal&&!['m3x3','m3x4','tri'].includes(m)){releaseCreateLock();return pop('Диагональные уголки','Выберите один из доступных режимов.',true);}
+    if(!allowedTimes.includes(timePreset)){releaseCreateLock();return pop('Настройки стола','Выберите корректный контроль времени.',true);}
+    if(!allowedColors.includes(colorRaw)){releaseCreateLock();return pop('Настройки стола','Выберите корректный цвет фишек.',true);}
+    if(!allowedHome.includes(homeRaw)){releaseCreateLock();return pop('Настройки стола','Выберите корректное правило покидания дома.',true);}
     const [timeSeconds,roundMinutes]=timePreset.split('|').map(Number);
     const tableTheme=canUseRubyOnyx(me)&&me.bTheme==='th-madem'?'th-madem':(me.bTheme||'th-classic');
     const title='№'+(tbls.filter(t=>t.serverBacked).length+1)+' • '+labelMode(m);
-    const button=$('mCreate')?.querySelector('button:not(.close-x)');
-    serverCreatePending=true;
-    if(button)button.disabled=true;
     try{
       const {data,error}=await sb.rpc('galma_create_table',{
         p_mode:m,p_time_seconds:timeSeconds,p_round_seconds:roundMinutes*60,
@@ -19642,10 +19648,10 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         p_min_rating:0,p_color:Number(colorRaw),p_theme:tableTheme,p_title:title,p_diagonal:diagonal
       });
       if(error)throw error;
-      hide('mCreate');
       const {data:createdRow,error:fetchError}=await sb.from('galma_tables').select('*').eq('id',data).single();
       if(fetchError)throw fetchError;
       const created=mapServerTable(createdRow);
+      hide('mCreate');
       tbls=[created,...tbls.filter(t=>!t.serverBacked)];
       curT=created;
       await serverJoin('player');
@@ -19658,7 +19664,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         /permission|row-level|not allowed/i.test(detail)?'Сервер отклонил создание стола. Проверьте права доступа.':
         'Не удалось создать стол на сервере. Проверьте соединение и попробуйте ещё раз.';
       pop('Не удалось создать стол',message,true);
-    }finally{if(button)button.disabled=false;serverCreatePending=false;}
+    }finally{releaseCreateLock();}
   };
 
   let serverChallengeTimer=null,serverChallengeDeadline=0,pendingServerRow=null,serverChallengeShownKey='';
