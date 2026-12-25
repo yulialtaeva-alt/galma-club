@@ -20074,6 +20074,13 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       pop('Вызов завершён','Состояние стола обновлено.',false);
     }
     if(row.status==='closed'){
+      // A result belongs to the table session. Once the server closes the table,
+      // never leave its result card floating over the hall or another screen.
+      stopServerResultPolling();
+      serverResultModalDismissed=true;
+      shownPostgameMatchId='';
+      serverResultMatchId='';
+      hide('mRes');
       resetTableFullscreen();clearRegularTableSession();stopOpponentWait();hide('vGame');$('mainWrap').classList.add('hall-wide');show('vClub');closeGalmaTableRealtime();curT=null;activeTableId=null;
     }
   }
@@ -20140,6 +20147,9 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     return serverJoin('player');
   };
   window.sitAtCurrentTable=function(){
+    // Casper is a private single-player practice board, not a public table.
+    // Keep its explicitly local practice flow separate from server-backed matches.
+    if(curT&&curT.isBotPractice===true)return localSitAtCurrentTable.apply(this,arguments);
     if(curT&&curT.serverBacked)return serverJoin('player');
     refreshServerHall();
     return pop('Стол обновляется','Посадка доступна только за серверным столом. Зал обновлён — выберите актуальную запись.',true);
