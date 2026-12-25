@@ -468,7 +468,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $casper_guard$
 declare
   v_table public.galma_tables;
   v_board jsonb;
@@ -516,7 +516,7 @@ begin
   end if;
   return new;
 end;
-$;
+$casper_guard$;
 
 drop trigger if exists galma_casper_guard_mirror_reply on public.galma_table_moves;
 create trigger galma_casper_guard_mirror_reply
@@ -528,7 +528,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $casper_exit$
 declare
   v_m1 integer;
   v_m2 integer;
@@ -576,7 +576,7 @@ begin
   new.post_game_expires_at:=clock_timestamp()+interval '40 seconds';
   return new;
 end;
-$;
+$casper_exit$;
 
 drop trigger if exists galma_casper_apply_exit_limit on public.galma_tables;
 create trigger galma_casper_apply_exit_limit
