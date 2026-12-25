@@ -186,17 +186,54 @@ Deno.serve(async (req:Request)=>{
   const userClient=createClient(url,anon,{global:{headers:{Authorization:auth}}});
   const {data:userData,error:userError}=await userClient.auth.getUser();
   if(userError||!userData.user)return fail("Authentication required",401);
+
   let body:any;try{body=await req.json();}catch{return fail("Invalid JSON");}
-  const board=body?.board as Board,history=Array.isArray(body?.moveHistory)?body.moveHistory.slice(-100):[];
-  if(!Array.isArray(board)||board.length!==8||board.some(row=>!Array.isArray(row)||row.length!==8||row.some(v=>![0,1,2].includes(v))))return fail("Invalid board");
-  // Keep the server calculation inside the Edge Function CPU budget. Gros replay memory
-  // supplies the opening/defensive knowledge; minimax is a bounded tie-breaker, not an
-  // unbounded search over every candidate.
-  const roots=legalMoves(board,2).map(m=>({m,board:applyMove(board,m)})).sort((a,b)=>positionScore(b.board,history)-positionScore(a.board,history)).slice(0,6);
-  if(!roots.length)return new Response(JSON.stringify({move:null,source:"server"}),{headers:{...cors,"Content-Type":"application/json"}});
+  const tableId=String(body?.table_id||"");
+  if(!/^[0-9a-f-]{36}$/i.test(tableId))return fail("A valid server table_id is required");
+
   const serviceClient=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
+  const {data:table,error:tableError}=await serviceClient.from("galma_tables").select("*").eq("id",tableId).maybeSingle();
+  if(tableError)return fail("Server table lookup failed",503);
+  if(!table)return fail("Server table not found",404);
+  if(table.settings?.casper_bot!==true||String(table.player1_id||"")!==String(userData.user.id)||table.player2_id!==null)
+    return fail("This is not your Casper practice table",403);
+  if(table.status!=="playing"||Number(table.state?.turn)!==2||table.state?.game_live!==true)
+    return new Response(JSON.stringify({ignored:true,table}),{headers:{...cors,"Content-Type":"application/json"}});
+
+  const board=table.state?.board as Board;
+  if(!Array.isArray(board)||board.length!==8||board.some(row=>!Array.isArray(row)||row.length!==8||row.some(v=>![0,1,2].includes(v))))
+    return fail("The server board is invalid",500);
+
+  const matchId=String(table.state?.match_id||"");
+  if(!matchId)return fail("Server match identifier is missing",500);
+  const {data:journal,error:journalError}=await serviceClient.from("galma_table_moves")
+    .select("seq,side,from_row,from_col,to_row,to_col")
+    .eq("table_id",tableId).eq("match_id",matchId).order("seq",{ascending:true});
+  if(journalError)return fail("Server move history unavailable",503);
+  const history=(journal||[]).map((move:any)=>({
+    seq:Number(move.seq)||0,
+    side:Number(move.side)||0,
+    from:key(Number(move.from_row),Number(move.from_col)),
+    to:key(Number(move.to_row),Number(move.to_col))
+  })).slice(-100);
+
+  // The strategy receives only the authoritative board and journal from Postgres.
+  // The search and Gros-memory weighting below are intentionally unchanged.
+  const roots=legalMoves(board,2).map(m=>({m,board:applyMove(board,m)}))
+    .sort((a,b)=>positionScore(b.board,history)-positionScore(a.board,history)).slice(0,6);
+
+  if(!roots.length){
+    const {data:finished,error:finishError}=await serviceClient.rpc("galma_casper_submit_bot_move",{
+      p_table_id:tableId,p_expected_revision:Number(table.revision),
+      p_from_row:null,p_from_col:null,p_to_row:null,p_to_col:null
+    });
+    if(finishError)return fail("Could not commit Casper's no-move result",409);
+    return new Response(JSON.stringify({move:null,source:"server",table:finished}),{headers:{...cors,"Content-Type":"application/json"}});
+  }
+
   const keys=[...roots.map(x=>actionKey(board,x.m)),...roots.map(x=>generalizedDefenseKey(board,x.m,history))];
-  const {data:memory,error:memoryError}=await serviceClient.from("galma_home_blocker_strategy_memory").select("action_key,regret_sum,reward_sum,weight_sum").in("action_key",keys);
+  const {data:memory,error:memoryError}=await serviceClient.from("galma_home_blocker_strategy_memory")
+    .select("action_key,regret_sum,reward_sum,weight_sum").in("action_key",keys);
   if(memoryError)return fail("Strategy memory unavailable",503);
   const memoryMap=new Map((memory||[]).map((row:any)=>[row.action_key,row]));
   const recent=history.filter((x:any)=>Number(x?.side)===2).slice(-4);
@@ -222,5 +259,20 @@ Deno.serve(async (req:Request)=>{
   if(!blockadeHeld&&previous&&String(previous.from)+">"+String(previous.to)===key(chosen.from.r,chosen.from.c)+">"+key(chosen.to.r,chosen.to.c)){
     chosen=scored.find(x=>String(previous.from)+">"+String(previous.to)!==key(x.move.from.r,x.move.from.c)+">"+key(x.move.to.r,x.move.to.c))?.move||chosen;
   }
-  return new Response(JSON.stringify({move:chosen,source:"server",strategySamples:memory?.length||0}),{headers:{...cors,"Content-Type":"application/json"}});
+
+  const {data:committed,error:commitError}=await serviceClient.rpc("galma_casper_submit_bot_move",{
+    p_table_id:tableId,p_expected_revision:Number(table.revision),
+    p_from_row:chosen.from.r,p_from_col:chosen.from.c,
+    p_to_row:chosen.to.r,p_to_col:chosen.to.c
+  });
+  if(commitError){
+    if(/outdated|revision|not casper turn/i.test(String(commitError.message||""))){
+      const {data:latest}=await serviceClient.from("galma_tables").select("*").eq("id",tableId).maybeSingle();
+      return new Response(JSON.stringify({ignored:true,table:latest||null}),{headers:{...cors,"Content-Type":"application/json"}});
+    }
+    return fail("Casper's move was not accepted by the server",409);
+  }
+  return new Response(JSON.stringify({move:chosen,source:"server",strategySamples:memory?.length||0,table:committed}),{
+    headers:{...cors,"Content-Type":"application/json"}
+  });
 });
