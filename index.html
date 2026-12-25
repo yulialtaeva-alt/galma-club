@@ -19598,10 +19598,9 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       if(typeof window.createLabTable==='function')return window.createLabTable();
       return pop('Обсерватория','Не удалось открыть создание стола Обсерватории. Обновите страницу и попробуйте снова.',true);
     }
-    // Only a profile without a server identity may use a device-local table.
-    // Anonymous club guests also have a real Supabase session and must publish
-    // ordinary tables to the shared hall just like permanent members.
-    if(!me||!me.id)return localCreateTable.apply(this,arguments);
+    // Ordinary club tables are server-only. Never silently create a device-local
+    // game when the profile/session is missing; fail closed until identity is ready.
+    if(!me||!me.id)return pop('Войдите в клуб','Обычные игровые столы создаются только на сервере. Локальная партия не запускается.',true);
     if(serverCreatePending)return;
     serverCreatePending=true;
     const button=$('mCreate')?.querySelector('button:not(.close-x)');
@@ -20073,7 +20072,9 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   }
   window.joinTable=function(rl){
     if(curT&&curT.serverBacked)return serverJoin(rl);
-    return localJoinTable.apply(this,arguments);
+    // Never fall back to a device-local match from the public hall.
+    refreshServerHall();
+    return pop('Стол обновляется','Для общей партии нужна подтверждённая серверная запись. Обновляю зал — выберите стол ещё раз.',true);
   };
   window.galmaEnterLeagueServerTable=async function(tableId,requestedRole){
     await refreshServerHall();
@@ -20104,7 +20105,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   };
   window.sitAtCurrentTable=function(){
     if(curT&&curT.serverBacked)return serverJoin('player');
-    return localSitAtCurrentTable.apply(this,arguments);
+    refreshServerHall();
+    return pop('Стол обновляется','Посадка доступна только за серверным столом. Зал обновлён — выберите актуальную запись.',true);
   };
   const localRequestMatchInvite=window.requestMatchInvite;
   let rematchRequestPending=false;
