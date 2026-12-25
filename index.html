@@ -22957,21 +22957,36 @@ window.galmaCasperSeatFromPeek=async function(){
 }
 </style>
 
-<style id="galma-tablet-landscape-fullscreen-board-expand-v1">
-/* Горизонтальный планшет, полный режим: доска использует свободную ширину центральной колонки и высоту игрового поля. */
+<style id="galma-tablet-landscape-fullscreen-board-expand-v2">
+/* Горизонтальный планшет, полный режим: убираем прежний лимит по высоте и растягиваем доску до доступной центральной области. */
 @media(min-width:768px) and (orientation:landscape) and (pointer:coarse){
   #vGame.fs-layout .board-wrap{
     grid-column:2!important;
     grid-row:2!important;
-    justify-self:center!important;
+    justify-self:stretch!important;
     align-self:center!important;
-    width:min(100%,calc(100dvh - 126px))!important;
+    width:min(100%,calc(100dvh - 64px))!important;
     height:auto!important;
-    max-width:100%!important;
-    max-height:100%!important;
+    min-width:0!important;
+    max-width:none!important;
+    max-height:none!important;
     aspect-ratio:1/1!important;
     box-sizing:border-box!important;
     margin:0!important;
+  }
+}
+/* В круге показываем аватар целиком, не отрезая края исходной картинки. */
+@media(min-width:768px) and (orientation:landscape) and (pointer:coarse){
+  #vGame.fs-layout #topStrip #topAva img,
+  #vGame.fs-layout #botStrip #botAva img{
+    width:100%!important;
+    height:100%!important;
+    object-fit:contain!important;
+    object-position:center!important;
+    padding:0!important;
+    clip-path:none!important;
+    -webkit-clip-path:none!important;
+    border-radius:50%!important;
   }
 }
 </style>
