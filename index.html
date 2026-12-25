@@ -17197,7 +17197,7 @@ async function refreshServerRauts(force){
     createdAt:Date.parse(x.created_at)||Date.now(),startedAt:Date.parse(x.started_at)||0,completedAt:Date.parse(x.completed_at)||0,
     __server:true
    }));
-   const pointTotals=await sb.from('galma_raut_points_totals').select('player_id,nickname,total_points,podium_awards,games_awarded,square_points,rectangle_points,triangle_points,participation_points,podium_points').order('total_points',{ascending:false}).limit(20);
+   const pointTotals=await sb.from('galma_raut_points_totals').select('player_id,nickname,total_points,podium_awards,games_awarded,square_points,rectangle_points,triangle_points,participation_points,podium_points,participations_awarded').order('total_points',{ascending:false}).limit(20);
    if(!pointTotals.error)serverPointRows=pointTotals.data||[];
    serverRows.forEach(row=>{if(row.status==='live'&&row.participants.includes(currentId()))setActiveRaut(row.id,true)});
    serverRefreshAt=Date.now();return serverRows;
@@ -17462,11 +17462,11 @@ async function loadServerRautCardPoints(){
  if(!block){block=document.createElement('section');block.id='galmaServerRautPoints';block.className='galma-record-card';host.appendChild(block);}
  block.innerHTML='<div class="galma-record-head"><b>🏛 Очки клубных раутов</b><span>Загрузка…</span></div>';
  try{
-  const {data,error}=await client.from('galma_raut_points_totals').select('total_points,podium_awards,square_points,rectangle_points,triangle_points,games_awarded,participation_points,podium_points').eq('player_id',id).maybeSingle();
+  const {data,error}=await client.from('galma_raut_points_totals').select('total_points,podium_awards,square_points,rectangle_points,triangle_points,games_awarded,participation_points,podium_points,participations_awarded').eq('player_id',id).maybeSingle();
   if(error)throw error;
   if(!host.isConnected||String(cur&&cur.id||'')!==id)return;
   const row=data||{},mode=(label,value)=>'<div style="padding:5px 0;color:#d6b778">'+label+' · <b style="color:#f3c677">'+(Number(value)||0)+'</b></div>';
-  block.innerHTML='<div class="galma-record-head"><b>🏛 Очки клубных раутов</b><span>Серверный зачёт</span></div><div class="galma-record-stats"><div><small>Всего очков</small><b>'+(Number(row.total_points)||0)+'</b></div><div><small>Призовых мест</small><b>'+(Number(row.podium_awards)||0)+'</b></div><div><small>За участие</small><b>'+(Number(row.participation_points)||0)+'</b></div></div><div class="galma-record-awards"><small>В том числе: '+(Number(row.games_awarded)||0)+' участий × 5 очков · призовые бонусы '+(Number(row.podium_points)||0)+'</small></div><div class="galma-record-awards"><small>ПО ФОРМАТАМ</small>'+mode('Квадрат 3×3',row.square_points)+mode('Прямоугольник 3×4',row.rectangle_points)+mode('Треугольник',row.triangle_points)+'</div>';
+  block.innerHTML='<div class="galma-record-head"><b>🏛 Очки клубных раутов</b><span>Серверный зачёт</span></div><div class="galma-record-stats"><div><small>Всего очков</small><b>'+(Number(row.total_points)||0)+'</b></div><div><small>Призовых мест</small><b>'+(Number(row.podium_awards)||0)+'</b></div><div><small>За участие</small><b>'+(Number(row.participation_points)||0)+'</b></div></div><div class="galma-record-awards"><small>В том числе: '+(Number(row.participations_awarded)||0)+' участий × 5 очков · призовые бонусы '+(Number(row.podium_points)||0)+'</small></div><div class="galma-record-awards"><small>ПО ФОРМАТАМ</small>'+mode('Квадрат 3×3',row.square_points)+mode('Прямоугольник 3×4',row.rectangle_points)+mode('Треугольник',row.triangle_points)+'</div>';
  }catch(error){if(block&&block.isConnected)block.innerHTML='<div class="galma-record-head"><b>🏛 Очки клубных раутов</b><span>Сервер временно недоступен</span></div>';}
 }
 window.galmaRenderProfileRautAwards=function(){
