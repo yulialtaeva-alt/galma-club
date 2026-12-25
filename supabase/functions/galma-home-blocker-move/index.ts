@@ -252,43 +252,40 @@ async function findGrosTeacherMove(board:Board,history:any[],serviceClient:any):
     if(!Array.isArray(replay.moves))continue;
 
     // Gros was the human side (side 1) in his recorded Casper games.
-    // Rotate the board and swap colours so Gros becomes Casper (side 2),
-    // and his former opponent becomes the current human (side 1).
-    let teacherBoard=rotateAndSwapBoard(initial);
+    // Reconstruct that replay in its original orientation, then rotate/swap
+    // each response into the current bot's side and board orientation.
+    let teacherBoard:Board=initial.map(row=>row.map(value=>Number(value)||0));
     const teacherOpponentMoves:Move[]=[];
     let hasSeenOpponentMove=false;
 
     for(const raw of replay.moves){
       const original=parseReplayMove(raw);
       if(!original)break;
-      const transformed=rotateMove(original);
       const originalSide=Number(raw?.side);
 
       if(originalSide===2){
-        const legalOpponent=legalMoves(teacherBoard,1).find(m=>
-          key(m.from.r,m.from.c)===key(transformed.from.r,transformed.from.c)&&
-          key(m.to.r,m.to.c)===key(transformed.to.r,transformed.to.c));
-        if(!legalOpponent)break;
-        teacherBoard=applyMove(teacherBoard,legalOpponent);
-        teacherOpponentMoves.push(transformed);
+        const opponentMove=legalMoves(teacherBoard,2).find(m=>
+          key(m.from.r,m.from.c)===key(original.from.r,original.from.c)&&
+          key(m.to.r,m.to.c)===key(original.to.r,original.to.c));
+        if(!opponentMove)break;
+        teacherBoard=applyMove(teacherBoard,opponentMove);
+        teacherOpponentMoves.push(rotateMove(opponentMove));
         hasSeenOpponentMove=true;
         continue;
       }
 
       if(originalSide===1){
-        const grosReply=legalMoves(teacherBoard,2).find(m=>
-          key(m.from.r,m.from.c)===key(transformed.from.r,transformed.from.c)&&
-          key(m.to.r,m.to.c)===key(transformed.to.r,transformed.to.c));
-        if(!grosReply)break;
-        // The teacher's opening move has no preceding opponent combination.
-        // Skip it so the transformed replay starts on the same side-to-move
-        // as a real Casper game: human first, then Gros's copied response.
-        if(!hasSeenOpponentMove)continue;
+        const grosMove=legalMoves(teacherBoard,1).find(m=>
+          key(m.from.r,m.from.c)===key(original.from.r,original.from.c)&&
+          key(m.to.r,m.to.c)===key(original.to.r,original.to.c));
+        if(!grosMove)break;
 
         if(hasSeenOpponentMove){
-          const exact=boardFingerprint(teacherBoard)===currentFingerprint;
+          const currentOrientation=rotateAndSwapBoard(teacherBoard);
+          const grosReply=rotateMove(grosMove);
+          const exact=boardFingerprint(currentOrientation)===currentFingerprint;
           const suffix=matchingHumanSuffix(currentHumanMoves,teacherOpponentMoves);
-          const similarity=boardSimilarity(board,teacherBoard);
+          const similarity=boardSimilarity(board,currentOrientation);
           const score=exact?10000:
             (suffix>=2&&similarity>=42?suffix*100+similarity:
              suffix===1&&similarity>=56?100+similarity:-1);
@@ -299,7 +296,7 @@ async function findGrosTeacherMove(board:Board,history:any[],serviceClient:any):
             if(legalCopy){best=legalCopy;bestScore=score;}
           }
         }
-        teacherBoard=applyMove(teacherBoard,grosReply);
+        teacherBoard=applyMove(teacherBoard,grosMove);
         continue;
       }
       break;
