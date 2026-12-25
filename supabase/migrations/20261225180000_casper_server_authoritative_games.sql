@@ -181,6 +181,9 @@ begin
     raise exception 'Service role required';
   end if;
 
+  if p_table_id is null or p_expected_revision is null then
+    raise exception 'Missing Casper table revision';
+  end if;
   select * into v_table from public.galma_tables where id=p_table_id for update;
   if not found or v_table.status<>'playing' or v_table.mode<>'m3x4'
      or v_table.settings->>'casper_bot' is distinct from 'true'
