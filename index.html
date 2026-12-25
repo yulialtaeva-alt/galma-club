@@ -13998,7 +13998,7 @@ async function sendT(){
  if(curT&&curT.serverBacked){
   const sb=window.galmaSupabase,table=curT;
   if(!sb||!me||!me.id)return;
-  const tableId=String(table.serverId||table.id),clientMessageId=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():('msg-'+Date.now()+'-'+Math.random().toString(36).slice(2));
+  const tableId=String(table.serverId||table.id),clientMessageId=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16);});
   const payload={tableId,authorId:String(me.id),clientMessageId,message:v,mentions:extractTableMentionIds(v),spectatorsOnly:role==='spectator'&&$('spChk').checked};
   galmaPendingTableMessageRetries.set(clientMessageId,payload);
   galmaServerTableMessages.push({id:'pending-'+clientMessageId,clientMessageId,authorId:payload.authorId,s:me.nick,t:v,h:payload.spectatorsOnly,mentions:payload.mentions,at:Date.now(),pending:true,failed:false});
