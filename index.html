@@ -19621,8 +19621,10 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     return target;
   }
   function enterServerTable(row,requestedRole){
+    // Ignore delayed Realtime/poll snapshots for a table the player has explicitly left.
+    // A deliberate join clears this guard in serverJoin before entering the table.
+    if(!row||locallyExitedServerTables.has(String(row.id)))return;
     const target=replaceServerRow(row),uid=String(me&&me.id||'');
-    locallyExitedServerTables.delete(String(target.serverId));
     curT=target;role=requestedRole;myCol=String(row.player1_id||'')===uid?1:2;
     connectServerTableRealtime(target);
     if(target.serverStatus==='playing'){
@@ -19844,6 +19846,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const index=tbls.findIndex(t=>t.serverBacked&&String(t.id)===String(target.id));
     if(index>=0)tbls[index]=target;else tbls.unshift(target);
     curT=target;
+    locallyExitedServerTables.delete(String(tableId));
     enterServerTable(joined,requestedRole||'player');
     return joined;
   };
