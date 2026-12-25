@@ -8743,6 +8743,53 @@ body:has(#mainWrap > #vAuth:not(.hidden)) #vGame{
 /* В полном режиме игрового стола кнопка конвенций не показывается. */
 #vGame.fs-layout #gameSettingsToggleRow{display:none!important}
 </style>
+
+<style id="galma-phone-fullscreen-avatar-cleanup-v1">
+/* Телефон, полный режим: убираем карточные подложки игроков, оставляя аватарки и их цветные лиги. */
+@media(max-width:767px) and (pointer:coarse){
+  #vGame.fs-layout #topStrip,
+  #vGame.fs-layout #botStrip{
+    background:transparent!important;
+    border:0!important;
+    outline:0!important;
+    box-shadow:none!important;
+    border-radius:0!important;
+    padding:2px 1px!important;
+  }
+  #vGame.fs-layout #topAva,
+  #vGame.fs-layout #botAva{
+    box-sizing:border-box!important;
+    width:clamp(40px,6vh,54px)!important;
+    height:clamp(40px,6vh,54px)!important;
+    min-width:clamp(40px,6vh,54px)!important;
+    min-height:clamp(40px,6vh,54px)!important;
+    max-width:clamp(40px,6vh,54px)!important;
+    max-height:clamp(40px,6vh,54px)!important;
+    flex:0 0 clamp(40px,6vh,54px)!important;
+    aspect-ratio:1/1!important;
+    border-radius:50%!important;
+    overflow:hidden!important;
+    outline:0!important;
+    transform:none!important;
+  }
+  #vGame.fs-layout #topAva img,
+  #vGame.fs-layout #botAva img{
+    display:block!important;
+    width:100%!important;height:100%!important;
+    max-width:100%!important;max-height:100%!important;
+    object-fit:cover!important;
+    object-position:center!important;
+    border-radius:50%!important;
+  }
+  #vGame.fs-layout #topAva::before,
+  #vGame.fs-layout #topAva::after,
+  #vGame.fs-layout #botAva::before,
+  #vGame.fs-layout #botAva::after{
+    content:none!important;display:none!important;
+  }
+}
+</style>
+
 </head>
 <body>
 <script id="galma-legacy-league-data-migration">
