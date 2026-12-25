@@ -6,6 +6,71 @@ create unique index if not exists galma_home_blocker_replays_source_table_uidx
   on public.galma_home_blocker_replays(source_table_id)
   where source_table_id is not null;
 
+-- Keep Gros's completed winning teacher games independently of the 90-day
+-- expiry on the general home-blocker replay archive.
+create table if not exists public.galma_casper_gros_teacher_replays (
+  source_replay_id uuid primary key,
+  initial_board jsonb not null check (jsonb_typeof(initial_board)='array'),
+  moves jsonb not null check (jsonb_typeof(moves)='array'),
+  outcome text not null check (outcome='win'),
+  move_count integer not null check (move_count between 20 and 500),
+  created_at timestamptz not null
+);
+
+alter table public.galma_casper_gros_teacher_replays enable row level security;
+revoke all on table public.galma_casper_gros_teacher_replays from public, anon, authenticated;
+grant select on table public.galma_casper_gros_teacher_replays to service_role;
+
+create or replace function private.galma_capture_gros_teacher_replay()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $gros_teacher$
+declare
+  v_teacher_id uuid;
+begin
+  select p.id into v_teacher_id
+    from public.profiles p
+   where p.nickname='Gros'
+   limit 1;
+  if v_teacher_id is null or new.user_id is distinct from v_teacher_id
+     or new.bot_key<>'galma_home_blocker_3x4' or new.mode<>'m3x4'
+     or new.outcome<>'win' or new.move_count<20
+     or jsonb_typeof(new.initial_board)<>'array'
+     or jsonb_typeof(new.moves)<>'array' then
+    return new;
+  end if;
+
+  insert into public.galma_casper_gros_teacher_replays(
+    source_replay_id,initial_board,moves,outcome,move_count,created_at
+  ) values (
+    new.id,new.initial_board,new.moves,new.outcome,new.move_count,new.created_at
+  )
+  on conflict (source_replay_id) do nothing;
+  return new;
+end;
+$gros_teacher$;
+
+drop trigger if exists galma_capture_gros_teacher_replay on public.galma_home_blocker_replays;
+create trigger galma_capture_gros_teacher_replay
+after insert on public.galma_home_blocker_replays
+for each row execute function private.galma_capture_gros_teacher_replay();
+
+insert into public.galma_casper_gros_teacher_replays(
+  source_replay_id,initial_board,moves,outcome,move_count,created_at
+)
+select r.id,r.initial_board,r.moves,r.outcome,r.move_count,r.created_at
+from public.galma_home_blocker_replays r
+where r.user_id=(select p.id from public.profiles p where p.nickname='Gros' limit 1)
+  and r.bot_key='galma_home_blocker_3x4'
+  and r.mode='m3x4' and r.outcome='win' and r.move_count>=20
+  and jsonb_typeof(r.initial_board)='array' and jsonb_typeof(r.moves)='array'
+on conflict (source_replay_id) do nothing;
+
+revoke all on function private.galma_capture_gros_teacher_replay() from public, anon, authenticated;
+grant execute on function private.galma_capture_gros_teacher_replay() to postgres;
+
 create or replace function private.galma_create_casper_table_impl()
 returns uuid
 language plpgsql
