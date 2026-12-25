@@ -176,6 +176,134 @@ function learnedPenalty(row:any):number{
 }
 function sameMove(a:any,from:string,to:string){return String(a?.from||"")+" > "+String(a?.to||"")===from+" > "+to;}
 
+type GrosTeacherReplay={initial_board:number[][];moves:any[];outcome:string;move_count:number};
+let grosTeacherCache:{loadedAt:number;rows:GrosTeacherReplay[]}|null=null;
+
+function parseReplayMove(raw:any):Move|null{
+  const parse=(value:any)=>{
+    const match=String(value||"").match(/^([0-7]),([0-7])$/);
+    return match?{r:Number(match[1]),c:Number(match[2])}:null;
+  };
+  const from=parse(raw?.from),to=parse(raw?.to);
+  return from&&to?{from,to}:null;
+}
+function rotateAndSwapBoard(board:Board):Board{
+  const out=Array.from({length:8},()=>Array(8).fill(0));
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+    const value=Number(board[r][c])||0;
+    out[7-r][7-c]=value===1?2:value===2?1:0;
+  }
+  return out;
+}
+function rotateMove(move:Move):Move{
+  return {from:{r:7-move.from.r,c:7-move.from.c},to:{r:7-move.to.r,c:7-move.to.c}};
+}
+function boardFingerprint(board:Board):string{
+  return board.map(row=>row.join("")).join("");
+}
+function boardSimilarity(a:Board,b:Board):number{
+  let same=0;
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(Number(a[r][c])===Number(b[r][c]))same++;
+  return same;
+}
+function matchingHumanSuffix(current:Move[],teacher:Move[]):number{
+  const max=Math.min(4,current.length,teacher.length);
+  for(let n=max;n>=1;n--){
+    let same=true;
+    for(let i=1;i<=n;i++){
+      const a=current[current.length-i],b=teacher[teacher.length-i];
+      if(!a||!b||key(a.from.r,a.from.c)!==key(b.from.r,b.from.c)||
+         key(a.to.r,a.to.c)!==key(b.to.r,b.to.c)){same=false;break;}
+    }
+    if(same)return n;
+  }
+  return 0;
+}
+async function findGrosTeacherMove(board:Board,history:any[],serviceClient:any):Promise<Move|null>{
+  const now=Date.now();
+  if(!grosTeacherCache||now-grosTeacherCache.loadedAt>60000){
+    let rows:GrosTeacherReplay[]=[];
+    try{
+      const {data:teacher,error:teacherError}=await serviceClient.from("profiles")
+        .select("id").eq("nickname","Gros").maybeSingle();
+      if(!teacherError&&teacher?.id){
+        const {data:replays,error:replayError}=await serviceClient.from("galma_home_blocker_replays")
+          .select("initial_board,moves,outcome,move_count")
+          .eq("user_id",teacher.id).eq("bot_key","galma_home_blocker_3x4")
+          .eq("mode","m3x4").eq("outcome","win")
+          .gte("move_count",20).order("created_at",{ascending:false}).limit(12);
+        if(!replayError)rows=(replays||[]) as GrosTeacherReplay[];
+      }
+    }catch(error){console.warn("Gros teacher replay lookup failed:",error);}
+    grosTeacherCache={loadedAt:now,rows};
+  }
+  if(!grosTeacherCache.rows.length)return null;
+
+  const currentHumanMoves:Move[]=history.filter((item:any)=>Number(item?.side)===1)
+    .map((item:any)=>parseReplayMove(item)).filter((move:Move|null):move is Move=>Boolean(move));
+  if(!currentHumanMoves.length)return null;
+  const legalNow=legalMoves(board,2);
+  let best:Move|null=null,bestScore=-1;
+  const currentFingerprint=boardFingerprint(board);
+
+  for(const replay of grosTeacherCache.rows){
+    const initial=replay?.initial_board as Board;
+    if(!Array.isArray(initial)||initial.length!==8||initial.some(row=>!Array.isArray(row)||row.length!==8))continue;
+    if(!Array.isArray(replay.moves))continue;
+
+    // Gros was the human side (side 1) in his recorded Casper games.
+    // Rotate the board and swap colours so Gros becomes Casper (side 2),
+    // and his former opponent becomes the current human (side 1).
+    let teacherBoard=rotateAndSwapBoard(initial);
+    const teacherOpponentMoves:Move[]=[];
+    let hasSeenOpponentMove=false;
+
+    for(const raw of replay.moves){
+      const original=parseReplayMove(raw);
+      if(!original)break;
+      const transformed=rotateMove(original);
+      const originalSide=Number(raw?.side);
+
+      if(originalSide===2){
+        const legalOpponent=legalMoves(teacherBoard,1).find(m=>
+          key(m.from.r,m.from.c)===key(transformed.from.r,transformed.from.c)&&
+          key(m.to.r,m.to.c)===key(transformed.to.r,transformed.to.c));
+        if(!legalOpponent)break;
+        teacherBoard=applyMove(teacherBoard,legalOpponent);
+        teacherOpponentMoves.push(transformed);
+        hasSeenOpponentMove=true;
+        continue;
+      }
+
+      if(originalSide===1){
+        const grosReply=legalMoves(teacherBoard,2).find(m=>
+          key(m.from.r,m.from.c)===key(transformed.from.r,transformed.from.c)&&
+          key(m.to.r,m.to.c)===key(transformed.to.r,transformed.to.c));
+        if(!grosReply)break;
+
+        if(hasSeenOpponentMove){
+          const exact=boardFingerprint(teacherBoard)===currentFingerprint;
+          const suffix=matchingHumanSuffix(currentHumanMoves,teacherOpponentMoves);
+          const similarity=boardSimilarity(board,teacherBoard);
+          const score=exact?10000:
+            (suffix>=2&&similarity>=42?suffix*100+similarity:
+             suffix===1&&similarity>=56?100+similarity:-1);
+          if(score>bestScore){
+            const legalCopy=legalNow.find(m=>
+              key(m.from.r,m.from.c)===key(grosReply.from.r,grosReply.from.c)&&
+              key(m.to.r,m.to.c)===key(grosReply.to.r,grosReply.to.c));
+            if(legalCopy){best=legalCopy;bestScore=score;}
+          }
+        }
+        teacherBoard=applyMove(teacherBoard,grosReply);
+        continue;
+      }
+      break;
+    }
+  }
+  return best;
+}
+
 Deno.serve(async (req:Request)=>{
   if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
   if(req.method!=="POST")return fail("Method not allowed",405);
@@ -218,8 +346,28 @@ Deno.serve(async (req:Request)=>{
     to:key(Number(move.to_row),Number(move.to_col))
   })).slice(-100);
 
-  // The strategy receives only the authoritative board and journal from Postgres.
-  // The search and Gros-memory weighting below are intentionally unchanged.
+  // First try to replay a legal Gros response when this opponent sequence or
+  // exact position is present in his completed winning games. Otherwise the
+  // established Casper search and Gros-memory weighting remain the fallback.
+  const grosMove=await findGrosTeacherMove(board,history,serviceClient);
+  if(grosMove){
+    const {data:copied,error:copyError}=await serviceClient.rpc("galma_casper_submit_bot_move",{
+      p_table_id:tableId,p_expected_revision:Number(table.revision),
+      p_from_row:grosMove.from.r,p_from_col:grosMove.from.c,
+      p_to_row:grosMove.to.r,p_to_col:grosMove.to.c
+    });
+    if(!copyError){
+      return new Response(JSON.stringify({move:grosMove,source:"gros-copy",table:copied}),{
+        headers:{...cors,"Content-Type":"application/json"}
+      });
+    }
+    if(/outdated|revision|not casper turn/i.test(String(copyError.message||""))){
+      const {data:latest}=await serviceClient.from("galma_tables").select("*").eq("id",tableId).maybeSingle();
+      return new Response(JSON.stringify({ignored:true,table:latest||null}),{headers:{...cors,"Content-Type":"application/json"}});
+    }
+    console.warn("Gros-copy move was not committed; using Casper's regular strategy:",copyError);
+  }
+
   const roots=legalMoves(board,2).map(m=>({m,board:applyMove(board,m)}))
     .sort((a,b)=>positionScore(b.board,history)-positionScore(a.board,history)).slice(0,6);
 
