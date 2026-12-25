@@ -203,9 +203,10 @@ function boardFingerprint(board:Board):string{
   return board.map(row=>row.join("")).join("");
 }
 function boardSimilarity(a:Board,b:Board):number{
-  let same=0;
-  for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(Number(a[r][c])===Number(b[r][c]))same++;
-  return same;
+  let samePieces=0;
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++)
+    if(Number(a[r][c])!==0&&Number(a[r][c])===Number(b[r][c]))samePieces++;
+  return samePieces;
 }
 function matchingHumanSuffix(current:Move[],teacher:Move[]):number{
   const max=Math.min(4,current.length,teacher.length);
@@ -299,8 +300,8 @@ async function findGrosTeacherMove(board:Board,history:any[],serviceClient:any):
     const suffix=matchingHumanSuffix(currentHumanMoves,candidate.opponentMoves);
     const similarity=boardSimilarity(board,candidate.board);
     const score=exact?10000:
-      (suffix>=2&&similarity>=42?suffix*100+similarity:
-       suffix===1&&similarity>=56?100+similarity:-1);
+      (suffix>=2&&similarity>=16?suffix*100+similarity:
+       suffix===1&&similarity>=20?100+similarity:-1);
     if(score<=bestScore)continue;
     const legalCopy=legalNow.find(m=>
       key(m.from.r,m.from.c)===key(candidate.reply.from.r,candidate.reply.from.c)&&
