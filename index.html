@@ -12657,7 +12657,7 @@ function tap(r,c){
     const path=findMovePath(sel.r,sel.c,r,c);if(!path.length)return;
     // Warn on a valid but prohibited mirror attempt, even though it is omitted from hints.
     if(isRepeatedMove(turn,sel,{r,c})){
-      pop('Зеркальный ход запрещён','За первые 12 личных ходов допускается не более 10 зеркальных ответов. На 12-м личном ходу зеркальный ответ запрещён — выберите другой ход.',true);return;
+      pop('Зеркальный ход запрещён','Зеркальный ответ на этом ходу запрещён.',true);return;
     }
     if(!hints.includes(r+','+c))return;
     moveBusy=true;const token=++moveToken;animateMovePath(path,0,token);
