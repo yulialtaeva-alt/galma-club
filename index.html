@@ -19165,9 +19165,10 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       m:row.mode,tSec,rSec,homeLim:Number(settings.home_limit)||40,diagonal:Boolean(settings.diagonal),diagonal:Boolean(settings.diagonal),
       swap:Boolean(settings.swap),min:Number(settings.min_rating)||0,
       cCol:Number(settings.color)||1,bTheme:String(settings.theme||'th-classic'),
-      p1:localPlayer(row.player1_id),p2:localPlayer(row.player2_id),
+      p1:localPlayer(row.player1_id),p2:settings.casper_bot===true?GALMA_HOME_BLOCKER_BOT.id:localPlayer(row.player2_id),
       sp:Array.isArray(row.spectators)?row.spectators.map(localPlayer).filter(Boolean):[],
       challengerId:row.challenger_id||null,state:mappedState,
+      isBotPractice:settings.casper_bot===true,
       isRautMatch:Boolean(settings.raut_id),
       isLeagueMatch:Boolean(settings.league_challenge_id),leagueEvent:Boolean(settings.league_challenge_id),
       leagueChallengeId:settings.league_challenge_id?String(settings.league_challenge_id):null,
@@ -19661,6 +19662,81 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     }finally{if(button)button.disabled=false;serverCreatePending=false;}
   };
 
+  let serverCasperCreatePending=false;
+  const serverCasperTurnInFlight=new Set();
+  const serverCasperRetryCount=new Map();
+  async function createCasperServerGame(){
+    if(serverCasperCreatePending)return;
+    if(!me||!me.id||isGuest)return pop('Вход необходим','Для тренировки с Каспером войдите в клуб.',true);
+    serverCasperCreatePending=true;
+    try{
+      const {data:sessionData,error:sessionError}=await sb.auth.getSession();
+      if(sessionError)throw sessionError;
+      const sessionUid=String(sessionData?.session?.user?.id||'');
+      if(!sessionUid||sessionUid!==String(me.id))throw new Error('Сессия клуба обновляется. Войдите ещё раз.');
+      await refreshServerHall();
+      const existing=tbls.find(t=>t&&t.serverBacked&&t.isBotPractice&&
+        (t.p1==='me'||t.p2==='me')&&t.serverStatus!=='closed');
+      if(existing){
+        curT=existing;
+        const {data:row,error}=await sb.from('galma_tables').select('*').eq('id',existing.serverId||existing.id).single();
+        if(error)throw error;
+        enterServerTable(row,'player');
+        hide('mRes');
+        return;
+      }
+      const {data:tableId,error:createError}=await sb.rpc('galma_create_casper_table');
+      if(createError)throw createError;
+      const {data:row,error:fetchError}=await sb.from('galma_tables').select('*').eq('id',tableId).single();
+      if(fetchError)throw fetchError;
+      const target=mapServerTable(row);
+      tbls=[target,...tbls.filter(t=>!t.serverBacked)];
+      curT=target;
+      hide('mRes');
+      enterServerTable(row,'player');
+    }catch(error){
+      console.error('Casper server game creation failed:',error);
+      const detail=String(error?.message||'');
+      const message=/already at another table/i.test(detail)
+        ?'Сначала завершите или покиньте другую партию.'
+        :/active session|session/i.test(detail)
+          ?'Сессия клуба обновляется. Войдите ещё раз.'
+          :'Не удалось открыть серверную партию. Проверьте соединение и попробуйте снова.';
+      pop('Каспер пока недоступен',message,true);
+      try{await refreshServerHall();}catch(refreshError){console.warn('Casper hall recovery failed:',refreshError);}
+    }finally{serverCasperCreatePending=false;}
+  }
+  async function requestServerCasperTurn(row){
+    const tableId=String(row?.id||'');
+    if(!tableId||row?.settings?.casper_bot!==true||row.status!=='playing'||
+       Number(row.state?.turn)!==2||row.state?.game_live!==true)return;
+    const requestKey=tableId+':'+String(row.revision||0);
+    if(serverCasperTurnInFlight.has(requestKey))return;
+    serverCasperTurnInFlight.add(requestKey);
+    try{
+      await new Promise(resolve=>setTimeout(resolve,220));
+      const {data,error}=await sb.functions.invoke('galma-home-blocker-move',{body:{table_id:tableId}});
+      if(error)throw error;
+      serverCasperRetryCount.delete(tableId);
+      // Reload the committed journal as well as the board so the normal remote-move
+      // animation is driven by the server's recorded path, not a local guess.
+      await refreshActiveServerTable(tableId);
+      if(data?.table?.status==='postgame')await refreshServerHall();
+    }catch(error){
+      console.warn('Casper server turn failed; the strategy was not replaced locally:',error);
+      const count=(serverCasperRetryCount.get(tableId)||0)+1;
+      serverCasperRetryCount.set(tableId,count);
+      const delay=Math.min(10000,1500*Math.pow(1.6,Math.min(count-1,4)));
+      setTimeout(async()=>{
+        if(!curT||String(curT.serverId||curT.id)!==tableId||!curT.isBotPractice)return;
+        await refreshActiveServerTable(tableId);
+        const latest=await sb.from('galma_tables').select('*').eq('id',tableId).maybeSingle();
+        if(!latest.error&&latest.data)requestServerCasperTurn(latest.data);
+      },delay);
+    }finally{
+      serverCasperTurnInFlight.delete(requestKey);
+    }
+  }
   let serverChallengeTimer=null,serverChallengeDeadline=0,pendingServerRow=null,serverChallengeShownKey='';
   const localJoinTable=window.joinTable,localSitAtCurrentTable=window.sitAtCurrentTable;
   const localAnswerMatchInvite=window.answerMatchInvite,localTimeoutMatchInvite=window.timeoutMatchInvite;
@@ -19852,6 +19928,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       updRole();drawBoard();updBars();drawTChat();
     }
     saveRegularTableSession();
+    if(target.isBotPractice&&target.serverStatus==='playing'&&Number(target.state?.turn)===2)
+      requestServerCasperTurn(row);
     return target;
   }
   function enterServerTable(row,requestedRole){
@@ -19895,6 +19973,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if(target.serverStatus==='playing'&&requestedRole==='player')syncServerDrawOffer(row);
     if(target.serverStatus==='challenge'&&requestedRole==='player')showServerChallenge(row);
     if(target.serverStatus==='postgame')showServerChallengeResult(row);
+    if(target.isBotPractice&&target.serverStatus==='playing'&&Number(target.state?.turn)===2)
+      requestServerCasperTurn(row);
   }
   function routeResolvedServerChallenge(row){
     const uid=String(me&&me.id||'');
@@ -20066,6 +20146,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     }
   }
   window.joinTable=function(rl){
+    if(curT&&curT.isBotPractice===true&&!curT.serverBacked&&rl==='player')return createCasperServerGame();
     if(curT&&curT.serverBacked)return serverJoin(rl);
     return localJoinTable.apply(this,arguments);
   };
@@ -20104,8 +20185,23 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   let rematchRequestPending=false;
   window.requestMatchInvite=async function(){
     if(role==='spectator')return pop('Вызов недоступен','Зритель не может отправлять вызов сопернику. Сначала займите игровое место.',true);
-    // Одиночная тренировка со Касперем всегда использует локальный перезапуск,
-    // даже если сама тренировочная запись помечена serverBacked.
+    if(curT&&curT.isBotPractice===true&&curT.serverBacked){
+      if(rematchRequestPending||curT.serverStatus!=='postgame')return;
+      rematchRequestPending=true;
+      try{
+        const {data,error}=await sb.rpc('galma_restart_casper_table',{p_table_id:curT.serverId});
+        if(error)throw error;
+        hide('mRes');
+        shownPostgameMatchId=null;
+        serverResultMatchId=null;
+        enterServerTable(data,'player');
+        await refreshServerHall();
+      }catch(error){
+        console.error('Casper server restart failed:',error);
+        pop('Новая партия не началась','Сервер не подтвердил перезапуск Каспера. Попробуйте ещё раз.',true);
+      }finally{rematchRequestPending=false;}
+      return;
+    }
     if(curT&&curT.isBotPractice===true)return localRequestMatchInvite.apply(this,arguments);
     if(!curT||!curT.serverBacked)return localRequestMatchInvite.apply(this,arguments);
     if(rematchRequestPending||matchInvitePending)return;
