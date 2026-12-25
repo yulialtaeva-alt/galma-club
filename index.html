@@ -19523,19 +19523,23 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         // Apply actionable challenge/seat transitions from the realtime payload
         // immediately; the full hall refresh may be busy with roster/history work.
         if(row&&rowId){
+          const knownTable=tbls.find(t=>t&&t.serverBacked&&String(t.id)===rowId);
+          const isFreshRevision=!knownTable||Number(row.revision||0)>=Number(knownTable.serverRevision||0);
           const uidNow=String(me&&me.id||'');
           const isParticipant=String(row.player1_id||'')===uidNow||String(row.player2_id||'')===uidNow;
           const tableIsNotVisible=!currentId||currentId!==rowId||$('vGame').classList.contains('hidden');
           // A seat becoming occupied starts the game immediately for both players.
           // Do not wait for the next hall poll to discover a playing row.
-          if(row.status==='playing'&&isParticipant&&tableIsNotVisible){
-            enterServerTable(row,'player');
-          }else if(row.status==='challenge'&&isParticipant&&tableIsNotVisible){
-            enterServerTable(row,'player');
-          }else if(currentId===rowId&&curT.serverStatus!=='playing'){
-            syncServerActive([row]);
-          }else if(currentId===rowId&&row.status!=='playing'){
-            syncServerActive([row]);
+          if(isFreshRevision){
+            if(row.status==='playing'&&isParticipant&&tableIsNotVisible){
+              enterServerTable(row,'player');
+            }else if(row.status==='challenge'&&isParticipant&&tableIsNotVisible){
+              enterServerTable(row,'player');
+            }else if(currentId===rowId&&curT.serverStatus!=='playing'){
+              syncServerActive([row]);
+            }else if(currentId===rowId&&row.status!=='playing'){
+              syncServerActive([row]);
+            }
           }
         }
         clearTimeout(refreshTimer);
@@ -19863,6 +19867,10 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     // Ignore delayed Realtime/poll snapshots for a table the player has explicitly left.
     // A deliberate join clears this guard in serverJoin before entering the table.
     if(!row||locallyExitedServerTables.has(String(row.id)))return;
+    // A late Realtime event must never reopen an older challenge/game snapshot
+    // after a newer server revision has already been applied on this device.
+    const knownTable=tbls.find(t=>t&&t.serverBacked&&String(t.id)===String(row.id));
+    if(knownTable&&Number(row.revision||0)<Number(knownTable.serverRevision||0))return;
     const target=replaceServerRow(row),uid=String(me&&me.id||'');
     curT=target;role=requestedRole;myCol=String(row.player1_id||'')===uid?1:2;
     connectServerTableRealtime(target);
@@ -19992,6 +20000,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if(!curT||!curT.serverBacked)return;
     const row=(rows||[]).find(x=>String(x.id)===String(curT.id));
     if(!row)return;
+    // Do not process status/seat actions from an older poll or delayed Realtime event.
+    if(Number(row.revision||0)<Number(curT.serverRevision||0))return;
     if(moveBusy){if(!pendingServerRow||Number(row.revision||0)>=Number(pendingServerRow.revision||0))pendingServerRow=row;return;}
     const wasStatus=curT.serverStatus;
     const target=applyServerState(row);
