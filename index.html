@@ -12545,6 +12545,7 @@ const GALMA_ANDROID_MOVE=/Android/i.test(navigator.userAgent||'');
 const GALMA_MOVE_STEP_MS=GALMA_ANDROID_MOVE?280:310;
 const GALMA_MOVE_HOLD_MS=GALMA_ANDROID_MOVE?55:65;
 function animateMovePath(path,index=0,token=moveToken,serverManaged=false){
+  serverManaged=serverManaged||Boolean(curT&&curT.casperServerBacked);
   if(token!==moveToken)return;
   if(!sel||!path||!path.length){moveBusy=false;return;}
   const from={r:sel.r,c:sel.c},to={r:path[path.length-1][0],c:path[path.length-1][1]};
@@ -12603,7 +12604,7 @@ function animateMovePath(path,index=0,token=moveToken,serverManaged=false){
     if(token!==moveToken){cleanup();return;}
     // Server moves keep the travelling checker visible until the authoritative
     // board has been painted; removing it here creates a visible rollback/gap.
-    if(serverManaged){if(moveAnim===anim)moveAnim=null;sel=null;hints=[];return;}
+    if(serverManaged){if(moveAnim===anim)moveAnim=null;sel=null;hints=[];if(curT&&curT.casperServerBacked){const val=brd[from.r][from.c];if(val)void window.galmaCasperSubmitServerMove(from,to,val);}return;}
     cleanup();
     const val=brd[from.r][from.c];
     if(!val||brd[to.r][to.c]!==0){moveBusy=false;sel=null;hints=[];drawBoard();return;}
@@ -24006,6 +24007,13 @@ function setClubRulesTab(tab){
   if(error)throw error;
   return (data||[]).map(m=>({side:Number(m.actor_side),from:m.from_row+','+m.from_col,to:m.to_row+','+m.to_col}));
  }
+ function clearCasperMoveVisual(){
+  moveToken++;
+  if(moveAnim&&typeof moveAnim.cancel==='function')try{moveAnim.cancel()}catch(e){}
+  if(moveGhost){moveGhost.remove();moveGhost=null;}
+  if(moveHiddenPiece){moveHiddenPiece.style.visibility='';moveHiddenPiece=null;}
+  const host=$('boardWrap');if(host)host.querySelectorAll('.moving-piece-ghost').forEach(el=>el.remove());
+ }
  function applySession(row,moves){
   if(!curT||!row)return;
   curT.casperServerBacked=true;curT.serverBacked=false;curT.serverId=null;
@@ -24040,7 +24048,7 @@ function setClubRulesTab(tab){
    if(error)throw error;
    const session=rowOf(data);
    if(!session||!session.id)throw new Error('Сервер не вернул идентификатор партии.');
-   curT=table;applySession(session,await loadMoves(session.id));
+   clearCasperMoveVisual();curT=table;applySession(session,await loadMoves(session.id));
    role='player';myCol=1;vSide=1;activeTableId=BOT_ID;
    stopOpponentWait();stopPostGameClock();stopMatchReplyClock();
    hide('mPrev');hide('mRes');hide('vClub');$('mainWrap').classList.remove('hall-wide');show('vGame');
@@ -24067,7 +24075,7 @@ function setClubRulesTab(tab){
    const row=rowOf(data);
    if(!row||!row.id)throw new Error('Сервер не вернул подтверждённое состояние партии.');
    const moves=await loadMoves(sessionId);
-   applySession(row,moves);
+   clearCasperMoveVisual();applySession(row,moves);
    drawBoard();updBars();saveActiveTableState();
    if(row.status==='completed'){
     const winner=Number(row.winner_side)||0;
@@ -24084,14 +24092,14 @@ function setClubRulesTab(tab){
    try{
     const {data,error:readError}=await sb.from('galma_casper_sessions').select('*').eq('id',sessionId).single();
     if(readError)throw readError;
-    applySession(data,await loadMoves(sessionId));drawBoard();updBars();
+    clearCasperMoveVisual();applySession(data,await loadMoves(sessionId));drawBoard();updBars();
     if(data.status==='completed'){
      const winner=Number(data.winner_side)||0;
      gameLive=true;endG(winner,data.result_reason==='home'?(winner===1?'Белые завели все шашки в дом!':'Чёрные завели все шашки в дом!'):'Партия завершена.');
      await sb.rpc('galma_casper_presence_heartbeat',{p_active:false});
     }else if(gameLive&&turn===2)scheduleHomeBlockerMove();
    }catch(readFailure){
-    moveBusy=false;sel=null;hints=[];drawBoard();
+    clearCasperMoveVisual();moveBusy=false;sel=null;hints=[];drawBoard();
     pop('Ход не подтверждён','Сервер не подтвердил ход Каспера. Позиция не будет продолжена локально; обновите страницу, чтобы восстановить последнюю сохранённую позицию.',true);
    }
   }
