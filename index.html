@@ -13224,10 +13224,10 @@ function scheduleHomeBlockerMove(){
       if(error)throw error;
       if(!stillCurrent())return;
       const choice=data&&data.move;
-      if(!choice){endG(1,'Каспер не нашёл допустимого хода.');return;}
+      if(!choice){if(curT&&curT.casperServerBacked&&window.galmaCasperFinishServerSession){void window.galmaCasperFinishServerSession(1,'bot_no_moves');return;}endG(1,'Каспер не нашёл допустимого хода.');return;}
       galmaHomeBotRetryCount=0;
       const path=findMovePath(choice.from.r,choice.from.c,choice.to.r,choice.to.c);
-      if(!path.length){endG(1,'Каспер не смог выполнить ход.');return;}
+      if(!path.length){if(curT&&curT.casperServerBacked&&window.galmaCasperFinishServerSession){void window.galmaCasperFinishServerSession(1,'bot_no_moves');return;}endG(1,'Каспер не смог выполнить ход.');return;}
       sel={r:choice.from.r,c:choice.from.c};hints=moves(choice.from.r,choice.from.c);moveBusy=true;
       animateMovePath(path,0,++moveToken);
     }catch(error){
@@ -24095,6 +24095,23 @@ function setClubRulesTab(tab){
    }
   }
  }
+ window.galmaCasperFinishServerSession=async function(winner,reason){
+  if(!curT||!curT.casperServerBacked||!gameLive)return;
+  const sb=client(),sessionId=curT.casperSessionId,revision=Number(curT.casperRevision)||0;
+  try{
+   const {data,error}=await sb.rpc('galma_casper_finish_session',{
+    p_session_id:sessionId,p_expected_revision:revision,p_winner_side:Number(winner),p_reason:String(reason||'bot_no_moves')
+   });
+   if(error)throw error;
+   const row=rowOf(data);if(!row||!row.id)throw new Error('Сервер не подтвердил завершение партии.');
+   applySession(row,await loadMoves(sessionId));drawBoard();updBars();
+   endG(Number(row.winner_side)||0,reason==='bot_no_moves'?'У Каспера не осталось допустимых ходов.':'Партия завершена.');
+   await sb.rpc('galma_casper_presence_heartbeat',{p_active:false});
+  }catch(error){
+   console.error('Casper finish was not confirmed:',error);
+   pop('Результат не подтверждён','Сервер не подтвердил завершение партии. Состояние сохранено без локального объявления победителя.',true);
+  }
+ };
  window.galmaStartCasperServerSession=startCasperServerSession;
  const oldJoin=window.joinTable;
  window.joinTable=function(rl){
