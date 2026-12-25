@@ -280,6 +280,10 @@ async function findGrosTeacherMove(board:Board,history:any[],serviceClient:any):
           key(m.from.r,m.from.c)===key(transformed.from.r,transformed.from.c)&&
           key(m.to.r,m.to.c)===key(transformed.to.r,transformed.to.c));
         if(!grosReply)break;
+        // The teacher's opening move has no preceding opponent combination.
+        // Skip it so the transformed replay starts on the same side-to-move
+        // as a real Casper game: human first, then Gros's copied response.
+        if(!hasSeenOpponentMove)continue;
 
         if(hasSeenOpponentMove){
           const exact=boardFingerprint(teacherBoard)===currentFingerprint;
