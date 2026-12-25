@@ -335,28 +335,6 @@ begin
     else v_result:=0;v_reason:='move_limit_draw'; end if;
   end if;
 
-  if v_result is null then
-    v_has_legal_move:=false;
-    for v_r in 0..7 loop
-      for v_c in 0..7 loop
-        if coalesce(v_board->v_r->>v_c,'0')='1' then
-          for v_tr in 0..7 loop
-            for v_tc in 0..7 loop
-              if public.galma_find_move_path(v_board,1,v_r,v_c,v_tr,v_tc,
-                 coalesce((v_table.settings->>'diagonal')::boolean,false)) is not null then
-                v_has_legal_move:=true; exit;
-              end if;
-            end loop;
-            if v_has_legal_move then exit; end if;
-          end loop;
-        end if;
-        if v_has_legal_move then exit; end if;
-      end loop;
-      if v_has_legal_move then exit; end if;
-    end loop;
-    if not v_has_legal_move then v_result:=2;v_reason:='no_moves'; end if;
-  end if;
-
   v_state:=pg_catalog.jsonb_set(v_state,'{board}',v_board,true);
   v_state:=pg_catalog.jsonb_set(v_state,'{m2}',pg_catalog.to_jsonb(v_m2),true);
   v_state:=pg_catalog.jsonb_set(v_state,'{turn}','1'::jsonb,true);
