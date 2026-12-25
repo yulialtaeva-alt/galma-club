@@ -20870,6 +20870,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     // A result already presented in this tab must not reappear after refresh.
     try{sessionStorage.setItem(seenKey,'1');}catch(error){}
     let state=row.state||{},result=state.result||{},winner=Number(result.winner_side)||0;
+    const isCasperPractice=row.settings?.casper_bot===true;
     const matchId=String(state.match_id||'');
     if(!matchId)return;
     try{await hydrateServerHallRoster([row]);}catch(error){console.warn('Galma result player profiles unavailable:',error);}
@@ -20877,7 +20878,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     shownPostgameMatchId=matchId;
     applyServerMatchSeries(row);
     const reason=String(result.reason||'');
-    const resultP1Id=String(result.player1_id||row.player1_id||''),resultP2Id=String(result.player2_id||row.player2_id||'');
+    const resultP1Id=String(result.player1_id||row.player1_id||'');
+    const resultP2Id=isCasperPractice?GALMA_HOME_BLOCKER_BOT.id:String(result.player2_id||row.player2_id||'');
     const localSide=String(me&&me.id||'')===resultP1Id?1:2;
     postGameActionLabel=winner===0?'Ещё':(winner===localSide?'Ещё':'Реванш');
     if(reason==='draw_agreement'&&curT&&curT.serverBacked&&role==='player'){
@@ -20910,7 +20912,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const resultP2=result.player2_id||row.player2_id||resultIds.p2;
     const ownSide=String(me&&me.id||'')===String(resultP1||'')?1:2;
     const p1=findP(resultP1)||{nick:'Игрок 1',avaT:'e',avaV:'♟'};
-    const p2=findP(resultP2)||{nick:'Игрок 2',avaT:'e',avaV:'♟'};
+    const p2=isCasperPractice?GALMA_HOME_BLOCKER_BOT:(findP(resultP2)||{nick:'Игрок 2',avaT:'e',avaV:'♟'});
     const winnerPlayer=winner===1?p1:winner===2?p2:null;
     const loserPlayer=winner===1?p2:winner===2?p1:null;
      const isAri=reason==='timeout'||row.mode==='m3x3'||row.mode==='m3x4';
@@ -20928,9 +20930,12 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
          ?(isAri?'Ничья. На этот раз никто не уступил.':'Зафиксирована ничья. Результат внесён в протокол.')
          :(isAri?(won?'Красиво сыграно. Но не расслабляйся — следующий стол уже ждёт.':'Сегодня очко ушло сопернику. Реванш никто не отменял.'):(won?'Победа зафиксирована. Результат внесён в протокол.':'Поражение зафиксировано. Можно запросить следующую партию.'));
      const voiceHtml='<div class="galma-result-voice"><b>Результат</b><span>'+voice+'</span></div>';
-    const drawSeries=serverMatchSeriesScore(row),drawFmt=n=>Number.isInteger(n)?String(n):n.toFixed(1).replace('.',',');
-    const drawScoreText=drawFmt(drawSeries.p1+drawSeries.draws*.5)+' : '+drawFmt(drawSeries.p2+drawSeries.draws*.5);
-    const playerAvatar=(p,appearance='')=>'<div class="draw-player '+appearance+'"><div class="ava-big '+publicRatingStyle(p,row.mode||'total').c+'" style="width:112px;height:112px;font-size:46px;border-width:3px;cursor:pointer" onclick="openCard(\''+p.id+'\')">'+avaH(p)+'</div><b class="draw-player-name" data-result-player-name="'+escChat(String(p.id))+'" onclick="openCard(\''+p.id+'\')">'+escChat(p.nick||'Игрок')+'</b><div class="draw-rating-delta" data-result-rating-for="'+escChat(String(p.id))+'">+0</div><small class="draw-total-rating" data-result-total-for="'+escChat(String(p.id))+'">(общий: '+Math.round(Number(p.rat?.total?.r)||0)+')</small></div>';
+    const drawSeries=isCasperPractice?{p1:0,p2:0,draws:winner===0?1:0,games:1}:serverMatchSeriesScore(row),drawFmt=n=>Number.isInteger(n)?String(n):n.toFixed(1).replace('.',',');
+    const drawScoreText=isCasperPractice?'Тренировочная партия':drawFmt(drawSeries.p1+drawSeries.draws*.5)+' : '+drawFmt(drawSeries.p2+drawSeries.draws*.5);
+    const playerAvatar=(p,appearance='')=>{
+      const bot=String(p.id||'')===GALMA_HOME_BLOCKER_BOT.id,open=bot?'':' onclick="openCard(\''+p.id+'\')"';
+      return '<div class="draw-player '+appearance+'"><div class="ava-big '+publicRatingStyle(p,row.mode||'total').c+'" style="width:112px;height:112px;font-size:46px;border-width:3px;cursor:'+(bot?'default':'pointer')+'"'+open+'>'+avaH(p)+'</div><b class="draw-player-name" data-result-player-name="'+escChat(String(p.id))+'"'+open+'>'+escChat(p.nick||'Игрок')+'</b><div class="draw-rating-delta" data-result-rating-for="'+escChat(String(p.id))+'">+0</div><small class="draw-total-rating" data-result-total-for="'+escChat(String(p.id))+'">'+(bot?'Клубный бот':'(общий: '+Math.round(Number(p.rat?.total?.r)||0)+')')+'</small></div>';
+    };
     const spectator=role==='spectator';
     // When the opponent leaves an unfinished game, the remaining player gets
     // the result and waits for a new challenger; this is not a rematch offer.
@@ -20939,7 +20944,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const drawHtml=winner===0?'<div class="galma-draw-result"><div class="draw-match-score">'+drawScoreText+'<span>('+drawSeries.games+' '+(drawSeries.games===1?'партия':drawSeries.games>=2&&drawSeries.games<=4?'партии':'партий')+')</span></div><div class="draw-players-row">'+playerAvatar(p1)+'<span class="draw-handshake">🤝</span>'+playerAvatar(p2)+'</div><div class="draw-result-title">НИЧЬЯ</div></div>'+resultActions:'';
     const winnerHtml=winnerPlayer?'<div class="galma-draw-result"><div class="draw-match-score">'+drawScoreText+'<span>('+drawSeries.games+' '+(drawSeries.games===1?'партия':drawSeries.games>=2&&drawSeries.games<=4?'партии':'партий')+')</span></div><div class="draw-players-row">'+playerAvatar(loserPlayer,'draw-player-loser')+playerAvatar(winnerPlayer,'draw-player-winner')+'</div><div class="draw-result-title">ПОБЕДА</div><b class="draw-winner-name" data-result-player-name="'+escChat(String(winnerPlayer.id))+'" onclick="openCard(\''+winnerPlayer.id+'\')">'+escChat(winnerPlayer.nick||'Игрок')+'</b></div>':'';
     if($('resT'))$('resT').innerText=winner===0?'Ничья':'Победа '+(winnerPlayer?winnerPlayer.nick:(winner===1?'Белых ⚪':'Черных 🟢'));
-    const details='<div style="margin-bottom:8px;font-weight:700">'+escChat(text)+'</div>'+serverMatchScoreHtml(row);
+    const details='<div style="margin-bottom:8px;font-weight:700">'+escChat(text)+'</div>'+(isCasperPractice?'':serverMatchScoreHtml(row));
     if($('mRes'))$('mRes').classList.toggle('galma-draw-result',winner===0||winnerPlayer!==null);
     if($('resB'))$('resB').innerHTML=winner===0?drawHtml:winnerHtml+resultActions;
     serverResultModalDismissed=false;
@@ -20950,7 +20955,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       startOpponentWait();
     }
     if(serverResultMatchId!==matchId)stopServerResultPolling();
-    if(!spectator)await syncServerMatchResult(row);
+    if(!spectator&&!isCasperPractice)await syncServerMatchResult(row);
   }})();
 </script>
 
