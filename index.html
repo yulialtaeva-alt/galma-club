@@ -8715,6 +8715,92 @@ body:has(#mainWrap > #vAuth:not(.hidden)) #vGame{
 }
 </style>
 
+
+<style id="galma-phone-fullscreen-layout-refine-v2">
+/* Только телефон: удерживаем аватары и оба таймера в верхней зоне, не меняя диаметр кругов. */
+@media(max-width:767px) and (pointer:coarse){
+  #vGame.fs-layout{
+    grid-template-rows:136px minmax(0,1fr)!important;
+    gap:3px!important;
+  }
+  #vGame.fs-layout #topStrip,
+  #vGame.fs-layout #botStrip{
+    height:100%!important;
+    min-height:0!important;
+    overflow:visible!important;
+    justify-content:flex-start!important;
+    padding:3px 2px 5px!important;
+  }
+  #vGame.fs-layout #topStrip>div:first-child,
+  #vGame.fs-layout #botStrip>div:first-child{
+    flex-direction:row!important;
+    justify-content:center!important;
+    align-items:center!important;
+    gap:5px!important;
+    width:100%!important;
+    min-height:56px!important;
+  }
+  /* Круг остаётся прежнего размера; масштабирование активного игрока отключено. */
+  #vGame.fs-layout #topStrip .ava-xs,
+  #vGame.fs-layout #botStrip .ava-xs,
+  #vGame.fs-layout #topStrip .ava-xs.active-avatar,
+  #vGame.fs-layout #botStrip .ava-xs.active-avatar{
+    flex:0 0 clamp(52px,8vh,66px)!important;
+    width:clamp(52px,8vh,66px)!important;
+    height:clamp(52px,8vh,66px)!important;
+    min-width:clamp(52px,8vh,66px)!important;
+    min-height:clamp(52px,8vh,66px)!important;
+    transform:none!important;
+  }
+  /* Полный портрет внутри круга, без дополнительного увеличения и срезанных ушей. */
+  #vGame.fs-layout #topAva img,
+  #vGame.fs-layout #botAva img{
+    width:88%!important;
+    height:88%!important;
+    max-width:88%!important;
+    max-height:88%!important;
+    object-fit:contain!important;
+    object-position:center!important;
+    border-radius:50%!important;
+  }
+  #vGame.fs-layout #topNick,
+  #vGame.fs-layout #botNick{max-width:calc(100% - 58px)!important}
+  #vGame.fs-layout #topStrip .clock-panel,
+  #vGame.fs-layout #botStrip .clock-panel{
+    display:flex!important;
+    justify-content:center!important;
+    align-items:flex-start!important;
+    gap:9px!important;
+    width:100%!important;
+    margin-top:2px!important;
+    text-align:center!important;
+    font-size:10px!important;
+    line-height:1.15!important;
+  }
+  #vGame.fs-layout #topStrip .clock-panel>div,
+  #vGame.fs-layout #botStrip .clock-panel>div{
+    flex:1 1 0!important;
+    min-width:0!important;
+    white-space:nowrap!important;
+  }
+  #vGame.fs-layout .bar-bg{
+    width:min(100%,76px)!important;
+    margin:3px auto 0!important;
+  }
+  /* Доска начинается сразу под верхней зоной, без большой пустоты. */
+  #vGame.fs-layout .board-wrap{
+    align-self:start!important;
+    margin-top:0!important;
+    width:min(calc(100vw - 6px),calc(100dvh - 190px))!important;
+    max-height:100%!important;
+  }
+  /* Кнопка выхода немного выше нижнего края, ближе к доске. */
+  body.fs-mode #btnExitFS{
+    bottom:calc(14px + env(safe-area-inset-bottom))!important;
+  }
+}
+</style>
+
 </head>
 <body>
 <script id="galma-legacy-league-data-migration">
