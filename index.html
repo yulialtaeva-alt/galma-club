@@ -23210,24 +23210,21 @@ function setClubRulesTab(tab){
 /* Scoped comic zoom: only the etiquette illustration can be enlarged. */
 #galmaComicZoom{
   display:block;
+  position:relative;
   width:100%;
   max-width:100%;
-  overflow-x:auto;
-  overflow-y:hidden;
-  -webkit-overflow-scrolling:touch;
-  overscroll-behavior-x:contain;
-  touch-action:pan-x pan-y;
-  scrollbar-width:none;
+  overflow:hidden;
+  touch-action:pan-y;
 }
-#galmaComicZoom::-webkit-scrollbar{display:none}
 #galmaComicZoom .galma-club-etiquette-art{
   display:block;
-  width:var(--galma-comic-width,100%)!important;
-  max-width:none!important;
+  width:100%!important;
+  max-width:100%!important;
   height:auto;
-  transform:none;
   margin:0!important;
-  touch-action:pan-x pan-y;
+  transform-origin:0 0;
+  will-change:transform;
+  touch-action:pan-y;
 }
 @media(max-width:600px){
   #mRules.modal-bg{overflow:hidden!important;overscroll-behavior:none!important}
@@ -23426,35 +23423,64 @@ function setClubRulesTab(tab){
  var modal=document.getElementById('mRules');
  var stage=document.getElementById('galmaComicZoom');
  var img=document.getElementById('galmaComicImage');
- if(!modal||!stage||!img||stage.dataset.zoomReady==='2')return;
- stage.dataset.zoomReady='2';
+ if(!modal||!stage||!img||stage.dataset.zoomReady==='3')return;
+ stage.dataset.zoomReady='3';
 
- // Pinch zoom is confined to the comic. CSS variable has priority over the
- // old mobile width rule, which previously overrode the inline width.
- var startDistance=0,startWidth=0,zoomed=false;
- function distance(a,b){var dx=a.clientX-b.clientX,dy=a.clientY-b.clientY;return Math.sqrt(dx*dx+dy*dy);}
- function setComicWidth(width){
-  img.style.setProperty('--galma-comic-width',width+'px');
-  zoomed=width>stage.clientWidth+2;
-  if(!zoomed){img.style.setProperty('--galma-comic-width','100%');stage.scrollLeft=0;}
+ // Focal-point pinch zoom: the point between the fingers stays under the fingers.
+ var scale=1,tx=0,ty=0,startDistance=0,startScale=1,startTx=0,startTy=0;
+ var pinchX=0,pinchY=0,lastX=0,lastY=0,dragging=false,baseW=0,baseH=0;
+ function dist(a,b){var x=a.clientX-b.clientX,y=a.clientY-b.clientY;return Math.hypot(x,y);}
+ function midpoint(a,b){return{x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2};}
+ function measure(){baseW=img.offsetWidth||stage.clientWidth;baseH=img.offsetHeight||img.getBoundingClientRect().height;}
+ function clamp(){
+  var w=baseW*scale,h=baseH*scale;
+  tx=Math.min(0,Math.max(stage.clientWidth-w,tx));
+  ty=Math.min(0,Math.max(stage.clientHeight-h,ty));
+  if(w<=stage.clientWidth)tx=(stage.clientWidth-w)/2;
+  if(h<=stage.clientHeight)ty=0;
  }
- stage.addEventListener('touchstart',function(e){
-  if(e.touches&&e.touches.length===2){
-   startDistance=distance(e.touches[0],e.touches[1]);
-   startWidth=img.getBoundingClientRect().width||stage.clientWidth;
+ function paint(){
+  clamp();
+  img.style.transform='translate3d('+tx+'px,'+ty+'px,0) scale('+scale+')';
+  stage.style.touchAction=scale>1.01?'none':'pan-y';
+ }
+ function reset(){scale=1;tx=0;ty=0;img.style.transform='none';stage.style.touchAction='pan-y';}
+ function touchStart(e){
+  if(e.touches.length===2){
+   measure();startDistance=dist(e.touches[0],e.touches[1]);startScale=scale;startTx=tx;startTy=ty;
+   var m=midpoint(e.touches[0],e.touches[1]),r=stage.getBoundingClientRect();
+   pinchX=m.x-r.left;pinchY=m.y-r.top;
+   e.preventDefault();
+  }else if(e.touches.length===1&&scale>1.01){
+   dragging=true;lastX=e.touches[0].clientX;lastY=e.touches[0].clientY;e.preventDefault();
   }
- },{passive:true});
- stage.addEventListener('touchmove',function(e){
-  if(!e.touches||e.touches.length!==2||!startDistance)return;
-  e.preventDefault();
-  var ratio=distance(e.touches[0],e.touches[1])/startDistance;
-  var width=Math.max(stage.clientWidth,Math.min(stage.clientWidth*4,startWidth*ratio));
-  setComicWidth(width);
- },{passive:false});
- function endPinch(e){if(!e.touches||e.touches.length<2)startDistance=0;}
- stage.addEventListener('touchend',endPinch,{passive:true});
- stage.addEventListener('touchcancel',endPinch,{passive:true});
- img.addEventListener('dblclick',function(){setComicWidth(stage.clientWidth);});
+ }
+ function touchMove(e){
+  if(e.touches.length===2&&startDistance){
+   e.preventDefault();
+   var m=midpoint(e.touches[0],e.touches[1]);
+   var next=Math.max(1,Math.min(4,startScale*dist(e.touches[0],e.touches[1])/startDistance));
+   // Preserve the exact image point located under the initial pinch midpoint.
+   var localX=(pinchX-startTx)/startScale,localY=(pinchY-startTy)/startScale;
+   scale=next;
+   var r=stage.getBoundingClientRect();
+   tx=(m.x-r.left)-localX*scale;ty=(m.y-r.top)-localY*scale;
+   paint();
+  }else if(e.touches.length===1&&dragging&&scale>1.01){
+   e.preventDefault();
+   var t=e.touches[0];tx+=t.clientX-lastX;ty+=t.clientY-lastY;lastX=t.clientX;lastY=t.clientY;paint();
+  }
+ }
+ function touchEnd(e){
+  if(!e.touches||e.touches.length<2)startDistance=0;
+  if(!e.touches||e.touches.length===0)dragging=false;
+  if(scale<=1.01)reset();
+ }
+ stage.addEventListener('touchstart',touchStart,{passive:false});
+ stage.addEventListener('touchmove',touchMove,{passive:false});
+ stage.addEventListener('touchend',touchEnd,{passive:true});
+ stage.addEventListener('touchcancel',touchEnd,{passive:true});
+ img.addEventListener('dblclick',reset);
 
  // Lock both document scrolling and background touch gestures while the
  // Rules modal is open, but leave the modal's own content area scrollable.
@@ -23476,12 +23502,13 @@ function setClubRulesTab(tab){
   Object.keys(htmlPrior).forEach(function(k){h.style[k]=htmlPrior[k];});
   window.scrollTo(0,savedY);
  }
- function touchStart(e){if(e.touches&&e.touches.length===1)lastTouchY=e.touches[0].clientY;}
- function touchMove(e){
+ function touchStartPage(e){if(e.touches&&e.touches.length===1)lastTouchY=e.touches[0].clientY;}
+ function touchMovePage(e){
   if(!locked||!e.touches||e.touches.length!==1)return;
   var target=e.target instanceof Element?e.target:null;
   var content=target&&target.closest('#mRules .galma-club-rules-content');
   if(!content){e.preventDefault();return;}
+  if(target&&target.closest('#galmaComicZoom')&&scale>1.01){e.preventDefault();return;}
   var y=e.touches[0].clientY,dy=y-lastTouchY;lastTouchY=y;
   var canScroll=content.scrollHeight>content.clientHeight+1;
   var atTop=content.scrollTop<=0,atBottom=content.scrollTop+content.clientHeight>=content.scrollHeight-1;
@@ -23491,12 +23518,12 @@ function setClubRulesTab(tab){
   var open=!modal.classList.contains('hidden');
   if(open&&!locked){
    lockPage();
-   document.addEventListener('touchstart',touchStart,{passive:true,capture:true});
-   document.addEventListener('touchmove',touchMove,{passive:false,capture:true});
+   document.addEventListener('touchstart',touchStartPage,{passive:true,capture:true});
+   document.addEventListener('touchmove',touchMovePage,{passive:false,capture:true});
   }else if(!open&&locked){
-   document.removeEventListener('touchstart',touchStart,true);
-   document.removeEventListener('touchmove',touchMove,true);
-   unlockPage();
+   document.removeEventListener('touchstart',touchStartPage,true);
+   document.removeEventListener('touchmove',touchMovePage,true);
+   unlockPage();reset();
   }
  }
  new MutationObserver(syncModal).observe(modal,{attributes:true,attributeFilter:['class']});
