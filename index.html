@@ -3436,7 +3436,7 @@ img[alt="Аватар"]{display:block;object-fit:contain!important;object-positi
 .galma-result-voice{display:flex;align-items:center;gap:9px;text-align:left;padding:8px 11px;margin:2px 0 11px;border:1px solid rgba(190,145,103,.22);border-radius:11px;background:linear-gradient(100deg,rgba(74,27,39,.52),rgba(15,9,12,.5));color:#dfcdb7}
 .galma-result-voice b{font:600 11px Georgia,serif;letter-spacing:.07em;color:#d6b78e;flex:0 0 auto}
 .galma-result-voice.is-ari b{color:#dca39b}
-.galma-result-voice span{font-size:11px}.galma-result-sound-control{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:8px 0 2px;color:#cdb99e;font-size:10px}.galma-result-sound-control select{width:auto;min-width:120px;padding:5px 7px;margin-left:5px;background:#1a1012;color:#ead8c1;border:1px solid rgba(190,145,103,.35);border-radius:7px;font-size:10px}.galma-result-sound-control button{padding:5px 9px!important;font-size:10px!important}
+.galma-result-voice span{font-size:11px}
 .galma-result-score{margin-top:11px;padding:10px 8px;border-top:1px solid rgba(190,145,103,.25);border-bottom:1px solid rgba(190,145,103,.18);color:#ead5bb;font-weight:650}
 .galma-result-rating{margin-top:10px;padding:9px 10px;border:1px solid rgba(190,145,103,.24);border-radius:11px;background:rgba(8,7,8,.46);text-align:left;color:#e4d4c1;font-size:11px;line-height:1.75}
 .galma-result-kicker{margin-bottom:5px;color:#bda58a;font:9px Georgia,serif;letter-spacing:.13em}
@@ -12525,18 +12525,6 @@ window.playGalmaGambitSound=function(kind){
   gambitCelebrationAudioLoading[kind]=true;
   fetch(file).then(r=>{if(!r.ok)throw new Error('audio');return r.arrayBuffer()}).then(data=>ac.decodeAudioData(data)).then(buffer=>{gambitCelebrationAudioBuffers[kind]=buffer;gambitCelebrationAudioLoading[kind]=false;playBuffer(buffer)}).catch(()=>{gambitCelebrationAudioLoading[kind]=false});
 };
-window.galmaSetResultSound=function(kind){
-  if(!['award','record','off'].includes(String(kind)))return;
-  localStorage.setItem('g_result_sound',String(kind));
-};
-window.galmaPreviewResultSound=function(){
-  const kind=localStorage.getItem('g_result_sound')||'award';
-  if(kind!=='off'&&window.playGalmaGambitSound)window.playGalmaGambitSound(kind);
-};
-function playGalmaResultSound(){
-  const kind=localStorage.getItem('g_result_sound')||'award';
-  if(kind!=='off'&&window.playGalmaGambitSound)window.playGalmaGambitSound(kind);
-}
 function preloadGambitCelebrationAudio(){
   const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;
   let ac=audioCtx;try{if(!ac)ac=audioCtx=new Ctx()}catch(e){return}
@@ -21065,8 +21053,6 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
          ?(isAri?'Ничья. На этот раз никто не уступил.':'Зафиксирована ничья. Результат внесён в протокол.')
          :(isAri?(won?'Красиво сыграно. Но не расслабляйся — следующий стол уже ждёт.':'Сегодня очко ушло сопернику. Реванш никто не отменял.'):(won?'Победа зафиксирована. Результат внесён в протокол.':'Поражение зафиксировано. Можно запросить следующую партию.'));
      const voiceHtml='<div class="galma-result-voice"><b>Результат</b><span>'+voice+'</span></div>';
-    const resultSoundChoice=localStorage.getItem('g_result_sound')||'award';
-    const resultSoundControl='<div class="galma-result-sound-control"><label>Звук результата <select aria-label="Звук результата" onchange="galmaSetResultSound(this.value)"><option value="award"'+(resultSoundChoice==='award'?' selected':'')+'>Торжественный</option><option value="record"'+(resultSoundChoice==='record'?' selected':'')+'>Фейерверк</option><option value="off"'+(resultSoundChoice==='off'?' selected':'')+'>Без звука</option></select></label><button type="button" onclick="galmaPreviewResultSound()">Прослушать</button></div>';
     const drawSeries=serverMatchSeriesScore(row),drawFmt=n=>Number.isInteger(n)?String(n):n.toFixed(1).replace('.',',');
     const drawScoreText=drawFmt(drawSeries.p1+drawSeries.draws*.5)+' : '+drawFmt(drawSeries.p2+drawSeries.draws*.5);
     const playerAvatar=(p,appearance='')=>'<div class="draw-player '+appearance+'"><div class="ava-big '+publicRatingStyle(p,row.mode||'total').c+'" style="width:112px;height:112px;font-size:46px;border-width:3px;cursor:pointer" onclick="openCard(\''+p.id+'\')">'+avaH(p)+'</div><b class="draw-player-name" data-result-player-name="'+escChat(String(p.id))+'" onclick="openCard(\''+p.id+'\')">'+escChat(p.nick||'Игрок')+'</b><div class="draw-rating-delta" data-result-rating-for="'+escChat(String(p.id))+'">+0</div><small class="draw-total-rating" data-result-total-for="'+escChat(String(p.id))+'">(общий: '+Math.round(Number(p.rat?.total?.r)||0)+')</small></div>';
@@ -21074,15 +21060,14 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     // the result and waits for a new challenger; this is not a rematch offer.
     const opponentLeftMidGame=reason==='resignation'&&String(row.status)==='waiting';
     const resultActions=(spectator||opponentLeftMidGame?'':'<button type="button" id="serverRematchBtn" onclick="requestMatchInvite()" style="width:100%;margin-top:12px">'+(winner===0?'Ещё':won?'Ещё':'Реванш')+'</button>');
-    const drawHtml=winner===0?'<div class="galma-draw-result"><div class="draw-match-score">'+drawScoreText+'<span>('+drawSeries.games+' '+(drawSeries.games===1?'партия':drawSeries.games>=2&&drawSeries.games<=4?'партии':'партий')+')</span></div><div class="draw-players-row">'+playerAvatar(p1)+'<span class="draw-handshake">🤝</span>'+playerAvatar(p2)+'</div><div class="draw-result-title">НИЧЬЯ</div></div>'+voiceHtml+resultSoundControl+resultActions:'';
-    const winnerHtml=winnerPlayer?'<div class="galma-draw-result"><div class="draw-match-score">'+drawScoreText+'<span>('+drawSeries.games+' '+(drawSeries.games===1?'партия':drawSeries.games>=2&&drawSeries.games<=4?'партии':'партий')+')</span></div><div class="draw-players-row">'+playerAvatar(loserPlayer,'draw-player-loser')+playerAvatar(winnerPlayer,'draw-player-winner')+'</div><div class="draw-result-title">ПОБЕДА</div><b class="draw-winner-name" data-result-player-name="'+escChat(String(winnerPlayer.id))+'" onclick="openCard(\''+winnerPlayer.id+'\')">'+escChat(winnerPlayer.nick||'Игрок')+'</b>'+voiceHtml+resultSoundControl:'';
+    const drawHtml=winner===0?'<div class="galma-draw-result"><div class="draw-match-score">'+drawScoreText+'<span>('+drawSeries.games+' '+(drawSeries.games===1?'партия':drawSeries.games>=2&&drawSeries.games<=4?'партии':'партий')+')</span></div><div class="draw-players-row">'+playerAvatar(p1)+'<span class="draw-handshake">🤝</span>'+playerAvatar(p2)+'</div><div class="draw-result-title">НИЧЬЯ</div></div>'+voiceHtml+resultActions:'';
+    const winnerHtml=winnerPlayer?'<div class="galma-draw-result"><div class="draw-match-score">'+drawScoreText+'<span>('+drawSeries.games+' '+(drawSeries.games===1?'партия':drawSeries.games>=2&&drawSeries.games<=4?'партии':'партий')+')</span></div><div class="draw-players-row">'+playerAvatar(loserPlayer,'draw-player-loser')+playerAvatar(winnerPlayer,'draw-player-winner')+'</div><div class="draw-result-title">ПОБЕДА</div><b class="draw-winner-name" data-result-player-name="'+escChat(String(winnerPlayer.id))+'" onclick="openCard(\''+winnerPlayer.id+'\')">'+escChat(winnerPlayer.nick||'Игрок')+'</b>'+voiceHtml:'';
     if($('resT'))$('resT').innerText=winner===0?'Ничья':'Победа '+(winnerPlayer?winnerPlayer.nick:(winner===1?'Белых ⚪':'Черных 🟢'));
     const details='<div style="margin-bottom:8px;font-weight:700">'+escChat(text)+'</div>'+serverMatchScoreHtml(row);
     if($('mRes'))$('mRes').classList.toggle('galma-draw-result',winner===0||winnerPlayer!==null);
     if($('resB'))$('resB').innerHTML=winner===0?drawHtml:winnerHtml+resultActions;
     serverResultModalDismissed=false;
     show('mRes');
-    playGalmaResultSound();
     if(row.status==='waiting'&&reason==='resignation'&&role==='player'){
       const waitStatus=$('waitOpponentStatus');
       if(waitStatus)waitStatus.classList.remove('hidden');
