@@ -17252,7 +17252,9 @@ function statusText(r){
  return'Старт раута';
 }
 function fmt(ms){const sec=Math.max(0,Math.floor(ms/1000)),d=Math.floor(sec/86400),h=Math.floor(sec%86400/3600),m=Math.floor(sec%3600/60),s=sec%60;return(d?d+'д ':'')+pad(h)+':'+pad(m)+':'+pad(s)}
-function updateStatus(){
+function updateStatus(){return;}
+/* Старое локальное расписание отключено: все изменения раутов выполняет серверный механизм с ручным запуском. */
+function updateStatusLegacyDisabled(){
  if(serverRows||!rautLaunchEnabled)return;
  const rows=read(),now=Date.now();let changed=false;
  rows.forEach(r=>{
