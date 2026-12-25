@@ -12561,7 +12561,7 @@ function animateMovePath(path,index=0,token=moveToken,serverManaged=false){
     setTimeout(()=>{
       if(token!==moveToken)return;
       const val=brd[from.r][from.c];
-      if(val&&brd[to.r][to.c]===0){recordMove(val,from,to);brd[from.r][from.c]=0;brd[to.r][to.c]=val;if(turn===1){m1++;tms.t1=curT.tSec;turn=2;}else{m2++;tms.t2=curT.tSec;turn=1;}ensureTableState(curT).clockUpdatedAt=Date.now();sel=null;hints=[];moveBusy=false;checkEnd();drawBoard();saveActiveTableState();}
+      if(val&&brd[to.r][to.c]===0){if(curT&&curT.casperServerBacked){void submitCasperServerMove(from,to,val);return;}recordMove(val,from,to);brd[from.r][from.c]=0;brd[to.r][to.c]=val;if(turn===1){m1++;tms.t1=curT.tSec;turn=2;}else{m2++;tms.t2=curT.tSec;turn=1;}ensureTableState(curT).clockUpdatedAt=Date.now();sel=null;hints=[];moveBusy=false;checkEnd();drawBoard();saveActiveTableState();}
       else{moveBusy=false;sel=null;hints=[];drawBoard();}
     },path.length*stepMs+Math.max(0,path.length-1)*holdMs);return;
   }
@@ -12607,6 +12607,7 @@ function animateMovePath(path,index=0,token=moveToken,serverManaged=false){
     cleanup();
     const val=brd[from.r][from.c];
     if(!val||brd[to.r][to.c]!==0){moveBusy=false;sel=null;hints=[];drawBoard();return;}
+    if(curT&&curT.casperServerBacked){void submitCasperServerMove(from,to,val);return;}
     recordMove(val,from,to);brd[from.r][from.c]=0;brd[to.r][to.c]=val;
     if(turn===1){m1++;tms.t1=curT.tSec;turn=2;}else{m2++;tms.t2=curT.tSec;turn=1;}
      const clockState=ensureTableState(curT);clockState.clockUpdatedAt=Date.now();
@@ -13549,7 +13550,7 @@ function endG(w,rsn){
   const loserId=w===0?null:(w===1?curT.p2:curT.p1);
   const winner=winnerId?findP(winnerId):null,loser=loserId?findP(loserId):null;
   saveCompletedGameArchive(w,winnerId,winner);
-  if(curT.isBotPractice===true){queueHomeBlockerReplay(w,rsn);void flushHomeBlockerReplayQueue();}
+  if(curT.isBotPractice===true&&!curT.casperServerBacked){queueHomeBlockerReplay(w,rsn);void flushHomeBlockerReplayQueue();}
   try{if(!antiCheatBlocked){const p1=findP(curT.p1),p2=findP(curT.p2),recordWinner=w===0?null:(w===1?p1:p2),recordLoser=w===0?null:(w===1?p2:p1),winnerMoves=w===0?0:(w===1?Number(m1)||0:Number(m2)||0);let holder=null;if(curT.isLeagueMatch===true){const challengeList=JSON.parse(localStorage.getItem('galma_league_challenges_v1')||'[]'),challenge=Array.isArray(challengeList)?challengeList.find(x=>String(x.id)===String(curT.leagueChallengeId)):null;holder=challenge?findP(challenge.holderId):p2;}updateGalmaRecordsAfterGame(recordWinner,recordLoser,winnerMoves,w===0,curT.isLeagueMatch===true,holder,w!==0&&galmaOpponentNeverLeftHome(w===1?2:1));}}catch(recordError){console.warn('Automatic club records update failed',recordError);}
 
   if(!matchP1Id&&curT.p1)matchP1Id=curT.p1;if(!matchP2Id&&curT.p2)matchP2Id=curT.p2;
@@ -22343,7 +22344,7 @@ async function refreshRemoteProfiles(){
  const ignoredInviteIds=new Set();
  window.galmaCasperIncomingInvite=null;
  const esc=v=>typeof escChat==='function'?escChat(String(v??'')):String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- function currentBotSession(){return Boolean(curT&&curT.serverBacked===true&&curT.isBotPractice===true&&role==='player'&&me&&me.id&&!isGuest);}
+ function currentBotSession(){return Boolean(curT&&(curT.casperServerBacked===true||curT.serverBacked===true)&&curT.isBotPractice===true&&role==='player'&&me&&me.id&&!isGuest);}
  async function setPresence(active){
   const client=sb();if(!client||!me||!me.id||isGuest)return;
   if(presenceBusy){presenceDesired=Boolean(active);return;}
@@ -23688,6 +23689,126 @@ function setClubRulesTab(tab){
   font-variant-numeric:tabular-nums!important;
 }
 </style>
+
+<script id="galma-casper-server-session">
+(function(){
+ 'use strict';
+ const BOT_ID='galma_home_blocker_3x4';
+ const client=()=>window.galmaSupabase;
+ const rowOf=data=>Array.isArray(data)?data[0]:data;
+ function asBoard(value){return Array.isArray(value)?value.map(row=>Array.isArray(row)?row.map(Number):[]):[];}
+ async function loadMoves(sessionId){
+  const sb=client();
+  const {data,error}=await sb.from('galma_casper_session_moves')
+   .select('seq,actor_side,from_row,from_col,to_row,to_col')
+   .eq('session_id',sessionId).order('seq',{ascending:true});
+  if(error)throw error;
+  return (data||[]).map(m=>({side:Number(m.actor_side),from:m.from_row+','+m.from_col,to:m.to_row+','+m.to_col}));
+ }
+ function applySession(row,moves){
+  if(!curT||!row)return;
+  curT.casperServerBacked=true;
+  curT.casperSessionId=String(row.id);
+  curT.casperRevision=Number(row.revision)||0;
+  curT.p1='me';curT.p2=BOT_ID;curT.m='m3x4';curT.homeLim=80;curT.botExitLimit=30;
+  curT.state=curT.state||{};
+  brd=asBoard(row.board);
+  turn=Number(row.turn)||1;
+  m1=Number(row.human_moves)||0;m2=Number(row.bot_moves)||0;
+  moveHistory=Array.isArray(moves)?moves:[];
+  gameLive=row.status==='playing';
+  homeBlockerInitialBoard=asBoard(row.initial_board);
+  homeBlockerStartedAt=Date.parse(row.started_at)||Date.now();
+  curT.state.board=brd.map(r=>r.slice());curT.state.turn=turn;
+  curT.state.m1=m1;curT.state.m2=m2;curT.state.gameLive=gameLive;
+  curT.state.gameStartedAt=homeBlockerStartedAt;curT.state.moveHistory=moveHistory.slice();
+  sel=null;hints=[];moveBusy=false;
+  tms={t1:curT.tSec||10,r1:curT.rSec||120,t2:curT.tSec||10,r2:curT.rSec||120};
+ }
+ async function startCasperServerSession(){
+  if(!me||!me.id||isGuest)return pop('Вход необходим','Для игры с Каспером войдите в клуб.',true);
+  const sb=client();if(!sb)return pop('Связь с клубом недоступна','Не удалось подключиться к серверу. Партия не запущена.',true);
+  if(me.invisibilityCloak)try{await removeCloakForNormalPlay()}catch(error){return;}
+  if(typeof ensureHomeBlockerTable==='function')ensureHomeBlockerTable();
+  const table=tbls.find(t=>String(t.id)===BOT_ID);
+  if(!table)return pop('Каспер недоступен','Не удалось подготовить стол Каспера.',true);
+  try{
+   const key=crypto.randomUUID();
+   const {data,error}=await sb.rpc('galma_casper_start_session',{p_client_key:key});
+   if(error)throw error;
+   const session=rowOf(data);
+   if(!session||!session.id)throw new Error('Сервер не вернул идентификатор партии.');
+   curT=table;applySession(session,await loadMoves(session.id));
+   role='player';myCol=1;vSide=1;activeTableId=BOT_ID;
+   stopOpponentWait();stopPostGameClock();stopMatchReplyClock();
+   hide('mPrev');hide('mRes');hide('vClub');$('mainWrap').classList.remove('hall-wide');show('vGame');
+   applyBoardTheme();updRole();drawBoard();updBars();drawTChat();
+   const {error:presenceError}=await sb.rpc('galma_casper_presence_heartbeat',{p_active:true});
+   if(presenceError)console.warn('Casper presence was not refreshed:',presenceError);
+   if(turn===2)scheduleHomeBlockerMove();
+   saveActiveTableState();
+  }catch(error){
+   console.error('Casper server session start failed:',error);
+   pop('Каспер не запустил партию','Сервер не подтвердил создание или восстановление партии. Ничего локально не запускаю. Попробуйте ещё раз.',true);
+  }
+ }
+ async function submitCasperServerMove(from,to,side){
+  if(!curT||!curT.casperServerBacked||!gameLive)return;
+  const sb=client(),sessionId=curT.casperSessionId,revision=Number(curT.casperRevision)||0;
+  const requestId=crypto.randomUUID();
+  try{
+   const {data,error}=await sb.rpc('galma_casper_submit_move',{
+    p_session_id:sessionId,p_expected_revision:revision,p_request_id:requestId,p_actor_side:Number(side),
+    p_from_row:Number(from.r),p_from_col:Number(from.c),p_to_row:Number(to.r),p_to_col:Number(to.c)
+   });
+   if(error)throw error;
+   const row=rowOf(data);
+   if(!row||!row.id)throw new Error('Сервер не вернул подтверждённое состояние партии.');
+   const moves=await loadMoves(sessionId);
+   applySession(row,moves);
+   drawBoard();updBars();saveActiveTableState();
+   if(row.status==='completed'){
+    const winner=Number(row.winner_side)||0;
+    const reason=row.result_reason==='home'?(winner===1?'Белые завели все шашки в дом!':'Чёрные завели все шашки в дом!'):
+      row.result_reason==='exit_limit'?'После 30 ходов определён результат выхода из дома.':
+      row.result_reason==='move_limit'?'Достигнут предел ходов.':'Партия завершена.';
+    endG(winner,reason);
+    await sb.rpc('galma_casper_presence_heartbeat',{p_active:false});
+   }else if(turn===2){
+    scheduleHomeBlockerMove();
+   }
+  }catch(error){
+   console.error('Casper move was not confirmed by server:',error);
+   try{
+    const {data,error:readError}=await sb.from('galma_casper_sessions').select('*').eq('id',sessionId).single();
+    if(readError)throw readError;
+    applySession(data,await loadMoves(sessionId));drawBoard();updBars();
+    if(gameLive&&turn===2)scheduleHomeBlockerMove();
+   }catch(readFailure){
+    moveBusy=false;sel=null;hints=[];drawBoard();
+    pop('Ход не подтверждён','Сервер не подтвердил ход Каспера. Позиция не будет продолжена локально; обновите страницу, чтобы восстановить последнюю сохранённую позицию.',true);
+   }
+  }
+ }
+ window.galmaStartCasperServerSession=startCasperServerSession;
+ const oldJoin=window.joinTable;
+ window.joinTable=function(rl){
+  if(curT&&curT.isBotPractice===true&&rl==='player')return startCasperServerSession();
+  return oldJoin.apply(this,arguments);
+ };
+ const oldSit=window.sitAtCurrentTable;
+ window.sitAtCurrentTable=function(){
+  if(curT&&curT.isBotPractice===true)return startCasperServerSession();
+  return oldSit.apply(this,arguments);
+ };
+ const oldAgain=window.requestMatchInvite;
+ window.requestMatchInvite=function(){
+  if(curT&&curT.isBotPractice===true)return startCasperServerSession();
+  return oldAgain.apply(this,arguments);
+ };
+})();
+</script>
+
 </body>
 </html>
 
