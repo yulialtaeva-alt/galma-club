@@ -22524,7 +22524,7 @@ async function refreshRemoteProfiles(){
 (function(){
  'use strict';
  const $=id=>document.getElementById(id),client=()=>window.galmaSupabase;
- let launch=false,news=false,loading=false;
+ let launch=false,news=false,loading=true;
  const admin=()=>typeof window.galmaCanAccessHQ==='function'&&window.galmaCanAccessHQ();
  function paint(){
   const lt=$('rautLaunchFeatureToggle'),ls=$('rautLaunchFeatureStatus'),nt=$('rautNewsFeatureToggle'),ns=$('rautNewsFeatureStatus');
@@ -22534,10 +22534,11 @@ async function refreshRemoteProfiles(){
   if(ns)ns.textContent=news?'Праздничный выпуск уже опубликован. Повторно он не выйдет.':launch?'Можно выпустить праздничную новость о первом старте раутов.':'Сначала включите ручной запуск раутов.';
  }
  async function load(){
-  const sb=client();if(!sb)return;
+  const sb=client();if(!sb){loading=false;paint();return;}
+  loading=true;paint();
   try{const {data,error}=await sb.rpc('galma_raut_get_controls');if(error)throw error;launch=Boolean(data&&data.launch_enabled);news=Boolean(data&&data.news_published);}
   catch(error){console.warn('Raut control load failed:',error);}
-  paint();
+  loading=false;paint();
  }
  async function save(nextLaunch,nextNews){
   if(!admin()){paint();return false;}const sb=client();if(!sb)return false;
