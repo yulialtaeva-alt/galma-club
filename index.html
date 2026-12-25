@@ -23222,11 +23222,11 @@ function setClubRulesTab(tab){
 #galmaComicZoom::-webkit-scrollbar{display:none}
 #galmaComicZoom .galma-club-etiquette-art{
   display:block;
-  width:100%;
-  max-width:none;
+  width:var(--galma-comic-width,100%)!important;
+  max-width:none!important;
   height:auto;
   transform:none;
-  margin:0;
+  margin:0!important;
   touch-action:pan-y;
 }
 @media(max-width:600px){
@@ -23426,69 +23426,78 @@ function setClubRulesTab(tab){
  var modal=document.getElementById('mRules');
  var stage=document.getElementById('galmaComicZoom');
  var img=document.getElementById('galmaComicImage');
- if(!modal||!stage||!img||stage.dataset.zoomReady==='1')return;
- stage.dataset.zoomReady='1';
+ if(!modal||!stage||!img||stage.dataset.zoomReady==='2')return;
+ stage.dataset.zoomReady='2';
 
- // Custom two-finger zoom is limited to this illustration. One-finger vertical
- // movement remains native, so the rules panel can still scroll normally.
+ // Pinch zoom is confined to the comic. CSS variable has priority over the
+ // old mobile width rule, which previously overrode the inline width.
  var startDistance=0,startWidth=0,zoomed=false;
  function distance(a,b){var dx=a.clientX-b.clientX,dy=a.clientY-b.clientY;return Math.sqrt(dx*dx+dy*dy);}
- function beginPinch(e){
+ function setComicWidth(width){
+  img.style.setProperty('--galma-comic-width',width+'px');
+  zoomed=width>stage.clientWidth+2;
+  if(!zoomed){img.style.setProperty('--galma-comic-width','100%');stage.scrollLeft=0;}
+ }
+ stage.addEventListener('touchstart',function(e){
   if(e.touches&&e.touches.length===2){
    startDistance=distance(e.touches[0],e.touches[1]);
-   startWidth=img.getBoundingClientRect().width;
-   if(startWidth<=0)startWidth=stage.clientWidth;
+   startWidth=img.getBoundingClientRect().width||stage.clientWidth;
   }
- }
- function movePinch(e){
+ },{passive:true});
+ stage.addEventListener('touchmove',function(e){
   if(!e.touches||e.touches.length!==2||!startDistance)return;
   e.preventDefault();
   var ratio=distance(e.touches[0],e.touches[1])/startDistance;
-  var width=Math.max(stage.clientWidth,Math.min(stage.clientWidth*3.5,startWidth*ratio));
-  img.style.width=width+'px';
-  img.style.maxWidth='none';
-  zoomed=width>stage.clientWidth+2;
- }
- function endPinch(e){
-  if(!e.touches||e.touches.length<2)startDistance=0;
-  if(!zoomed){
-   img.style.width='100%';
-   img.style.maxWidth='none';
-   stage.scrollLeft=0;
-  }
- }
- stage.addEventListener('touchstart',beginPinch,{passive:true});
- stage.addEventListener('touchmove',movePinch,{passive:false});
+  var width=Math.max(stage.clientWidth,Math.min(stage.clientWidth*4,startWidth*ratio));
+  setComicWidth(width);
+ },{passive:false});
+ function endPinch(e){if(!e.touches||e.touches.length<2)startDistance=0;}
  stage.addEventListener('touchend',endPinch,{passive:true});
  stage.addEventListener('touchcancel',endPinch,{passive:true});
- img.addEventListener('dblclick',function(){
-  img.style.width='100%';img.style.maxWidth='none';stage.scrollLeft=0;zoomed=false;
- });
+ img.addEventListener('dblclick',function(){setComicWidth(stage.clientWidth);});
 
- // Keep the page behind Rules stationary while the modal is open.
- var locked=false,savedY=0,prior={};
+ // Lock both document scrolling and background touch gestures while the
+ // Rules modal is open, but leave the modal's own content area scrollable.
+ var locked=false,savedY=0,bodyPrior={},htmlPrior={},lastTouchY=0;
  function lockPage(){
   if(locked)return;
-  locked=true;savedY=window.scrollY||window.pageYOffset||0;
-  prior={position:document.body.style.position,top:document.body.style.top,
-   left:document.body.style.left,right:document.body.style.right,
-   width:document.body.style.width,overflow:document.body.style.overflow};
-  document.body.style.position='fixed';
-  document.body.style.top=(-savedY)+'px';
-  document.body.style.left='0';
-  document.body.style.right='0';
-  document.body.style.width='100%';
-  document.body.style.overflow='hidden';
+  locked=true;savedY=window.scrollY||window.pageYOffset||document.documentElement.scrollTop||0;
+  var b=document.body,h=document.documentElement;
+  bodyPrior={position:b.style.position,top:b.style.top,left:b.style.left,right:b.style.right,width:b.style.width,overflow:b.style.overflow};
+  htmlPrior={overflow:h.style.overflow,overscrollBehavior:h.style.overscrollBehavior};
+  h.style.overflow='hidden';h.style.overscrollBehavior='none';
+  b.style.position='fixed';b.style.top=(-savedY)+'px';b.style.left='0';b.style.right='0';b.style.width='100%';b.style.overflow='hidden';
  }
  function unlockPage(){
   if(!locked)return;
   locked=false;
-  Object.keys(prior).forEach(function(k){document.body.style[k]=prior[k];});
+  var b=document.body,h=document.documentElement;
+  Object.keys(bodyPrior).forEach(function(k){b.style[k]=bodyPrior[k];});
+  Object.keys(htmlPrior).forEach(function(k){h.style[k]=htmlPrior[k];});
   window.scrollTo(0,savedY);
+ }
+ function touchStart(e){if(e.touches&&e.touches.length===1)lastTouchY=e.touches[0].clientY;}
+ function touchMove(e){
+  if(!locked||!e.touches||e.touches.length!==1)return;
+  var target=e.target instanceof Element?e.target:null;
+  var content=target&&target.closest('#mRules .galma-club-rules-content');
+  if(!content){e.preventDefault();return;}
+  var y=e.touches[0].clientY,dy=y-lastTouchY;lastTouchY=y;
+  var canScroll=content.scrollHeight>content.clientHeight+1;
+  var atTop=content.scrollTop<=0,atBottom=content.scrollTop+content.clientHeight>=content.scrollHeight-1;
+  if(!canScroll||(dy>0&&atTop)||(dy<0&&atBottom))e.preventDefault();
  }
  function syncModal(){
   var open=!modal.classList.contains('hidden');
-  if(open)lockPage();else unlockPage();
+  if(open&&!locked){
+   lockPage();
+   document.addEventListener('touchstart',touchStart,{passive:true,capture:true});
+   document.addEventListener('touchmove',touchMove,{passive:false,capture:true});
+  }else if(!open&&locked){
+   document.removeEventListener('touchstart',touchStart,true);
+   document.removeEventListener('touchmove',touchMove,true);
+   unlockPage();
+  }
  }
  new MutationObserver(syncModal).observe(modal,{attributes:true,attributeFilter:['class']});
  syncModal();
