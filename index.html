@@ -11061,10 +11061,10 @@ async function openDialogueProfile(person){
  try{
   const {data:profile,error}=await client.from('profiles').select('id,nickname,display_name,city,birth_year,sex,created_at,hide_stats,penalty_until,league_demotion').eq('id',id).maybeSingle();
   if(error)throw error;if(!profile)throw new Error('Профиль не найден.');
-  const {data:ratingRows,error:ratingError}=await client.from('ratings').select('mode,rating,wins,losses,draws,efficiency_actual_points,efficiency_expected_points,efficiency_games').eq('player_id',id);
+  const {data:ratingRows,error:ratingError}=await client.from('ratings').select('mode,rating,wins,losses,draws,efficiency_actual_points,efficiency_expected_points,efficiency_games,efficiency_quality_points').eq('player_id',id);
   if(ratingError)throw ratingError;
-  const rat={},tr={};['total','m3x3','m3x4','tri'].forEach(mode=>{rat[mode]={r:50,w:0,l:0,d:0};tr[mode]={a:0,b:0,c:0};});
-  (Array.isArray(ratingRows)?ratingRows:[]).forEach(row=>{if(!rat[row.mode])return;rat[row.mode]={r:Number(row.rating)||0,w:Number(row.wins)||0,l:Number(row.losses)||0,d:Number(row.draws)||0};tr[row.mode]={a:Number(row.efficiency_actual_points)||0,b:Number(row.efficiency_expected_points)||0,c:Number(row.efficiency_games)||0};});
+  const rat={},tr={};['total','m3x3','m3x4','tri'].forEach(mode=>{rat[mode]={r:50,w:0,l:0,d:0};tr[mode]={a:0,b:0,c:0,q:0};});
+  (Array.isArray(ratingRows)?ratingRows:[]).forEach(row=>{if(!rat[row.mode])return;rat[row.mode]={r:Number(row.rating)||0,w:Number(row.wins)||0,l:Number(row.losses)||0,d:Number(row.draws)||0};tr[row.mode]={a:Number(row.efficiency_actual_points)||0,b:Number(row.efficiency_expected_points)||0,c:Number(row.efficiency_games)||0,q:Number(row.efficiency_quality_points)||0};});
   const profileCard={id:profile.id,nick:profile.nickname||profile.display_name||(person==='ari'?'Ари':'Морти'),name:profile.display_name||profile.nickname||'',city:profile.city||'',year:profile.birth_year||'',sex:profile.sex||'',reg:profile.created_at?new Date(profile.created_at).toLocaleDateString('ru-RU'):'',avaT:'i',avaV:person==='ari'?'ари_avatar.webp':'морти_avatar.webp',hide:profile.hide_stats===true,penaltyUntil:profile.penalty_until?Date.parse(profile.penalty_until):0,leagueDemotion:profile.league_demotion||null,rat,ch:{total:[],m3x3:[],m3x4:[],tri:[]},tr,contacts:[],pm:{},unread:0};
   GALMA_DIALOGUE_PROFILE_CACHE.set(id,profileCard);openCard(id);
  }catch(error){console.warn('Galma dialogue profile could not be opened:',error);pop('Карточка игрока','Не удалось загрузить карточку. Попробуй ещё раз.',true);}
@@ -11577,13 +11577,12 @@ function p2(){
   const nextStage=league?league.stages.find(x=>x.rating>rating):null;
   const nextMilestone=nextStage||league?.promotion||null;
   const games=(Number(d.w)||0)+(Number(d.l)||0)+(Number(d.d)||0);
-  const efficiencyGames=Math.max(0,Number(d.efficiencyGames)||0);
-  const efficiencyActual=Number(d.efficiencyActualPoints)||0;
-  const efficiencyExpected=Number(d.efficiencyExpectedPoints)||0;
-  // Five neutral reference games keep the coefficient stable at the beginning.
-  const efficiency=efficiencyGames?(efficiencyActual+2.5)/(efficiencyExpected+2.5):null;
-  const efficiencyLabel=efficiency===null?'—':efficiency.toFixed(2).replace('.',',');
-  const efficiencyStatus=efficiency===null?'Ожидает первых рейтинговых партий':efficiency>1.03?'Выше ожиданий':efficiency<0.97?'Ниже ожиданий':'На уровне ожиданий';
+  const efficiencyData=Reflect.get(cur.tr||{},sub)||{c:0,q:0};
+  const efficiencyGames=Math.max(0,Number(efficiencyData.c)||Number(d.efficiencyGames)||0);
+  const efficiencyQualityPoints=Number(efficiencyData.q)||0;
+  const efficiency=efficiencyGames?100*efficiencyQualityPoints/efficiencyGames:null;
+  const efficiencyLabel=efficiency===null?'—':efficiency.toFixed(0);
+  const efficiencyStatus=efficiency===null?'Ожидает первых рейтинговых партий':efficiency>=110?'Есть победы над сильными':efficiency>=90?'Результаты близки к уровню соперников':'Пока мало весомых побед';
   const privateStats=!isOwnProfileCard()&&Boolean(cur.hide);
   const leagueMarkup=sub==='total'?'':
     '<div class="galma-rating-league"><div class="galma-rating-data"><small>ТЕКУЩАЯ ЛИГА</small><b>'+escChat(league.name)+'</b></div><div class="galma-rating-data"><small>СТУПЕНЬ</small><b>'+escChat(leagueStageForRating(rating))+'</b></div></div>'+
