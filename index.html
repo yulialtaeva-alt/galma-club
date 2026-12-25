@@ -19578,8 +19578,26 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   }).catch(error=>console.warn('Galma hall session check failed:',error));
 
   window.refreshGalmaServerHall=refreshServerHall;
+  function discardPrivateRegularTableAfterProfileReady(){
+    if(!me||!me.id)return;
+    const current=curT&&!curT.serverBacked?String(curT.id):'';
+    // Regular tables must be shared server rows. Remove stale device-only
+    // memberships restored before authentication/profile hydration completed.
+    tbls=tbls.filter(t=>!(t&&!t.serverBacked&&(
+      t.owner==='me'||t.p1==='me'||t.p2==='me'||(Array.isArray(t.sp)&&t.sp.includes('me'))||
+      (current&&String(t.id)===current)
+    )));
+    if(current){
+      resetTableFullscreen();clearRegularTableSession();stopOpponentWait();stopPostGameClock();
+      stopMatchReplyClock();closeGalmaTableRealtime();
+      curT=null;activeTableId=null;gameLive=false;role='player';
+      hide('vGame');$('mainWrap').classList.add('hall-wide');show('vClub');
+    }
+    if(typeof drawHall==='function')drawHall();
+  }
   window.addEventListener('galma-profile-ready',()=>{
     if(!me||!me.id)return;
+    discardPrivateRegularTableAfterProfileReady();
     const uid=String(me.id);
     if(activeUid!==uid)startRealtime(uid);
     else refreshServerHall();
@@ -19598,10 +19616,12 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       if(typeof window.createLabTable==='function')return window.createLabTable();
       return pop('Обсерватория','Не удалось открыть создание стола Обсерватории. Обновите страницу и попробуйте снова.',true);
     }
-    // Only a profile without a server identity may use a device-local table.
-    // Anonymous club guests also have a real Supabase session and must publish
-    // ordinary tables to the shared hall just like permanent members.
-    if(!me||!me.id)return localCreateTable.apply(this,arguments);
+    // Never create a device-local regular table. If the profile is still being
+    // restored, wait for its server identity instead of creating a private ghost
+    // table that other club members cannot see.
+    if(!me||!me.id){
+      return pop('Профиль ещё загружается','Серверный стол пока не создан. Подождите завершения входа в клуб и повторите попытку.',true);
+    }
     let sessionUid='';
     try{
       const {data,error}=await sb.auth.getSession();
@@ -20067,6 +20087,9 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   }
   window.joinTable=function(rl){
     if(curT&&curT.serverBacked)return serverJoin(rl);
+    if(curT&&!curT.serverBacked){
+      return pop('Стол больше не доступен','Локальные столы не синхронизируются между игроками. Создайте новый серверный стол через общий зал.',true);
+    }
     return localJoinTable.apply(this,arguments);
   };
   window.galmaEnterLeagueServerTable=async function(tableId,requestedRole){
