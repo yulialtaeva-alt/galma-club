@@ -195,7 +195,8 @@ Deno.serve(async (req:Request)=>{
   const {data:table,error:tableError}=await serviceClient.from("galma_tables").select("*").eq("id",tableId).maybeSingle();
   if(tableError)return fail("Server table lookup failed",503);
   if(!table)return fail("Server table not found",404);
-  if(table.settings?.casper_bot!==true||String(table.player1_id||"")!==String(userData.user.id)||table.player2_id!==null)
+  if(table.settings?.casper_bot!==true||table.mode!=="m3x4"||
+     String(table.player1_id||"")!==String(userData.user.id)||table.player2_id!==null)
     return fail("This is not your Casper practice table",403);
   if(table.status!=="playing"||Number(table.state?.turn)!==2||table.state?.game_live!==true)
     return new Response(JSON.stringify({ignored:true,table}),{headers:{...cors,"Content-Type":"application/json"}});
