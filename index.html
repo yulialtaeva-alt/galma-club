@@ -12561,7 +12561,7 @@ function animateMovePath(path,index=0,token=moveToken,serverManaged=false){
     setTimeout(()=>{
       if(token!==moveToken)return;
       const val=brd[from.r][from.c];
-      if(val&&brd[to.r][to.c]===0){if(curT&&curT.casperServerBacked){void submitCasperServerMove(from,to,val);return;}recordMove(val,from,to);brd[from.r][from.c]=0;brd[to.r][to.c]=val;if(turn===1){m1++;tms.t1=curT.tSec;turn=2;}else{m2++;tms.t2=curT.tSec;turn=1;}ensureTableState(curT).clockUpdatedAt=Date.now();sel=null;hints=[];moveBusy=false;checkEnd();drawBoard();saveActiveTableState();}
+      if(val&&brd[to.r][to.c]===0){if(curT&&curT.casperServerBacked){void window.galmaCasperSubmitServerMove(from,to,val);return;}recordMove(val,from,to);brd[from.r][from.c]=0;brd[to.r][to.c]=val;if(turn===1){m1++;tms.t1=curT.tSec;turn=2;}else{m2++;tms.t2=curT.tSec;turn=1;}ensureTableState(curT).clockUpdatedAt=Date.now();sel=null;hints=[];moveBusy=false;checkEnd();drawBoard();saveActiveTableState();}
       else{moveBusy=false;sel=null;hints=[];drawBoard();}
     },path.length*stepMs+Math.max(0,path.length-1)*holdMs);return;
   }
@@ -24096,6 +24096,7 @@ function setClubRulesTab(tab){
    }
   }
  }
+ window.galmaCasperSubmitServerMove=submitCasperServerMove;
  window.galmaCasperFinishServerSession=async function(winner,reason){
   if(!curT||!curT.casperServerBacked||!gameLive)return;
   const sb=client(),sessionId=curT.casperSessionId,revision=Number(curT.casperRevision)||0;
