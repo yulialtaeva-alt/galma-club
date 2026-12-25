@@ -20096,6 +20096,18 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     syncServerDrawOffer(row);
     const uid=String(me&&me.id||''),stillSeated=String(row.player1_id||'')===uid||String(row.player2_id||'')===uid;
     const stillMember=stillSeated||(Array.isArray(row.spectators)&&row.spectators.some(x=>String(x)===uid));
+    if(!stillMember){
+      // A server-confirmed departure (including a spectator being removed)
+      // ends this device's table view immediately, even if its own RPC reply lags.
+      if(serverChallengeTimer)clearInterval(serverChallengeTimer);
+      serverChallengeTimer=null;matchInvitePending=false;stopServerResultPolling();
+      serverChallengeShownKey='';hide('mMatchReply');hide('mRes');
+      resetTableFullscreen();clearRegularTableSession();stopOpponentWait();
+      locallyExitedServerTables.add(String(row.id));
+      closeGalmaTableRealtime();curT=null;activeTableId=null;gameLive=false;
+      hide('vGame');$('mainWrap').classList.add('hall-wide');show('vClub');
+      return;
+    }
     if(wasStatus==='challenge'&&row.status==='waiting'&&stillMember){
       enterServerTable(row,stillSeated?'player':'spectator');
       return;
@@ -20155,7 +20167,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       syncServerActive([enriched||row]);
     }else syncServerActive([row]);
   };
-  async function serverJoin(requestedRole){
+  async function serverJoin(requestedRole,retrying=false){
     const target=curT;
     if(!target||!target.serverBacked)return false;
     locallyExitedServerTables.delete(String(target.serverId));
@@ -20170,17 +20182,32 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       if(data.status==='challenge')showServerChallenge(data);
       return;
     }catch(error){
-      console.error('Galma server join failed:',error);
       const detail=String(error&&error.message||'');
-      // Refresh stale previews immediately: the table may have closed or been replaced
-      // between the hall snapshot and the join request.
+      const staleSeat=/table not found|could not find the table|table is full|already seated at this table|waiting period expired|table waiting period expired/i.test(detail);
+      if(!retrying&&staleSeat){
+        // The hall card may have shown an older seat snapshot. Re-read the row
+        // and retry once only if the requested seat is still genuinely free.
+        try{
+          const latest=await sb.from('galma_tables').select('*').eq('id',String(target.serverId||target.id)).maybeSingle();
+          if(!latest.error&&latest.data&&latest.data.status!=='closed'&&
+             (!latest.data.player1_id||!latest.data.player2_id)&&
+             requestedRole==='player'){
+            const mapped=mapServerTable(latest.data);
+            const idx=tbls.findIndex(t=>t.serverBacked&&String(t.id)===String(mapped.id));
+            if(idx>=0)tbls[idx]=mapped;else tbls.unshift(mapped);
+            curT=mapped;
+            return serverJoin(requestedRole,true);
+          }
+        }catch(reconcileError){console.warn('Galma stale seat reconciliation failed:',reconcileError);}
+        await refreshServerHall();
+        return;
+      }
+      console.warn('Galma server join reconciled without a user-facing error:',error);
       await refreshServerHall();
-      const message=/table not found|could not find the table/i.test(detail)?'Этот стол уже обновился или был закрыт. Зал обновлён — выберите актуальный стол.':
-        /already at another table/i.test(detail)?'Вы уже участвуете в другом столе. Сначала выйдите из него.':
+      if(staleSeat)return;
+      const message=/already at another table/i.test(detail)?'Вы уже участвуете в другом столе. Сначала выйдите из него.':
         /rating requirement/i.test(detail)?'Ваш рейтинг ниже минимального для этого стола.':
-        /full/i.test(detail)?'Свободного места уже нет.':
-        /expired/i.test(detail)?'Время ожидания за столом истекло.':
-        'Не удалось войти за серверный стол. Зал обновлён, попробуйте ещё раз.';
+        'Не удалось войти за серверный стол. Проверьте соединение и попробуйте ещё раз.';
       pop('Не удалось войти',message,true);
     }
   }
