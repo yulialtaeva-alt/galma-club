@@ -20431,7 +20431,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   };
   let serverDrawOfferBusy=false;
   window.offerDraw=async function(){
-    if(curT&&curT.isBotPractice===true&&!curT.serverBacked)return createCasperServerGame();
+    if(curT&&curT.isBotPractice===true)
+      return pop('Ничья','В тренировке с Каспером партия завершается по игровому результату или выходу.',true);
     if(!curT||!curT.serverBacked)return localOfferDraw.apply(this,arguments);
     if(Number(turn)!==Number(myCol))return;
     if(!gameLive||moveBusy||role!=='player'||drawOfferPending||serverDrawOfferBusy)return;
