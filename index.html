@@ -20197,26 +20197,52 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   };
   window.quitT=async function(){
     if(!curT||!curT.serverBacked)return localQuitT.apply(this,arguments);
-    const leaving=curT;
-    locallyExitedServerTables.add(String(leaving.serverId));
+    const leaving=curT,tableId=String(leaving.serverId||leaving.id);
+    let localExitApplied=false;
     if(serverChallengeTimer)clearInterval(serverChallengeTimer);
     serverChallengeTimer=null;
     stopServerResultPolling();
     serverChallengeShownKey='';
     matchInvitePending=false;
     ['mMatchReply','mRes','mDraw','mDrawSent','mExitAsk'].forEach(hide);
-    localQuitT();
     try{
-      const {data,error}=await sb.rpc('galma_leave_table',{p_table_id:leaving.serverId});
+      // The database is authoritative: do not clear the local seat or remove
+      // the table from this device's hall until the server confirms the exit.
+      const {data,error}=await sb.rpc('galma_leave_table',{p_table_id:tableId});
       if(error)throw error;
-      // Keep the old hall signature until refreshServerHall fetches the
-      // authoritative freed seat; pre-replacing the row hides the DOM change.
+      locallyExitedServerTables.add(tableId);
+      localQuitT();
+      localExitApplied=true;
       if(data.state?.result?.reason==='resignation')
         await syncServerMatchResult(data,leaving);
       await refreshServerHall();
     }catch(error){
       console.error('Galma server leave failed:',error);
-      pop('Не удалось подтвердить выход','Обновляю состояние зала. Если вы всё ещё числитесь за столом, повторите выход.',true);
+      // A response can be lost after the transaction commits. Reconcile from
+      // the authoritative row before deciding whether the player is still seated.
+      try{
+        const check=await sb.from('galma_tables')
+          .select('player1_id,player2_id,spectators,status')
+          .eq('id',tableId).maybeSingle();
+        if(!check.error&&check.data){
+          const uid=String(me&&me.id||'');
+          const row=check.data;
+          const stillMember=String(row.player1_id||'')===uid||
+            String(row.player2_id||'')===uid||
+            (Array.isArray(row.spectators)&&row.spectators.some(id=>String(id)===uid));
+          if(!stillMember||row.status==='closed'){
+            locallyExitedServerTables.add(tableId);
+            if(!localExitApplied)localQuitT();
+            await refreshServerHall();
+            return;
+          }
+        }
+      }catch(reconcileError){
+        console.warn('Galma server leave reconciliation failed:',reconcileError);
+      }
+      // Keep the player in the table if the server still lists the seat;
+      // a stale local hall must never pretend that an unconfirmed exit worked.
+      pop('Выход не подтверждён','Сервер пока считает вас участником стола. Вы остались за ним — повторите выход после обновления связи.',true);
       await refreshServerHall();
     }
   };
