@@ -436,6 +436,11 @@ begin
   where mv.table_id=new.id and mv.match_id=(new.state->>'match_id')::uuid;
 
   v_winner:=coalesce((new.state->'result'->>'winner_side')::integer,0);
+  if v_count<20 or coalesce(new.state->'result'->>'reason','') not in
+     ('home','simultaneous_home','home_limit','home_limit_draw',
+      'bot_exit_limit','bot_exit_limit_draw','move_limit','move_limit_draw','surrender') then
+    return new;
+  end if;
   insert into public.galma_home_blocker_replays(
     user_id,bot_key,bot_nick,mode,outcome,move_count,started_at,ended_at,
     initial_board,final_board,moves,result_reason,source_table_id
@@ -582,6 +587,34 @@ drop trigger if exists galma_casper_apply_exit_limit on public.galma_tables;
 create trigger galma_casper_apply_exit_limit
 before update on public.galma_tables
 for each row execute function private.galma_casper_apply_exit_limit();
+
+
+create or replace function private.galma_casper_close_orphan_table()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $casper_orphan$
+begin
+  if old.status='postgame' and new.status='waiting'
+     and new.settings->>'casper_bot'='true'
+     and new.player1_id is null and new.player2_id is null then
+    update public.galma_tables
+       set status='closed',owner_id=null,wait_expires_at=null,
+           challenge_expires_at=null,revision=revision+1,updated_at=clock_timestamp()
+     where id=new.id and status='waiting';
+  end if;
+  return new;
+end;
+$casper_orphan$;
+
+drop trigger if exists galma_casper_close_orphan_table on public.galma_tables;
+create trigger galma_casper_close_orphan_table
+after update of status on public.galma_tables
+for each row execute function private.galma_casper_close_orphan_table();
+
+revoke all on function private.galma_casper_close_orphan_table() from public, anon, authenticated;
+grant execute on function private.galma_casper_close_orphan_table() to postgres;
 
 revoke all on function private.galma_casper_guard_mirror_reply() from public, anon, authenticated;
 revoke all on function private.galma_casper_apply_exit_limit() from public, anon, authenticated;
