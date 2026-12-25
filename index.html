@@ -23423,15 +23423,20 @@ function setClubRulesTab(tab){
  var modal=document.getElementById('mRules');
  var stage=document.getElementById('galmaComicZoom');
  var img=document.getElementById('galmaComicImage');
- if(!modal||!stage||!img||stage.dataset.zoomReady==='3')return;
- stage.dataset.zoomReady='3';
+ if(!modal||!stage||!img||stage.dataset.zoomReady==='4')return;
+ stage.dataset.zoomReady='4';
 
- // Focal-point pinch zoom: the point between the fingers stays under the fingers.
+ // Focal-point pinch zoom, capped at the source image's native pixel density.
  var scale=1,tx=0,ty=0,startDistance=0,startScale=1,startTx=0,startTy=0;
  var pinchX=0,pinchY=0,lastX=0,lastY=0,dragging=false,baseW=0,baseH=0;
  function dist(a,b){var x=a.clientX-b.clientX,y=a.clientY-b.clientY;return Math.hypot(x,y);}
  function midpoint(a,b){return{x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2};}
  function measure(){baseW=img.offsetWidth||stage.clientWidth;baseH=img.offsetHeight||img.getBoundingClientRect().height;}
+ function maxSharpScale(){
+  var dpr=Math.max(1,window.devicePixelRatio||1);
+  var sourceWidth=img.naturalWidth||Math.round(baseW*dpr);
+  return Math.max(1,Math.min(4,sourceWidth/(Math.max(1,baseW)*dpr)));
+ }
  function clamp(){
   var w=baseW*scale,h=baseH*scale;
   tx=Math.min(0,Math.max(stage.clientWidth-w,tx));
@@ -23459,7 +23464,7 @@ function setClubRulesTab(tab){
   if(e.touches.length===2&&startDistance){
    e.preventDefault();
    var m=midpoint(e.touches[0],e.touches[1]);
-   var next=Math.max(1,Math.min(4,startScale*dist(e.touches[0],e.touches[1])/startDistance));
+   var next=Math.max(1,Math.min(maxSharpScale(),startScale*dist(e.touches[0],e.touches[1])/startDistance));
    // Preserve the exact image point located under the initial pinch midpoint.
    var localX=(pinchX-startTx)/startScale,localY=(pinchY-startTy)/startScale;
    scale=next;
