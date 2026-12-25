@@ -20115,8 +20115,9 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   }
   window.joinTable=function(rl){
     if(curT&&curT.serverBacked)return serverJoin(rl);
-    // Never fall back to a device-local match from the public hall.
+    // Casper must never masquerade as a local match when no server table exists.
     refreshServerHall();
+    if(curT&&curT.isBotPractice===true)return pop('Каспер временно недоступен','Сейчас у Каспера нет действующей серверной записи стола. Это не ошибка вашего интернета. Локальная партия не будет выдаваться за серверную.',true);
     return pop('Стол обновляется','Для общей партии нужна подтверждённая серверная запись. Обновляю зал — выберите стол ещё раз.',true);
   };
   window.galmaEnterLeagueServerTable=async function(tableId,requestedRole){
@@ -20149,9 +20150,9 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   window.sitAtCurrentTable=function(){
     // Casper is a private single-player practice board, not a public table.
     // Keep its explicitly local practice flow separate from server-backed matches.
-    if(curT&&curT.isBotPractice===true)return localSitAtCurrentTable.apply(this,arguments);
     if(curT&&curT.serverBacked)return serverJoin('player');
     refreshServerHall();
+    if(curT&&curT.isBotPractice===true)return pop('Каспер временно недоступен','Сейчас у Каспера нет действующей серверной записи стола. Это не ошибка вашего интернета. Я не буду запускать вместо неё несохраняемую локальную партию.',true);
     return pop('Стол обновляется','Посадка доступна только за серверным столом. Зал обновлён — выберите актуальную запись.',true);
   };
   const localRequestMatchInvite=window.requestMatchInvite;
@@ -22342,7 +22343,7 @@ async function refreshRemoteProfiles(){
  const ignoredInviteIds=new Set();
  window.galmaCasperIncomingInvite=null;
  const esc=v=>typeof escChat==='function'?escChat(String(v??'')):String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- function currentBotSession(){return Boolean(curT&&curT.isBotPractice===true&&role==='player'&&me&&me.id&&!isGuest);}
+ function currentBotSession(){return Boolean(curT&&curT.serverBacked===true&&curT.isBotPractice===true&&role==='player'&&me&&me.id&&!isGuest);}
  async function setPresence(active){
   const client=sb();if(!client||!me||!me.id||isGuest)return;
   if(presenceBusy){presenceDesired=Boolean(active);return;}
@@ -22511,7 +22512,7 @@ async function refreshRemoteProfiles(){
  }
  const oldAgain=window.requestMatchInvite;
  if(typeof oldAgain==='function'){
-  window.requestMatchInvite=async function(){const wasBot=Boolean(curT&&curT.isBotPractice);const out=await oldAgain.apply(this,arguments);if(wasBot)await setPresence(true);return out;};
+  window.requestMatchInvite=async function(){const wasBot=Boolean(curT&&curT.serverBacked===true&&curT.isBotPractice===true);const out=await oldAgain.apply(this,arguments);if(wasBot)await setPresence(true);return out;};
  }
  async function pollIncomingInvite(){
   if(!currentBotSession()||!sb())return;
