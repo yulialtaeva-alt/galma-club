@@ -19194,6 +19194,14 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       return row;
     }
   }
+  function serverMoveHistoryMatches(row,current){
+    const state=row&&row.state||{},currentState=current&&current.state||{};
+    const matchId=String(state.match_id||'');
+    const currentMatchId=String(currentState.matchId||'');
+    const expectedMoves=Math.max(0,Number(state.move_count)||0);
+    const knownMoves=Array.isArray(currentState.moveHistory)?currentState.moveHistory.length:-1;
+    return Boolean(matchId&&matchId===currentMatchId&&knownMoves===expectedMoves);
+  }
   async function refreshActiveServerTable(tableId){
     const id=String(tableId||'');
     if(!id||!curT||!curT.serverBacked||String(curT.serverId||curT.id)!==id)return;
@@ -19201,8 +19209,15 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       const {data,error}=await sb.from('galma_tables').select('*').eq('id',id).maybeSingle();
       if(error)throw error;
       if(!data||!curT||String(curT.serverId||curT.id)!==id)return;
-      const enriched=await withServerMoveHistory(data);
-      if(curT&&String(curT.serverId||curT.id)===id)syncServerActive([enriched]);
+      let row=data;
+      if(serverMoveHistoryMatches(data,curT)){
+        row={...data,state:{...(data.state||{}),move_history:curT.state.moveHistory}};
+      }else{
+        row=await withServerMoveHistory(data);
+      }
+      if(curT&&String(curT.serverId||curT.id)===id&&
+         (Number(row.revision||0)>Number(curT.serverRevision||0)||String(row.status||'')!==String(curT.serverStatus||'')))
+        syncServerActive([row]);
     }catch(error){console.warn('Galma active move confirmation failed:',error);}
   }
   let serverRosterCacheKey='',serverRosterHydratedAt=0;
@@ -19286,7 +19301,12 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         historyTarget=activeCandidates[0]||null;
       }
       if(historyTarget&&historyTarget.state&&historyTarget.state.match_id){
-        const enriched=await withServerMoveHistory(historyTarget);
+        let enriched=historyTarget;
+        if(serverMoveHistoryMatches(historyTarget,curT)){
+          enriched={...historyTarget,state:{...(historyTarget.state||{}),move_history:curT.state.moveHistory}};
+        }else{
+          enriched=await withServerMoveHistory(historyTarget);
+        }
         syncedRows=syncedRows.map(row=>String(row.id)===String(enriched.id)?enriched:row);
       }
       // Resolve the authoritative move path before applying a live-to-live board update,
@@ -19468,11 +19488,17 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         sb.from('galma_tables').select('*').eq('id',curT.serverId||curT.id).maybeSingle()
           .then(async({data,error})=>{
             if(error)throw error;
-            if(data){
-              // Never apply a live board snapshot until its move path is loaded;
-              // otherwise this fast poll wins the race and the opponent piece jumps.
-              const enriched=await withServerMoveHistory(data);
-              if(enriched!==data)syncServerActive([enriched]);
+            if(data&&curT&&curT.serverBacked){
+              let row=data;
+              if(serverMoveHistoryMatches(data,curT)){
+                row={...data,state:{...(data.state||{}),move_history:curT.state.moveHistory}};
+              }else{
+                // Fetch the journal only when the committed move count changed.
+                row=await withServerMoveHistory(data);
+              }
+              if(curT&&curT.serverBacked&&
+                 (Number(row.revision||0)>Number(curT.serverRevision||0)||String(row.status||'')!==String(curT.serverStatus||'')))
+                syncServerActive([row]);
             }
           }).catch(error=>console.warn('Galma active table state refresh failed:',error))
           .finally(()=>{activeStateRefreshBusy=false;});
@@ -19480,7 +19506,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       refreshVisibleServerRatings();
       // One authoritative profile+rating poll updates every visible participant.
       // Avoid a second overlapping match-only request that could overwrite newer values.
-    },1000);
+    },1500);
   }
   let lastHallResumeAt=0;
   async function resumeHallSync(){
