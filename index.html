@@ -141,7 +141,7 @@ button.sec{background:rgba(48,36,27,.92);color:#f5e6d3;border:1px solid rgba(212
 body.fs-mode .app-wrap{max-width:560px}
 body.fs-mode #gameTopBar,body.fs-mode #gameChatBox{display:none!important}
 
- .table-chat-photo{margin:7px 0 5px;max-width:100%;}.table-chat-photo img{display:block;width:min(100%,360px);height:auto;aspect-ratio:1;object-fit:contain;background:#160e09;border:1px solid rgba(212,175,55,.65);border-radius:9px}.table-chat-message{margin:0 0 7px;overflow-wrap:anywhere}
+ .table-chat-photo{margin:7px 0 5px;max-width:100%;}.table-chat-photo img{display:block;width:min(100%,360px);height:auto;aspect-ratio:1;object-fit:contain;background:#160e09;border:1px solid rgba(212,175,55,.65);border-radius:9px}.table-chat-message{margin:0 0 7px;overflow-wrap:anywhere}.table-chat-avatar[data-table-mention],.table-chat-meta b[data-table-mention]{cursor:pointer}.table-chat-avatar[data-table-mention]:active,.table-chat-meta b[data-table-mention]:active{opacity:.72}.table-chat-pending{display:inline-block;margin-top:3px;font-size:10px;color:#c9b18a}.table-chat-retry{display:inline-block;margin-top:3px;padding:3px 7px;font-size:10px;background:#57232b;color:#f8dfc7;border:1px solid rgba(243,198,119,.4)}
 /* Эмодзи чата стола оставляем нативными системными глифами: без увеличивающих span-обёрток. */
 #gameChatBox .table-chat-message{font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-variant-emoji:emoji}#gameChatBox .table-chat-message img.emoji{font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif}
 img.emoji { height: 1.2em; width: 1.2em; margin: 0 .05em 0 .1em; vertical-align: -0.2em; display: inline-block; }
@@ -13840,11 +13840,16 @@ function closeGalmaTableRealtime(preserveChat){
  galmaTableRealtimeChannel=null;galmaTableRealtimeId='';galmaTableRealtimeReady=false;galmaTableChatLoadId='';
  if(!preserveChat){galmaTableChatTableId='';galmaServerTableMessages=[];tMsgs=[];}
 }
+let galmaPendingTableMessageRetries=new Map();
 function appendServerTableMessage(row,notify=true){
  if(!row||!row.id||!curT||!curT.serverBacked||String(row.table_id)!==String(curT.serverId||curT.id))return;
- const id=String(row.id);if(galmaServerTableMessages.some(item=>String(item.id||'')===id))return;
+ const id=String(row.id),clientMessageId=String(row.client_message_id||'');
+ if(galmaServerTableMessages.some(item=>String(item.id||'')===id))return;
+ const pendingIndex=clientMessageId?galmaServerTableMessages.findIndex(item=>String(item.clientMessageId||'')===clientMessageId):-1;
  const player=findP(row.author_id),mentions=Array.isArray(row.mentions)?row.mentions.map(String):[],authorId=String(row.author_id||'');
- galmaServerTableMessages.push({id,authorId,s:player&&player.nick||'Игрок',t:String(row.message||''),h:Boolean(row.spectators_only),mentions,at:Date.parse(row.created_at||'')||Date.now()});
+ const saved={id,clientMessageId,authorId,s:player&&player.nick||'Игрок',t:String(row.message||''),h:Boolean(row.spectators_only),mentions,at:Date.parse(row.created_at||'')||Date.now(),pending:false,failed:false};
+ if(pendingIndex>=0)galmaServerTableMessages[pendingIndex]=saved;else galmaServerTableMessages.push(saved);
+ if(clientMessageId)galmaPendingTableMessageRetries.delete(clientMessageId);
  galmaServerTableMessages=galmaServerTableMessages.slice(-200);
  if(notify&&authorId!==String(me&&me.id||'')){
   const mentioned=mentions.includes(String(me&&me.id||''));playGalmaUiSound(mentioned?'mention':'message');
@@ -13852,6 +13857,29 @@ function appendServerTableMessage(row,notify=true){
  }
  drawTChat();
 }
+async function persistServerTableMessage(payload){
+ const sb=window.galmaSupabase;
+ const {data,error}=await sb.from('galma_table_messages').insert({
+  table_id:payload.tableId,author_id:payload.authorId,client_message_id:payload.clientMessageId,
+  message:payload.message,mentions:payload.mentions,spectators_only:payload.spectatorsOnly
+ }).select('id,table_id,author_id,client_message_id,message,mentions,spectators_only,created_at').single();
+ if(!error)return data;
+ const recovered=await sb.from('galma_table_messages')
+  .select('id,table_id,author_id,client_message_id,message,mentions,spectators_only,created_at')
+  .eq('table_id',payload.tableId).eq('author_id',payload.authorId)
+  .eq('client_message_id',payload.clientMessageId).maybeSingle();
+ if(!recovered.error&&recovered.data)return recovered.data;
+ throw error;
+}
+async function retryServerTableMessage(clientMessageId){
+ const payload=galmaPendingTableMessageRetries.get(String(clientMessageId||''));
+ if(!payload||!window.galmaSupabase)return;
+ const item=galmaServerTableMessages.find(x=>String(x.clientMessageId||'')===String(clientMessageId));
+ if(item){item.pending=true;item.failed=false;drawTChat();}
+ try{const row=await persistServerTableMessage(payload);appendServerTableMessage(row);}
+ catch(error){if(item){item.pending=false;item.failed=true;drawTChat();}console.warn('Galma table message retry failed:',error);}
+}
+window.galmaRetryTableMessage=retryServerTableMessage;
 function showTableMentionNotification(sender,message){
  let toast=$('tableMentionToast');
  if(!toast){toast=document.createElement('button');toast.id='tableMentionToast';toast.type='button';toast.style.cssText='position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:5000;display:block;padding:11px 13px;text-align:left;border:1px solid rgba(218,180,112,.82);border-radius:10px;background:linear-gradient(145deg,#451521,#14080d);color:#f3dfbd;box-shadow:0 8px 26px #000b;font:12px Georgia,serif;';document.body.appendChild(toast);}
@@ -13863,7 +13891,7 @@ async function loadServerTableChat(tableId){
  if(galmaTableChatLoadId===tableId)return;
  galmaTableChatLoadId=tableId;
  const {data,error}=await sb.from('galma_table_messages')
-  .select('id,table_id,author_id,message,mentions,spectators_only,created_at')
+  .select('id,table_id,author_id,client_message_id,message,mentions,spectators_only,created_at')
   .eq('table_id',tableId).order('created_at',{ascending:false}).limit(200);
  if(error){galmaTableChatLoadId='';console.warn('Galma table chat history failed:',error);return;}
  (data||[]).reverse().forEach(row=>appendServerTableMessage(row,false));
@@ -13894,7 +13922,15 @@ async function connectServerTableRealtime(table){
   galmaTableRealtimeId=tableId;
   const channel=sb.channel('galma-table:'+tableId,{config:{private:true,broadcast:{self:false,ack:true}}});
   galmaTableRealtimeChannel=channel;
-  let knownSpectators=new Set((Array.isArray(table.sp)?table.sp:[]).map(p=>String(p&&p.id||p||'')).filter(Boolean)),knownTablePlayers=new Set();
+  let knownSpectators=new Set((Array.isArray(table.sp)?table.sp:[]).map(p=>String(p&&p.id||p||'')).filter(Boolean)),knownTablePlayers=new Set(),subscribedProfileIds=new Set();
+  const subscribeTableProfile=id=>{
+   const profileId=String(id||'');
+   if(!profileId||profileId===String(me&&me.id||'')||subscribedProfileIds.has(profileId))return;
+   subscribedProfileIds.add(profileId);
+   channel.on('postgres_changes',{event:'UPDATE',schema:'public',table:'profiles',filter:'id=eq.'+profileId},payload=>{
+    if(payload&&payload.new&&window.galmaHandleTableProfileUpdate)window.galmaHandleTableProfileUpdate(payload.new);
+   });
+  };
   try{
    const {data:presenceRow,error:presenceError}=await sb.from('galma_tables').select('player1_id,player2_id,spectators').eq('id',tableId).maybeSingle();
    if(!presenceError&&presenceRow){
@@ -13902,6 +13938,7 @@ async function connectServerTableRealtime(table){
     knownTablePlayers=new Set([presenceRow.player1_id,presenceRow.player2_id].map(String).filter(id=>id&&id!=='null'&&id!==String(me&&me.id||'')));
    }
   }catch(e){}
+  knownTablePlayers.forEach(subscribeTableProfile);
   const connected=await new Promise(resolve=>{
    let settled=false;
    const finish=value=>{if(settled)return;settled=true;clearTimeout(connectTimer);resolve(Boolean(value));};
@@ -13920,6 +13957,8 @@ async function connectServerTableRealtime(table){
      const nextPlayers=[row.player1_id,row.player2_id].map(String).filter(id=>id&&id!=='null'&&id!==String(me&&me.id||''));
      if(next.some(id=>id!==String(me&&me.id||'')&&!knownSpectators.has(id))||nextPlayers.some(id=>!knownTablePlayers.has(id)))playGalmaUiSound('join');
      knownSpectators=current;knownTablePlayers=new Set(nextPlayers);
+     nextPlayers.forEach(subscribeTableProfile);
+     if(window.galmaHandleTableRealtimeRow)window.galmaHandleTableRealtimeRow(row);
     })
     .on('postgres_changes',{event:'INSERT',schema:'public',table:'galma_table_messages',filter:'table_id=eq.'+tableId},payload=>{
      appendServerTableMessage(payload&&payload.new);
@@ -13958,26 +13997,23 @@ async function sendT(){
  const input=$('tInp'),v=input.value.trim().slice(0,500);if(!v)return;
  if(curT&&curT.serverBacked){
   const sb=window.galmaSupabase,table=curT;
-  if(!sb){pop('Сообщение не отправлено','Подключение к серверу ещё не готово.',true);return;}
-  if(!me||!me.id){pop('Сообщение не отправлено','Профиль ещё не подключён к серверу.',true);return;}
-  if(!galmaTableRealtimeReady||galmaTableRealtimeId!==String(table.serverId||table.id)){
-   const connected=await connectServerTableRealtime(table);
-   if(!connected||curT!==table||!galmaTableRealtimeReady){
-    pop('Сообщение не отправлено','Не удалось установить устойчивое соединение с чатом стола. Текст оставлен в поле.',true);return;
-   }
-  }
-  try{
-   const mentions=extractTableMentionIds(v);
-   const {data,error}=await sb.from('galma_table_messages').insert({
-    table_id:String(curT.serverId||curT.id),author_id:String(me.id),
-    message:v,mentions,spectators_only:role==='spectator'&&$('spChk').checked
-   }).select('id,table_id,author_id,message,mentions,spectators_only,created_at').single();
-   if(error)throw error;
-   input.value='';appendServerTableMessage(data);return;
-  }catch(error){
+  if(!sb||!me||!me.id)return;
+  const tableId=String(table.serverId||table.id),clientMessageId=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():('msg-'+Date.now()+'-'+Math.random().toString(36).slice(2));
+  const payload={tableId,authorId:String(me.id),clientMessageId,message:v,mentions:extractTableMentionIds(v),spectatorsOnly:role==='spectator'&&$('spChk').checked};
+  galmaPendingTableMessageRetries.set(clientMessageId,payload);
+  galmaServerTableMessages.push({id:'pending-'+clientMessageId,clientMessageId,authorId:payload.authorId,s:me.nick,t:v,h:payload.spectatorsOnly,mentions:payload.mentions,at:Date.now(),pending:true,failed:false});
+  galmaServerTableMessages=galmaServerTableMessages.slice(-200);
+  input.value='';drawTChat();
+  // Message delivery does not wait for the Realtime subscription: the database
+  // insert starts immediately, while the channel independently delivers replies.
+  if(!galmaTableRealtimeReady||galmaTableRealtimeId!==tableId)connectServerTableRealtime(table).catch(error=>console.warn('Galma chat realtime reconnect failed:',error));
+  try{const row=await persistServerTableMessage(payload);appendServerTableMessage(row);}
+  catch(error){
+   const item=galmaServerTableMessages.find(x=>String(x.clientMessageId||'')===clientMessageId);
+   if(item){item.pending=false;item.failed=true;drawTChat();}
    console.warn('Galma table chat send failed:',error);
-   pop('Сообщение не отправлено',String(error&&error.message||'Сервер не принял сообщение. Текст оставлен в поле.'),true);return;
   }
+  return;
  }
  tMsgs.push({s:me.nick,t:v,h:role==='spectator'&&$('spChk').checked,mentions:extractTableMentionIds(v)});
  tMsgs=tMsgs.slice(-200);input.value='';drawTChat();
@@ -14040,7 +14076,8 @@ function drawTChat(){
    const key=String(x.id||('local-'+index+'-'+String(x.at||index)));
    const messageAuthorId=String(x.authorId||(p&&p.id)||(String(x.s||'')===String(me&&me.nick||'')?me.id:''));
    const reportAction=messageAuthorId&&messageAuthorId!==String(me&&me.id||'')?'<button type="button" class="lobby-report-action" data-report-type="table" data-report-id="'+escChat(x.id||'')+'" data-report-context="'+escChat(curT&&(curT.serverId||curT.id)||'')+'" data-report-author="'+escChat(messageAuthorId)+'" data-report-text="'+escChat(x.t||'')+'">Пожаловаться</button>':'';
-   const markup='<span class="table-chat-avatar">'+avatar+'</span><div class="table-chat-body"><div class="table-chat-meta"><b>'+escChat(nick)+'</b>'+(recipientNames.length?'<span class="table-chat-recipient">↳ '+escChat(recipientNames.join(', '))+'</span>':'')+(x.h?'<span class="table-chat-spectators">Зрителям</span>':'')+'</div><div class="table-chat-text">'+(x.img?'<div class="table-chat-photo"><img src="'+x.img+'" alt="Снимок игровой доски"></div>':message)+'</div>'+reportAction+'</div>';
+   const delivery=x.pending?(x.failed?'<button type="button" class="table-chat-retry" data-table-message-retry="'+escChat(x.clientMessageId||'')+'">Не доставлено · повторить</button>':'<span class="table-chat-pending">Отправляется…</span>'):'';
+   const markup='<span class="table-chat-avatar" data-table-mention="'+escChat(nick)+'" role="button" tabindex="0" title="Упомянуть '+escChat(nick)+'">'+avatar+'</span><div class="table-chat-body"><div class="table-chat-meta"><b data-table-mention="'+escChat(nick)+'" role="button" tabindex="0" title="Упомянуть '+escChat(nick)+'">'+escChat(nick)+'</b>'+(recipientNames.length?'<span class="table-chat-recipient">↳ '+escChat(recipientNames.join(', '))+'</span>':'')+(x.h?'<span class="table-chat-spectators">Зрителям</span>':'')+'</div><div class="table-chat-text">'+(x.img?'<div class="table-chat-photo"><img src="'+x.img+'" alt="Снимок игровой доски"></div>':message)+'</div>'+delivery+reportAction+'</div>';
    let el=existing.get(key);
    if(!el){el=document.createElement('div');el.className='table-chat-message';el.dataset.chatKey=key;}
    if(el.dataset.rendered!==markup){el.innerHTML=markup;el.dataset.rendered=markup;}
@@ -14049,7 +14086,14 @@ function drawTChat(){
    existing.delete(key);
   });
   existing.forEach(el=>el.remove());
-  if(!log.dataset.reportBound){log.dataset.reportBound='1';log.addEventListener('click',event=>{const button=event.target.closest('[data-report-type]');if(button)window.galmaSubmitMessageReport(button.dataset.reportType,button.dataset.reportId,button.dataset.reportContext,button.dataset.reportAuthor,button.dataset.reportText);});}
+  if(!log.dataset.reportBound){log.dataset.reportBound='1';log.addEventListener('click',event=>{
+   const retry=event.target.closest('[data-table-message-retry]');
+   if(retry){window.galmaRetryTableMessage&&window.galmaRetryTableMessage(retry.dataset.tableMessageRetry);return;}
+   const mention=event.target.closest('[data-table-mention]');
+   if(mention){insertTableMention('tInp',mention.dataset.tableMention);return;}
+   const button=event.target.closest('[data-report-type]');
+   if(button)window.galmaSubmitMessageReport(button.dataset.reportType,button.dataset.reportId,button.dataset.reportContext,button.dataset.reportAuthor,button.dataset.reportText);
+  });log.addEventListener('keydown',event=>{if((event.key==='Enter'||event.key===' ')&&event.target.matches('[data-table-mention]')){event.preventDefault();insertTableMention('tInp',event.target.dataset.tableMention);}});}
   if(atBottom)log.scrollTop=log.scrollHeight;
  }
  updateTableCameraButton();
@@ -17807,6 +17851,20 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     applyRatingRows(p, ratingRows);
     return p;
   }
+  window.galmaHandleTableProfileUpdate=function(profile){
+    if(!profile||!profile.id)return;
+    const player=findP(profile.id);
+    if(!player)return;
+    player.nick=profile.nickname||player.nick;
+    player.name=profile.display_name||player.nick;
+    player.avaT=profile.avatar_type||'e';
+    player.avaV=profile.avatar_value||'👑';
+    player.tAva=profile.avatar_changed_at?Date.parse(profile.avatar_changed_at)||0:0;
+    if(me&&String(me.id)===String(profile.id))saveM();
+    if(curT&&curT.serverBacked&&typeof updBars==='function')updBars();
+    if(typeof drawTChat==='function')drawTChat();
+    if(typeof drawHall==='function'&&$('vClub')&&!$('vClub').classList.contains('hidden'))drawHall();
+  };
 
   async function fetchOwnPlayer(userId) {
     const [profileResult, ratingsResult] = await Promise.all([
@@ -20033,6 +20091,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if(Number(row.revision||0)<Number(curT.serverRevision||0))return;
     if(moveBusy){if(!pendingServerRow||Number(row.revision||0)>=Number(pendingServerRow.revision||0))pendingServerRow=row;return;}
     const wasStatus=curT.serverStatus;
+    const hadSeatedPlayers=Boolean(curT.p1||curT.p2);
     const target=applyServerState(row);
     syncServerDrawOffer(row);
     const uid=String(me&&me.id||''),stillSeated=String(row.player1_id||'')===uid||String(row.player2_id||'')===uid;
@@ -20076,8 +20135,9 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       serverChallengeTimer=null;matchInvitePending=false;hide('mMatchReply');
       pop('Вызов завершён','Состояние стола обновлено.',false);
     }
-    if(row.status==='closed'){
-      // A result belongs to the table session. Once the server closes the table,
+    if(row.status==='closed'||(role==='spectator'&&hadSeatedPlayers&&!row.player1_id&&!row.player2_id)){
+      // The final seated player has left: spectators leave immediately on the
+      // authoritative seat update, without waiting for the post-game sweep.
       // never leave its result card floating over the hall or another screen.
       stopServerResultPolling();
       serverResultModalDismissed=true;
@@ -20087,6 +20147,14 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       resetTableFullscreen();clearRegularTableSession();stopOpponentWait();hide('vGame');$('mainWrap').classList.add('hall-wide');show('vClub');closeGalmaTableRealtime();curT=null;activeTableId=null;
     }
   }
+  window.galmaHandleTableRealtimeRow=async function(row){
+    if(!row||!curT||!curT.serverBacked||String(curT.id)!==String(row.id))return;
+    if(role==='spectator'&&!row.player1_id&&!row.player2_id){syncServerActive([row]);return;}
+    if(row.status==='playing'&&row.state&&row.state.match_id){
+      const enriched=await withServerMoveHistory(row);
+      syncServerActive([enriched||row]);
+    }else syncServerActive([row]);
+  };
   async function serverJoin(requestedRole){
     const target=curT;
     if(!target||!target.serverBacked)return false;
