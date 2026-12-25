@@ -10980,9 +10980,8 @@ async function joinPreviewTable(newRole){
   if(isKasper){
     if(newRole!=='player')return;
     if(gameLive&&activeTableId&&role==='player')return pop('Партия ещё идёт','Сначала завершите текущую партию или выйдите из неё.',true);
-    // Each visitor has their own browser-local hall state. Reuse the original
-    // Casper table ID so existing game state, resume checks and replay records
-    // continue to work; the server presence roster is shared separately.
+    // The visible Casper tile is only a lobby entry point. The actual practice
+    // table is created and restored from galma_tables on the server.
     curT=lobby;hide('mPrev');return joinTable('player');
   }
   if(!lobby.serverBacked&&gameLive&&activeTableId&&String(activeTableId)!==String(lobby.id)&&role==='player')return pop('Партия ещё идёт','Сначала завершите текущую партию или выйдите из неё.',true);
@@ -19165,9 +19164,10 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       m:row.mode,tSec,rSec,homeLim:Number(settings.home_limit)||40,diagonal:Boolean(settings.diagonal),diagonal:Boolean(settings.diagonal),
       swap:Boolean(settings.swap),min:Number(settings.min_rating)||0,
       cCol:Number(settings.color)||1,bTheme:String(settings.theme||'th-classic'),
-      p1:localPlayer(row.player1_id),p2:localPlayer(row.player2_id),
+      p1:localPlayer(row.player1_id),p2:settings.casper_bot===true?GALMA_HOME_BLOCKER_BOT.id:localPlayer(row.player2_id),
       sp:Array.isArray(row.spectators)?row.spectators.map(localPlayer).filter(Boolean):[],
       challengerId:row.challenger_id||null,state:mappedState,
+      isBotPractice:settings.casper_bot===true,
       isRautMatch:Boolean(settings.raut_id),
       isLeagueMatch:Boolean(settings.league_challenge_id),leagueEvent:Boolean(settings.league_challenge_id),
       leagueChallengeId:settings.league_challenge_id?String(settings.league_challenge_id):null,
@@ -19316,7 +19316,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         const state=row&&row.state||{},result=state.result||{};
         const p1=String(result.player1_id||row.player1_id||'');
         const p2=String(result.player2_id||row.player2_id||'');
-        return ['waiting','postgame'].includes(String(row.status))&&
+        return row.settings?.casper_bot!==true&&['waiting','postgame'].includes(String(row.status))&&
           String(state.match_id||'')!==''&&['resignation','surrender','draw_agreement'].includes(String(result.reason||''))&&
           (p1===uid||p2===uid);
       });
@@ -19400,7 +19400,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   async function refreshVisibleServerRatings(){
     if(visibleRatingsRefreshBusy||serverResultBusy||!me||!me.id||Date.now()-lastVisibleRatingsRefresh<3000)return;
     const ids=[...new Set([String(me.id),...tbls.filter(t=>t&&t.serverBacked).flatMap(t=>[t.p1,t.p2,...(t.sp||[])])
-      .filter(id=>id&&id!=='me').map(String)])];
+      .filter(id=>id&&id!=='me'&&String(id)!==String(GALMA_HOME_BLOCKER_BOT.id)).map(String)])];
     if(!ids.length)return;
     visibleRatingsRefreshBusy=true;lastVisibleRatingsRefresh=Date.now();const requestVersion=++visibleRatingRefreshVersion;
     try{
@@ -19661,8 +19661,87 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     }finally{if(button)button.disabled=false;serverCreatePending=false;}
   };
 
+  let serverCasperCreatePending=false;
+  const serverCasperTurnInFlight=new Set();
+  const serverCasperRetryCount=new Map();
+  const serverCasperRetryAfter=new Map();
+  async function createCasperServerGame(){
+    if(serverCasperCreatePending)return;
+    if(!me||!me.id||isGuest)return pop('Вход необходим','Для тренировки с Каспером войдите в клуб.',true);
+    serverCasperCreatePending=true;
+    try{
+      const {data:sessionData,error:sessionError}=await sb.auth.getSession();
+      if(sessionError)throw sessionError;
+      const sessionUid=String(sessionData?.session?.user?.id||'');
+      if(!sessionUid||sessionUid!==String(me.id))throw new Error('Сессия клуба обновляется. Войдите ещё раз.');
+      await refreshServerHall();
+      const existing=tbls.find(t=>t&&t.serverBacked&&t.isBotPractice&&
+        (t.p1==='me'||t.p2==='me')&&t.serverStatus!=='closed');
+      if(existing){
+        curT=existing;
+        const {data:row,error}=await sb.from('galma_tables').select('*').eq('id',existing.serverId||existing.id).single();
+        if(error)throw error;
+        enterServerTable(row,'player');
+        return;
+      }
+      const {data:tableId,error:createError}=await sb.rpc('galma_create_casper_table');
+      if(createError)throw createError;
+      const {data:row,error:fetchError}=await sb.from('galma_tables').select('*').eq('id',tableId).single();
+      if(fetchError)throw fetchError;
+      const target=mapServerTable(row);
+      tbls=[target,...tbls.filter(t=>!t.serverBacked)];
+      curT=target;
+      hide('mRes');
+      enterServerTable(row,'player');
+    }catch(error){
+      console.error('Casper server game creation failed:',error);
+      const detail=String(error?.message||'');
+      const message=/already at another table/i.test(detail)
+        ?'Сначала завершите или покиньте другую партию.'
+        :/active session|session/i.test(detail)
+          ?'Сессия клуба обновляется. Войдите ещё раз.'
+          :'Не удалось открыть серверную партию. Проверьте соединение и попробуйте снова.';
+      pop('Каспер пока недоступен',message,true);
+      try{await refreshServerHall();}catch(refreshError){console.warn('Casper hall recovery failed:',refreshError);}
+    }finally{serverCasperCreatePending=false;}
+  }
+  async function requestServerCasperTurn(row){
+    const tableId=String(row?.id||'');
+    if(!tableId||row?.settings?.casper_bot!==true||row.status!=='playing'||
+       Number(row.state?.turn)!==2||row.state?.game_live!==true)return;
+    if(Date.now()<(serverCasperRetryAfter.get(tableId)||0))return;
+    const requestKey=tableId+':'+String(row.revision||0);
+    if(serverCasperTurnInFlight.has(requestKey))return;
+    serverCasperTurnInFlight.add(requestKey);
+    try{
+      await new Promise(resolve=>setTimeout(resolve,220));
+      const {data,error}=await sb.functions.invoke('galma-home-blocker-move',{body:{table_id:tableId}});
+      if(error)throw error;
+      serverCasperRetryCount.delete(tableId);
+      serverCasperRetryAfter.delete(tableId);
+      // Reload the committed journal as well as the board so the normal remote-move
+      // animation is driven by the server's recorded path, not a local guess.
+      await refreshActiveServerTable(tableId);
+      if(data?.table?.status==='postgame')await refreshServerHall();
+    }catch(error){
+      console.warn('Casper server turn failed; the strategy was not replaced locally:',error);
+      const count=(serverCasperRetryCount.get(tableId)||0)+1;
+      serverCasperRetryCount.set(tableId,count);
+      const delay=Math.min(10000,1500*Math.pow(1.6,Math.min(count-1,4)));
+      serverCasperRetryAfter.set(tableId,Date.now()+delay);
+      setTimeout(async()=>{
+        if(!curT||String(curT.serverId||curT.id)!==tableId||!curT.isBotPractice)return;
+        await refreshActiveServerTable(tableId);
+        const latest=await sb.from('galma_tables').select('*').eq('id',tableId).maybeSingle();
+        if(!latest.error&&latest.data)requestServerCasperTurn(latest.data);
+      },delay);
+    }finally{
+      serverCasperTurnInFlight.delete(requestKey);
+    }
+  }
   let serverChallengeTimer=null,serverChallengeDeadline=0,pendingServerRow=null,serverChallengeShownKey='';
   const localJoinTable=window.joinTable,localSitAtCurrentTable=window.sitAtCurrentTable;
+  const localStartMatch=window.startMatch,localEndG=window.endG;
   const localAnswerMatchInvite=window.answerMatchInvite,localTimeoutMatchInvite=window.timeoutMatchInvite;
   const localQuitT=window.quitT,localTap=window.tap,localCheckEnd=window.checkEnd,localSurrenderGame=window.surrenderGame;
   function animateServerRemoteMove(move){
@@ -19852,6 +19931,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       updRole();drawBoard();updBars();drawTChat();
     }
     saveRegularTableSession();
+    if(target.isBotPractice&&target.serverStatus==='playing'&&Number(target.state?.turn)===2)
+      requestServerCasperTurn(row);
     return target;
   }
   function enterServerTable(row,requestedRole){
@@ -19895,6 +19976,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if(target.serverStatus==='playing'&&requestedRole==='player')syncServerDrawOffer(row);
     if(target.serverStatus==='challenge'&&requestedRole==='player')showServerChallenge(row);
     if(target.serverStatus==='postgame')showServerChallengeResult(row);
+    if(target.isBotPractice&&target.serverStatus==='playing'&&Number(target.state?.turn)===2)
+      requestServerCasperTurn(row);
   }
   function routeResolvedServerChallenge(row){
     const uid=String(me&&me.id||'');
@@ -20066,8 +20149,23 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     }
   }
   window.joinTable=function(rl){
+    if(curT&&curT.isBotPractice===true&&!curT.serverBacked&&rl==='player')return createCasperServerGame();
     if(curT&&curT.serverBacked)return serverJoin(rl);
     return localJoinTable.apply(this,arguments);
+  };
+  window.startMatch=function(){
+    if(curT&&curT.isBotPractice===true){
+      if(curT.serverBacked)return;
+      return createCasperServerGame();
+    }
+    return localStartMatch.apply(this,arguments);
+  };
+  window.endG=function(){
+    if(curT&&curT.isBotPractice===true){
+      if(curT.serverBacked)return;
+      return createCasperServerGame();
+    }
+    return localEndG.apply(this,arguments);
   };
   window.galmaEnterLeagueServerTable=async function(tableId,requestedRole){
     await refreshServerHall();
@@ -20104,9 +20202,24 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   let rematchRequestPending=false;
   window.requestMatchInvite=async function(){
     if(role==='spectator')return pop('Вызов недоступен','Зритель не может отправлять вызов сопернику. Сначала займите игровое место.',true);
-    // Одиночная тренировка со Касперем всегда использует локальный перезапуск,
-    // даже если сама тренировочная запись помечена serverBacked.
-    if(curT&&curT.isBotPractice===true)return localRequestMatchInvite.apply(this,arguments);
+    if(curT&&curT.isBotPractice===true&&curT.serverBacked){
+      if(rematchRequestPending||curT.serverStatus!=='postgame')return;
+      rematchRequestPending=true;
+      try{
+        const {data,error}=await sb.rpc('galma_restart_casper_table',{p_table_id:curT.serverId});
+        if(error)throw error;
+        hide('mRes');
+        shownPostgameMatchId=null;
+        serverResultMatchId=null;
+        enterServerTable(data,'player');
+        await refreshServerHall();
+      }catch(error){
+        console.error('Casper server restart failed:',error);
+        pop('Новая партия не началась','Сервер не подтвердил перезапуск Каспера. Попробуйте ещё раз.',true);
+      }finally{rematchRequestPending=false;}
+      return;
+    }
+    if(curT&&curT.isBotPractice===true&&!curT.serverBacked)return createCasperServerGame();
     if(!curT||!curT.serverBacked)return localRequestMatchInvite.apply(this,arguments);
     if(rematchRequestPending||matchInvitePending)return;
     if(curT.isLeagueMatch&&curT.leagueChallengeId){
@@ -20215,6 +20328,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     }
   };
   window.tap=function(r,c){
+    if(curT&&curT.isBotPractice===true&&!curT.serverBacked){void createCasperServerGame();return;}
     if(!curT||!curT.serverBacked)return localTap.apply(this,arguments);
     if(role!=='player'||!gameLive||moveBusy)return;
     // During the opponent's turn, do not allow selecting any piece or showing move hints.
@@ -20317,6 +20431,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   };
   let serverDrawOfferBusy=false;
   window.offerDraw=async function(){
+    if(curT&&curT.isBotPractice===true)
+      return pop('Ничья','В тренировке с Каспером партия завершается по игровому результату или выходу.',true);
     if(!curT||!curT.serverBacked)return localOfferDraw.apply(this,arguments);
     if(Number(turn)!==Number(myCol))return;
     if(!gameLive||moveBusy||role!=='player'||drawOfferPending||serverDrawOfferBusy)return;
@@ -20432,11 +20548,13 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     }
   };
   window.checkEnd=function(){
+    if(curT&&curT.isBotPractice===true)return;
     if(curT&&curT.serverBacked)return;
     return localCheckEnd.apply(this,arguments);
   };
   let serverSurrenderBusy=false;
   window.surrenderGame=async function(){
+    if(curT&&curT.isBotPractice===true&&!curT.serverBacked)return createCasperServerGame();
     if(!curT||!curT.serverBacked)return localSurrenderGame.apply(this,arguments);
     if(!gameLive||moveBusy||role!=='player'||(myCol===1?m1:m2)<7||serverSurrenderBusy)return;
     const table=curT;
@@ -20774,6 +20892,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     // A result already presented in this tab must not reappear after refresh.
     try{sessionStorage.setItem(seenKey,'1');}catch(error){}
     let state=row.state||{},result=state.result||{},winner=Number(result.winner_side)||0;
+    const isCasperPractice=row.settings?.casper_bot===true;
     const matchId=String(state.match_id||'');
     if(!matchId)return;
     try{await hydrateServerHallRoster([row]);}catch(error){console.warn('Galma result player profiles unavailable:',error);}
@@ -20781,7 +20900,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     shownPostgameMatchId=matchId;
     applyServerMatchSeries(row);
     const reason=String(result.reason||'');
-    const resultP1Id=String(result.player1_id||row.player1_id||''),resultP2Id=String(result.player2_id||row.player2_id||'');
+    const resultP1Id=String(result.player1_id||row.player1_id||'');
+    const resultP2Id=isCasperPractice?GALMA_HOME_BLOCKER_BOT.id:String(result.player2_id||row.player2_id||'');
     const localSide=String(me&&me.id||'')===resultP1Id?1:2;
     postGameActionLabel=winner===0?'Ещё':(winner===localSide?'Ещё':'Реванш');
     if(reason==='draw_agreement'&&curT&&curT.serverBacked&&role==='player'){
@@ -20814,7 +20934,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const resultP2=result.player2_id||row.player2_id||resultIds.p2;
     const ownSide=String(me&&me.id||'')===String(resultP1||'')?1:2;
     const p1=findP(resultP1)||{nick:'Игрок 1',avaT:'e',avaV:'♟'};
-    const p2=findP(resultP2)||{nick:'Игрок 2',avaT:'e',avaV:'♟'};
+    const p2=isCasperPractice?GALMA_HOME_BLOCKER_BOT:(findP(resultP2)||{nick:'Игрок 2',avaT:'e',avaV:'♟'});
     const winnerPlayer=winner===1?p1:winner===2?p2:null;
     const loserPlayer=winner===1?p2:winner===2?p1:null;
      const isAri=reason==='timeout'||row.mode==='m3x3'||row.mode==='m3x4';
@@ -20832,9 +20952,12 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
          ?(isAri?'Ничья. На этот раз никто не уступил.':'Зафиксирована ничья. Результат внесён в протокол.')
          :(isAri?(won?'Красиво сыграно. Но не расслабляйся — следующий стол уже ждёт.':'Сегодня очко ушло сопернику. Реванш никто не отменял.'):(won?'Победа зафиксирована. Результат внесён в протокол.':'Поражение зафиксировано. Можно запросить следующую партию.'));
      const voiceHtml='<div class="galma-result-voice"><b>Результат</b><span>'+voice+'</span></div>';
-    const drawSeries=serverMatchSeriesScore(row),drawFmt=n=>Number.isInteger(n)?String(n):n.toFixed(1).replace('.',',');
-    const drawScoreText=drawFmt(drawSeries.p1+drawSeries.draws*.5)+' : '+drawFmt(drawSeries.p2+drawSeries.draws*.5);
-    const playerAvatar=(p,appearance='')=>'<div class="draw-player '+appearance+'"><div class="ava-big '+publicRatingStyle(p,row.mode||'total').c+'" style="width:112px;height:112px;font-size:46px;border-width:3px;cursor:pointer" onclick="openCard(\''+p.id+'\')">'+avaH(p)+'</div><b class="draw-player-name" data-result-player-name="'+escChat(String(p.id))+'" onclick="openCard(\''+p.id+'\')">'+escChat(p.nick||'Игрок')+'</b><div class="draw-rating-delta" data-result-rating-for="'+escChat(String(p.id))+'">+0</div><small class="draw-total-rating" data-result-total-for="'+escChat(String(p.id))+'">(общий: '+Math.round(Number(p.rat?.total?.r)||0)+')</small></div>';
+    const drawSeries=isCasperPractice?{p1:0,p2:0,draws:winner===0?1:0,games:1}:serverMatchSeriesScore(row),drawFmt=n=>Number.isInteger(n)?String(n):n.toFixed(1).replace('.',',');
+    const drawScoreText=isCasperPractice?'Тренировочная партия':drawFmt(drawSeries.p1+drawSeries.draws*.5)+' : '+drawFmt(drawSeries.p2+drawSeries.draws*.5);
+    const playerAvatar=(p,appearance='')=>{
+      const bot=String(p.id||'')===GALMA_HOME_BLOCKER_BOT.id,open=bot?'':' onclick="openCard(\''+p.id+'\')"';
+      return '<div class="draw-player '+appearance+'"><div class="ava-big '+publicRatingStyle(p,row.mode||'total').c+'" style="width:112px;height:112px;font-size:46px;border-width:3px;cursor:'+(bot?'default':'pointer')+'"'+open+'>'+avaH(p)+'</div><b class="draw-player-name" data-result-player-name="'+escChat(String(p.id))+'"'+open+'>'+escChat(p.nick||'Игрок')+'</b><div class="draw-rating-delta" data-result-rating-for="'+escChat(String(p.id))+'">+0</div><small class="draw-total-rating" data-result-total-for="'+escChat(String(p.id))+'">'+(bot?'Клубный бот':'(общий: '+Math.round(Number(p.rat?.total?.r)||0)+')')+'</small></div>';
+    };
     const spectator=role==='spectator';
     // When the opponent leaves an unfinished game, the remaining player gets
     // the result and waits for a new challenger; this is not a rematch offer.
@@ -20843,7 +20966,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const drawHtml=winner===0?'<div class="galma-draw-result"><div class="draw-match-score">'+drawScoreText+'<span>('+drawSeries.games+' '+(drawSeries.games===1?'партия':drawSeries.games>=2&&drawSeries.games<=4?'партии':'партий')+')</span></div><div class="draw-players-row">'+playerAvatar(p1)+'<span class="draw-handshake">🤝</span>'+playerAvatar(p2)+'</div><div class="draw-result-title">НИЧЬЯ</div></div>'+resultActions:'';
     const winnerHtml=winnerPlayer?'<div class="galma-draw-result"><div class="draw-match-score">'+drawScoreText+'<span>('+drawSeries.games+' '+(drawSeries.games===1?'партия':drawSeries.games>=2&&drawSeries.games<=4?'партии':'партий')+')</span></div><div class="draw-players-row">'+playerAvatar(loserPlayer,'draw-player-loser')+playerAvatar(winnerPlayer,'draw-player-winner')+'</div><div class="draw-result-title">ПОБЕДА</div><b class="draw-winner-name" data-result-player-name="'+escChat(String(winnerPlayer.id))+'" onclick="openCard(\''+winnerPlayer.id+'\')">'+escChat(winnerPlayer.nick||'Игрок')+'</b></div>':'';
     if($('resT'))$('resT').innerText=winner===0?'Ничья':'Победа '+(winnerPlayer?winnerPlayer.nick:(winner===1?'Белых ⚪':'Черных 🟢'));
-    const details='<div style="margin-bottom:8px;font-weight:700">'+escChat(text)+'</div>'+serverMatchScoreHtml(row);
+    const details='<div style="margin-bottom:8px;font-weight:700">'+escChat(text)+'</div>'+(isCasperPractice?'':serverMatchScoreHtml(row));
     if($('mRes'))$('mRes').classList.toggle('galma-draw-result',winner===0||winnerPlayer!==null);
     if($('resB'))$('resB').innerHTML=winner===0?drawHtml:winnerHtml+resultActions;
     serverResultModalDismissed=false;
@@ -20854,7 +20977,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       startOpponentWait();
     }
     if(serverResultMatchId!==matchId)stopServerResultPolling();
-    if(!spectator)await syncServerMatchResult(row);
+    if(!spectator&&!isCasperPractice)await syncServerMatchResult(row);
   }})();
 </script>
 

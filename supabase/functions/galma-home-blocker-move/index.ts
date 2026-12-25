@@ -176,6 +176,135 @@ function learnedPenalty(row:any):number{
 }
 function sameMove(a:any,from:string,to:string){return String(a?.from||"")+" > "+String(a?.to||"")===from+" > "+to;}
 
+type GrosTeacherReplay={initial_board:number[][];moves:any[];outcome:string;move_count:number};
+let grosTeacherCache:{loadedAt:number;rows:GrosTeacherReplay[]}|null=null;
+
+function parseReplayMove(raw:any):Move|null{
+  const parse=(value:any)=>{
+    const match=String(value||"").match(/^([0-7]),([0-7])$/);
+    return match?{r:Number(match[1]),c:Number(match[2])}:null;
+  };
+  const from=parse(raw?.from),to=parse(raw?.to);
+  return from&&to?{from,to}:null;
+}
+function rotateAndSwapBoard(board:Board):Board{
+  const out=Array.from({length:8},()=>Array(8).fill(0));
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+    const value=Number(board[r][c])||0;
+    out[7-r][7-c]=value===1?2:value===2?1:0;
+  }
+  return out;
+}
+function rotateMove(move:Move):Move{
+  return {from:{r:7-move.from.r,c:7-move.from.c},to:{r:7-move.to.r,c:7-move.to.c}};
+}
+function boardFingerprint(board:Board):string{
+  return board.map(row=>row.join("")).join("");
+}
+function boardSimilarity(a:Board,b:Board):number{
+  let same=0;
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(Number(a[r][c])===Number(b[r][c]))same++;
+  return same;
+}
+function matchingHumanSuffix(current:Move[],teacher:Move[]):number{
+  const max=Math.min(4,current.length,teacher.length);
+  for(let n=max;n>=1;n--){
+    let same=true;
+    for(let i=1;i<=n;i++){
+      const a=current[current.length-i],b=teacher[teacher.length-i];
+      if(!a||!b||key(a.from.r,a.from.c)!==key(b.from.r,b.from.c)||
+         key(a.to.r,a.to.c)!==key(b.to.r,b.to.c)){same=false;break;}
+    }
+    if(same)return n;
+  }
+  return 0;
+}
+async function findGrosTeacherMove(board:Board,history:any[],serviceClient:any):Promise<Move|null>{
+  const now=Date.now();
+  if(!grosTeacherCache||now-grosTeacherCache.loadedAt>60000){
+    let rows:GrosTeacherReplay[]=[];
+    try{
+      const {data:teacher,error:teacherError}=await serviceClient.from("profiles")
+        .select("id").eq("nickname","Gros").maybeSingle();
+      if(!teacherError&&teacher?.id){
+        const {data:replays,error:replayError}=await serviceClient.from("galma_home_blocker_replays")
+          .select("initial_board,moves,outcome,move_count")
+          .eq("user_id",teacher.id).eq("bot_key","galma_home_blocker_3x4")
+          .eq("mode","m3x4").eq("outcome","win")
+          .gte("move_count",20).order("created_at",{ascending:false}).limit(12);
+        if(!replayError)rows=(replays||[]) as GrosTeacherReplay[];
+      }
+    }catch(error){console.warn("Gros teacher replay lookup failed:",error);}
+    grosTeacherCache={loadedAt:now,rows};
+  }
+  if(!grosTeacherCache.rows.length)return null;
+
+  const currentHumanMoves:Move[]=history.filter((item:any)=>Number(item?.side)===1)
+    .map((item:any)=>parseReplayMove(item)).filter((move:Move|null):move is Move=>Boolean(move));
+  if(!currentHumanMoves.length)return null;
+  const legalNow=legalMoves(board,2);
+  let best:Move|null=null,bestScore=-1;
+  const currentFingerprint=boardFingerprint(board);
+
+  for(const replay of grosTeacherCache.rows){
+    const initial=replay?.initial_board as Board;
+    if(!Array.isArray(initial)||initial.length!==8||initial.some(row=>!Array.isArray(row)||row.length!==8))continue;
+    if(!Array.isArray(replay.moves))continue;
+
+    // Gros was the human side (side 1) in his recorded Casper games.
+    // Reconstruct that replay in its original orientation, then rotate/swap
+    // each response into the current bot's side and board orientation.
+    let teacherBoard:Board=initial.map(row=>row.map(value=>Number(value)||0));
+    const teacherOpponentMoves:Move[]=[];
+    let hasSeenOpponentMove=false;
+
+    for(const raw of replay.moves){
+      const original=parseReplayMove(raw);
+      if(!original)break;
+      const originalSide=Number(raw?.side);
+
+      if(originalSide===2){
+        const opponentMove=legalMoves(teacherBoard,2).find(m=>
+          key(m.from.r,m.from.c)===key(original.from.r,original.from.c)&&
+          key(m.to.r,m.to.c)===key(original.to.r,original.to.c));
+        if(!opponentMove)break;
+        teacherBoard=applyMove(teacherBoard,opponentMove);
+        teacherOpponentMoves.push(rotateMove(opponentMove));
+        hasSeenOpponentMove=true;
+        continue;
+      }
+
+      if(originalSide===1){
+        const grosMove=legalMoves(teacherBoard,1).find(m=>
+          key(m.from.r,m.from.c)===key(original.from.r,original.from.c)&&
+          key(m.to.r,m.to.c)===key(original.to.r,original.to.c));
+        if(!grosMove)break;
+
+        if(hasSeenOpponentMove){
+          const currentOrientation=rotateAndSwapBoard(teacherBoard);
+          const grosReply=rotateMove(grosMove);
+          const exact=boardFingerprint(currentOrientation)===currentFingerprint;
+          const suffix=matchingHumanSuffix(currentHumanMoves,teacherOpponentMoves);
+          const similarity=boardSimilarity(board,currentOrientation);
+          const score=exact?10000:
+            (suffix>=2&&similarity>=42?suffix*100+similarity:
+             suffix===1&&similarity>=56?100+similarity:-1);
+          if(score>bestScore){
+            const legalCopy=legalNow.find(m=>
+              key(m.from.r,m.from.c)===key(grosReply.from.r,grosReply.from.c)&&
+              key(m.to.r,m.to.c)===key(grosReply.to.r,grosReply.to.c));
+            if(legalCopy){best=legalCopy;bestScore=score;}
+          }
+        }
+        teacherBoard=applyMove(teacherBoard,grosMove);
+        continue;
+      }
+      break;
+    }
+  }
+  return best;
+}
+
 Deno.serve(async (req:Request)=>{
   if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
   if(req.method!=="POST")return fail("Method not allowed",405);
@@ -186,14 +315,75 @@ Deno.serve(async (req:Request)=>{
   const userClient=createClient(url,anon,{global:{headers:{Authorization:auth}}});
   const {data:userData,error:userError}=await userClient.auth.getUser();
   if(userError||!userData.user)return fail("Authentication required",401);
+
   let body:any;try{body=await req.json();}catch{return fail("Invalid JSON");}
-  const board=body?.board as Board,history=Array.isArray(body?.moveHistory)?body.moveHistory.slice(-100):[];
-  if(!Array.isArray(board)||board.length!==8||board.some(row=>!Array.isArray(row)||row.length!==8||row.some(v=>![0,1,2].includes(v))))return fail("Invalid board");
-  const roots=legalMoves(board,2).map(m=>({m,board:applyMove(board,m)})).sort((a,b)=>positionScore(b.board,history)-positionScore(a.board,history)).slice(0,10);
-  if(!roots.length)return new Response(JSON.stringify({move:null,source:"server"}),{headers:{...cors,"Content-Type":"application/json"}});
+  const tableId=String(body?.table_id||"");
+  if(!/^[0-9a-f-]{36}$/i.test(tableId))return fail("A valid server table_id is required");
+
   const serviceClient=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
+  const {data:table,error:tableError}=await serviceClient.from("galma_tables").select("*").eq("id",tableId).maybeSingle();
+  if(tableError)return fail("Server table lookup failed",503);
+  if(!table)return fail("Server table not found",404);
+  if(table.settings?.casper_bot!==true||table.mode!=="m3x4"||
+     String(table.player1_id||"")!==String(userData.user.id)||table.player2_id!==null)
+    return fail("This is not your Casper practice table",403);
+  if(table.status!=="playing"||Number(table.state?.turn)!==2||table.state?.game_live!==true)
+    return new Response(JSON.stringify({ignored:true,table}),{headers:{...cors,"Content-Type":"application/json"}});
+
+  const board=table.state?.board as Board;
+  if(!Array.isArray(board)||board.length!==8||board.some(row=>!Array.isArray(row)||row.length!==8||row.some(v=>![0,1,2].includes(v))))
+    return fail("The server board is invalid",500);
+
+  const matchId=String(table.state?.match_id||"");
+  if(!matchId)return fail("Server match identifier is missing",500);
+  const {data:journal,error:journalError}=await serviceClient.from("galma_table_moves")
+    .select("seq,side,from_row,from_col,to_row,to_col")
+    .eq("table_id",tableId).eq("match_id",matchId).order("seq",{ascending:true});
+  if(journalError)return fail("Server move history unavailable",503);
+  const history=(journal||[]).map((move:any)=>({
+    seq:Number(move.seq)||0,
+    side:Number(move.side)||0,
+    from:key(Number(move.from_row),Number(move.from_col)),
+    to:key(Number(move.to_row),Number(move.to_col))
+  })).slice(-100);
+
+  // First try to replay a legal Gros response when this opponent sequence or
+  // exact position is present in his completed winning games. Otherwise the
+  // established Casper search and Gros-memory weighting remain the fallback.
+  const grosMove=await findGrosTeacherMove(board,history,serviceClient);
+  if(grosMove){
+    const {data:copied,error:copyError}=await serviceClient.rpc("galma_casper_submit_bot_move",{
+      p_table_id:tableId,p_expected_revision:Number(table.revision),
+      p_from_row:grosMove.from.r,p_from_col:grosMove.from.c,
+      p_to_row:grosMove.to.r,p_to_col:grosMove.to.c
+    });
+    if(!copyError){
+      return new Response(JSON.stringify({move:grosMove,source:"gros-copy",table:copied}),{
+        headers:{...cors,"Content-Type":"application/json"}
+      });
+    }
+    if(/outdated|revision|not casper turn/i.test(String(copyError.message||""))){
+      const {data:latest}=await serviceClient.from("galma_tables").select("*").eq("id",tableId).maybeSingle();
+      return new Response(JSON.stringify({ignored:true,table:latest||null}),{headers:{...cors,"Content-Type":"application/json"}});
+    }
+    console.warn("Gros-copy move was not committed; using Casper's regular strategy:",copyError);
+  }
+
+  const roots=legalMoves(board,2).map(m=>({m,board:applyMove(board,m)}))
+    .sort((a,b)=>positionScore(b.board,history)-positionScore(a.board,history)).slice(0,6);
+
+  if(!roots.length){
+    const {data:finished,error:finishError}=await serviceClient.rpc("galma_casper_submit_bot_move",{
+      p_table_id:tableId,p_expected_revision:Number(table.revision),
+      p_from_row:null,p_from_col:null,p_to_row:null,p_to_col:null
+    });
+    if(finishError)return fail("Could not commit Casper's no-move result",409);
+    return new Response(JSON.stringify({move:null,source:"server",table:finished}),{headers:{...cors,"Content-Type":"application/json"}});
+  }
+
   const keys=[...roots.map(x=>actionKey(board,x.m)),...roots.map(x=>generalizedDefenseKey(board,x.m,history))];
-  const {data:memory,error:memoryError}=await serviceClient.from("galma_home_blocker_strategy_memory").select("action_key,regret_sum,reward_sum,weight_sum").in("action_key",keys);
+  const {data:memory,error:memoryError}=await serviceClient.from("galma_home_blocker_strategy_memory")
+    .select("action_key,regret_sum,reward_sum,weight_sum").in("action_key",keys);
   if(memoryError)return fail("Strategy memory unavailable",503);
   const memoryMap=new Map((memory||[]).map((row:any)=>[row.action_key,row]));
   const recent=history.filter((x:any)=>Number(x?.side)===2).slice(-4);
@@ -210,7 +400,7 @@ Deno.serve(async (req:Request)=>{
     const loopPenalty=blockadeHeld?0:((repeated?1800:0)+(reversed?1250:0));
     const exactPenalty=learnedPenalty(memoryMap.get(actionKey(board,root.m)));
     const generalPenalty=learnedPenalty(memoryMap.get(generalizedDefenseKey(board,root.m,history)))*0.7;
-    return {move:root.m,score:search(root.board,1,3,-Infinity,Infinity,history)-exactPenalty-generalPenalty-loopPenalty+pairExitBonus(board,root.m)};
+    return {move:root.m,score:search(root.board,1,2,-Infinity,Infinity,history)-exactPenalty-generalPenalty-loopPenalty+pairExitBonus(board,root.m)};
   }).sort((a,b)=>b.score-a.score);
   const bestScore=scored[0].score,near=scored.filter(x=>bestScore-x.score<=18);
   const boardKey=hash36(board.map(row=>row.join("")).join("")+"|"+history.length);
@@ -219,5 +409,20 @@ Deno.serve(async (req:Request)=>{
   if(!blockadeHeld&&previous&&String(previous.from)+">"+String(previous.to)===key(chosen.from.r,chosen.from.c)+">"+key(chosen.to.r,chosen.to.c)){
     chosen=scored.find(x=>String(previous.from)+">"+String(previous.to)!==key(x.move.from.r,x.move.from.c)+">"+key(x.move.to.r,x.move.to.c))?.move||chosen;
   }
-  return new Response(JSON.stringify({move:chosen,source:"server",strategySamples:memory?.length||0}),{headers:{...cors,"Content-Type":"application/json"}});
+
+  const {data:committed,error:commitError}=await serviceClient.rpc("galma_casper_submit_bot_move",{
+    p_table_id:tableId,p_expected_revision:Number(table.revision),
+    p_from_row:chosen.from.r,p_from_col:chosen.from.c,
+    p_to_row:chosen.to.r,p_to_col:chosen.to.c
+  });
+  if(commitError){
+    if(/outdated|revision|not casper turn/i.test(String(commitError.message||""))){
+      const {data:latest}=await serviceClient.from("galma_tables").select("*").eq("id",tableId).maybeSingle();
+      return new Response(JSON.stringify({ignored:true,table:latest||null}),{headers:{...cors,"Content-Type":"application/json"}});
+    }
+    return fail("Casper's move was not accepted by the server",409);
+  }
+  return new Response(JSON.stringify({move:chosen,source:"server",strategySamples:memory?.length||0,table:committed}),{
+    headers:{...cors,"Content-Type":"application/json"}
+  });
 });
