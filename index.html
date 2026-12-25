@@ -19317,7 +19317,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         const state=row&&row.state||{},result=state.result||{};
         const p1=String(result.player1_id||row.player1_id||'');
         const p2=String(result.player2_id||row.player2_id||'');
-        return ['waiting','postgame'].includes(String(row.status))&&
+        return row.settings?.casper_bot!==true&&['waiting','postgame'].includes(String(row.status))&&
           String(state.match_id||'')!==''&&['resignation','surrender','draw_agreement'].includes(String(result.reason||''))&&
           (p1===uid||p2===uid);
       });
@@ -19401,7 +19401,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   async function refreshVisibleServerRatings(){
     if(visibleRatingsRefreshBusy||serverResultBusy||!me||!me.id||Date.now()-lastVisibleRatingsRefresh<3000)return;
     const ids=[...new Set([String(me.id),...tbls.filter(t=>t&&t.serverBacked).flatMap(t=>[t.p1,t.p2,...(t.sp||[])])
-      .filter(id=>id&&id!=='me').map(String)])];
+      .filter(id=>id&&id!=='me'&&String(id)!==String(GALMA_HOME_BLOCKER_BOT.id)).map(String)])];
     if(!ids.length)return;
     visibleRatingsRefreshBusy=true;lastVisibleRatingsRefresh=Date.now();const requestVersion=++visibleRatingRefreshVersion;
     try{
