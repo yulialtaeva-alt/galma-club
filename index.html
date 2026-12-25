@@ -24022,12 +24022,13 @@ function setClubRulesTab(tab){
   homeBlockerStartedAt=Date.parse(row.started_at)||Date.now();
   curT.state.board=brd.map(r=>r.slice());curT.state.turn=turn;
   curT.state.m1=m1;curT.state.m2=m2;curT.state.gameLive=gameLive;
-  curT.state.gameStartedAt=homeBlockerStartedAt;curT.state.moveHistory=moveHistory.slice();
+  curT.state.gameStartedAt=homeBlockerStartedAt;curT.state.moveHistory=moveHistory.slice();curT.state.postGameDeadline=0;curT.state.waitDeadline=0;postGameDeadline=0;waitOpponentDeadline=0;matchInvitePending=false;
   sel=null;hints=[];moveBusy=false;
   tms={t1:curT.tSec||10,r1:curT.rSec||120,t2:curT.tSec||10,r2:curT.rSec||120};
  }
  async function startCasperServerSession(){
   if(!me||!me.id||isGuest)return pop('Вход необходим','Для игры с Каспером войдите в клуб.',true);
+  if(gameLive&&curT&&String(curT.id)!==BOT_ID&&role==='player')return pop('Партия ещё идёт','Сначала завершите текущую партию или выйдите из неё.',true);
   const sb=client();if(!sb)return pop('Связь с клубом недоступна','Не удалось подключиться к серверу. Партия не запущена.',true);
   if(me.invisibilityCloak)try{await removeCloakForNormalPlay()}catch(error){return;}
   if(typeof ensureHomeBlockerTable==='function')ensureHomeBlockerTable();
@@ -24073,7 +24074,7 @@ function setClubRulesTab(tab){
     const reason=row.result_reason==='home'?(winner===1?'Белые завели все шашки в дом!':'Чёрные завели все шашки в дом!'):
       row.result_reason==='exit_limit'||row.result_reason==='exit_limit_draw'?'После 30 ходов определён результат выхода из дома.':
       row.result_reason==='move_limit'||row.result_reason==='move_limit_draw'?'Достигнут предел ходов.':'Партия завершена.';
-    endG(winner,reason);
+    gameLive=true;endG(winner,reason);
     await sb.rpc('galma_casper_presence_heartbeat',{p_active:false});
    }else if(turn===2){
     scheduleHomeBlockerMove();
@@ -24086,7 +24087,7 @@ function setClubRulesTab(tab){
     applySession(data,await loadMoves(sessionId));drawBoard();updBars();
     if(data.status==='completed'){
      const winner=Number(data.winner_side)||0;
-     endG(winner,data.result_reason==='home'?(winner===1?'Белые завели все шашки в дом!':'Чёрные завели все шашки в дом!'):'Партия завершена.');
+     gameLive=true;endG(winner,data.result_reason==='home'?(winner===1?'Белые завели все шашки в дом!':'Чёрные завели все шашки в дом!'):'Партия завершена.');
      await sb.rpc('galma_casper_presence_heartbeat',{p_active:false});
     }else if(gameLive&&turn===2)scheduleHomeBlockerMove();
    }catch(readFailure){
@@ -24105,7 +24106,7 @@ function setClubRulesTab(tab){
    if(error)throw error;
    const row=rowOf(data);if(!row||!row.id)throw new Error('Сервер не подтвердил завершение партии.');
    applySession(row,await loadMoves(sessionId));drawBoard();updBars();
-   endG(Number(row.winner_side)||0,reason==='bot_no_moves'?'У Каспера не осталось допустимых ходов.':'Партия завершена.');
+   gameLive=true;endG(Number(row.winner_side)||0,reason==='bot_no_moves'?'У Каспера не осталось допустимых ходов.':'Партия завершена.');
    await sb.rpc('galma_casper_presence_heartbeat',{p_active:false});
   }catch(error){
    console.error('Casper finish was not confirmed:',error);
