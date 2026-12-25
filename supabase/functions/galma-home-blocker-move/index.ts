@@ -189,7 +189,10 @@ Deno.serve(async (req:Request)=>{
   let body:any;try{body=await req.json();}catch{return fail("Invalid JSON");}
   const board=body?.board as Board,history=Array.isArray(body?.moveHistory)?body.moveHistory.slice(-100):[];
   if(!Array.isArray(board)||board.length!==8||board.some(row=>!Array.isArray(row)||row.length!==8||row.some(v=>![0,1,2].includes(v))))return fail("Invalid board");
-  const roots=legalMoves(board,2).map(m=>({m,board:applyMove(board,m)})).sort((a,b)=>positionScore(b.board,history)-positionScore(a.board,history)).slice(0,10);
+  // Keep the server calculation inside the Edge Function CPU budget. Gros replay memory
+  // supplies the opening/defensive knowledge; minimax is a bounded tie-breaker, not an
+  // unbounded search over every candidate.
+  const roots=legalMoves(board,2).map(m=>({m,board:applyMove(board,m)})).sort((a,b)=>positionScore(b.board,history)-positionScore(a.board,history)).slice(0,6);
   if(!roots.length)return new Response(JSON.stringify({move:null,source:"server"}),{headers:{...cors,"Content-Type":"application/json"}});
   const serviceClient=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
   const keys=[...roots.map(x=>actionKey(board,x.m)),...roots.map(x=>generalizedDefenseKey(board,x.m,history))];
@@ -210,7 +213,7 @@ Deno.serve(async (req:Request)=>{
     const loopPenalty=blockadeHeld?0:((repeated?1800:0)+(reversed?1250:0));
     const exactPenalty=learnedPenalty(memoryMap.get(actionKey(board,root.m)));
     const generalPenalty=learnedPenalty(memoryMap.get(generalizedDefenseKey(board,root.m,history)))*0.7;
-    return {move:root.m,score:search(root.board,1,3,-Infinity,Infinity,history)-exactPenalty-generalPenalty-loopPenalty+pairExitBonus(board,root.m)};
+    return {move:root.m,score:search(root.board,1,2,-Infinity,Infinity,history)-exactPenalty-generalPenalty-loopPenalty+pairExitBonus(board,root.m)};
   }).sort((a,b)=>b.score-a.score);
   const bestScore=scored[0].score,near=scored.filter(x=>bestScore-x.score<=18);
   const boardKey=hash36(board.map(row=>row.join("")).join("")+"|"+history.length);
