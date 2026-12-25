@@ -10980,9 +10980,8 @@ async function joinPreviewTable(newRole){
   if(isKasper){
     if(newRole!=='player')return;
     if(gameLive&&activeTableId&&role==='player')return pop('Партия ещё идёт','Сначала завершите текущую партию или выйдите из неё.',true);
-    // Each visitor has their own browser-local hall state. Reuse the original
-    // Casper table ID so existing game state, resume checks and replay records
-    // continue to work; the server presence roster is shared separately.
+    // The visible Casper tile is only a lobby entry point. The actual practice
+    // table is created and restored from galma_tables on the server.
     curT=lobby;hide('mPrev');return joinTable('player');
   }
   if(!lobby.serverBacked&&gameLive&&activeTableId&&String(activeTableId)!==String(lobby.id)&&role==='player')return pop('Партия ещё идёт','Сначала завершите текущую партию или выйдите из неё.',true);
@@ -19742,6 +19741,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   }
   let serverChallengeTimer=null,serverChallengeDeadline=0,pendingServerRow=null,serverChallengeShownKey='';
   const localJoinTable=window.joinTable,localSitAtCurrentTable=window.sitAtCurrentTable;
+  const localStartMatch=window.startMatch,localEndG=window.endG;
   const localAnswerMatchInvite=window.answerMatchInvite,localTimeoutMatchInvite=window.timeoutMatchInvite;
   const localQuitT=window.quitT,localTap=window.tap,localCheckEnd=window.checkEnd,localSurrenderGame=window.surrenderGame;
   function animateServerRemoteMove(move){
@@ -20153,6 +20153,20 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if(curT&&curT.serverBacked)return serverJoin(rl);
     return localJoinTable.apply(this,arguments);
   };
+  window.startMatch=function(){
+    if(curT&&curT.isBotPractice===true){
+      if(curT.serverBacked)return;
+      return createCasperServerGame();
+    }
+    return localStartMatch.apply(this,arguments);
+  };
+  window.endG=function(){
+    if(curT&&curT.isBotPractice===true){
+      if(curT.serverBacked)return;
+      return createCasperServerGame();
+    }
+    return localEndG.apply(this,arguments);
+  };
   window.galmaEnterLeagueServerTable=async function(tableId,requestedRole){
     await refreshServerHall();
     const {data:row,error}=await sb.from('galma_tables').select('*').eq('id',tableId).single();
@@ -20205,7 +20219,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       }finally{rematchRequestPending=false;}
       return;
     }
-    if(curT&&curT.isBotPractice===true)return localRequestMatchInvite.apply(this,arguments);
+    if(curT&&curT.isBotPractice===true&&!curT.serverBacked)return createCasperServerGame();
     if(!curT||!curT.serverBacked)return localRequestMatchInvite.apply(this,arguments);
     if(rematchRequestPending||matchInvitePending)return;
     if(curT.isLeagueMatch&&curT.leagueChallengeId){
@@ -20314,6 +20328,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     }
   };
   window.tap=function(r,c){
+    if(curT&&curT.isBotPractice===true&&!curT.serverBacked){void createCasperServerGame();return;}
     if(!curT||!curT.serverBacked)return localTap.apply(this,arguments);
     if(role!=='player'||!gameLive||moveBusy)return;
     // During the opponent's turn, do not allow selecting any piece or showing move hints.
@@ -20416,6 +20431,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   };
   let serverDrawOfferBusy=false;
   window.offerDraw=async function(){
+    if(curT&&curT.isBotPractice===true&&!curT.serverBacked)return createCasperServerGame();
     if(!curT||!curT.serverBacked)return localOfferDraw.apply(this,arguments);
     if(Number(turn)!==Number(myCol))return;
     if(!gameLive||moveBusy||role!=='player'||drawOfferPending||serverDrawOfferBusy)return;
@@ -20531,11 +20547,13 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     }
   };
   window.checkEnd=function(){
+    if(curT&&curT.isBotPractice===true)return;
     if(curT&&curT.serverBacked)return;
     return localCheckEnd.apply(this,arguments);
   };
   let serverSurrenderBusy=false;
   window.surrenderGame=async function(){
+    if(curT&&curT.isBotPractice===true&&!curT.serverBacked)return createCasperServerGame();
     if(!curT||!curT.serverBacked)return localSurrenderGame.apply(this,arguments);
     if(!gameLive||moveBusy||role!=='player'||(myCol===1?m1:m2)<7||serverSurrenderBusy)return;
     const table=curT;
