@@ -19682,7 +19682,6 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         const {data:row,error}=await sb.from('galma_tables').select('*').eq('id',existing.serverId||existing.id).single();
         if(error)throw error;
         enterServerTable(row,'player');
-        hide('mRes');
         return;
       }
       const {data:tableId,error:createError}=await sb.rpc('galma_create_casper_table');
