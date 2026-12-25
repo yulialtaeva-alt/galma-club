@@ -17214,7 +17214,7 @@ function avatar(id){const p=getPerson(id);try{return p?avaH(p):'♟'}catch(e){re
 function seedUpcoming(){return;}
 /* legacy local schedule disabled: Saturday schedule is server-owned. */
 function legacySeedUpcomingDisabled(){
- if(serverRows)return;
+ if(serverRows||!rautLaunchEnabled)return;
  const now=mskNow(),today=dateKey(now),days=[];
  for(let i=0;i<35;i++){const d=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+i));if(d.getUTCDay()===6)days.push(dateKey(d));}
  const rows=read();let changed=false;
@@ -17248,7 +17248,7 @@ function statusText(r){
 }
 function fmt(ms){const sec=Math.max(0,Math.floor(ms/1000)),d=Math.floor(sec/86400),h=Math.floor(sec%86400/3600),m=Math.floor(sec%3600/60),s=sec%60;return(d?d+'д ':'')+pad(h)+':'+pad(m)+':'+pad(s)}
 function updateStatus(){
- if(serverRows)return;
+ if(serverRows||!rautLaunchEnabled)return;
  const rows=read(),now=Date.now();let changed=false;
  rows.forEach(r=>{
   if(['complete','cancelled','bracket','live'].includes(r.status))return;
@@ -17375,7 +17375,7 @@ window.galmaRautOpen=async function(id,matchId){
 };
 let rautAutoOpening=false;
 function maybeAutoOpenReadyMatch(){
- if(rautAutoOpening||isGuest||!me?.id||(gameLive&&role==='player'))return false;
+ if(!rautLaunchEnabled||rautAutoOpening||isGuest||!me?.id||(gameLive&&role==='player'))return false;
  const active=activeRautIds();
  for(const id of active){
   const r=read().find(x=>x.id===id);
