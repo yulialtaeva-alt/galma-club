@@ -8971,6 +8971,13 @@ body:has(#mainWrap > #vAuth:not(.hidden)) #vGame{
 </style>
 </style>
 
+<style id="galma-mirror-warning-style">
+/* Предупреждение о зеркальном ходе — в фирменной бордово-золотой гамме клуба. */
+#mAl.galma-mirror-warning .modal-win{background:linear-gradient(155deg,#241116 0%,#120b0e 100%)!important;border:1px solid rgba(198,157,91,.72)!important;border-radius:16px!important;box-shadow:0 18px 55px rgba(0,0,0,.62),inset 0 0 0 1px rgba(255,230,184,.07)!important;color:#ead9bd!important}
+#mAl.galma-mirror-warning #alT{color:#e4c18a!important;font-family:Forum,serif!important;letter-spacing:.035em}
+#mAl.galma-mirror-warning #alM{color:#e7d8c4!important;line-height:1.55!important}
+#mAl.galma-mirror-warning .modal-win button{background:linear-gradient(180deg,#8c3545,#5b202d)!important;border:1px solid #c59a62!important;border-radius:9px!important;color:#fff0d6!important}
+</style>
 </head>
 <body>
 <script id="galma-legacy-league-data-migration">
@@ -9480,7 +9487,7 @@ body:has(#mainWrap > #vAuth:not(.hidden)) #vGame{
 
     <div class="galma-dialogue-section">5. Правило двенадцатого личного хода</div>
     <article class="galma-dialogue-row galma-dialogue-morty"><div class="galma-dialogue-avatar" data-avatar="morty" aria-label="Аватар Морти"><span>М</span></div><div class="galma-dialogue-body"><div class="galma-dialogue-name">Морти</div><div class="galma-dialogue-bubble">В игре предусмотрено отдельное ограничение, связанное с зеркальным повторением ходов.</div></div></article>
-    <article class="galma-dialogue-row galma-dialogue-ari"><div class="galma-dialogue-avatar" data-avatar="ari" aria-label="Аватар Ари"><span>А</span></div><div class="galma-dialogue-body"><div class="galma-dialogue-name">Ари</div><div class="galma-dialogue-bubble">На двенадцатом личном ходу игроку нельзя ответить точным зеркальным повторением непосредственно предыдущего хода соперника. Это специальное ограничение игрового механизма, а не общее правило автоматической ничьей при повторении позиции.</div></div></article>
+    <article class="galma-dialogue-row galma-dialogue-ari"><div class="galma-dialogue-avatar" data-avatar="ari" aria-label="Аватар Ари"><span>А</span></div><div class="galma-dialogue-body"><div class="galma-dialogue-name">Ари</div><div class="galma-dialogue-bubble">На двенадцатом личном ходу система сравнивает расстановку шашек на доске. Если позиции шашек обоих игроков полностью зеркальны, нельзя сделать ход, который повторяет зеркальное отражение последнего хода соперника. Запрещён только этот конкретный ответ: любой другой допустимый ход разрешён. Если расстановка отличается хотя бы одной шашкой, ограничение не срабатывает.</div></div></article>
 
     <div class="galma-dialogue-section">6. Повторные партии и реванши</div>
     <article class="galma-dialogue-row galma-dialogue-ari"><div class="galma-dialogue-avatar" data-avatar="ari" aria-label="Аватар Ари"><span>А</span></div><div class="galma-dialogue-body"><div class="galma-dialogue-name">Ари</div><div class="galma-dialogue-bubble">Проиграл? Не беда. Можно попросить реванш! Повторная встреча сама по себе не запрещена, и каждая обычная завершённая рейтинговая партия учитывается по общим правилам.</div></div></article>
@@ -10256,6 +10263,7 @@ function loadTableState(t){
 
 function pop(t,m,err){
  const alert=$('mAl');
+ if(alert)alert.classList.toggle('galma-mirror-warning',/зеркальн/i.test(String(t)+' '+String(m)));
  $('alT').innerText=t;
  $('alT').style.color=err?'#e74c3c':'#2ecc71';
  $('alM').innerText=m;
@@ -12526,13 +12534,22 @@ function mirrorMove(move){
   const mirrorCoord=coord=>{const [r,c]=coord.split(',').map(Number);return `${7-r},${7-c}`;};
   return `${mirrorCoord(move.from)}>${mirrorCoord(move.to)}`;
 }
+function isMirroredBoardPosition(board){
+  if(!Array.isArray(board)||board.length!==8||board.some(row=>!Array.isArray(row)||row.length!==8))return false;
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+    const here=Number(board[r][c])||0,opposite=Number(board[7-r][7-c])||0;
+    if(here===(opposite===1?2:opposite===2?1:0))continue;
+    return false;
+  }
+  return true;
+}
 function isRepeatedMove(side,from,to){
-  // Зеркальный ответ проверяется только на 12-м личном ходу игрока.
-  const ownMoves=moveHistory.filter(x=>x.side===side);
-  const ownMoveNo=ownMoves.length+1;
-  if(ownMoveNo!==12)return false;
+  // На 12-м личном ходу запрещён только зеркальный ответ на последний ход соперника,
+  // и только если текущая расстановка шашек на доске полностью зеркальна.
+  const ownMoves=moveHistory.filter(x=>Number(x.side)===Number(side));
+  if(ownMoves.length+1!==12||!isMirroredBoardPosition(brd))return false;
   const candidate=`${from.r},${from.c}>${to.r},${to.c}`;
-  const opponentMoves=moveHistory.filter(x=>x.side!==side);
+  const opponentMoves=moveHistory.filter(x=>Number(x.side)!==Number(side));
   if(!opponentMoves.length)return false;
   const lastOpponent=opponentMoves[opponentMoves.length-1];
   return candidate===mirrorMove(lastOpponent);
