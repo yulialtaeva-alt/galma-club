@@ -22323,7 +22323,7 @@ async function refreshRemoteProfiles(){
   card.onclick=function(){if(typeof window.openPrev==='function')window.openPrev(BOT_ID);};
   let meta=card.querySelector('.casper-hall-meta');
   if(!meta){meta=document.createElement('div');meta.className='casper-hall-meta';meta.style.cssText='font-size:11px;color:#e8c88e;text-align:center;margin-top:6px';card.appendChild(meta);}
-  meta.innerHTML='<b>'+roster.length+'</b>';
+  meta.innerHTML='<svg class="casper-count-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 11a3.2 3.2 0 1 0 0-6.4A3.2 3.2 0 0 0 9 11Zm7.2-.5a2.7 2.7 0 1 0 0-5.4 2.7 2.7 0 0 0 0 5.4ZM2.8 19.2c.2-3.1 2.5-5.2 6.2-5.2s6 2.1 6.2 5.2v.6H2.8v-.6Zm13.3.6v-.7a6.1 6.1 0 0 0-1.6-3.9c.7-.5 1.6-.8 2.7-.8 2.5 0 4.1 1.6 4.3 4.2v1.2h-5.4Z" fill="currentColor"/></svg><b>'+roster.length+'</b>';
  }
  async function refreshRosterAndPaint(force){
   await loadRoster(Boolean(force));
@@ -23454,6 +23454,57 @@ function setClubRulesTab(tab){
   });
 })();
 </script>
+
+<style id="galma-landscape-background-and-casper-count-fix">
+/* Keep the landscape hall artwork fitted to the viewport while the page scrolls. */
+@media (orientation:landscape) and (min-width:768px){
+  body.in-hall::before{
+    position:fixed!important;
+    inset:0!important;
+    width:100vw!important;
+    height:100dvh!important;
+    background-size:100% 100%,100% 100%!important;
+    background-position:center center,center center!important;
+    background-repeat:no-repeat,no-repeat!important;
+    background-attachment:scroll!important;
+    transform:none!important;
+    will-change:auto!important;
+  }
+}
+/* Casper's active-player counter stays compact and centered inside its table card. */
+#tabHall .t-card .casper-hall-meta,
+.t-card .casper-hall-meta{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:5px!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  box-sizing:border-box!important;
+  padding:3px 4px!important;
+  overflow:hidden!important;
+  white-space:nowrap!important;
+  font-size:11px!important;
+  line-height:1.15!important;
+}
+.casper-hall-meta .casper-count-icon{
+  display:block!important;
+  flex:0 0 14px!important;
+  width:14px!important;
+  height:14px!important;
+  color:#e8c88e!important;
+}
+.casper-hall-meta b{
+  display:block!important;
+  min-width:0!important;
+  max-width:100%!important;
+  font-size:12px!important;
+  line-height:1!important;
+  font-weight:800!important;
+  font-variant-numeric:tabular-nums!important;
+}
+</style>
 </body>
 </html>
 
