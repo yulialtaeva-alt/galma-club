@@ -20040,6 +20040,13 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       try{
         const {data,error}=await sb.rpc('galma_expire_table_challenge',{p_table_id:targetId(row)});
         if(error)throw error;
+        if(data&&data.status==='challenge'){
+          // The server keeps a short delivery grace window so a tap made
+          // before zero is not lost to network latency or device clock skew.
+          serverChallengeDeadline=Date.now()+1000;
+          serverChallengeTimer=setInterval(tick,500);
+          return;
+        }
         routeResolvedServerChallenge(data);
         await refreshServerHall();
       }catch(error){
@@ -20617,11 +20624,14 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   let serverSurrenderBusy=false;
   window.surrenderGame=async function(){
     if(!curT||!curT.serverBacked)return localSurrenderGame.apply(this,arguments);
-    if(!gameLive||moveBusy||role!=='player'||(myCol===1?m1:m2)<7||serverSurrenderBusy)return;
+    // The server serializes surrender with moves and other terminal actions.
+    // Do not silently reject the button merely because a move animation/request is pending.
+    if(role!=='player'||serverSurrenderBusy)return;
     const table=curT;
     serverSurrenderBusy=true;
     const confirmButton=document.querySelector('#mSurrAsk button');
-    if(confirmButton)confirmButton.disabled=true;
+    const confirmLabel=confirmButton?confirmButton.textContent:'Сдаться';
+    if(confirmButton){confirmButton.disabled=true;confirmButton.textContent='Сдаёмся…';}
     try{
       hide('mSurrAsk');
       const {data,error}=await sb.rpc('galma_surrender_match',{p_table_id:table.serverId});
@@ -20630,12 +20640,18 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       if(data.status==='postgame')await showServerChallengeResult(data);
       await refreshServerHall();
     }catch(error){
-      console.error('Galma server surrender failed:',error);
-      pop('Не удалось завершить партию','Сервер не подтвердил сдачу. Партия остаётся активной — попробуйте ещё раз после обновления состояния.',true);
+      console.warn('Galma server surrender reconciled:',error);
+      try{
+        const latest=await sb.from('galma_tables').select('*').eq('id',table.serverId).maybeSingle();
+        if(!latest.error&&latest.data&&latest.data.status==='postgame'){
+          applyServerState(latest.data);
+          await showServerChallengeResult(latest.data);
+        }
+      }catch(reconcileError){console.warn('Surrender result reconciliation failed:',reconcileError);}
       await refreshServerHall();
     }finally{
       serverSurrenderBusy=false;
-      if(confirmButton)confirmButton.disabled=false;
+      if(confirmButton){confirmButton.disabled=false;confirmButton.textContent=confirmLabel;}
     }
   };
   const localOfferDraw=window.offerDraw;
@@ -20940,8 +20956,9 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     // Result cards belong only to players who are still viewing this table.
     // Hall polling still refreshes the departed player's rating separately.
     const resultTableId=String(row&&row.id||'');
+    const spectator=role==='spectator';
     if(!curT||!curT.serverBacked||String(curT.serverId||curT.id)!==resultTableId||
-       role!=='player'||$('vGame').classList.contains('hidden')||
+       (role!=='player'&&!spectator)||$('vGame').classList.contains('hidden')||
        locallyExitedServerTables.has(resultTableId))return;
     const seenKey='galma_result_seen:'+requestedMatchId;
     try{
@@ -20961,8 +20978,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     applyServerMatchSeries(row);
     const reason=String(result.reason||'');
     const resultP1Id=String(result.player1_id||row.player1_id||''),resultP2Id=String(result.player2_id||row.player2_id||'');
-    const localSide=String(me&&me.id||'')===resultP1Id?1:2;
-    postGameActionLabel=winner===0?'Ещё':(winner===localSide?'Ещё':'Реванш');
+    const localSide=spectator?0:(String(me&&me.id||'')===resultP1Id?1:2);
+    if(!spectator)postGameActionLabel=winner===0?'Ещё':(winner===localSide?'Ещё':'Реванш');
     if(reason==='draw_agreement'&&curT&&curT.serverBacked&&role==='player'){
       serverDrawPresentedMatchId=matchId;
       gameLive=true;if(curT.state)curT.state.gameLive=true;
@@ -21005,7 +21022,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
        'Флаг поднят за соперника. Красиво тянуть время — не то же самое, что красиво играть. 😏',
        'Тик-так, и всё. На этот раз часы поставили точку раньше тебя.'
      ];
-     const voice=reason==='timeout'
+     const voice=spectator?'Партия завершена. Результат внесён в протокол.':reason==='timeout'
        ?timeoutLines[Math.floor(Math.random()*timeoutLines.length)]
        :winner===0
          ?(isAri?'Ничья. На этот раз никто не уступил.':'Зафиксирована ничья. Результат внесён в протокол.')
@@ -21014,7 +21031,6 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const drawSeries=serverMatchSeriesScore(row),drawFmt=n=>Number.isInteger(n)?String(n):n.toFixed(1).replace('.',',');
     const drawScoreText=drawFmt(drawSeries.p1+drawSeries.draws*.5)+' : '+drawFmt(drawSeries.p2+drawSeries.draws*.5);
     const playerAvatar=(p,appearance='')=>'<div class="draw-player '+appearance+'"><div class="ava-big '+publicRatingStyle(p,row.mode||'total').c+'" style="width:112px;height:112px;font-size:46px;border-width:3px;cursor:pointer" onclick="openCard(\''+p.id+'\')">'+avaH(p)+'</div><b class="draw-player-name" data-result-player-name="'+escChat(String(p.id))+'" onclick="openCard(\''+p.id+'\')">'+escChat(p.nick||'Игрок')+'</b><div class="draw-rating-delta" data-result-rating-for="'+escChat(String(p.id))+'">+0</div><small class="draw-total-rating" data-result-total-for="'+escChat(String(p.id))+'">(общий: '+Math.round(Number(p.rat?.total?.r)||0)+')</small></div>';
-    const spectator=role==='spectator';
     // When the opponent leaves an unfinished game, the remaining player gets
     // the result and waits for a new challenger; this is not a rematch offer.
     const opponentLeftMidGame=reason==='resignation'&&String(row.status)==='waiting';
