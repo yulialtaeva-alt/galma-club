@@ -177,7 +177,8 @@ function learnedPenalty(row:any):number{
 function sameMove(a:any,from:string,to:string){return String(a?.from||"")+" > "+String(a?.to||"")===from+" > "+to;}
 
 type GrosTeacherReplay={initial_board:number[][];moves:any[];outcome:string;move_count:number};
-let grosTeacherCache:{loadedAt:number;rows:GrosTeacherReplay[]}|null=null;
+type GrosTeacherCandidate={board:Board;opponentMoves:Move[];reply:Move};
+let grosTeacherCache:{loadedAt:number;candidates:GrosTeacherCandidate[]}|null=null;
 
 function parseReplayMove(raw:any):Move|null{
   const parse=(value:any)=>{
@@ -219,6 +220,52 @@ function matchingHumanSuffix(current:Move[],teacher:Move[]):number{
   }
   return 0;
 }
+function buildGrosTeacherBook(rows:GrosTeacherReplay[]):GrosTeacherCandidate[]{
+  const candidates:GrosTeacherCandidate[]=[];
+  for(const replay of rows){
+    const initial=replay?.initial_board as Board;
+    if(!Array.isArray(initial)||initial.length!==8||initial.some(row=>!Array.isArray(row)||row.length!==8))continue;
+    if(!Array.isArray(replay.moves))continue;
+
+    // Gros was side 1 in these games. Convert his replies into side 2,
+    // while his former opponent's moves become side 1.
+    let teacherBoard:Board=initial.map(row=>row.map(value=>Number(value)||0));
+    const teacherOpponentMoves:Move[]=[];
+    for(const raw of replay.moves){
+      const original=parseReplayMove(raw);
+      if(!original)break;
+      const originalSide=Number(raw?.side);
+
+      if(originalSide===2){
+        const opponentMove=legalMoves(teacherBoard,2).find(m=>
+          key(m.from.r,m.from.c)===key(original.from.r,original.from.c)&&
+          key(m.to.r,m.to.c)===key(original.to.r,original.to.c));
+        if(!opponentMove)break;
+        teacherBoard=applyMove(teacherBoard,opponentMove);
+        teacherOpponentMoves.push(rotateMove(opponentMove));
+        continue;
+      }
+
+      if(originalSide===1){
+        const grosMove=legalMoves(teacherBoard,1).find(m=>
+          key(m.from.r,m.from.c)===key(original.from.r,original.from.c)&&
+          key(m.to.r,m.to.c)===key(original.to.r,original.to.c));
+        if(!grosMove)break;
+        if(teacherOpponentMoves.length){
+          candidates.push({
+            board:rotateAndSwapBoard(teacherBoard),
+            opponentMoves:teacherOpponentMoves.slice(),
+            reply:rotateMove(grosMove)
+          });
+        }
+        teacherBoard=applyMove(teacherBoard,grosMove);
+        continue;
+      }
+      break;
+    }
+  }
+  return candidates;
+}
 async function findGrosTeacherMove(board:Board,history:any[],serviceClient:any):Promise<Move|null>{
   const now=Date.now();
   if(!grosTeacherCache||now-grosTeacherCache.loadedAt>60000){
@@ -235,76 +282,33 @@ async function findGrosTeacherMove(board:Board,history:any[],serviceClient:any):
         if(!replayError)rows=(replays||[]) as GrosTeacherReplay[];
       }
     }catch(error){console.warn("Gros teacher replay lookup failed:",error);}
-    grosTeacherCache={loadedAt:now,rows};
+    grosTeacherCache={loadedAt:now,candidates:buildGrosTeacherBook(rows)};
   }
-  if(!grosTeacherCache.rows.length)return null;
+  const candidates=grosTeacherCache.candidates;
+  if(!candidates.length)return null;
 
   const currentHumanMoves:Move[]=history.filter((item:any)=>Number(item?.side)===1)
     .map((item:any)=>parseReplayMove(item)).filter((move:Move|null):move is Move=>Boolean(move));
   if(!currentHumanMoves.length)return null;
   const legalNow=legalMoves(board,2);
-  let best:Move|null=null,bestScore=-1;
   const currentFingerprint=boardFingerprint(board);
+  let best:Move|null=null,bestScore=-1;
 
-  for(const replay of grosTeacherCache.rows){
-    const initial=replay?.initial_board as Board;
-    if(!Array.isArray(initial)||initial.length!==8||initial.some(row=>!Array.isArray(row)||row.length!==8))continue;
-    if(!Array.isArray(replay.moves))continue;
-
-    // Gros was the human side (side 1) in his recorded Casper games.
-    // Reconstruct that replay in its original orientation, then rotate/swap
-    // each response into the current bot's side and board orientation.
-    let teacherBoard:Board=initial.map(row=>row.map(value=>Number(value)||0));
-    const teacherOpponentMoves:Move[]=[];
-    let hasSeenOpponentMove=false;
-
-    for(const raw of replay.moves){
-      const original=parseReplayMove(raw);
-      if(!original)break;
-      const originalSide=Number(raw?.side);
-
-      if(originalSide===2){
-        const opponentMove=legalMoves(teacherBoard,2).find(m=>
-          key(m.from.r,m.from.c)===key(original.from.r,original.from.c)&&
-          key(m.to.r,m.to.c)===key(original.to.r,original.to.c));
-        if(!opponentMove)break;
-        teacherBoard=applyMove(teacherBoard,opponentMove);
-        teacherOpponentMoves.push(rotateMove(opponentMove));
-        hasSeenOpponentMove=true;
-        continue;
-      }
-
-      if(originalSide===1){
-        const grosMove=legalMoves(teacherBoard,1).find(m=>
-          key(m.from.r,m.from.c)===key(original.from.r,original.from.c)&&
-          key(m.to.r,m.to.c)===key(original.to.r,original.to.c));
-        if(!grosMove)break;
-
-        if(hasSeenOpponentMove){
-          const currentOrientation=rotateAndSwapBoard(teacherBoard);
-          const grosReply=rotateMove(grosMove);
-          const exact=boardFingerprint(currentOrientation)===currentFingerprint;
-          const suffix=matchingHumanSuffix(currentHumanMoves,teacherOpponentMoves);
-          const similarity=boardSimilarity(board,currentOrientation);
-          const score=exact?10000:
-            (suffix>=2&&similarity>=42?suffix*100+similarity:
-             suffix===1&&similarity>=56?100+similarity:-1);
-          if(score>bestScore){
-            const legalCopy=legalNow.find(m=>
-              key(m.from.r,m.from.c)===key(grosReply.from.r,grosReply.from.c)&&
-              key(m.to.r,m.to.c)===key(grosReply.to.r,grosReply.to.c));
-            if(legalCopy){best=legalCopy;bestScore=score;}
-          }
-        }
-        teacherBoard=applyMove(teacherBoard,grosMove);
-        continue;
-      }
-      break;
-    }
+  for(const candidate of candidates){
+    const exact=boardFingerprint(candidate.board)===currentFingerprint;
+    const suffix=matchingHumanSuffix(currentHumanMoves,candidate.opponentMoves);
+    const similarity=boardSimilarity(board,candidate.board);
+    const score=exact?10000:
+      (suffix>=2&&similarity>=42?suffix*100+similarity:
+       suffix===1&&similarity>=56?100+similarity:-1);
+    if(score<=bestScore)continue;
+    const legalCopy=legalNow.find(m=>
+      key(m.from.r,m.from.c)===key(candidate.reply.from.r,candidate.reply.from.c)&&
+      key(m.to.r,m.to.c)===key(candidate.reply.to.r,candidate.reply.to.c));
+    if(legalCopy){best=legalCopy;bestScore=score;}
   }
   return best;
 }
-
 Deno.serve(async (req:Request)=>{
   if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
   if(req.method!=="POST")return fail("Method not allowed",405);
