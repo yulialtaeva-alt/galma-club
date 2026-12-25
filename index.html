@@ -20950,6 +20950,23 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     }finally{serverResultBusy=false;}
   }
   window.syncServerMatchResult=syncServerMatchResult;
+  async function syncSpectatorServerResult(row){
+    const ids=serverMatchPlayerIds(row);
+    if(!ids.p1||!ids.p2)return;
+    const playerIds=[ids.p1,ids.p2];
+    const [profilesResult,ratingsResult]=await Promise.all([
+      sb.from('profiles').select('*').in('id',playerIds),
+      sb.from('ratings').select('*').in('player_id',playerIds)
+    ]);
+    if(profilesResult.error)throw profilesResult.error;
+    if(ratingsResult.error)throw ratingsResult.error;
+    const profiles=profilesResult.data||[],ratings=ratingsResult.data||[];
+    updateServerResultRatings(row,row.mode,null,ratings,profiles);
+    sb.from('galma_matches').select('id,player1_id,player2_id,mode,rating_deltas,rated,status')
+      .eq('id',String(row.state?.match_id||'')).maybeSingle()
+      .then(({data,error})=>{if(!error&&data&&String(shownPostgameMatchId)===String(row.state?.match_id||''))updateServerResultRatings(row,row.mode,data,ratings,profiles);})
+      .catch(error=>console.warn('Spectator result ledger unavailable:',error));
+  }
   async function showServerChallengeResult(row){
     const requestedMatchId=String(row&&row.state&&row.state.match_id||'');
     if(!requestedMatchId||shownPostgameMatchId===requestedMatchId)return;
@@ -21008,7 +21025,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const resultIds=serverMatchPlayerIds(row);
     const resultP1=result.player1_id||row.player1_id||resultIds.p1;
     const resultP2=result.player2_id||row.player2_id||resultIds.p2;
-    const ownSide=String(me&&me.id||'')===String(resultP1||'')?1:2;
+    const ownSide=spectator?0:(String(me&&me.id||'')===String(resultP1||'')?1:2);
     const p1=findP(resultP1)||{nick:'Игрок 1',avaT:'e',avaV:'♟'};
     const p2=findP(resultP2)||{nick:'Игрок 2',avaT:'e',avaV:'♟'};
     const winnerPlayer=winner===1?p1:winner===2?p2:null;
@@ -21050,6 +21067,10 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     }
     if(serverResultMatchId!==matchId)stopServerResultPolling();
     if(!spectator)await syncServerMatchResult(row);
+    else{
+      try{await syncSpectatorServerResult(row);}
+      catch(error){console.warn('Spectator result ratings unavailable:',error);}
+    }
   }})();
 </script>
 
