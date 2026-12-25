@@ -205,7 +205,7 @@ begin
 
   v_turn_left:=greatest(0,coalesce((v_clocks->>'t2')::integer,0));
   v_round_left:=greatest(0,coalesce((v_clocks->>'r2')::integer,0));
-  v_elapsed:=greatest(0,pg_catalog.floor(pg_catalog.extract(epoch from
+  v_elapsed:=greatest(0,pg_catalog.floor(extract(epoch from
     (v_now-coalesce((v_state->>'clock_updated_at')::timestamptz,v_table.updated_at))))::integer);
   v_turn_elapsed:=least(v_elapsed,v_turn_left);
   v_round_elapsed:=greatest(0,v_elapsed-v_turn_elapsed);
@@ -251,7 +251,8 @@ begin
     return v_table;
   end if;
 
-  if p_from_row not between 0 and 7 or p_from_col not between 0 and 7
+  if p_from_row is null or p_from_col is null or p_to_row is null or p_to_col is null
+     or p_from_row not between 0 and 7 or p_from_col not between 0 and 7
      or p_to_row not between 0 and 7 or p_to_col not between 0 and 7 then
     raise exception 'Invalid move coordinates';
   end if;
@@ -263,9 +264,9 @@ begin
     for v_r in 0..7 loop
       for v_c in 0..7 loop
         v_cell:=coalesce(v_board->v_r->>v_c,'0');
-        if v_cell is distinct from coalesce(v_board->(7-v_r)->>(7-v_c),'0')
-           and not ((v_cell='1' and coalesce(v_board->(7-v_r)->>(7-v_c),'0')='2')
-                 or (v_cell='2' and coalesce(v_board->(7-v_r)->>(7-v_c),'0')='1')) then
+        if (v_cell='1' and coalesce(v_board->(7-v_r)->>(7-v_c),'0')<>'2')
+           or (v_cell='2' and coalesce(v_board->(7-v_r)->>(7-v_c),'0')<>'1')
+           or (v_cell='0' and coalesce(v_board->(7-v_r)->>(7-v_c),'0')<>'0') then
           v_symmetric:=false; exit;
         end if;
       end loop;
@@ -460,6 +461,133 @@ after update of status on public.galma_tables
 for each row
 when (old.status='playing' and new.status='postgame' and new.settings->>'casper_bot'='true')
 execute function private.galma_capture_casper_replay();
+
+
+create or replace function private.galma_casper_guard_mirror_reply()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_table public.galma_tables;
+  v_board jsonb;
+  v_cell text;
+  v_mirror_cell text;
+  v_r integer;
+  v_c integer;
+  v_last public.galma_table_moves%rowtype;
+  v_candidate text;
+  v_mirror text;
+  v_symmetric boolean := true;
+begin
+  if new.seq not in (23,24) then return new; end if;
+  select * into v_table from public.galma_tables where id=new.table_id;
+  if not found or v_table.settings->>'casper_bot' is distinct from 'true'
+     or (v_table.state->>'match_id')::uuid is distinct from new.match_id then
+    return new;
+  end if;
+  v_board:=v_table.state->'board';
+  for v_r in 0..7 loop
+    for v_c in 0..7 loop
+      v_cell:=coalesce(v_board->v_r->>v_c,'0');
+      v_mirror_cell:=coalesce(v_board->(7-v_r)->>(7-v_c),'0');
+      if (v_cell='1' and v_mirror_cell<>'2')
+         or (v_cell='2' and v_mirror_cell<>'1')
+         or (v_cell='0' and v_mirror_cell<>'0') then
+        v_symmetric:=false; exit;
+      end if;
+    end loop;
+    if not v_symmetric then exit; end if;
+  end loop;
+  if not v_symmetric then return new; end if;
+
+  select * into v_last from public.galma_table_moves
+   where table_id=new.table_id and match_id=new.match_id and side<>new.side
+   order by seq desc limit 1;
+  if not found then return new; end if;
+
+  v_candidate:=new.from_row::text||','||new.from_col::text||'>'||
+               new.to_row::text||','||new.to_col::text;
+  v_mirror:=(7-v_last.from_row)::text||','||(7-v_last.from_col)::text||'>'||
+            (7-v_last.to_row)::text||','||(7-v_last.to_col)::text;
+  if v_candidate=v_mirror then
+    raise exception 'Mirror reply is prohibited on the 12th personal move';
+  end if;
+  return new;
+end;
+$;
+
+drop trigger if exists galma_casper_guard_mirror_reply on public.galma_table_moves;
+create trigger galma_casper_guard_mirror_reply
+before insert on public.galma_table_moves
+for each row execute function private.galma_casper_guard_mirror_reply();
+
+create or replace function private.galma_casper_apply_exit_limit()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_m1 integer;
+  v_m2 integer;
+  v_s1 integer := 0;
+  v_s2 integer := 0;
+  v_r integer;
+  v_c integer;
+  v_cell text;
+  v_winner integer;
+  v_reason text;
+begin
+  if old.status<>'playing' or new.status<>'playing'
+     or new.settings->>'casper_bot' is distinct from 'true'
+     or coalesce((new.state->>'game_live')::boolean,false) is not true
+     or new.state ? 'result' then
+    return new;
+  end if;
+  v_m1:=coalesce((new.state->>'m1')::integer,0);
+  v_m2:=coalesce((new.state->>'m2')::integer,0);
+  if v_m1<30 or v_m2<30 then return new; end if;
+
+  for v_r in 0..7 loop
+    for v_c in 0..7 loop
+      v_cell:=new.state->'board'->v_r->>v_c;
+      if v_cell='1' and public.galma_is_target_home(new.mode,2,v_r,v_c) then
+        v_s1:=v_s1+1;
+      elsif v_cell='2' and public.galma_is_target_home(new.mode,1,v_r,v_c) then
+        v_s2:=v_s2+1;
+      end if;
+    end loop;
+  end loop;
+  if v_s1=0 and v_s2=0 then return new; end if;
+
+  if v_s1>0 and v_s2>0 then
+    if v_s1=v_s2 then v_winner:=0;v_reason:='bot_exit_limit_draw';
+    elsif v_s1<v_s2 then v_winner:=1;v_reason:='bot_exit_limit';
+    else v_winner:=2;v_reason:='bot_exit_limit'; end if;
+  elsif v_s1>0 then v_winner:=2;v_reason:='bot_exit_limit';
+  else v_winner:=1;v_reason:='bot_exit_limit'; end if;
+
+  new.state:=pg_catalog.jsonb_set(new.state,'{game_live}','false'::jsonb,true);
+  new.state:=pg_catalog.jsonb_set(new.state,'{ended_at}',pg_catalog.to_jsonb(clock_timestamp()),true);
+  new.state:=pg_catalog.jsonb_set(new.state,'{result}',pg_catalog.jsonb_build_object('winner_side',v_winner,'reason',v_reason),true);
+  new.status:='postgame';
+  new.post_game_expires_at:=clock_timestamp()+interval '40 seconds';
+  return new;
+end;
+$;
+
+drop trigger if exists galma_casper_apply_exit_limit on public.galma_tables;
+create trigger galma_casper_apply_exit_limit
+before update on public.galma_tables
+for each row execute function private.galma_casper_apply_exit_limit();
+
+revoke all on function private.galma_casper_guard_mirror_reply() from public, anon, authenticated;
+revoke all on function private.galma_casper_apply_exit_limit() from public, anon, authenticated;
+grant execute on function private.galma_casper_guard_mirror_reply() to postgres;
+grant execute on function private.galma_casper_apply_exit_limit() to postgres;
+grant usage on schema private to service_role;
 
 revoke all on function private.galma_create_casper_table_impl() from public, anon, authenticated;
 revoke all on function private.galma_restart_casper_table_impl(uuid) from public, anon, authenticated;
