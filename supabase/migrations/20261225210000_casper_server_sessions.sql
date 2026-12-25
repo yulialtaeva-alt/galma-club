@@ -184,3 +184,37 @@ begin
   end if;
 end;
 $$;
+
+
+create or replace function public.galma_casper_finish_session(
+  p_session_id uuid,p_expected_revision bigint,p_winner_side integer,p_reason text
+)
+returns public.galma_casper_sessions language plpgsql security definer set search_path=''
+as $$
+declare
+  v_uid uuid:=auth.uid(); v_session public.galma_casper_sessions; v_outcome text;
+begin
+  perform public.galma_assert_active_session();
+  if v_uid is null then raise exception 'Authentication required'; end if;
+  if p_winner_side not in (1,2) then raise exception 'A decisive winner is required'; end if;
+  if p_reason not in ('bot_no_moves','resignation','timeout') then raise exception 'Unsupported Casper finish reason'; end if;
+  select * into v_session from public.galma_casper_sessions where id=p_session_id and user_id=v_uid for update;
+  if not found then raise exception 'Casper session not found'; end if;
+  if v_session.status='completed' then return v_session; end if;
+  if v_session.status<>'playing' then raise exception 'Casper session is not active'; end if;
+  if v_session.revision<>p_expected_revision then raise exception 'Casper state is outdated; reload the latest session'; end if;
+  update public.galma_casper_sessions set status='completed',winner_side=p_winner_side,result_reason=p_reason,
+    ended_at=clock_timestamp(),updated_at=clock_timestamp(),revision=revision+1
+  where id=p_session_id returning * into v_session;
+  v_outcome:=case when p_winner_side=1 then 'win' else 'loss' end;
+  insert into public.galma_home_blocker_replays(user_id,bot_key,bot_nick,mode,outcome,move_count,started_at,ended_at,initial_board,final_board,moves,result_reason)
+  select v_uid,'galma_home_blocker_3x4','Каспер','m3x4',v_outcome,v_session.move_count,v_session.started_at,v_session.ended_at,
+    v_session.initial_board,v_session.board,
+    coalesce(jsonb_agg(jsonb_build_object('side',m.actor_side,'from',m.from_row||','||m.from_col,'to',m.to_row||','||m.to_col) order by m.seq),'[]'::jsonb),
+    p_reason
+  from public.galma_casper_session_moves m where m.session_id=p_session_id on conflict do nothing;
+  return v_session;
+end;
+$$;
+revoke all on function public.galma_casper_finish_session(uuid,bigint,integer,text) from public,anon;
+grant execute on function public.galma_casper_finish_session(uuid,bigint,integer,text) to authenticated;
