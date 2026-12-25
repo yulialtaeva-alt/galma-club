@@ -19879,7 +19879,15 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     // A deliberate join clears this guard in serverJoin before entering the table.
     if(!row||locallyExitedServerTables.has(String(row.id)))return;
     const target=replaceServerRow(row),uid=String(me&&me.id||'');
-    curT=target;role=requestedRole;myCol=String(row.player1_id||'')===uid?1:2;
+    const seated=String(row.player1_id||'')===uid||String(row.player2_id||'')===uid;
+    const listedSpectator=Array.isArray(row.spectators)&&row.spectators.some(id=>String(id)===uid);
+    if(!seated&&!listedSpectator){
+      console.warn('Ignored server table snapshot without current membership:',row.id);
+      return;
+    }
+    const effectiveRole=seated?'player':'spectator';
+    curT=target;role=effectiveRole;
+    myCol=seated?(String(row.player1_id||'')===uid?1:2):(Number(target.cCol)||1);
     connectServerTableRealtime(target);
     if(target.serverStatus==='playing'){
       const incomingMatchId=String(row&&row.state&&row.state.match_id||'');
@@ -19888,7 +19896,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       if(!serverResultMatchId||(incomingMatchId&&incomingMatchId!==String(serverResultMatchId)))hide('mRes');
     }
     applyServerMatchSeries(row);
-    vSide=requestedRole==='spectator'?(target.cCol||1):myCol;
+    vSide=effectiveRole==='spectator'?(target.cCol||1):myCol;
     activeTableId=target.id;
     clearInterval(iv);iv=null;stopOpponentWait();stopPostGameClock();stopMatchReplyClock();
     matchInvitePending=false;hide('mPrev');hide('vClub');
@@ -19905,15 +19913,15 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     gameLive=Boolean(st.gameLive);moveHistory=Array.isArray(st.moveHistory)?st.moveHistory.slice():[];
     sel=null;hints=[];drawCooldown=null;
     updRole();drawBoard();updBars();drawTChat();
-    if(target.serverStatus==='waiting'&&requestedRole==='player'){
+    if(target.serverStatus==='waiting'&&effectiveRole==='player'){
       const el=$('waitOpponentStatus');if(el)el.classList.remove('hidden');
       startOpponentWait();
     }else if(target.serverStatus==='playing'){
       const el=$('waitOpponentStatus');if(el)el.classList.add('hidden');
     }
     saveRegularTableSession();
-    if(target.serverStatus==='playing'&&requestedRole==='player')syncServerDrawOffer(row);
-    if(target.serverStatus==='challenge'&&requestedRole==='player')showServerChallenge(row);
+    if(target.serverStatus==='playing'&&effectiveRole==='player')syncServerDrawOffer(row);
+    if(target.serverStatus==='challenge'&&effectiveRole==='player')showServerChallenge(row);
     if(target.serverStatus==='postgame')showServerChallengeResult(row);
   }
   function routeResolvedServerChallenge(row){
@@ -20121,6 +20129,9 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   };
   window.sitAtCurrentTable=function(){
     if(curT&&curT.serverBacked)return serverJoin('player');
+    if(curT&&!curT.serverBacked){
+      return pop('Стол больше не доступен','Локальные столы не синхронизируются между игроками. Создайте новый серверный стол через общий зал.',true);
+    }
     return localSitAtCurrentTable.apply(this,arguments);
   };
   const localRequestMatchInvite=window.requestMatchInvite;
