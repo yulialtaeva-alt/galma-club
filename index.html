@@ -19665,6 +19665,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   let serverCasperCreatePending=false;
   const serverCasperTurnInFlight=new Set();
   const serverCasperRetryCount=new Map();
+  const serverCasperRetryAfter=new Map();
   async function createCasperServerGame(){
     if(serverCasperCreatePending)return;
     if(!me||!me.id||isGuest)return pop('Вход необходим','Для тренировки с Каспером войдите в клуб.',true);
@@ -19709,6 +19710,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const tableId=String(row?.id||'');
     if(!tableId||row?.settings?.casper_bot!==true||row.status!=='playing'||
        Number(row.state?.turn)!==2||row.state?.game_live!==true)return;
+    if(Date.now()<(serverCasperRetryAfter.get(tableId)||0))return;
     const requestKey=tableId+':'+String(row.revision||0);
     if(serverCasperTurnInFlight.has(requestKey))return;
     serverCasperTurnInFlight.add(requestKey);
@@ -19717,6 +19719,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       const {data,error}=await sb.functions.invoke('galma-home-blocker-move',{body:{table_id:tableId}});
       if(error)throw error;
       serverCasperRetryCount.delete(tableId);
+      serverCasperRetryAfter.delete(tableId);
       // Reload the committed journal as well as the board so the normal remote-move
       // animation is driven by the server's recorded path, not a local guess.
       await refreshActiveServerTable(tableId);
@@ -19726,6 +19729,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       const count=(serverCasperRetryCount.get(tableId)||0)+1;
       serverCasperRetryCount.set(tableId,count);
       const delay=Math.min(10000,1500*Math.pow(1.6,Math.min(count-1,4)));
+      serverCasperRetryAfter.set(tableId,Date.now()+delay);
       setTimeout(async()=>{
         if(!curT||String(curT.serverId||curT.id)!==tableId||!curT.isBotPractice)return;
         await refreshActiveServerTable(tableId);
