@@ -16296,9 +16296,17 @@ function finish(){
   window.dispatchEvent(new CustomEvent('galma-gambit-record-submitted'));
   renderGambitWorkshop();
  }
+ function showPendingRecordCheck(){
+  const finishEl=$('gambitFinish');if(!finishEl)return;
+  const tabletOverlay=!!(window.matchMedia&&window.matchMedia('(orientation:landscape) and (min-width:701px) and (max-width:1366px) and (max-height:900px)').matches);
+  finishEl.classList.toggle('gambit-finish-overlay',tabletOverlay);
+  finishEl.classList.remove('gambit-unbeaten','hidden');
+  finishEl.innerHTML='<div class="galma-admin-section gambit-result-card"><div class="gambit-finish-ornament" aria-hidden="true">✦　♛　✦</div><h4>Партия завершена</h4><b class="gambit-finish-score">'+score+' зачётных ходов</b><div class="galma-admin-muted">Результат отправлен на проверку.<br>Подтверждаем сезонную запись…</div></div>';
+ }
  if(completed.warm){showResult(null,null);return}
  if(window.galmaGambitServerState&&window.galmaGambitServerState.ready&&typeof window.galmaGambitServerState.submitRecord==='function'){
-  /* Салют показываем только после подтверждения сервером сезонного рекорда. */
+  /* Показываем отклик сразу; поздравление и салют — только после серверного подтверждения. */
+  showPendingRecordCheck();
   try{localStorage.setItem('galma_gambit_submitting_record_v1',record.id)}catch(e){}
   window.galmaGambitServerState.submitRecord(record).then(result=>showResult(result,null)).catch(error=>{
    try{localStorage.setItem('galma_gambit_pending_record_v1',JSON.stringify(record))}catch(e){}
