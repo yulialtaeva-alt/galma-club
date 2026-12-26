@@ -10711,7 +10711,7 @@ function drawHall(){
     const cardClasses=`t-card skin-${idx%2} rot-${idx%4}${hasContactAtTable?' has-contact-spectator':''}`;
     const rawTitle=String(t.n??'');
     const cardTitle=t.isBotPractice===true?'Каспер':(/стол/i.test(rawTitle)?rawTitle:`Стол ${rawTitle}`);
-    return `<div class="${cardClasses}" onclick="openPrev('${String(t.id)}')">${hasContactAtTable?'<div class="table-contact-row"><img src="contact_icon.webp.webp" alt="" aria-label="Друг в контактах"></div>':''}<div class="table-topline"><div class="table-title">${escChat(cardTitle)}</div>${t.sp&&t.sp.length?`<div class="eye" aria-label="Зрители">👁️ ${t.sp.length}</div>`:''}</div><div class="table-players">${player(t.isBotPractice===true?null:p1)}<span class="table-duel-mark" aria-hidden="true">✦</span>${player(t.isBotPractice===true?GALMA_HOME_BLOCKER_BOT:p2)}</div></div>`;
+    const visibleSpectatorCount=(Array.isArray(t.sp)?t.sp:[]).filter(id=>{const p=findP(id);return p&&!isCloakHiddenFromCurrentPlayer(p)}).length;return `<div class="${cardClasses}" onclick="openPrev('${String(t.id)}')">${hasContactAtTable?'<div class="table-contact-row"><img src="contact_icon.webp.webp" alt="" aria-label="Друг в контактах"></div>':''}<div class="table-topline"><div class="table-title">${escChat(cardTitle)}</div>${visibleSpectatorCount?`<div class="eye" aria-label="Зрители">👁️ ${visibleSpectatorCount}</div>`:''}</div><div class="table-players">${player(t.isBotPractice===true?null:p1)}<span class="table-duel-mark" aria-hidden="true">✦</span>${player(t.isBotPractice===true?GALMA_HOME_BLOCKER_BOT:p2)}</div></div>`;
   }).join('')+(window.galmaGoldGambitHallMarkup?window.galmaGoldGambitHallMarkup():'')+(window.galmaLab?window.galmaLab.cardMarkup():'');syncHallContactRows();$('pagerBar').innerHTML='';
 }
 let hallSortAutoCloseTimer=null;
@@ -11681,7 +11681,7 @@ function p4(){
 
 function hasCloakGiftAccess(profile){const n=String(profile&&profile.nick||'').trim().toLocaleLowerCase('ru-RU');return ['анастасия а','ари','ari','морти','morty'].includes(n);}
 function canSeeCloakedPlayer(){const n=String(me&&me.nick||'').trim().toLocaleLowerCase('ru-RU');return ['ари','ari','морти','morty'].includes(n);}
-function isCloakHiddenFromCurrentPlayer(p){return Boolean(p&&p.invisibilityCloak&&String(p.id)!==String(me&&me.id)&&!canSeeCloakedPlayer());}
+function isCloakHiddenFromCurrentPlayer(p){return Boolean(p&&p.invisibilityCloak&&(String(p.id)===String(me&&me.id)||!canSeeCloakedPlayer()));}
 function renderCloakGiftSettings(){
  const box=$('cloakGiftSettings');if(!box)return;const allowed=!isGuest&&me&&me.id&&hasCloakGiftAccess(me);box.classList.toggle('hidden',!allowed);if(!allowed)return;
  const input=$('cloakGiftToggle');if(input)input.checked=Boolean(me.invisibilityCloak);
