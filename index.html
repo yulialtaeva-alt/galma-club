@@ -24566,7 +24566,7 @@ function setClubRulesTab(tab){
  function save(){
   const place=currentPlace();
   if(!place)return;
-  const uid=window.me&&window.me.id?String(window.me.id):'';
+  const uid=typeof me!=='undefined'&&me&&me.id?String(me.id):'';
   try{sessionStorage.setItem(KEY,JSON.stringify({place,uid,at:Date.now()}));}catch(e){}
  }
  function read(){try{return JSON.parse(sessionStorage.getItem(KEY)||'null')}catch(e){return null}}
