@@ -4460,7 +4460,7 @@ body.galma-hq-open{overflow:hidden!important}
 .gambit-celebrate-avatar img{width:100%;height:100%;object-fit:cover}
 .gambit-celebrate-title{font-size:10px;letter-spacing:.22em;color:#d9b66e;text-transform:uppercase}
 .gambit-celebrate-name{margin:6px 0;font-size:25px;font-weight:900;color:#ffe1a2;text-shadow:0 0 16px rgba(255,193,78,.5)}
-.gambit-celebrate-copy{font-size:13px;color:#e7d4b3}
+.gambit-celebrate-copy{font-size:13px;line-height:1.28;color:#e7d4b3;max-width:290px;margin:0 auto;overflow-wrap:anywhere}
 #galmaGambitCelebration.record-mode .gambit-season-winner-card{display:none}
 #galmaGambitCelebration.record-mode .gambit-record-card{display:block}
 .gambit-record-card{display:none;position:relative;z-index:3;width:min(88vw,420px);aspect-ratio:640/677;padding:0;border:0;border-radius:0;background:transparent;box-shadow:0 0 45px rgba(245,183,73,.4);animation:gambitCardRise .8s cubic-bezier(.2,.8,.2,1) both}
@@ -16289,7 +16289,7 @@ function finish(){
   const bestScore=Number(result&&result.best_score||score);
   const note=completed.warm?'Разминка не участвует в зачёте.':
    error?'Результат пока не подтверждён сервером. Попытка сохранена на этом устройстве; отправку нужно повторить.':
-   isGlobal?'Ты поймал Кролика и установил новый рекорд сезона. +15 к клубному рейтингу.':
+   isGlobal?'Ты поймал Кролика и установил новый рекорд сезона. +5 к клубному рейтингу.':
    isNew?'Личный результат улучшен. Место в общем рейтинге: №'+Number(result.rank||0)+'.':
    'Сегодня рекорд устоял. Лучший результат — '+bestScore+' зачётных ходов.';
   const finalLine=completed.warm||error?'': '<div class="gambit-final-reveal">А имя победителя откроется только в финале сезона. До последней секунды всё может измениться…</div>';
@@ -16670,7 +16670,7 @@ getStage();
       const title=winnerCard&&winnerCard.querySelector('.gambit-celebrate-title');
       const copy=winnerCard&&winnerCard.querySelector('.gambit-celebrate-copy');
       if(title)title.textContent='ТРИУМФАТОР ЗОЛОТОГО ГАМБИТА · СЕЗОН №'+Number(seasonNo);
-      if(copy){const honour='Сильная игра — и заслуженная победа. Твоё имя останется в летописи сезона. А теперь посмотрим, кому удастся поднять планку ещё выше.';const note=String(finalMessage||'').replace(/(?:До скорых встреч!\s*){2,}/gi,'До скорых встреч!').trim();copy.textContent=honour+(note?'\n\n'+note:'');}
+      if(copy){copy.textContent='Сезон покорён! Твоё имя — в летописи Гамбита. Поздравляем с победой!';}
       const oldResult=document.getElementById('gambitFinish');
       if(oldResult)oldResult.classList.add('hidden');
     }
@@ -19996,31 +19996,17 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         p_min_rating:0,p_color:Number(colorRaw),p_theme:tableTheme,p_title:title,p_diagonal:diagonal
       });
       if(error)throw error;
-      // The create RPC is a committed mutation. Never replay it because a
-      // following read failed; retain its ID and reconcile that exact row.
       createdTableId=String(data||'');
       if(!createdTableId)throw new Error('Create RPC returned no table id');
-      let createdRow=null,lastReadError=null;
-      for(let attempt=0;attempt<3&&!createdRow;attempt++){
-        try{
-          const result=await sb.from('galma_tables').select('*').eq('id',createdTableId).maybeSingle();
-          if(result.error)throw result.error;
-          createdRow=result.data||null;
-          if(!createdRow)lastReadError=new Error('Created table row is not visible yet');
-        }catch(readError){lastReadError=readError;}
-        if(!createdRow&&attempt<2)await new Promise(resolve=>setTimeout(resolve,400*(attempt+1)));
-      }
-      if(!createdRow){
-        try{await refreshServerHall();}catch(syncError){console.warn('Galma hall reconciliation after successful create:',syncError);}
-        const recovered=tbls.find(table=>table&&table.serverBacked&&String(table.id)===createdTableId);
-        if(recovered)createdRow=recovered;
-      }
-      if(!createdRow)throw lastReadError||new Error('Table was created but could not be loaded');
-      const created=createdRow.serverBacked?createdRow:mapServerTable(createdRow);
+      // galma_join_table returns the authoritative table row, so no extra
+      // SELECT/retry or full hall refresh is needed before entering the table.
+      const created={id:createdTableId,serverId:createdTableId,serverBacked:true,
+        min:0,cCol:Number(colorRaw),m,tSec:timeSeconds,rSec:roundMinutes*60,
+        homeLim:Number(homeRaw),diagonal,bTheme:tableTheme};
       hide('mCreate');
       tbls=[created,...tbls.filter(t=>!t.serverBacked)];
       curT=created;
-      await serverJoin('player');
+      await serverJoin('player',false,true);
     }catch(error){
       console.error('Galma server table creation/reconciliation failed:',error);
       if(createdTableId){
@@ -20561,7 +20547,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     }else syncServerActive([row]);
   };
   const serverJoinInFlight=new Set();
-  async function serverJoin(requestedRole,retrying=false){
+  async function serverJoin(requestedRole,retrying=false,skipHallRefresh=false){
     const target=curT;
     if(!target||!target.serverBacked)return false;
     locallyExitedServerTables.delete(String(target.serverId));
@@ -20578,7 +20564,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         if(error)throw error;
         if(data.status==='closed')throw new Error('Table waiting period expired');
         enterServerTable(data,requestedRole);
-        await refreshServerHall();
+        if(!skipHallRefresh)await refreshServerHall();
         if(data.status==='challenge')showServerChallenge(data);
         return;
       }catch(error){
