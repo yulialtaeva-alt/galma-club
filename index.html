@@ -19348,7 +19348,11 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       };
       console.error('Galma session restoration failed:', diagnostic);
       const reason = [diagnostic.name, diagnostic.code, diagnostic.status, diagnostic.message].filter(Boolean).join(' · ');
-      pop('Не удалось восстановить профиль', 'Не удалось загрузить данные аккаунта. Причина: ' + reason + '. Попробуйте войти заново.', true);
+      const networkFailure = /fetch failed|failed to fetch|network|timeout|load failed|galma_timeout:/i.test(reason);
+      const recoveryMessage = networkFailure
+        ? 'Пожалуйста, перейдите на другую сеть или включите VPN. Мы работаем над тем, чтобы вход был стабильным из любых сетей и стран.'
+        : 'Не удалось загрузить данные аккаунта. Причина: ' + reason + '. Попробуйте войти заново.';
+      pop('Не удалось восстановить профиль', recoveryMessage, true);
     }
   }
   restoreServerSession();
@@ -19990,9 +19994,11 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       }
       try{await refreshServerHall();}catch(syncError){console.warn('Galma table list refresh after create failure:',syncError);}
       const detail=String(error&&error.message||'');
+      const networkFailure=/fetch failed|failed to fetch|network|timeout|load failed|galma_timeout:/i.test(detail);
       const message=/already at another table/i.test(detail)?'Вы уже участвуете в другом столе. Сначала выйдите из него.':
         /rating requirement/i.test(detail)?'Ваш рейтинг ниже минимального для этого стола.':
         /permission|row-level|not allowed/i.test(detail)?'Сервер отклонил создание стола. Проверьте права доступа.':
+        networkFailure?'Пожалуйста, перейдите на другую сеть или включите VPN. Мы работаем над тем, чтобы вход был стабильным из любых сетей и стран.':
         'Не удалось создать стол на сервере. Проверьте соединение и попробуйте ещё раз.';
       pop('Не удалось создать стол',message,true);
     }finally{releaseCreateLock();}
@@ -20555,8 +20561,10 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         console.warn('Galma server join reconciled without a user-facing error:',error);
         await refreshServerHall();
         if(staleSeat)return;
+        const networkFailure=/fetch failed|failed to fetch|network|timeout|load failed|galma_timeout:/i.test(detail);
         const message=/already at another table/i.test(detail)?'Вы уже участвуете в другом столе. Сначала выйдите из него.':
           /rating requirement/i.test(detail)?'Ваш рейтинг ниже минимального для этого стола.':
+          networkFailure?'Пожалуйста, перейдите на другую сеть или включите VPN. Мы работаем над тем, чтобы вход был стабильным из любых сетей и стран.':
           'Не удалось войти за серверный стол. Проверьте соединение и попробуйте ещё раз.';
         pop('Не удалось войти',message,true);
       }
@@ -24616,7 +24624,12 @@ function setClubRulesTab(tab){
    saveActiveTableState();
   }catch(error){
    console.error('Casper server session start failed:',error);
-   pop('Каспер не запустил партию','Сервер не подтвердил создание или восстановление партии. Ничего локально не запускаю. Попробуйте ещё раз.',true);
+   const detail=String(error&&error.message||'');
+   const networkFailure=/fetch failed|failed to fetch|network|timeout|load failed|galma_timeout:/i.test(detail);
+   const message=networkFailure
+    ?'Пожалуйста, перейдите на другую сеть или включите VPN. Мы работаем над тем, чтобы вход был стабильным из любых сетей и стран.'
+    :'Сервер не подтвердил создание или восстановление партии. Ничего локально не запускаю. Попробуйте ещё раз.';
+   pop('Каспер не запустил партию',message,true);
   }
  }
  async function submitCasperServerMove(from,to,side){
