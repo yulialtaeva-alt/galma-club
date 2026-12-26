@@ -9010,6 +9010,21 @@ body:has(#mainWrap > #vAuth:not(.hidden)) #vGame{
 @media(max-width:600px){#gameChatBox.galma-chat-floating{right:8px;bottom:calc(76px + env(safe-area-inset-bottom));width:min(340px,calc(100vw - 16px))!important;height:min(430px,48dvh)!important;min-width:220px!important;min-height:190px!important}}
 @media(max-width:360px){#gameChatBox.galma-chat-floating{width:calc(100vw - 12px)!important;min-width:0!important;right:6px}}
 </style>
+
+<style id="galma-top20-uploaded-avatar-fit-fix">
+/* Uploaded profile pictures (including cartoon/photo uploads) must fit the full
+   round viewport; never inherit the enlarged transparent-preset artwork crop. */
+#mTop #top20Podium .top20-avatar>img[src^="data:image/"],
+#mTop #top20List .top20-avatar>img[src^="data:image/"]{
+  position:relative!important;left:auto!important;top:auto!important;
+  display:block!important;width:100%!important;height:100%!important;
+  min-width:100%!important;min-height:100%!important;
+  max-width:100%!important;max-height:100%!important;
+  margin:0!important;padding:0!important;transform:none!important;
+  box-sizing:border-box!important;object-fit:contain!important;
+  object-position:center center!important;border-radius:50%!important;
+}
+</style>
 </head>
 <body>
 <script id="galma-legacy-league-data-migration">
@@ -9662,8 +9677,8 @@ const boardThemes=new Array(
   {k:'th-madem',t:'Рубин и оникс',d:'Личный подарок Мадему · доступ Ари для тестирования',img:'board-madem-preview.webp',c1:'#ead8bf',c2:'#34221b'}
 );
 const GROS_LION_AVATARS=["01_Король_самодовольный-cropped-compressed.webp","03_Испуганный-compressed-cropped.webp","04_VIP_в_кресле-cropped-compressed.webp","05_Победитель_с_кубком-compressed-cropped-compressed.webp","06_Сердитый-compressed-cropped.webp","08_Селфи-cropped-compressed.webp","09_Плачущий-compressed-cropped.webp","10_Задумчивый-cropped-compressed.webp","IMG_2695-cropped (фон удален) 2-compressed.webp","IMG_2695-cropped 2 (фон удален) 2-compressed.webp","IMG_2695-cropped 2 (фон удален)-compressed.webp","IMG_2695-cropped 3 (фон удален) 2-compressed.webp","IMG_2695-cropped 3 (фон удален)-compressed.webp","IMG_2695-cropped 6 (фон удален)-compressed.webp","IMG_2696-cropped 2 (фон удален)-compressed.webp","IMG_2696-cropped 4 (фон удален)-compressed.webp","IMG_2696-cropped 5 (фон удален)-compressed.webp","IMG_2696-cropped 6 (фон удален)-compressed.webp","IMG_2696-cropped 7 (фон удален)-compressed.webp","IMG_2697-compressed-cropped-622x500 (фон удален)-compressed.webp","IMG_2697-compressed-cropped-compressed 2 (фон удален)-compressed.webp","IMG_2697-compressed-cropped-compressed 3-compressed.webp","IMG_2697-compressed-cropped-compressed-compressed.webp","IMG_2698-500x492.webp"];
-const GROS_LION_PUBLIC_AVATARS=GROS_LION_AVATARS.slice(0,10);
-const GROS_LION_PRIVATE_AVATARS=GROS_LION_AVATARS.slice(10);
+const GROS_LION_PUBLIC_AVATARS=[];
+const GROS_LION_PRIVATE_AVATARS=GROS_LION_AVATARS;
 const RYBA_PILA_AVATARS=["02_zhenskaya_ryba-pila_diva-compressed.webp","04_zhenskaya_ryba-pila_rozovaya-compressed.webp","05_muzhskaya_ryba-pila_khuligan-compressed.webp","06_zhenskaya_ryba-pila_svetskaya-compressed.webp","07_muzhskaya_ryba-pila_umnik-compressed.webp","08_zhenskaya_ryba-pila_leopard-compressed.webp","09_zhenskaya_ryba-pila_gonshchik-compressed.webp","10_zhenskaya_ryba-pila_milya-compressed.webp","11_muzhskaya_ryba-pila_panama_adidas-compressed.webp","12_zhenskaya_ryba-pila_koroleva-compressed.webp","IMG_2874 (фон удален)-compressed.webp","IMG_2875 (фон удален)-compressed.webp"];
 const ZEBRA_AVATARS=["zebra_01_champagne-compressed.webp","zebra_02_shocked-compressed.webp","zebra_03_commander (фон удален)-compressed.webp","zebra_04_tea-compressed.webp","zebra_05_bored-compressed.webp","zebra_06_lovestruck-compressed.webp","zebra_07_dandy-compressed.webp","zebra_08_angry-compressed.webp"];
 function isZebraAvatar(file){return ZEBRA_AVATARS.includes(String(file||''));}
