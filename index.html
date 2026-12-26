@@ -21577,32 +21577,30 @@ async function beginGalmaWelcomeTransition(enterClub){
   }
   const field=GLOBAL_KEYS[key];return field&&remoteSeason?remoteSeason[field]??null:null;
  }
- window.galmaGambitHandleSeasonFinal=function(announcement){
+ window.galmaGambitFlushPendingSeasonFinal=function(){
+ const announcement=window.galmaGambitPendingSeasonFinal;if(!announcement)return false;
+ const view=document.getElementById('vGame');
+ if(view&&!view.classList.contains('hidden')&&!document.body.classList.contains('waiting-opponent'))return false;
+ window.galmaGambitPendingSeasonFinal=null;
+ const seenKey='galma_gambit_final_seen_v1_'+String(uid||'guest');
+ try{localStorage.setItem(seenKey,String(announcement.id))}catch(e){}
+ if(typeof window.showGambitSeasonWinnerCelebration==='function')window.showGambitSeasonWinnerCelebration(announcement.nick,announcement.playerId,announcement.movesCount,announcement.season,announcement.message,announcement.avatar||null);
+ if(window.galmaGambitFinalObserver){window.galmaGambitFinalObserver.disconnect();window.galmaGambitFinalObserver=null}
+ return true;
+};
+window.galmaGambitHandleSeasonFinal=function(announcement){
  if(!announcement||!announcement.id)return;
  const announcementId=String(announcement.id),seenKey='galma_gambit_final_seen_v1_'+String(uid||'guest');
  let seenId='';try{seenId=localStorage.getItem(seenKey)||''}catch(e){}
  if(announcementId===String(lastFinalAnnouncementId)||announcementId===seenId){lastFinalAnnouncementId=announcementId;return;}
  lastFinalAnnouncementId=announcementId;
- const showWhenSafe=()=>{
-  const view=document.getElementById('vGame');
-  const inParty=Boolean(view&&!view.classList.contains('hidden')&&!document.body.classList.contains('waiting-opponent'));
-  if(inParty){window.galmaGambitPendingSeasonFinal=announcement;return false;}
-  window.galmaGambitPendingSeasonFinal=null;
-  try{localStorage.setItem(seenKey,announcementId)}catch(e){}
-  if(typeof window.showGambitSeasonWinnerCelebration==='function')window.showGambitSeasonWinnerCelebration(announcement.nick,announcement.playerId,announcement.movesCount,announcement.season,announcement.message,announcement.avatar||null);
-  return true;
- };
  window.galmaGambitPendingSeasonFinal=announcement;
  if(!window.galmaGambitFinalObserver){
-  window.galmaGambitFinalObserver=new MutationObserver(()=>{
-   const pending=window.galmaGambitPendingSeasonFinal;if(!pending)return;
-   const v=document.getElementById('vGame'),active=Boolean(v&&!v.classList.contains('hidden')&&!document.body.classList.contains('waiting-opponent'));
-   if(!active){window.galmaGambitFinalObserver.disconnect();window.galmaGambitFinalObserver=null;window.galmaGambitHandleSeasonFinal(pending);}
-  });
+  window.galmaGambitFinalObserver=new MutationObserver(()=>window.galmaGambitFlushPendingSeasonFinal());
   window.galmaGambitFinalObserver.observe(document.body,{attributes:true,attributeFilter:['class']});
   const v=document.getElementById('vGame');if(v)window.galmaGambitFinalObserver.observe(v,{attributes:true,attributeFilter:['class']});
  }
- showWhenSafe();
+ window.galmaGambitFlushPendingSeasonFinal();
 };
 window.galmaGambitBroadcastSeasonFinal=async function(announcement){
  if(!announcement)return false;
