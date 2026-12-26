@@ -9078,20 +9078,20 @@ body:has(#mainWrap > #vAuth:not(.hidden)) #vGame{
 #mGazette .gazette-modal-copy{padding:14px 22px!important}
 #mGazette .gazette-reading-article{
   width:100%!important;max-width:1080px!important;
-  color:#f4e5c9!important;
+  color:#392b20!important;
 }
-/* Не меняем бумагу и подложку газетной страницы — только контраст текста. */
-#mGazette .gazette-reading-page{color:#f4e5c9!important;}
+/* Бумажную подложку сохраняем; основной газетный текст снова тёмный и читаемый. */
+#mGazette .gazette-reading-page{color:#392b20!important;}
 #mGazette .gazette-reading-article p,
 #mGazette .gazette-reading-page p,
 #mGazette .gazette-reading-article li,
 #mGazette .gazette-reading-article blockquote{
-  color:#f2dfbd!important;
-  text-shadow:0 1px 1px rgba(0,0,0,.28)!important;
+  color:#392b20!important;
+  text-shadow:none!important;
 }
-#mGazette .gazette-reading-date{color:#f0d39d!important}
-#mGazette .gazette-reading-article h2{color:#ffe6ad!important}
-#mGazette .gazette-reading-article h3{color:#f1d18a!important}
+#mGazette .gazette-reading-date{color:#725c43!important}
+#mGazette .gazette-reading-article h2{color:#241c16!important}
+#mGazette .gazette-reading-article h3{color:#5d4936!important}
 #mGazette .gazette-gambit-winner div,
 #mGazette .gazette-gambit-winner p,
 #mGazette .gazette-gambit-winner span,
@@ -11263,8 +11263,11 @@ async function loadServerGambitClubRecord(){
  try{
   const {data,error}=await client.from('galma_gambit_season_state').select('club_records,champions').eq('id',true).maybeSingle();
   if(error)throw error;
-  const rows=Array.isArray(data?.club_records)?data.club_records:[];
-  const champions=data?.champions||{};
+  const parseRecordJson=(value,fallback)=>{if(typeof value==='string'){try{return JSON.parse(value)}catch{return fallback}}return value??fallback;};
+  const championsValue=parseRecordJson(data?.champions,{});
+  const champions=championsValue&&typeof championsValue==='object'?championsValue:{};
+  const clubRecordsValue=parseRecordJson(data?.club_records,[]);
+  const rows=Array.isArray(clubRecordsValue)?clubRecordsValue:(Array.isArray(champions.records)?champions.records:[]);
   const last=rows.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')))[0]||null;
   if(!last||!last.playerId)return;
   const playerId=String(last.playerId),profileResult=await client.from('profiles').select('id,nickname,avatar_type,avatar_value').eq('id',playerId).maybeSingle();
