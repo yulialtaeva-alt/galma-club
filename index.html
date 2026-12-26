@@ -19154,7 +19154,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       const detail=String(error && error.message || '').toLowerCase();
       let message='Не удалось выполнить операцию. Попробуйте ещё раз.';
       if (isInvalidCredentials) message='Неверный ник или пароль.';
-      else if (isNetworkUnavailable) message='Пожалуйста, попробуйте подключиться через другую сеть или включите VPN. Мы продолжаем работать над более стабильным входом в клуб из любых сетей и стран.';
+      else if (isNetworkUnavailable) message='Связь с клубом ненадолго прервалась. Попробуйте войти ещё раз чуть позже.';
       else if (/already registered|user already exists/.test(detail)) message='Этот аккаунт уже создан. Переключитесь на «Вход» и используйте тот же ник и пароль. Если регистрация оборвалась, игровой профиль восстановится автоматически.';
       else if (/duplicate key|unique constraint/.test(detail) || code==='23505') message='Такой ник уже занят другим участником клуба. Выберите другое имя.';
       else if (/password.*(weak|short|least)|at least 6 characters/.test(detail)) message='Пароль слишком короткий или не соответствует требованиям. Используйте не менее 6 символов.';
@@ -19926,7 +19926,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       sessionUid=String(data&&data.session&&data.session.user&&data.session.user.id||'');
     }catch(sessionError){
       console.warn('Galma server session unavailable before table creation:',sessionError);
-      releaseCreateLock();return pop('Нет связи с клубом','Стол не создан. Пожалуйста, попробуйте другую сеть или включите VPN. Мы продолжаем работать над более стабильным входом в клуб из любых сетей и стран.',true);
+      releaseCreateLock();return pop('Нет связи с клубом','Стол пока не открылся. Попробуйте ещё раз чуть позже.',true);
     }
     if(!sessionUid||sessionUid!==String(me.id)){
       releaseCreateLock();return pop('Сессия обновляется','Стол пока не создан. Войдите в клуб ещё раз.',true);
@@ -20003,7 +20003,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       const message=/already at another table/i.test(detail)?'Вы уже участвуете в другом столе. Сначала выйдите из него.':
         /rating requirement/i.test(detail)?'Ваш рейтинг ниже минимального для этого стола.':
         /permission|row-level|not allowed/i.test(detail)?'Сервер отклонил создание стола. Проверьте права доступа.':
-        networkFailure?'Пожалуйста, попробуйте подключиться через другую сеть или включите VPN. Мы продолжаем работать над более стабильным входом в клуб из любых сетей и стран.':
+        networkFailure?'Связь с клубом ненадолго прервалась. Попробуйте войти ещё раз чуть позже.':
         'Не удалось создать стол на сервере. Проверьте соединение и попробуйте ещё раз.';
       pop('Не удалось создать стол',message,true);
     }finally{releaseCreateLock();}
@@ -20569,7 +20569,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         const networkFailure=/fetch failed|failed to fetch|network|timeout|load failed|galma_timeout:/i.test(detail);
         const message=/already at another table/i.test(detail)?'Вы уже участвуете в другом столе. Сначала выйдите из него.':
           /rating requirement/i.test(detail)?'Ваш рейтинг ниже минимального для этого стола.':
-          networkFailure?'Пожалуйста, попробуйте подключиться через другую сеть или включите VPN. Мы продолжаем работать над более стабильным входом в клуб из любых сетей и стран.':
+          networkFailure?'Связь с клубом ненадолго прервалась. Попробуйте войти ещё раз чуть позже.':
           'Не удалось войти за серверный стол. Проверьте соединение и попробуйте ещё раз.';
         pop('Не удалось войти',message,true);
       }
@@ -24263,6 +24263,46 @@ function setClubRulesTab(tab){
  });
 })();
 </script>
+
+<style id="galma-tablet-landscape-card-overflow-fix">
+/* Горизонтальный планшет: содержимое карточки остаётся внутри её ширины и не обрезается снизу. */
+@media (min-width:768px) and (max-width:1024px) and (orientation:landscape){
+  #tabHall .tables-grid>.t-card{
+    height:auto!important;min-height:126px!important;max-height:none!important;
+    overflow:visible!important;box-sizing:border-box!important;
+    padding-bottom:14px!important;
+  }
+  #tabHall .tables-grid>.t-card .table-topline{
+    display:flex!important;align-items:center!important;gap:4px!important;
+    width:100%!important;min-width:0!important;box-sizing:border-box!important;
+  }
+  #tabHall .tables-grid>.t-card.row-has-contact .table-topline{
+    padding-right:34px!important;
+  }
+  #tabHall .tables-grid>.t-card .table-title{
+    min-width:0!important;max-width:100%!important;overflow:hidden!important;
+    text-overflow:ellipsis!important;white-space:nowrap!important;
+  }
+  #tabHall .tables-grid>.t-card .eye{
+    flex:0 0 auto!important;max-width:42%!important;white-space:nowrap!important;
+  }
+  #tabHall .tables-grid>.t-card .table-players,
+  #tabHall .tables-grid>.t-card .table-player{
+    min-width:0!important;max-width:100%!important;overflow:visible!important;
+  }
+  #tabHall .tables-grid>.t-card .table-rating{
+    display:block!important;max-width:100%!important;white-space:nowrap!important;
+    overflow:visible!important;text-overflow:clip!important;line-height:1.15!important;
+  }
+  #tabHall .tables-grid>.t-card .casper-hall-meta{
+    display:flex!important;align-items:center!important;justify-content:center!important;
+    gap:4px!important;width:100%!important;max-width:100%!important;
+    box-sizing:border-box!important;white-space:nowrap!important;overflow:visible!important;
+    margin-top:6px!important;
+  }
+}
+</style>
+
 </body>
 </html>
 
@@ -24632,7 +24672,7 @@ function setClubRulesTab(tab){
    const detail=String(error&&error.message||'');
    const networkFailure=/fetch failed|failed to fetch|network|timeout|load failed|galma_timeout:/i.test(detail);
    const message=networkFailure
-    ?'Пожалуйста, попробуйте подключиться через другую сеть или включите VPN. Мы продолжаем работать над более стабильным входом в клуб из любых сетей и стран.'
+    ?'Связь с клубом ненадолго прервалась. Попробуйте войти ещё раз чуть позже.'
     :'Сервер не подтвердил создание или восстановление партии. Ничего локально не запускаю. Попробуйте ещё раз.';
    pop('Каспер не запустил партию',message,true);
   }
