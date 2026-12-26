@@ -20107,43 +20107,45 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   }
   function showServerChallenge(row){
     const uid=String(me&&me.id||''),challenger=String(row.challenger_id||'');
-    // Both sides see the same server challenge: the challenger waits, the opponent answers.
     const challengeKey=String(row.id)+'|'+String(row.challenge_expires_at||'');
     if(serverChallengeShownKey===challengeKey)return;
     serverChallengeShownKey=challengeKey;
     const direction=challenger===uid?'outgoing':'incoming';
+    // A first-time seat challenge is initiated automatically by the player
+    // who just sat down. Only the player who was already waiting gets a
+    // decision window; the new sitter sees no invitation and does nothing.
+    const automaticSeatChallenge=!row.state?.match_id;
+    const silentInitiator=automaticSeatChallenge&&direction==='outgoing';
     const opponentId=challenger===uid?(String(row.player1_id)===uid?row.player2_id:row.player1_id):challenger;
     const opponent=findP(opponentId)||{nick:'Соперник',avaT:'e',avaV:'?'};
-    matchInviteDirection=direction;matchInvitePending=true;
-    $('matchOppAva').className='ava-big '+publicRatingStyle(opponent,'total').c;
-    $('matchOppAva').innerHTML=avaH(opponent);$('matchOppNick').innerText=opponent.nick;
-    $('matchReplyTitle').innerHTML=direction==='incoming'?'<img class="galma-ui-icon" src="nav_challenges.webp" alt=""> Вам пришёл вызов':'<img class="galma-ui-icon" src="galma_envelope.webp" alt=""> Вызов отправлен';
-    $('matchReplyText').innerHTML=direction==='incoming'
-      ?escChat(opponent.nick)+' предлагает начать партию. У вас есть <b id="matchReplyCountdown">20</b> секунд на ответ.'
-      :'Ожидаем ответа '+escChat(opponent.nick)+'. <b id="matchReplyCountdown">20</b>';
-    $('matchAcceptBtn').innerText=direction==='incoming'?'Принять вызов':'Ожидание ответа';
-    $('matchDeclineBtn').innerText=direction==='incoming'?'Отказаться':'Отменить вызов';
-    $('matchAcceptBtn').disabled=direction!=='incoming';
-    $('matchDeclineBtn').disabled=false;
-    show('mMatchReply');
+    matchInviteDirection=direction;
+    matchInvitePending=!silentInitiator;
+    if(silentInitiator){
+      hide('mMatchReply');
+    }else{
+      $('matchOppAva').className='ava-big '+publicRatingStyle(opponent,'total').c;
+      $('matchOppAva').innerHTML=avaH(opponent);$('matchOppNick').innerText=opponent.nick;
+      $('matchReplyTitle').innerHTML=direction==='incoming'?'<img class="galma-ui-icon" src="nav_challenges.webp" alt=""> Вам пришёл вызов':'<img class="galma-ui-icon" src="galma_envelope.webp" alt=""> Вызов отправлен';
+      $('matchReplyText').innerHTML=direction==='incoming'
+        ?escChat(opponent.nick)+' предлагает начать партию. У вас есть <b id="matchReplyCountdown">20</b> секунд на ответ.'
+        :'Ожидаем ответа '+escChat(opponent.nick)+'. <b id="matchReplyCountdown">20</b>';
+      $('matchAcceptBtn').innerText=direction==='incoming'?'Принять вызов':'Ожидание ответа';
+      $('matchDeclineBtn').innerText=direction==='incoming'?'Отказаться':'Отменить вызов';
+      $('matchAcceptBtn').disabled=direction!=='incoming';
+      $('matchDeclineBtn').disabled=false;
+      show('mMatchReply');
+    }
     if(serverChallengeTimer)clearTimeout(serverChallengeTimer);
     serverChallengeDeadline=Date.parse(row.challenge_expires_at||'')||Date.now()+20000;
+    let checking=false;
     const checkChallengeStatus=async()=>{
-      // The visible countdown is finished. Keep it at zero while checking the
-      // authoritative row; never restart the countdown or run overlapping polls.
-      const counter=$('matchReplyCountdown');if(counter)counter.innerText='0';
+      if(checking)return;
+      checking=true;
       try{
-        let data=null;
-        if(direction==='outgoing'){
-          // The challenger must not expire the invite: only observe the server row.
-          const result=await sb.from('galma_tables').select('*').eq('id',targetId(row)).maybeSingle();
-          if(result.error)throw result.error;
-          data=result.data;
-        }else{
-          const result=await sb.rpc('galma_expire_table_challenge',{p_table_id:targetId(row)});
-          if(result.error)throw result.error;
-          data=result.data;
-        }
+        // Either participant can finalize an unanswered challenge after the
+        // server grace period. The RPC serializes concurrent calls safely.
+        const {data,error}=await sb.rpc('galma_expire_table_challenge',{p_table_id:targetId(row)});
+        if(error)throw error;
         if(data&&data.status!=='challenge'){
           if(serverChallengeTimer)clearTimeout(serverChallengeTimer);
           serverChallengeTimer=null;
@@ -20152,16 +20154,17 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
           return;
         }
       }catch(error){
-        // A temporary network error must not dismiss a still-pending challenge.
-        console.warn('Challenge status check failed; will retry:',error);
+        console.warn('Challenge timeout handling failed; will retry:',error);
+      }finally{
+        checking=false;
       }
-      if(matchInvitePending&&serverChallengeShownKey===challengeKey){
+      if((matchInvitePending||silentInitiator)&&serverChallengeShownKey===challengeKey){
         serverChallengeTimer=setTimeout(checkChallengeStatus,1200);
       }
     };
     const countdownTick=()=>{
       const left=Math.max(0,Math.ceil((serverChallengeDeadline-Date.now())/1000));
-      const counter=$('matchReplyCountdown');if(counter)counter.innerText=left;
+      const counter=$('matchReplyCountdown');if(counter&&!silentInitiator)counter.innerText=left;
       if(left<=0){
         if(serverChallengeTimer)clearTimeout(serverChallengeTimer);
         serverChallengeTimer=setTimeout(checkChallengeStatus,0);
