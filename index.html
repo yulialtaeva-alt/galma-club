@@ -16715,7 +16715,10 @@ const seasonClosedChoiceStyle=document.createElement('style');seasonClosedChoice
  /* Публичное уведомление о рекорде располагается поверх доски и не перекрывает её плотной плашкой. */
  function galmaIsPartyInProgress(){
   const view=document.getElementById('vGame');
-  return Boolean(view&&!view.classList.contains('hidden')&&!document.body.classList.contains('waiting-opponent'));
+  const result=document.getElementById('mRes'),post=document.getElementById('postGameStatus');
+  const resultOpen=Boolean(result&&!result.classList.contains('hidden'));
+  const postgame=Boolean(post&&!post.classList.contains('hidden'));
+  return Boolean(view&&!view.classList.contains('hidden')&&!document.body.classList.contains('waiting-opponent')&&!resultOpen&&!postgame);
  }
  let pendingRecordNotice=null;
  function flushRecordNotice(){
@@ -16746,6 +16749,7 @@ const seasonClosedChoiceStyle=document.createElement('style');seasonClosedChoice
  recordNoticeObserver.observe(document.body,{attributes:true,attributeFilter:['class']});
  const gameViewForNotice=document.getElementById('vGame');
  if(gameViewForNotice)recordNoticeObserver.observe(gameViewForNotice,{attributes:true,attributeFilter:['class']});
+ ['mRes','postGameStatus'].forEach(id=>{const node=document.getElementById(id);if(node)recordNoticeObserver.observe(node,{attributes:true,attributeFilter:['class']})});
  document.addEventListener('galma:match-ended',flushRecordNotice);
  window.galmaGambitShowPublicRecordNotice=anonymousRecordNotice;
  window.addEventListener('storage',function(event){
@@ -21580,7 +21584,8 @@ async function beginGalmaWelcomeTransition(enterClub){
  window.galmaGambitFlushPendingSeasonFinal=function(){
  const announcement=window.galmaGambitPendingSeasonFinal;if(!announcement)return false;
  const view=document.getElementById('vGame');
- if(view&&!view.classList.contains('hidden')&&!document.body.classList.contains('waiting-opponent'))return false;
+ const result=document.getElementById('mRes'),post=document.getElementById('postGameStatus');
+ if(view&&!view.classList.contains('hidden')&&!document.body.classList.contains('waiting-opponent')&&!(result&&!result.classList.contains('hidden'))&&!(post&&!post.classList.contains('hidden')))return false;
  window.galmaGambitPendingSeasonFinal=null;
  const seenKey='galma_gambit_final_seen_v1_'+String(uid||'guest');
  try{localStorage.setItem(seenKey,String(announcement.id))}catch(e){}
@@ -21599,6 +21604,7 @@ window.galmaGambitHandleSeasonFinal=function(announcement){
   window.galmaGambitFinalObserver=new MutationObserver(()=>window.galmaGambitFlushPendingSeasonFinal());
   window.galmaGambitFinalObserver.observe(document.body,{attributes:true,attributeFilter:['class']});
   const v=document.getElementById('vGame');if(v)window.galmaGambitFinalObserver.observe(v,{attributes:true,attributeFilter:['class']});
+  ['mRes','postGameStatus'].forEach(id=>{const node=document.getElementById(id);if(node)window.galmaGambitFinalObserver.observe(node,{attributes:true,attributeFilter:['class']})});
  }
  window.galmaGambitFlushPendingSeasonFinal();
 };
