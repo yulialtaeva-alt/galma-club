@@ -10877,7 +10877,7 @@ async function toggleLobbyReaction(messageId,code){
  else lobbyServerReactions[message.messageId]=list.filter(row=>key(row)!==mine+'|'+code);
  drawLobbyMessages();
  try{await GalmaClubChatTransport.setReaction({messageId:message.messageId,reactionCode:code,active});}
- catch(error){lobbyServerReactions[message.messageId]=old;drawLobbyMessages();console.warn('Galma lounge reaction failed:',error);pop('Реакция не сохранена','Не удалось сохранить её на сервере. Попробуйте ещё раз.',true);}
+ catch(error){lobbyServerReactions[message.messageId]=old;drawLobbyMessages();console.warn('Galma lounge reaction failed:',error);/* Не отвлекаем игрока отдельным окном: реакция вернулась в прежнее состояние. */}
 }
 window.galmaSubmitMessageReport=async function(sourceType,messageId,contextId,authorId,messageText){
  if(!me||!me.id||isGuest)return pop('Жалоба недоступна','Войдите в клуб, чтобы отправить жалобу.',true);
@@ -15730,7 +15730,7 @@ window.addEventListener('galma-profile-ready',()=>setTimeout(restoreHomeBotAfter
     hide('mLabPreview');openLabTable(t.id);
   };
   window.labSelectCreateMode=function(mode){if(!['m3x3','m3x4','tri'].includes(mode))return;const host=$('labCreateMode'),selector=$('crMode');if(selector)selector.value=mode;if(!host)return;host.dataset.mode=mode;host.querySelectorAll('[data-lab-mode]').forEach(button=>{const active=button.dataset.labMode===mode;button.setAttribute('aria-pressed',active?'true':'false');button.classList.toggle('is-active',active)});};window.openLabCreate=function(){const host=$('labCreateMode'),selector=$('crMode'),mode=selector&&['m3x3','m3x4','tri'].includes(selector.value)?selector.value:(host&&['m3x3','m3x4','tri'].includes(host.dataset.mode)?host.dataset.mode:'m3x3');window.labSelectCreateMode(mode);show('mLabCreate')};
- window.createLabTable=async function(){stopMatchReplyClock();matchInvitePending=false;hide('mMatchReply');const mode=$('crMode')?.value||$('labCreateMode')?.dataset.mode; if(!['m3x3','m3x4','tri'].includes(mode))return pop('Выберите расстановку','Укажите 3×3, 3×4 или треугольник.',true);window.labSelectCreateMode(mode);const board=homeBoard(mode);const t={id:uid(),active:true,mode,board,moves:0,plyCounts:{1:0,2:0},locked:false,joinClosed:false,invisible:false,ownerPresent:true,ownerId:me.id,viewers:[],createdAt:Date.now(),lastMoveAt:Date.now(),owner:me.nick,seat2:null,seat2Id:null,hints:[],messages:[{name:'Система',text:'Стол создан. Вы — создатель и управляете обеими сторонами.'}]};if(window.galmaSupabase&&me&&me.id&&!isGuest){try{const sb=window.galmaSupabase;const {data:authState,error:authError}=await sb.auth.getSession();if(authError)throw authError;if(!authState?.session||String(authState.session.user?.id)!==String(me.id))throw new Error('Сессия входа не подтверждена. Войдите в клуб заново.');await labEnsureServerRoom(t)}catch(error){console.error('Observatory room create failed:',error);return pop('Не удалось создать стол',String(error&&error.message||'Не удалось связаться с сервером Обсерватории.'),true)}}state=t;tables.push(state);role='owner';selected=null;save();hide('mLabCreate');drawHall();openLabTable(state.id);resetIdle()};
+ window.createLabTable=async function(){stopMatchReplyClock();matchInvitePending=false;hide('mMatchReply');const mode=$('crMode')?.value||$('labCreateMode')?.dataset.mode; if(!['m3x3','m3x4','tri'].includes(mode))return pop('Выберите расстановку','Укажите 3×3, 3×4 или треугольник.',true);window.labSelectCreateMode(mode);const board=homeBoard(mode);const t={id:uid(),active:true,mode,board,moves:0,plyCounts:{1:0,2:0},locked:false,joinClosed:false,invisible:false,ownerPresent:true,ownerId:me.id,viewers:[],createdAt:Date.now(),lastMoveAt:Date.now(),owner:me.nick,seat2:null,seat2Id:null,hints:[],messages:[{name:'Система',text:'Стол создан. Вы — создатель и управляете обеими сторонами.'}]};if(window.galmaSupabase&&me&&me.id&&!isGuest){try{const sb=window.galmaSupabase;const {data:authState,error:authError}=await sb.auth.getSession();if(authError)throw authError;if(!authState?.session||String(authState.session.user?.id)!==String(me.id))throw new Error('Сессия входа не подтверждена. Войдите в клуб заново.');await labEnsureServerRoom(t)}catch(error){console.error('Observatory room create failed:',error);return pop('Стол подождёт','Пока не получилось открыть стол Обсерватории. Попробуйте ещё раз чуть позже.',true)}}state=t;tables.push(state);role='owner';selected=null;save();hide('mLabCreate');drawHall();openLabTable(state.id);resetIdle()};
  function labPrepareAssets(){if(window.galmaLabAssetsRequested)return;window.galmaLabAssetsRequested=true;const assets=['galma_telescope_book.webp','board-frame.webp','board-cell-light-0.webp','board-cell-light-1.webp','board-cell-light-2.webp','board-cell-light-3.webp','board-cell-dark-0.webp','board-cell-dark-1.webp','board-cell-dark-2.webp','board-cell-dark-3.webp','IMG_2622.webp?v=1','classic-green.png?v=3'];assets.forEach(src=>{const img=new Image();img.decoding='async';img.src=src;});}
  window.openLabTable=function(id){const t=tables.find(x=>String(x.id)===String(id))||tables[0];if(!t)return;if(state!==t){if(labRoomSyncTimer)clearTimeout(labRoomSyncTimer);labBoardSyncVersion++;labBoardSyncPending=false;}labPrepareAssets();state=t;role=((t.ownerId&&t.ownerId===me.id)||(t.owner===me.nick&&t.ownerPresent!==false)?'owner':((t.seat2===me.nick||(t.seat2Id&&t.seat2Id===me.id))?'player':'spectator'));try{sessionStorage.setItem('galma_active_session',JSON.stringify({screen:'lab',tableId:String(t.id)}))}catch(e){}const emojiHost=$('labEmoji');if(emojiHost&&!emojiHost.childElementCount)emojiHost.innerHTML=chatEmojiSet.map(e=>'<button type="button" onclick="insertChatEmoji(&quot;labChatInput&quot;,&quot;'+e+'&quot;)" aria-label="'+e+'">'+e+'</button>').join('');const chatInput=$('labChatInput');if(chatInput&&!chatInput.dataset.enterBound){chatInput.dataset.enterBound='1';chatInput.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();window.labSendChat()}})}selected=null;hide('labGuide');hide('vClub');show('vLab');render();if(t.serverRoomId){if(t.replayState)labApplySharedReplayFromRow({id:t.serverRoomId,replay_state:t.replayState,replay_step:t.replayStep,board_state:t.board,mode:t.mode,moves:t.serverMoves||[]});labSubscribeRoom(t.serverRoomId);labRefreshRoomMembers(t.serverRoomId)}resetIdle()};window.labTakeSeatFromInside=async function(){if(!state||role!=='spectator'||state.invisible||state.locked||state.joinClosed||state.seat2)return pop('Место недоступно','Свободное место занято или подсадка закрыта.',true);if(state.serverRoomId&&window.galmaSupabase){try{const {error}=await window.galmaSupabase.rpc('galma_observatory_set_member_seat',{p_room_id:state.serverRoomId,p_seat_role:'player'});if(error)throw error}catch(error){console.warn('Observatory seat claim failed:',error);return pop('Место недоступно','Сервер не подтвердил свободное место. Обновите стол и попробуйте ещё раз.',true)}}state.viewers=(state.viewers||[]).filter(v=>v&&(v.id!==me.id&&v.nick!==me.nick));state.seat2=me.nick;state.seat2Id=me.id;role='player';state.messages=Array.isArray(state.messages)?state.messages:[];state.messages.push({name:'Система',text:me.nick+' присоединился к эксперименту.'});save();resetIdle();render();drawHall()};
  let labGuideStep=0,labGuideReplayWasHidden=true;
@@ -18823,7 +18823,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       console.warn('Galma private thread load failed:',error);
       if(!options||!options.quiet){
         const log=$('pmRead');if(log)log.innerHTML='<div style="color:#ffb4a8;padding:12px;text-align:center">Не удалось загрузить сообщения. Проверьте соединение и нажмите на чат ещё раз.</div>';
-        pop('Не удалось загрузить переписку','Проверьте соединение и попробуйте ещё раз.',true);
+        /* Ошибка уже показана внутри окна переписки; не дублируем её отдельным системным окном. */
       }
       return false;
     }
@@ -19183,7 +19183,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       const detail=String(error && error.message || '').toLowerCase();
       let message='Не удалось выполнить операцию. Попробуйте ещё раз.';
       if (isInvalidCredentials) message='Неверный ник или пароль.';
-      else if (isNetworkUnavailable) message='Связь с клубом ненадолго прервалась. Попробуйте войти ещё раз чуть позже.';
+      else if (isNetworkUnavailable) message='Клуб на мгновение не ответил. Попробуйте ещё раз чуть позже.';
       else if (/already registered|user already exists/.test(detail)) message='Этот аккаунт уже создан. Переключитесь на «Вход» и используйте тот же ник и пароль. Если регистрация оборвалась, игровой профиль восстановится автоматически.';
       else if (/duplicate key|unique constraint/.test(detail) || code==='23505') message='Такой ник уже занят другим участником клуба. Выберите другое имя.';
       else if (/password.*(weak|short|least)|at least 6 characters/.test(detail)) message='Пароль слишком короткий или не соответствует требованиям. Используйте не менее 6 символов.';
@@ -19955,7 +19955,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       sessionUid=String(data&&data.session&&data.session.user&&data.session.user.id||'');
     }catch(sessionError){
       console.warn('Galma server session unavailable before table creation:',sessionError);
-      releaseCreateLock();return pop('Нет связи с клубом','Стол пока не открылся. Попробуйте ещё раз чуть позже.',true);
+      releaseCreateLock();return pop('Стол подождёт','Пока не получилось открыть стол. Попробуйте ещё раз чуть позже.',true);
     }
     if(!sessionUid||sessionUid!==String(me.id)){
       releaseCreateLock();return pop('Сессия обновляется','Стол пока не создан. Войдите в клуб ещё раз.',true);
@@ -24744,7 +24744,7 @@ function setClubRulesTab(tab){
    const message=networkFailure
     ?'Связь с клубом ненадолго прервалась. Попробуйте войти ещё раз чуть позже.'
     :'Сервер не подтвердил создание или восстановление партии. Ничего локально не запускаю. Попробуйте ещё раз.';
-   pop('Каспер не запустил партию',message,true);
+   pop('Каспер пока не ответил',message,true);
   }
  }
  async function submitCasperServerMove(from,to,side){
@@ -24790,7 +24790,7 @@ function setClubRulesTab(tab){
     }else if(gameLive&&turn===2)scheduleHomeBlockerMove();
    }catch(readFailure){
     clearCasperMoveVisual();moveBusy=false;sel=null;hints=[];drawBoard();
-    pop('Ход не подтверждён','Сервер не подтвердил ход Каспера. Позиция не будет продолжена локально; обновите страницу, чтобы восстановить последнюю сохранённую позицию.',true);
+    pop('Каспер ждёт','Последний подтверждённый ход сохранён. Вернитесь к партии чуть позже.',true);
    }
   }
  }
@@ -24809,7 +24809,7 @@ function setClubRulesTab(tab){
    await sb.rpc('galma_casper_presence_heartbeat',{p_active:false});
   }catch(error){
    console.error('Casper finish was not confirmed:',error);
-   pop('Результат не подтверждён','Сервер не подтвердил завершение партии. Состояние сохранено без локального объявления победителя.',true);
+   pop('Партия ждёт итога','Клуб ещё проверяет результат. Последняя подтверждённая позиция сохранена.',true);
   }
  };
  window.galmaStartCasperServerSession=startCasperServerSession;
