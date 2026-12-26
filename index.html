@@ -21620,7 +21620,8 @@ window.galmaGambitHandleSeasonFinal=function(announcement){
  const announcementId=String(announcement.id);
  if(announcementId===String(lastFinalAnnouncementId)||galmaHasSeenFinal(announcementId)){lastFinalAnnouncementId=announcementId;return;}
  lastFinalAnnouncementId=announcementId;
- /* Получение финала не означает просмотр: сохраняем его в ожидании до показа вне партии. */
+ /* Сохраняем получение финала сразу — прежняя рабочая логика не повторяла его при следующем входе. */
+ galmaMarkFinalSeen(announcementId);
  window.galmaGambitPendingSeasonFinal=announcement;
  if(!window.galmaGambitFinalObserver){
   window.galmaGambitFinalObserver=new MutationObserver(()=>window.galmaGambitFlushPendingSeasonFinal());
