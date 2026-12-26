@@ -181,6 +181,7 @@ Deno.serve(async (req:Request)=>{
   if(req.method!=="POST")return fail("Method not allowed",405);
   const url=Deno.env.get("SUPABASE_URL")||"",anon=Deno.env.get("SUPABASE_ANON_KEY")||"",service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"";
   if(!url||!anon||!service)return fail("Server configuration unavailable",500);
+  try {
   const auth=req.headers.get("Authorization")||"";
   if(!auth.startsWith("Bearer "))return fail("Authentication required",401);
   const userClient=createClient(url,anon,{global:{headers:{Authorization:auth}}});
@@ -194,7 +195,7 @@ Deno.serve(async (req:Request)=>{
   const {data:session,error:sessionError}=await serviceClient.from("galma_casper_sessions")
     .select("id,user_id,board,revision,turn,status")
     .eq("id",sessionId).eq("user_id",userData.user.id).maybeSingle();
-  if(sessionError)return fail("Casper session unavailable",503);
+  if(sessionError){console.error("Casper session query failed:",sessionError);return fail("Casper session unavailable",503);}
   if(!session)return fail("Casper session not found",404);
   if(session.status!=="playing"||Number(session.turn)!==2)return fail("Casper is not ready to move",409);
   if(Number(session.revision)!==expectedRevision)return fail("Casper state is outdated",409);
@@ -203,13 +204,13 @@ Deno.serve(async (req:Request)=>{
   const {data:moveRows,error:moveError}=await serviceClient.from("galma_casper_session_moves")
     .select("actor_side,from_row,from_col,to_row,to_col")
     .eq("session_id",sessionId).order("seq",{ascending:true}).limit(100);
-  if(moveError)return fail("Casper move history unavailable",503);
+  if(moveError){console.error("Casper move history query failed:",moveError);return fail("Casper move history unavailable",503);}
   const history=(moveRows||[]).map((x:any)=>({side:Number(x.actor_side),from:key(Number(x.from_row),Number(x.from_col)),to:key(Number(x.to_row),Number(x.to_col))}));
   const roots=legalMoves(board,2).map(m=>({m,board:applyMove(board,m)})).sort((a,b)=>positionScore(b.board,history)-positionScore(a.board,history)).slice(0,10);
   if(!roots.length)return new Response(JSON.stringify({move:null,source:"server"}),{headers:{...cors,"Content-Type":"application/json"}});
   const keys=[...roots.map(x=>actionKey(board,x.m)),...roots.map(x=>generalizedDefenseKey(board,x.m,history))];
   const {data:memory,error:memoryError}=await serviceClient.from("galma_home_blocker_strategy_memory").select("action_key,regret_sum,reward_sum,weight_sum").in("action_key",keys);
-  if(memoryError)return fail("Strategy memory unavailable",503);
+  if(memoryError){console.error("Casper strategy memory query failed:",memoryError);return fail("Strategy memory unavailable",503);}
   const memoryMap=new Map((memory||[]).map((row:any)=>[row.action_key,row]));
   const recent=history.filter((x:any)=>Number(x?.side)===2).slice(-4);
   const whiteHome=homeSets().p1S;let whiteInside=0,whiteTrapped=0;
@@ -240,7 +241,11 @@ Deno.serve(async (req:Request)=>{
     .update({bot_move_ticket:{ticket_id:ticketId,revision:expectedRevision,from_row:chosen.from.r,from_col:chosen.from.c,to_row:chosen.to.r,to_col:chosen.to.c,expires_at:expiresAt}})
     .eq("id",sessionId).eq("user_id",userData.user.id).eq("revision",expectedRevision).eq("turn",2).eq("status","playing")
     .select("id").maybeSingle();
-  if(ticketError)return fail("Could not authorize Casper move",503);
+  if(ticketError){console.error("Casper ticket update failed:",ticketError);return fail("Could not authorize Casper move",503);}
   if(!ticketRow)return fail("Casper state changed before move authorization",409);
   return new Response(JSON.stringify({move:chosen,ticketId,source:"server",strategySamples:memory?.length||0}),{headers:{...cors,"Content-Type":"application/json"}});
+  } catch(error) {
+    console.error("Casper move calculation crashed:", error);
+    return fail("Casper move calculation failed",503);
+  }
 });
