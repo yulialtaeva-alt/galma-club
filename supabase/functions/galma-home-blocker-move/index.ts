@@ -187,8 +187,24 @@ Deno.serve(async (req:Request)=>{
   const {data:userData,error:userError}=await userClient.auth.getUser();
   if(userError||!userData.user)return fail("Authentication required",401);
   let body:any;try{body=await req.json();}catch{return fail("Invalid JSON");}
-  const board=body?.board as Board,history=Array.isArray(body?.moveHistory)?body.moveHistory.slice(-100):[];
-  if(!Array.isArray(board)||board.length!==8||board.some(row=>!Array.isArray(row)||row.length!==8||row.some(v=>![0,1,2].includes(v))))return fail("Invalid board");
+  const sessionId=String(body?.sessionId||"");
+  const expectedRevision=Number(body?.expectedRevision);
+  if(!sessionId||!Number.isInteger(expectedRevision)||expectedRevision<0)return fail("Session and revision are required");
+  const serviceClient=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
+  const {data:session,error:sessionError}=await serviceClient.from("galma_casper_sessions")
+    .select("id,user_id,board,revision,turn,status")
+    .eq("id",sessionId).eq("user_id",userData.user.id).maybeSingle();
+  if(sessionError)return fail("Casper session unavailable",503);
+  if(!session)return fail("Casper session not found",404);
+  if(session.status!=="playing"||Number(session.turn)!==2)return fail("Casper is not ready to move",409);
+  if(Number(session.revision)!==expectedRevision)return fail("Casper state is outdated",409);
+  const board=session.board as Board;
+  if(!Array.isArray(board)||board.length!==8||board.some(row=>!Array.isArray(row)||row.length!==8||row.some(v=>![0,1,2].includes(v))))return fail("Invalid server board",500);
+  const {data:moveRows,error:moveError}=await serviceClient.from("galma_casper_session_moves")
+    .select("actor_side,from_row,from_col,to_row,to_col")
+    .eq("session_id",sessionId).order("seq",{ascending:true}).limit(100);
+  if(moveError)return fail("Casper move history unavailable",503);
+  const history=(moveRows||[]).map((x:any)=>({side:Number(x.actor_side),from:key(Number(x.from_row),Number(x.from_col)),to:key(Number(x.to_row),Number(x.to_col))}));
   const roots=legalMoves(board,2).map(m=>({m,board:applyMove(board,m)})).sort((a,b)=>positionScore(b.board,history)-positionScore(a.board,history)).slice(0,10);
   if(!roots.length)return new Response(JSON.stringify({move:null,source:"server"}),{headers:{...cors,"Content-Type":"application/json"}});
   const serviceClient=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
@@ -219,5 +235,13 @@ Deno.serve(async (req:Request)=>{
   if(!blockadeHeld&&previous&&String(previous.from)+">"+String(previous.to)===key(chosen.from.r,chosen.from.c)+">"+key(chosen.to.r,chosen.to.c)){
     chosen=scored.find(x=>String(previous.from)+">"+String(previous.to)!==key(x.move.from.r,x.move.from.c)+">"+key(x.move.to.r,x.move.to.c))?.move||chosen;
   }
-  return new Response(JSON.stringify({move:chosen,source:"server",strategySamples:memory?.length||0}),{headers:{...cors,"Content-Type":"application/json"}});
+  const ticketId=crypto.randomUUID();
+  const expiresAt=new Date(Date.now()+30000).toISOString();
+  const {data:ticketRow,error:ticketError}=await serviceClient.from("galma_casper_sessions")
+    .update({bot_move_ticket:{ticket_id:ticketId,revision:expectedRevision,from_row:chosen.from.r,from_col:chosen.from.c,to_row:chosen.to.r,to_col:chosen.to.c,expires_at:expiresAt}})
+    .eq("id",sessionId).eq("user_id",userData.user.id).eq("revision",expectedRevision).eq("turn",2).eq("status","playing")
+    .select("id").maybeSingle();
+  if(ticketError)return fail("Could not authorize Casper move",503);
+  if(!ticketRow)return fail("Casper state changed before move authorization",409);
+  return new Response(JSON.stringify({move:chosen,ticketId,source:"server",strategySamples:memory?.length||0}),{headers:{...cors,"Content-Type":"application/json"}});
 });
