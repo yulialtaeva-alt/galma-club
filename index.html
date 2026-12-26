@@ -19647,8 +19647,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         refreshTimer=setTimeout(refreshServerHall,80);
       })
       .on('postgres_changes',{event:'INSERT',schema:'public',table:'galma_table_moves'},payload=>{
-        if(curT&&curT.serverBacked&&String(payload.new?.table_id||'')===String(curT.id))
-          refreshActiveServerTable(curT.serverId||curT.id);
+        receiveRealtimeTableMove(payload&&payload.new);
       })
       .on('postgres_changes',{event:'*',schema:'public',table:'ratings'},()=>{
         refreshVisibleServerRatings();
@@ -19772,6 +19771,64 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   };
 
   let serverChallengeTimer=null,serverChallengeDeadline=0,pendingServerRow=null,serverChallengeShownKey='';
+  const pendingRealtimeTableRows=new Map(),recentRealtimeTableMoves=new Map(),realtimeMoveFallbackTimers=new Map();
+  function realtimeMoveKey(tableId,matchId,seq){return String(tableId)+'|'+String(matchId)+'|'+String(seq);}
+  function normalizeRealtimeTableMove(move){
+    return {seq:Number(move.seq)||0,actor_id:String(move.actor_id||''),side:Number(move.side)||0,
+      from:String(move.from_row)+','+String(move.from_col),to:String(move.to_row)+','+String(move.to_col),
+      path:Array.isArray(move.path)?move.path:[],revision:Number(move.revision)||0};
+  }
+  async function fallbackRealtimeTableMove(tableId){
+    const row=pendingRealtimeTableRows.get(String(tableId));
+    if(!row)return;
+    const oldTimer=realtimeMoveFallbackTimers.get(String(tableId));
+    if(oldTimer)clearTimeout(oldTimer);
+    realtimeMoveFallbackTimers.delete(String(tableId));
+    try{
+      const enriched=await withServerMoveHistory(row);
+      if(!curT||!curT.serverBacked||String(curT.id)!==String(tableId))return;
+      if(enriched&&Array.isArray(enriched.state?.move_history))syncServerActive([enriched]);
+      else syncServerActive([row]);
+    }catch(error){console.warn('Galma realtime move fallback failed:',error);syncServerActive([row]);}
+    pendingRealtimeTableRows.delete(String(tableId));
+  }
+  function applyBufferedRealtimeTableMove(row,move){
+    if(!row||!move||!curT||!curT.serverBacked||String(curT.id)!==String(row.id))return false;
+    const state=row.state||{},matchId=String(state.match_id||'');
+    if(String(move.match_id||'')!==matchId)return false;
+    const current=Array.isArray(curT.state?.moveHistory)?curT.state.moveHistory:[];
+    const normalized=normalizeRealtimeTableMove(move);
+    if(normalized.seq!==current.length+1)return false;
+    const timer=realtimeMoveFallbackTimers.get(String(row.id));
+    if(timer)clearTimeout(timer);
+    realtimeMoveFallbackTimers.delete(String(row.id));
+    pendingRealtimeTableRows.delete(String(row.id));
+    recentRealtimeTableMoves.delete(realtimeMoveKey(row.id,matchId,normalized.seq));
+    const enriched={...row,state:{...state,move_history:[...current,normalized]}};
+    syncServerActive([enriched]);
+    return true;
+  }
+  function receiveRealtimeTableMove(move){
+    if(!move||!move.table_id||!move.match_id||!Number(move.seq))return;
+    const tableId=String(move.table_id),matchId=String(move.match_id),seq=Number(move.seq);
+    const key=realtimeMoveKey(tableId,matchId,seq);
+    recentRealtimeTableMoves.set(key,move);
+    if(recentRealtimeTableMoves.size>24)recentRealtimeTableMoves.delete(recentRealtimeTableMoves.keys().next().value);
+    const row=pendingRealtimeTableRows.get(tableId);
+    if(row)applyBufferedRealtimeTableMove(row,move);
+  }
+  function queueRealtimeTableRow(row){
+    if(!row||!curT||!curT.serverBacked||String(curT.id)!==String(row.id))return;
+    const state=row.state||{},matchId=String(state.match_id||''),expected=Number(state.move_count)||0;
+    const current=Array.isArray(curT.state?.moveHistory)?curT.state.moveHistory:[];
+    if(!matchId||expected<=current.length){syncServerActive([row]);return;}
+    pendingRealtimeTableRows.set(String(row.id),row);
+    const move=recentRealtimeTableMoves.get(realtimeMoveKey(row.id,matchId,expected));
+    if(move&&applyBufferedRealtimeTableMove(row,move))return;
+    const oldTimer=realtimeMoveFallbackTimers.get(String(row.id));
+    if(oldTimer)clearTimeout(oldTimer);
+    realtimeMoveFallbackTimers.set(String(row.id),setTimeout(()=>fallbackRealtimeTableMove(row.id),700));
+  }
   const localJoinTable=window.joinTable,localSitAtCurrentTable=window.sitAtCurrentTable;
   const localAnswerMatchInvite=window.answerMatchInvite,localTimeoutMatchInvite=window.timeoutMatchInvite;
   const localQuitT=window.quitT,localTap=window.tap,localCheckEnd=window.checkEnd,localSurrenderGame=window.surrenderGame;
@@ -19985,6 +20042,10 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     vSide=requestedRole==='spectator'?(target.cCol||1):myCol;
     activeTableId=target.id;
     clearInterval(iv);iv=null;stopOpponentWait();stopPostGameClock();stopMatchReplyClock();
+    if(target.serverStatus!=='challenge'){
+      if(serverChallengeTimer)clearInterval(serverChallengeTimer);
+      serverChallengeTimer=null;serverChallengeShownKey='';hide('mMatchReply');
+    }
     matchInvitePending=false;hide('mPrev');hide('vClub');
     $('mainWrap').classList.remove('hall-wide');show('vGame');applyBoardTheme();
     if(target.serverStatus!=='postgame'){const staleState=ensureTableState(target);staleState.postGameDeadline=0;postGameDeadline=0;stopPostGameClock();}
@@ -20202,17 +20263,10 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       return;
     }
     if(role==='spectator'&&!row.player1_id&&!row.player2_id){syncServerActive([row]);return;}
-    if(row.status==='playing'&&row.state&&row.state.match_id){
-      // Paint the authoritative board immediately; history enrichment must not
-      // hold the opponent or spectator behind an extra network request.
-      syncServerActive([row]);
-      const revision=Number(row.revision||0);
-      const enriched=await withServerMoveHistory(row);
-      if(enriched&&curT&&curT.serverBacked&&String(curT.id)===String(row.id)&&
-         Number(curT.serverRevision||0)===revision){
-        const mapped=mapServerTable(enriched);
-        if(Array.isArray(mapped.state?.moveHistory))curT.state.moveHistory=mapped.state.moveHistory;
-      }
+    if(['playing','postgame'].includes(String(row.status))&&row.state&&row.state.match_id){
+      // Wait briefly for the matching move INSERT, then animate from that
+      // realtime payload instead of painting the final board before history loads.
+      queueRealtimeTableRow(row);
     }else syncServerActive([row]);
   };
   async function serverJoin(requestedRole,retrying=false){
