@@ -19033,7 +19033,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     isGuest = Boolean(player && player.__isGuest === true);
     /* Подавляем только уже существующий финал при самой первой регистрации.
        Гостям финальные карточки не показываем вообще; обычным игрокам — как прежде. */
-    window.galmaSuppressOldFinalAnnouncements=Boolean(player&&player.__newlyRegistered);
+    if(!(player&&player.__newlyRegistered))window.galmaSuppressOldFinalAnnouncements=false;
     if (isGrosNick(me && me.nick)) {
       const presetGrid = document.getElementById('presetGrid');
       if (presetGrid) { delete presetGrid.dataset.ready; delete presetGrid.dataset.ownerNick; }
@@ -19163,10 +19163,13 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         authStage = 'регистрация';
         const firstAvatar = await chooseRareFirstAvatar(nickname);
         const inviteToken = urlZebraInvite || localStorage.getItem('galma_pending_zebra_invite');
+        /* Флаг ставим до SIGNED_IN: серверная загрузка состояния может начаться сразу после signUp. */
+        window.galmaSuppressOldFinalAnnouncements=true;
         const { data, error } = await sb.auth.signUp({ email, password });
         if (error) throw error;
         const user = data && data.user;
         if (!user) throw new Error('Supabase не вернул пользователя. Проверьте настройки Auth.');
+        if(data.session)playGalmaLoginChime();
         const profile = {
           id:user.id, nickname, display_name:displayName || nickname,
           avatar_type:'i', avatar_value:firstAvatar
@@ -19197,9 +19200,6 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         player.__newlyRegistered=true;
         player.zebraGiftAccess=Boolean(zebraGiftClaimed);
         player.tNick = 0; player.tAva = 0;
-        /* Звук запускаем сразу после подтверждения авторизации, не дожидаясь
-           приветственного экрана, подарочных окон или салюта. */
-        if (data.session) playGalmaLoginChime();
         await beginGalmaWelcomeTransition(()=>enterServerPlayer(player,true));
         if (!data.session) pop('Почти готово','Аккаунт создан. Если в Supabase включено подтверждение email, подтвердите адрес и затем войдите.',false);
         return;
