@@ -19354,8 +19354,15 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       const player = await fetchOwnPlayer(user.id);
       await enterServerPlayer(player);
     } catch (error) {
-      console.error('Galma session restoration failed:', error);
-      pop('Не удалось восстановить профиль','Не удалось загрузить данные аккаунта с сервера. Попробуйте обновить страницу или войти заново.',true);
+      const diagnostic = {
+        name: String(error && error.name || 'Error').slice(0, 80),
+        code: String(error && error.code || '').slice(0, 80),
+        status: String(error && (error.status || error.statusCode) || '').slice(0, 40),
+        message: String(error && error.message || error || 'Unknown error').replace(/[\\r\\n\\t]+/g, ' ').slice(0, 180)
+      };
+      console.error('Galma session restoration failed:', diagnostic);
+      const reason = [diagnostic.name, diagnostic.code, diagnostic.status, diagnostic.message].filter(Boolean).join(' · ');
+      pop('Не удалось восстановить профиль', 'Не удалось загрузить данные аккаунта. Причина: ' + reason + '. Попробуйте войти заново.', true);
     }
   }
   restoreServerSession();
