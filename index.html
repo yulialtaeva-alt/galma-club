@@ -19144,53 +19144,23 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       );
     } catch (error) {
       console.error('Galma Supabase authentication failed at stage:', authStage, error);
-      // Temporary on-device diagnostic: show the exact Auth failure on tablets
-      // without exposing passwords, tokens, or the Supabase API key.
       const authErrorCode = String(error && (error.code || error.status) || '').toLowerCase();
       const authErrorDetail = String(error && error.message || '').toLowerCase();
       const isInvalidCredentials = /invalid login credentials|invalid_credentials|invalid password/.test(authErrorDetail) || authErrorCode === 'invalid_credentials';
-      if (authStage === 'проверка логина и пароля' && !isInvalidCredentials) {
-        const diagnostic = window.galmaAuthDiagnostics && window.galmaAuthDiagnostics.last;
-        const exactName = String(error && error.name || 'Error');
-        const exactMessage = String(error && error.message || error || 'Нет текста ошибки');
-        const exactCode = String(error && (error.code || error.status) || 'нет');
-        const httpResult = diagnostic
-          ? (diagnostic.outcome === 'response'
-              ? 'HTTP ' + diagnostic.status + ', ' + diagnostic.durationMs + ' мс'
-              : diagnostic.outcome === 'network_error'
-                ? 'Сетевая ошибка: ' + (diagnostic.errorName || 'неизвестно') + ', ' + diagnostic.durationMs + ' мс'
-                : 'Ответ Auth не получен')
-          : 'Диагностика HTTP отсутствует';
-        window.alert('Точная ошибка входа\\nЭтап: ' + authStage +
-          '\\nТип: ' + exactName +
-          '\\nСообщение: ' + exactMessage +
-          '\\nКод: ' + exactCode +
-          '\\nЗапрос Auth: ' + httpResult +
-          (diagnostic ? '\\nAPI-ключ в запросе: ' + (diagnostic.apikeyPresent ? 'есть' : 'нет') : ''));
-      }
+      const authDiagnostic = window.galmaAuthDiagnostics && window.galmaAuthDiagnostics.last;
+      const isNetworkUnavailable = /fetch failed|failed to fetch|network|timeout|load failed|galma_timeout:/.test(authErrorDetail) ||
+        Boolean(authDiagnostic && authDiagnostic.outcome === 'network_error');
       const code=String(error && (error.code || error.status) || '').toLowerCase();
       const detail=String(error && error.message || '').toLowerCase();
       let message='Не удалось выполнить операцию. Попробуйте ещё раз.';
-      if (detail.startsWith('galma_timeout:')) message='Сервер не завершил этап «' + detail.slice('galma_timeout:'.length) + '» за отведённое время. Повторите вход позже.';
       if (isInvalidCredentials) message='Неверный ник или пароль.';
-      else if (authStage === 'проверка логина и пароля' && window.galmaAuthDiagnostics && window.galmaAuthDiagnostics.last) {
-        const diagnostic = window.galmaAuthDiagnostics.last;
-        const apiKeyState = diagnostic.apikeyPresent ? 'присутствует' : 'отсутствует';
-        const resultState = diagnostic.outcome === 'response'
-          ? 'получен HTTP ' + diagnostic.status
-          : diagnostic.outcome === 'network_error'
-            ? 'сетевая ошибка (' + (diagnostic.errorName || 'неизвестно') + ')'
-            : 'ответ сервера не получен';
-        message += ' Диагностика: API-ключ в запросе ' + apiKeyState + '; ' + resultState + '.';
-      }
+      else if (isNetworkUnavailable) message='Пожалуйста, перейдите на другую сеть или включите VPN. Мы работаем над тем, чтобы вход был стабильным из любых сетей и стран.';
       else if (/already registered|user already exists/.test(detail)) message='Этот аккаунт уже создан. Переключитесь на «Вход» и используйте тот же ник и пароль. Если регистрация оборвалась, игровой профиль восстановится автоматически.';
       else if (/duplicate key|unique constraint/.test(detail) || code==='23505') message='Такой ник уже занят другим участником клуба. Выберите другое имя.';
       else if (/password.*(weak|short|least)|at least 6 characters/.test(detail)) message='Пароль слишком короткий или не соответствует требованиям. Используйте не менее 6 символов.';
       else if (/email.*confirm|confirm.*email/.test(detail)) message='Аккаунт создан. Подтвердите адрес электронной почты, затем войдите.';
-      else if (/fetch failed|failed to fetch|network|timeout|load failed/.test(detail)) message='Не удалось связаться с сервером. Проверьте соединение и попробуйте ещё раз.';
       else if (/row-level security|permission denied|not allowed/.test(detail) || code==='42501') message='Сервер отклонил сохранение данных профиля. Проверьте настройки доступа.';
-      if (/fetch failed|failed to fetch|network|timeout|load failed/.test(detail)) message += ' Этап: ' + authStage + '.';
-      if (!detail.startsWith('galma_timeout:') && !/Этап:/.test(message)) message += ' Этап: ' + authStage + '.';
+      if (!isNetworkUnavailable && !/Этап:/.test(message)) message += ' Этап: ' + authStage + '.';
       pop('Не удалось выполнить операцию',message,true);
     } finally {
       galmaAuthRequestInFlight = false;
