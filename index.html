@@ -17777,9 +17777,25 @@ window.GALMA_SUPABASE_CONFIG = { url: 'https://xglxikkyjmbtyctybvfq.supabase.co'
 // Record only whether the Auth request carries an apikey header and its HTTP outcome;
 // never record the key, credentials, request body, or tokens.
 window.galmaAuthDiagnostics = { last: null };
+const galmaRetryableReadFetch = async (input, init = {}) => {
+  const requestMethod = String(init.method || (typeof Request !== 'undefined' && input instanceof Request ? input.method : 'GET')).toUpperCase();
+  const canRetry = requestMethod === 'GET' || requestMethod === 'HEAD';
+  let attempt = 0;
+  while (true) {
+    try {
+      return await window.fetch(input, init);
+    } catch (error) {
+      // Reads are safe to retry after transient mobile-network failures.
+      // Never replay POST/PATCH/DELETE: they may already have committed server-side.
+      if (!canRetry || attempt >= 2 || navigator.onLine === false) throw error;
+      const delay = 250 * Math.pow(2, attempt++);
+      await new Promise(resolve => setTimeout(resolve, delay));
+    }
+  }
+};
 const galmaAuthDiagnosticFetch = async (input, init = {}) => {
   const requestUrl = typeof input === 'string' ? input : (input && input.url) || '';
-  if (!/\/auth\/v1\/token(?:[?]|$)/.test(requestUrl)) return window.fetch(input, init);
+  if (!/\/auth\/v1\/token(?:[?]|$)/.test(requestUrl)) return galmaRetryableReadFetch(input, init);
   const headers = new Headers(input instanceof Request ? input.headers : undefined);
   new Headers(init.headers || {}).forEach((value, key) => headers.set(key, value));
   const diagnostic = {
