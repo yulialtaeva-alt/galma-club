@@ -16222,6 +16222,7 @@ function finish(){
  try{localStorage.removeItem(AK)}catch(e){}
  $('gambitStatus').textContent='Все изумрудные шашки в противоположном доме!';
  $('gambitFinish').classList.remove('hidden');
+ $('gambitFinish').innerHTML='<div class="galma-admin-section gambit-result-card"><div class="gambit-finish-ornament" aria-hidden="true">✦　♛　✦</div><h4>Результат отправлен на проверку</h4><b class="gambit-finish-score">'+score+' зачётных ходов</b><div class="galma-admin-muted">Подтверждаем сезонный результат…</div></div>';
  const record=!completed.warm?{
   id:'gambit_'+Date.now().toString(36),ts:Date.now(),dateStr:new Date().toLocaleString('ru-RU'),
   nick:me.nick||'Игрок',playerId:me.id||'me',mode:completed.mode,movesCount:score,
@@ -16634,23 +16635,16 @@ getStage();
  const oldDraw=window.drawHall;window.drawHall=function(){if(oldDraw)oldDraw.apply(this,arguments);sync()};
  /* Other open tabs receive only an anonymous record notice. The personal sticker stays on the record-breaker's own tab. */
  function anonymousRecordNotice(score){
+  const board=document.getElementById('goldBoardWrap');
+  if(!board||!board.getClientRects().length)return;
   let el=document.getElementById('gambitAnonymousRecordNotice');
-  if(!document.getElementById('gambitAnonymousRecordWaveStyle')){
-   const style=document.createElement('style');style.id='gambitAnonymousRecordWaveStyle';
-   style.textContent='@keyframes gambitRecordWave{0%,100%{transform:translateY(0);opacity:.68}50%{transform:translateY(-7px);opacity:1}}#gambitAnonymousRecordNotice .gambit-wave-line{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:0 .025em;white-space:normal}#gambitAnonymousRecordNotice .gambit-wave-char{display:inline-block;animation:gambitRecordWave 1.9s ease-in-out infinite;animation-delay:calc(var(--i)*.075s);will-change:transform,opacity}#gambitAnonymousRecordNotice .gambit-wave-title{font:600 15px Georgia,serif;letter-spacing:.2em;color:rgba(239,204,143,.72);margin-bottom:7px}#gambitAnonymousRecordNotice .gambit-wave-score{font:600 30px Georgia,serif;letter-spacing:.025em;color:rgba(255,231,185,.78)}@media(max-width:480px){#gambitAnonymousRecordNotice .gambit-wave-title{font-size:13px}#gambitAnonymousRecordNotice .gambit-wave-score{font-size:25px}}@media(prefers-reduced-motion:reduce){#gambitAnonymousRecordNotice .gambit-wave-char{animation:none;opacity:.78}}';
-   document.head.appendChild(style);
-  }
   if(!el){
    el=document.createElement('div');el.id='gambitAnonymousRecordNotice';
-   el.style.cssText='position:fixed!important;z-index:2147483003!important;left:50%;top:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);opacity:0;pointer-events:none;width:max-content;max-width:min(90vw,620px);box-sizing:border-box;padding:10px 18px;border:0!important;border-radius:0;background:transparent!important;background-color:transparent!important;box-shadow:none!important;text-align:center;text-shadow:0 1px 6px rgba(0,0,0,.72),0 0 18px rgba(221,174,94,.3);transition:opacity .65s ease';
-   el.innerHTML='<div class="gambit-wave-title gambit-wave-line" aria-hidden="true"></div><div id="gambitAnonymousRecordScore" class="gambit-wave-score gambit-wave-line"></div>';
-   document.body.appendChild(el);
+   el.style.cssText='position:absolute!important;z-index:40!important;left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%)!important;opacity:0;pointer-events:none;width:max-content;max-width:90%;box-sizing:border-box;padding:8px 12px;border:0!important;border-radius:0;background:transparent!important;background-color:transparent!important;box-shadow:none!important;text-align:center;text-shadow:0 1px 6px rgba(0,0,0,.75),0 0 16px rgba(221,174,94,.3);transition:opacity .55s ease;font:600 18px Georgia,serif;letter-spacing:.12em;color:rgba(255,226,171,.76)';
+   el.innerHTML='<div>✦ НОВЫЙ РЕКОРД ✦</div><div id="gambitAnonymousRecordScore" style="font:600 32px Georgia,serif;letter-spacing:.02em;color:rgba(255,231,185,.82);margin-top:5px"></div>';
   }
-  const board=document.getElementById('goldBoardWrap');
-  if(board){const rect=board.getBoundingClientRect();el.style.left=(rect.left+rect.width/2)+'px';el.style.top=(rect.top+rect.height/2)+'px'}
-  const makeWave=(node,text)=>{node.textContent='';Array.from(text).forEach((char,index)=>{const span=document.createElement('span');span.className='gambit-wave-char';span.style.setProperty('--i',index);span.textContent=char===' '?'\u00a0':char;node.appendChild(span)})};
-  makeWave(el.querySelector('.gambit-wave-title'),'✦ НОВЫЙ РЕКОРД ✦');
-  makeWave(el.querySelector('#gambitAnonymousRecordScore'),Number(score||0)+' зачётных ходов');
+  if(el.parentElement!==board)board.appendChild(el);
+  const value=el.querySelector('#gambitAnonymousRecordScore');if(value)value.textContent=Number(score||0)+' зачётных ходов';
   el.style.opacity='1';
   clearTimeout(window.galmaAnonymousRecordNoticeTimer);
   window.galmaAnonymousRecordNoticeTimer=setTimeout(()=>{el.style.opacity='0'},5200);
@@ -21762,30 +21756,32 @@ async function refreshRemoteProfiles(){
   const {data,error}=await sb.rpc('galma_gambit_submit_record',{p_record:record});
   if(error)throw error;
   if(!data||data.ok!==true)throw new Error('Сервер не подтвердил сохранение рекорда'+(data&&data.reason?': '+data.reason:''));
-  const [presenceResult,privateResult]=await Promise.all([
+  /* Return the authoritative result immediately. Secondary refreshes must not delay the result card. */
+  Promise.all([
    sb.from('galma_gambit_presence').select('*').eq('user_id',uid).maybeSingle(),
-   sb.from('galma_gambit_player_state').select('*').eq('user_id',uid).maybeSingle()
-  ]);
-  if(presenceResult.error)throw presenceResult.error;
-  if(privateResult.error)throw privateResult.error;
-  if(presenceResult.data){const at=remotePlayers.findIndex(x=>String(x.user_id)===String(uid));if(at>=0)remotePlayers[at]=presenceResult.data;else remotePlayers.push(presenceResult.data)}
-  if(privateResult.data)ownPrivate=privateResult.data;
-  await refreshLeaderboard();
-  await refreshPersonalBests();
-  try{
-   const ratingResult=await sb.from('ratings').select('mode,rating,wins,losses,draws').eq('player_id',uid);
-   if(ratingResult.error)throw ratingResult.error;
-   if(me&&String(me.id)===String(uid)){
-    if(!me.rat||typeof me.rat!=='object')me.rat={};
-    (ratingResult.data||[]).forEach(row=>{
-     const mode=String(row.mode||'');if(!['total','m3x3','m3x4','tri'].includes(mode))return;
-     if(!me.rat[mode])me.rat[mode]={r:50,w:0,l:0,d:0};
-     me.rat[mode].r=Number(row.rating)||0;me.rat[mode].w=Number(row.wins)||0;me.rat[mode].l=Number(row.losses)||0;me.rat[mode].d=Number(row.draws)||0;
-    });
-    if(typeof saveM==='function')saveM();else if(typeof updateHdr==='function')updateHdr();
-   }
-  }catch(ratingError){console.warn('Gambit rating refresh failed:',ratingError&&ratingError.message||ratingError)}
-  applyRemote();
+   sb.from('galma_gambit_player_state').select('*').eq('user_id',uid).maybeSingle(),
+   refreshLeaderboard(),
+   refreshPersonalBests()
+  ]).then(async([presenceResult,privateResult])=>{
+   if(presenceResult.error)throw presenceResult.error;
+   if(privateResult.error)throw privateResult.error;
+   if(presenceResult.data){const at=remotePlayers.findIndex(x=>String(x.user_id)===String(uid));if(at>=0)remotePlayers[at]=presenceResult.data;else remotePlayers.push(presenceResult.data)}
+   if(privateResult.data)ownPrivate=privateResult.data;
+   try{
+    const ratingResult=await sb.from('ratings').select('mode,rating,wins,losses,draws').eq('player_id',uid);
+    if(ratingResult.error)throw ratingResult.error;
+    if(me&&String(me.id)===String(uid)){
+     if(!me.rat||typeof me.rat!=='object')me.rat={};
+     (ratingResult.data||[]).forEach(row=>{
+      const mode=String(row.mode||'');if(!['total','m3x3','m3x4','tri'].includes(mode))return;
+      if(!me.rat[mode])me.rat[mode]={r:50,w:0,l:0,d:0};
+      me.rat[mode].r=Number(row.rating)||0;me.rat[mode].w=Number(row.wins)||0;me.rat[mode].l=Number(row.losses)||0;me.rat[mode].d=Number(row.draws)||0;
+     });
+     if(typeof saveM==='function')saveM();else if(typeof updateHdr==='function')updateHdr();
+    }
+   }catch(ratingError){console.warn('Gambit rating refresh failed:',ratingError&&ratingError.message||ratingError)}
+   applyRemote();
+  }).catch(e=>console.warn('Gambit post-result refresh failed:',e&&e.message||e));
   return data;
  }
  async function transitionPresence(action,active){
