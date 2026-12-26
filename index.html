@@ -21616,6 +21616,8 @@ window.galmaGambitHandleSeasonFinal=function(announcement){
  const announcementId=String(announcement.id);
  if(announcementId===String(lastFinalAnnouncementId)||galmaHasSeenFinal(announcementId)){lastFinalAnnouncementId=announcementId;return;}
  lastFinalAnnouncementId=announcementId;
+ /* Mark receipt immediately, even if the visual ceremony must wait for a match to finish. */
+ galmaMarkFinalSeen(announcementId);
  window.galmaGambitPendingSeasonFinal=announcement;
  if(!window.galmaGambitFinalObserver){
   window.galmaGambitFinalObserver=new MutationObserver(()=>window.galmaGambitFlushPendingSeasonFinal());
