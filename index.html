@@ -16713,6 +16713,25 @@ const seasonClosedChoiceStyle=document.createElement('style');seasonClosedChoice
  
  const oldDraw=window.drawHall;window.drawHall=function(){if(oldDraw)oldDraw.apply(this,arguments);sync()};
  /* Публичное уведомление о рекорде располагается поверх доски и не перекрывает её плотной плашкой. */
+ function galmaIsPartyInProgress(){
+  const view=document.getElementById('vGame');
+  return Boolean(view&&!view.classList.contains('hidden')&&!document.body.classList.contains('waiting-opponent'));
+ }
+ let pendingRecordNotice=null;
+ function flushRecordNotice(){
+  if(!pendingRecordNotice||galmaIsPartyInProgress())return;
+  const item=pendingRecordNotice;pendingRecordNotice=null;
+  const el=document.getElementById('gambitAnonymousRecordNotice')||document.createElement('div');
+  el.id='gambitAnonymousRecordNotice';el.setAttribute('role','status');el.setAttribute('aria-live','polite');
+  el.style.cssText='position:fixed!important;z-index:2147483005!important;left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%) scale(.98)!important;opacity:0;pointer-events:none;width:max-content;max-width:min(88vw,390px);box-sizing:border-box;padding:14px 21px;border:1px solid rgba(224,185,119,.48)!important;border-radius:11px;background:rgba(34,9,16,.68)!important;background-color:rgba(34,9,16,.68)!important;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 10px 30px rgba(0,0,0,.32)!important;text-align:center;text-shadow:0 1px 6px rgba(0,0,0,.7);transition:opacity .4s ease,transform .4s ease;font:600 16px Georgia,serif;letter-spacing:.09em;color:rgba(255,226,171,.94)';
+  el.innerHTML='<div style="color:rgba(239,204,143,.96)">✦ НОВЫЙ РЕКОРД ГАМБИТА ✦</div><div id="gambitAnonymousRecordScore" style="font:600 26px Georgia,serif;letter-spacing:.02em;color:rgba(255,231,185,.98);margin-top:6px"></div>';
+  if(!el.isConnected)document.body.appendChild(el);
+  const value=el.querySelector('#gambitAnonymousRecordScore');if(value)value.textContent=Number(item.score)+' зачётных ходов';
+  el.style.opacity='1';
+  if(typeof playGalmaUiSound==='function')playGalmaUiSound('message');
+  clearTimeout(window.galmaAnonymousRecordNoticeTimer);
+  window.galmaAnonymousRecordNoticeTimer=setTimeout(()=>{el.style.opacity='0'},4800);
+ }
  function anonymousRecordNotice(score,recordId){
   if(!Number.isFinite(Number(score)))return;
   const key=String(recordId||'score:'+score);
@@ -16720,23 +16739,14 @@ const seasonClosedChoiceStyle=document.createElement('style');seasonClosedChoice
   window.galmaGambitSeenRecordNotices=window.galmaGambitSeenRecordNotices||new Set();
   if(window.galmaGambitSeenRecordNotices.has(key))return;
   window.galmaGambitSeenRecordNotices.add(key);
-  const seenKey='galma_gambit_record_notice_seen_v1_'+String(window.galmaGambitCurrentUid||'guest');
-  try{if(sessionStorage.getItem(seenKey)===key)return;sessionStorage.setItem(seenKey,key)}catch(e){}
-  let el=document.getElementById('gambitAnonymousRecordNotice');
-  if(!el){
-   el=document.createElement('div');el.id='gambitAnonymousRecordNotice';
-   el.setAttribute('role','status');el.setAttribute('aria-live','polite');
-   el.style.cssText='position:fixed!important;z-index:2147483005!important;left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%) scale(.98)!important;opacity:0;pointer-events:none;width:max-content;max-width:min(88vw,390px);box-sizing:border-box;padding:17px 24px;border:1px solid rgba(224,185,119,.58)!important;border-radius:12px;background:rgba(34,9,16,.76)!important;background-color:rgba(34,9,16,.76)!important;backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);box-shadow:0 12px 36px rgba(0,0,0,.42),inset 0 0 18px rgba(224,185,119,.08)!important;text-align:center;text-shadow:0 1px 6px rgba(0,0,0,.75);transition:opacity .45s ease,transform .45s ease;font:600 17px Georgia,serif;letter-spacing:.10em;color:rgba(255,226,171,.94)';
-   el.innerHTML='<div style="color:rgba(239,204,143,.96)">✦ НОВЫЙ РЕКОРД ГАМБИТА ✦</div><div id="gambitAnonymousRecordScore" style="font:600 28px Georgia,serif;letter-spacing:.02em;color:rgba(255,231,185,.98);margin-top:7px"></div>';
-   document.body.appendChild(el);
-  }
-  el.style.left='50%';
-  el.style.top='50%';
-  const value=el.querySelector('#gambitAnonymousRecordScore');if(value)value.textContent=Number(score)+' зачётных ходов';
-  el.style.opacity='1';
-  clearTimeout(window.galmaAnonymousRecordNoticeTimer);
-  window.galmaAnonymousRecordNoticeTimer=setTimeout(()=>{el.style.opacity='0'},5200);
+  pendingRecordNotice={score:Number(score),recordId:key};
+  flushRecordNotice();
  }
+ const recordNoticeObserver=new MutationObserver(flushRecordNotice);
+ recordNoticeObserver.observe(document.body,{attributes:true,attributeFilter:['class']});
+ const gameViewForNotice=document.getElementById('vGame');
+ if(gameViewForNotice)recordNoticeObserver.observe(gameViewForNotice,{attributes:true,attributeFilter:['class']});
+ document.addEventListener('galma:match-ended',flushRecordNotice);
  window.galmaGambitShowPublicRecordNotice=anonymousRecordNotice;
  window.addEventListener('storage',function(event){
   if(event.key!=='galma_gambit_winner_v1'||!event.newValue)return;
@@ -21573,8 +21583,26 @@ async function beginGalmaWelcomeTransition(enterClub){
  let seenId='';try{seenId=localStorage.getItem(seenKey)||''}catch(e){}
  if(announcementId===String(lastFinalAnnouncementId)||announcementId===seenId){lastFinalAnnouncementId=announcementId;return;}
  lastFinalAnnouncementId=announcementId;
- try{localStorage.setItem(seenKey,announcementId)}catch(e){}
- if(typeof window.showGambitSeasonWinnerCelebration==='function')window.showGambitSeasonWinnerCelebration(announcement.nick,announcement.playerId,announcement.movesCount,announcement.season,announcement.message,announcement.avatar||null);
+ const showWhenSafe=()=>{
+  const view=document.getElementById('vGame');
+  const inParty=Boolean(view&&!view.classList.contains('hidden')&&!document.body.classList.contains('waiting-opponent'));
+  if(inParty){window.galmaGambitPendingSeasonFinal=announcement;return false;}
+  window.galmaGambitPendingSeasonFinal=null;
+  try{localStorage.setItem(seenKey,announcementId)}catch(e){}
+  if(typeof window.showGambitSeasonWinnerCelebration==='function')window.showGambitSeasonWinnerCelebration(announcement.nick,announcement.playerId,announcement.movesCount,announcement.season,announcement.message,announcement.avatar||null);
+  return true;
+ };
+ window.galmaGambitPendingSeasonFinal=announcement;
+ if(!window.galmaGambitFinalObserver){
+  window.galmaGambitFinalObserver=new MutationObserver(()=>{
+   const pending=window.galmaGambitPendingSeasonFinal;if(!pending)return;
+   const v=document.getElementById('vGame'),active=Boolean(v&&!v.classList.contains('hidden')&&!document.body.classList.contains('waiting-opponent'));
+   if(!active){window.galmaGambitFinalObserver.disconnect();window.galmaGambitFinalObserver=null;window.galmaGambitHandleSeasonFinal(pending);}
+  });
+  window.galmaGambitFinalObserver.observe(document.body,{attributes:true,attributeFilter:['class']});
+  const v=document.getElementById('vGame');if(v)window.galmaGambitFinalObserver.observe(v,{attributes:true,attributeFilter:['class']});
+ }
+ showWhenSafe();
 };
 window.galmaGambitBroadcastSeasonFinal=async function(announcement){
  if(!announcement)return false;
@@ -21803,11 +21831,6 @@ async function refreshRemoteProfiles(){
    applyRemote();
    const latestFinal=finalEventResult&&finalEventResult.data;
    if(latestFinal&&window.galmaGambitHandleSeasonFinal)window.galmaGambitHandleSeasonFinal({id:latestFinal.id,season:latestFinal.season_number,nick:latestFinal.winner_name,playerId:latestFinal.winner_id,movesCount:latestFinal.score,mode:latestFinal.mode,message:latestFinal.message,avatar:latestFinal.avatar||null});
-   /* Новые участники клуба тоже видят последнее подтверждённое сезонное достижение. */
-   sb.from('galma_gambit_announcements').select('record_id,score,created_at')
-    .order('created_at',{ascending:false}).limit(1).maybeSingle()
-    .then(({data,error})=>{if(!error&&data&&Date.now()-(Date.parse(data.created_at)||0)<7*86400000&&window.galmaGambitShowPublicRecordNotice)window.galmaGambitShowPublicRecordNotice(data.score,data.record_id)})
-    .catch(error=>console.warn('Gambit announcement refresh failed:',error&&error.message||error));
    Promise.allSettled([refreshRemoteProfiles(),refreshLeaderboard(),refreshPersonalBests(),refreshPublicRecords()]).then(async auxiliary=>{
     auxiliary.forEach((r,i)=>{if(r.status==='rejected')console.warn('Galma Gambit auxiliary sync failed:',i,r.reason&&r.reason.message||r.reason)});
     try{const freshPresence=await sb.from('galma_gambit_presence').select('*');if(!freshPresence.error)remotePlayers=freshPresence.data||remotePlayers}catch(e){console.warn('Gambit presence refresh failed:',e&&e.message||e)}
