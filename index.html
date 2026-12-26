@@ -16635,8 +16635,13 @@ getStage();
     root.classList.toggle('record-mode',!reveal);
     /* Запускаем звук до создания конфетти и анимаций — без визуальной очереди. */
     if(typeof window.playGalmaGambitSound==='function')window.playGalmaGambitSound(reveal?'award':'record');
-    const p=reveal?(profileSnapshot||(typeof findP==='function'?(id==='me'?me:findP(id)):null)):null,box=$('gambitCelebrateAvatar');
-    if(box)box.innerHTML=reveal&&p&&typeof avaH==='function'?avaH(p):'<span style="font-size:48px;line-height:80px">♛</span>';
+    const cachedProfile=reveal&&typeof findP==='function'?(id==='me'?me:findP(id)):null;
+    const p=reveal?(profileSnapshot&&typeof profileSnapshot==='object'?profileSnapshot:cachedProfile):null,avatarUrl=reveal&&typeof profileSnapshot==='string'?profileSnapshot:'',box=$('gambitCelebrateAvatar');
+    if(box){
+      if(p&&typeof avaH==='function')box.innerHTML=avaH(p);
+      else if(avatarUrl){const img=document.createElement('img');img.src=avatarUrl;img.alt=nick||'Аватар победителя';img.style.cssText='display:block;width:100%;height:100%;object-fit:cover;border-radius:50%';img.onerror=()=>{box.innerHTML='<span style="font-size:48px;line-height:80px">♛</span>'};box.replaceChildren(img)}
+      else box.innerHTML='<span style="font-size:48px;line-height:80px">♛</span>';
+    }
     const name=reveal?$('gambitCelebrateWinnerName'):$('gambitCelebrateName');if(name)name.textContent=reveal?(nick||p&&p.nick||'Победитель'):(Number(recordScore||0)+' ходов');
     if(!reveal){
       const title=root.querySelector('.gambit-record-copy .gambit-celebrate-title'),copy=root.querySelector('.gambit-record-copy .gambit-celebrate-copy');
