@@ -9643,6 +9643,8 @@ const boardThemes=new Array(
   {k:'th-madem',t:'Рубин и оникс',d:'Личный подарок Мадему · доступ Ари для тестирования',img:'board-madem-preview.webp',c1:'#ead8bf',c2:'#34221b'}
 );
 const GROS_LION_AVATARS=["01_Король_самодовольный-cropped-compressed.webp","03_Испуганный-compressed-cropped.webp","04_VIP_в_кресле-cropped-compressed.webp","05_Победитель_с_кубком-compressed-cropped-compressed.webp","06_Сердитый-compressed-cropped.webp","08_Селфи-cropped-compressed.webp","09_Плачущий-compressed-cropped.webp","10_Задумчивый-cropped-compressed.webp","IMG_2695-cropped (фон удален) 2-compressed.webp","IMG_2695-cropped 2 (фон удален) 2-compressed.webp","IMG_2695-cropped 2 (фон удален)-compressed.webp","IMG_2695-cropped 3 (фон удален) 2-compressed.webp","IMG_2695-cropped 3 (фон удален)-compressed.webp","IMG_2695-cropped 6 (фон удален)-compressed.webp","IMG_2696-cropped 2 (фон удален)-compressed.webp","IMG_2696-cropped 4 (фон удален)-compressed.webp","IMG_2696-cropped 5 (фон удален)-compressed.webp","IMG_2696-cropped 6 (фон удален)-compressed.webp","IMG_2696-cropped 7 (фон удален)-compressed.webp","IMG_2697-compressed-cropped-622x500 (фон удален)-compressed.webp","IMG_2697-compressed-cropped-compressed 2 (фон удален)-compressed.webp","IMG_2697-compressed-cropped-compressed 3-compressed.webp","IMG_2697-compressed-cropped-compressed-compressed.webp","IMG_2698-500x492.webp"];
+const GROS_LION_PUBLIC_AVATARS=GROS_LION_AVATARS.slice(0,10);
+const GROS_LION_PRIVATE_AVATARS=GROS_LION_AVATARS.slice(10);
 const RYBA_PILA_AVATARS=["02_zhenskaya_ryba-pila_diva-compressed.webp","04_zhenskaya_ryba-pila_rozovaya-compressed.webp","05_muzhskaya_ryba-pila_khuligan-compressed.webp","06_zhenskaya_ryba-pila_svetskaya-compressed.webp","07_muzhskaya_ryba-pila_umnik-compressed.webp","08_zhenskaya_ryba-pila_leopard-compressed.webp","09_zhenskaya_ryba-pila_gonshchik-compressed.webp","10_zhenskaya_ryba-pila_milya-compressed.webp","11_muzhskaya_ryba-pila_panama_adidas-compressed.webp","12_zhenskaya_ryba-pila_koroleva-compressed.webp","IMG_2874 (фон удален)-compressed.webp","IMG_2875 (фон удален)-compressed.webp"];
 const ZEBRA_AVATARS=["zebra_01_champagne-compressed.webp","zebra_02_shocked-compressed.webp","zebra_03_commander (фон удален)-compressed.webp","zebra_04_tea-compressed.webp","zebra_05_bored-compressed.webp","zebra_06_lovestruck-compressed.webp","zebra_07_dandy-compressed.webp","zebra_08_angry-compressed.webp"];
 function isZebraAvatar(file){return ZEBRA_AVATARS.includes(String(file||''));}
@@ -10351,7 +10353,7 @@ function avaH(p){
   const src=storedSrc==='03_fox_femme_fedora (╤ä╨╛╨╜ ╤â╨┤╨░╨╗╨╡╨╜)-Photoroom_cropped.webp'
     ?'03_fox_femme_fedora (╤ä╨╛╨╜ ╤â╨┤╨░╨╗╨╡╨╜)-Photoroom_cropped.webp'
     :storedSrc;
-  if(GROS_LION_AVATARS.includes(src)&&!isGrosNick(p.nick))return'?';
+  if(GROS_LION_PRIVATE_AVATARS.includes(src)&&!isGrosNick(p.nick))return'?';
   if(src==='ари_avatar.webp'&&!isAriAvatarProfile(p))return'?';
   if(src==='морти_avatar.webp'&&!isMortyAvatarProfile(p))return'?';
   // Only repository-approved avatar assets are accepted; user uploads remain JPEG data URLs.
@@ -11408,7 +11410,7 @@ function openAvatarBank(){
   const divider=document.createElement('div');divider.className='gros-avatar-divider';divider.setAttribute('aria-hidden','true');
   if(lastLion)lastLion.after(divider);
  }else if(isRybaPilaNick(me&&me.nick)){
-  grid.querySelectorAll('.preset-item').forEach(el=>{if(GROS_LION_AVATARS.includes(el.dataset.file))el.remove();});
+  grid.querySelectorAll('.preset-item').forEach(el=>{if(GROS_LION_PRIVATE_AVATARS.includes(el.dataset.file))el.remove();});
   RYBA_PILA_AVATARS.forEach((file,index)=>{const button=document.createElement('button');button.type='button';button.className='preset-item preset-portrait';button.dataset.file=file;button.setAttribute('aria-label','Выбрать личный аватар');button.onclick=()=>selectPresetAvatar(file,button);const img=document.createElement('img');img.loading=index<4?'eager':'lazy';img.decoding='async';img.src=encodeURI('assets/'+file);img.alt='';button.appendChild(img);grid.appendChild(button);});
   const portraits=Array.from(grid.querySelectorAll('.preset-item')).filter(el=>RYBA_PILA_AVATARS.includes(el.dataset.file));
   const firstPortrait=portraits[0],lastPortrait=portraits[portraits.length-1];
@@ -11417,7 +11419,17 @@ function openAvatarBank(){
   const divider=document.createElement('div');divider.className='gros-avatar-divider';divider.setAttribute('aria-hidden','true');
   if(lastPortrait)lastPortrait.after(divider);
  }else{
-  grid.querySelectorAll('.preset-item').forEach(el=>{if(GROS_LION_AVATARS.includes(el.dataset.file)||RYBA_PILA_AVATARS.includes(el.dataset.file))el.remove();});
+  grid.querySelectorAll('.preset-item').forEach(el=>{if(GROS_LION_PRIVATE_AVATARS.includes(el.dataset.file)||RYBA_PILA_AVATARS.includes(el.dataset.file))el.remove();});
+ }
+ if(!isGrosNick(me&&me.nick)){
+  const publicLions=Array.from(grid.querySelectorAll('.preset-item')).filter(el=>GROS_LION_PUBLIC_AVATARS.includes(el.dataset.file));
+  const present=new Set(publicLions.map(el=>el.dataset.file));
+  GROS_LION_PUBLIC_AVATARS.forEach((file,index)=>{if(present.has(file))return;const button=document.createElement('button');button.type='button';button.className='preset-item preset-portrait';button.dataset.file=file;button.setAttribute('aria-label','Выбрать аватар львёнка');button.onclick=()=>selectPresetAvatar(file,button);const img=document.createElement('img');img.loading=index<6?'eager':'lazy';img.decoding='async';img.src=encodeURI('assets/'+file);img.alt='';button.appendChild(img);grid.appendChild(button);});
+  const lions=Array.from(grid.querySelectorAll('.preset-item')).filter(el=>GROS_LION_PUBLIC_AVATARS.includes(el.dataset.file));
+  const heading=document.createElement('div');heading.className='gros-avatar-heading';heading.textContent='ЛЬВЫ ГАЛЬМЫ';
+  if(lions[0])grid.insertBefore(heading,lions[0]);else grid.appendChild(heading);
+  const divider=document.createElement('div');divider.className='gros-avatar-divider';divider.setAttribute('aria-hidden','true');
+  if(lions.length)lions[lions.length-1].after(divider);
  }
  grid.querySelectorAll('.zebra-avatar-heading').forEach(el=>el.remove());
  grid.querySelectorAll('.preset-item').forEach(el=>{if(isZebraAvatar(el.dataset.file))el.remove();});
@@ -11451,7 +11463,7 @@ function selectPresetAvatar(file,el){
 function saveAvatarSelection(options={}){
  if(!dAva)return pop('Аватарка','Сначала выберите портрет.',true);
  const now=Date.now();
- if(GROS_LION_AVATARS.includes(dAva.avaV)&&!isGrosNick(me.nick))return pop('Личная коллекция','Эти аватарки принадлежат Большому Льву.',true);
+ if(GROS_LION_PRIVATE_AVATARS.includes(dAva.avaV)&&!isGrosNick(me.nick))return pop('Личная коллекция','Эта часть коллекции остаётся личной для Большого Льва.',true);
  if(dAva.avaV==='ари_avatar.webp'&&!isAriAvatarAccount())return pop('Личная коллекция','Этот портрет предназначен только для Ари.',true);
  if(dAva.avaV==='морти_avatar.webp'&&!isMortyAvatarAccount())return pop('Личная коллекция','Этот портрет предназначен только для Морти.',true);
  if(RYBA_PILA_AVATARS.includes(dAva.avaV)&&!isRybaPilaNick(me.nick))return pop('Личная коллекция','Эти аватарки предназначены только для Рыбы-пилы.',true);
@@ -19062,7 +19074,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if (!me || !me.id || isGuest) return localSaveAvatarSelection.apply(this, arguments);
 
     const now = Date.now();
-    if (GROS_LION_AVATARS.includes(dAva.avaV) && !isGrosNick(me.nick)) { pop('Личная коллекция','Эти аватарки принадлежат Большому Льву.',true); return false; }
+    if (GROS_LION_PRIVATE_AVATARS.includes(dAva.avaV) && !isGrosNick(me.nick)) { pop('Личная коллекция','Эта часть коллекции остаётся личной для Большого Льва.',true); return false; }
     if (RYBA_PILA_AVATARS.includes(dAva.avaV) && !isRybaPilaNick(me.nick)) { pop('Личная коллекция','Эти аватарки предназначены только для Рыбы-пилы.',true); return false; }
     if (isZebraAvatar(dAva.avaV) && !me.zebraGiftAccess) { pop('Личная коллекция','Набор аватарок зебр доступен только по личному приглашению.',true); return false; }
     if (!me.zebraGiftAccess && !isAriAvatarAccount() && !isGrosNick(me.nick) && !isRybaPilaNick(me.nick) && me.tAva && now - me.tAva < DAY14) {
