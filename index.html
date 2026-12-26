@@ -11729,8 +11729,29 @@ async function showCloakGiftWelcomeOnce(){
 }
 async function removeCloakForNormalPlay(){
  if(!me||!me.id||isGuest||!me.invisibilityCloak)return;
- try{const {error}=await window.galmaSupabase.from('profiles').update({invisibility_cloak:false}).eq('id',me.id);if(error)throw error;me.invisibilityCloak=false;saveM();renderCloakGiftSettings();drawHall();}
- catch(error){console.error('Galma cloak removal before normal play failed:',error);pop('Не удалось снять плащ','Сервер не подтвердил снятие невидимости. Попробуйте ещё раз.',true);throw error;}
+ try{
+  const sb=window.galmaSupabase;if(!sb)throw new Error('Сервер клуба сейчас недоступен.');
+  let {data:sessionData,error:sessionError}=await sb.auth.getSession();
+  if(sessionError)throw sessionError;
+  let session=sessionData&&sessionData.session;
+  if(!session||!session.user||String(session.user.id)!==String(me.id)){
+   const refreshed=await sb.auth.refreshSession();
+   if(refreshed.error)throw refreshed.error;
+   session=refreshed.data&&refreshed.data.session;
+  }
+  if(!session||!session.access_token||!session.user||String(session.user.id)!==String(me.id)){
+   throw new Error('Сессия входа не подтверждена. Перезайдите в клуб и повторите попытку.');
+  }
+  const {data,error}=await sb.from('profiles').update({invisibility_cloak:false}).eq('id',me.id).select('id,invisibility_cloak').single();
+  if(error)throw error;
+  if(!data||String(data.id)!==String(me.id)||data.invisibility_cloak!==false)throw new Error('Сервер не подтвердил снятие плаща.');
+  me.invisibilityCloak=false;saveM();renderCloakGiftSettings();drawHall();
+ }catch(error){
+  console.error('Galma cloak removal before normal play failed:',error);
+  const detail=String(error&&error.message||'Неизвестная ошибка сервера.');
+  pop('Не удалось снять плащ',detail,true);
+  throw error;
+ }
 }
 function p5(){renderCloakGiftSettings();$('contactsBox').innerHTML=`<div style="font-size:12px;color:#d1bfa7;margin-bottom:8px">${me.contacts.length} из 10 контактов. Чтобы добавить нового игрока, сначала удалите кого-нибудь из списка.</div>`+me.contacts.map(cid=>{const p=findP(cid);if(!p)return '';const presence=getPlayerPresence(cid),status=presence==='playing'?'⚔️ В партии':presence==='online'?'🟢 В сети':'⚪ Не в сети';return `<div class="box contact-row"><div style="display:flex;align-items:center;gap:8px;min-width:0"><div class="ava-xs ${publicRatingStyle(p,'total').c}" onclick="openCard('${p.id}')" style="cursor:pointer">${avaH(p)}</div><div style="min-width:0"><b style="overflow-wrap:anywhere">${escChat(p.nick)} <span class="contact-mark">★</span></b><div style="font-size:10px;color:#c9ad7a;margin-top:2px">${status}</div></div></div><div class="contact-actions"><button class="sec" onclick="openCard('${p.id}')">🪪</button><button class="sec" type="button" aria-label="Открыть личную переписку" onclick="event.preventDefault();event.stopPropagation();openProfilePM('${p.id}','${escChat(p.nick)}')">✉️</button><button class="sec remove-contact" onclick="removeContact('${p.id}')">Удалить</button></div></div>`}).join('')||'<div style="text-align:center;color:#d1bfa7">Пока нет контактов</div>'}
 
