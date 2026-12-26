@@ -16651,13 +16651,18 @@ getStage();
       else if(avatarUrl){const img=document.createElement('img');img.src=avatarUrl;img.alt=nick||'Аватар победителя';img.style.cssText='display:block;width:100%;height:100%;object-fit:cover;border-radius:50%';img.onerror=()=>{box.innerHTML='<span style="font-size:48px;line-height:80px">♛</span>'};box.replaceChildren(img)}
       else box.innerHTML='<span style="font-size:48px;line-height:80px">♛</span>';
     }
-    /* Подгружаем настоящую пользовательскую аватарку, если в объявлении была безопасная заглушка. */
-    if(reveal&&id&&p&&p.avaT==='i'&&(!p.avaV||p.avaV==='♛')&&typeof sb!=='undefined'&&box){
-      sb.from('profiles').select('avatar_type,avatar_value').eq('id',id).maybeSingle()
-       .then(({data,error})=>{if(!error&&data&&box.isConnected){
-        const fresh={...p,avaT:data.avatar_type||'e',avaV:data.avatar_value||'♛'};
-        box.innerHTML=avaH(fresh);
-       }})
+    /* Always hydrate the winner avatar from the authoritative profile.
+       Season snapshots can contain only the crown placeholder, while the real image
+       is stored in profiles.avatar_value (including uploaded data URLs). */
+    if(reveal&&id&&typeof sb!=='undefined'&&box){
+      sb.from('profiles').select('id,nickname,display_name,avatar_type,avatar_value').eq('id',id).maybeSingle()
+       .then(({data,error})=>{
+        if(error)throw error;
+        if(data&&box.isConnected){
+          const fresh={...(p&&typeof p==='object'?p:{}),id:data.id,nick:data.nickname||nick||'Победитель',name:data.display_name||data.nickname||nick||'Победитель',avaT:data.avatar_type||'e',avaV:data.avatar_value||'♛'};
+          if(typeof avaH==='function')box.innerHTML=avaH(fresh);
+        }
+       })
        .catch(error=>console.warn('Gambit winner avatar refresh failed:',error&&error.message||error));
     }
     const name=reveal?$('gambitCelebrateWinnerName'):$('gambitCelebrateName');if(name)name.textContent=reveal?(nick||p&&p.nick||'Победитель'):(Number(recordScore||0)+' ходов');
@@ -16722,11 +16727,16 @@ const seasonClosedChoiceStyle=document.createElement('style');seasonClosedChoice
  }
  let pendingRecordNotice=null;
  function flushRecordNotice(){
-  if(!pendingRecordNotice||galmaIsPartyInProgress())return;
+  if(!pendingRecordNotice)return;
   const item=pendingRecordNotice;pendingRecordNotice=null;
   const el=document.getElementById('gambitAnonymousRecordNotice')||document.createElement('div');
   el.id='gambitAnonymousRecordNotice';el.setAttribute('role','status');el.setAttribute('aria-live','polite');
-  el.style.cssText='position:fixed!important;z-index:2147483005!important;left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%) scale(.98)!important;opacity:0;pointer-events:none;width:max-content;max-width:min(88vw,390px);box-sizing:border-box;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;background-color:transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;text-align:center;text-shadow:0 1px 7px rgba(0,0,0,.42);transition:opacity .4s ease,transform .4s ease;font:600 16px Georgia,serif;letter-spacing:.09em;color:rgba(255,226,171,.68)';
+  const board=document.getElementById('boardWrap'),game=document.getElementById('vGame');
+  const boardVisible=Boolean(board&&game&&!game.classList.contains('hidden')&&board.getClientRects().length);
+  const rect=boardVisible?board.getBoundingClientRect():null;
+  const centerX=rect?rect.left+rect.width/2:window.innerWidth/2;
+  const centerY=rect?rect.top+rect.height/2:window.innerHeight/2;
+  el.style.cssText='position:fixed!important;z-index:2147483005!important;left:'+centerX+'px!important;top:'+centerY+'px!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%) scale(.98)!important;opacity:0;pointer-events:none;width:max-content;max-width:min(88vw,390px);box-sizing:border-box;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;background-color:transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;text-align:center;text-shadow:0 1px 7px rgba(0,0,0,.42);transition:opacity .4s ease,transform .4s ease;font:600 16px Georgia,serif;letter-spacing:.09em;color:rgba(255,226,171,.68)';
   el.innerHTML='<div style="color:rgba(239,204,143,.70)">✦ НОВЫЙ РЕКОРД ГАМБИТА ✦</div><div id="gambitAnonymousRecordScore" style="font:600 26px Georgia,serif;letter-spacing:.02em;color:rgba(255,231,185,.74);margin-top:6px"></div>';
   if(!el.isConnected)document.body.appendChild(el);
   const value=el.querySelector('#gambitAnonymousRecordScore');if(value)value.textContent=Number(item.score)+' зачётных ходов';
@@ -18988,32 +18998,30 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   function primeGalmaLoginChime() {
     const audio=galmaLoginChimeAudio;
     if(audio.dataset.galmaUnlocked==='1')return galmaLoginChimePrimePromise;
+    const originalVolume=audio.volume;
     try{
-      // Keep the media element silently running from the submit gesture.
-      // Safari then allows the real chime to be heard after the server confirms entry.
-      audio.muted=true;audio.volume=1;audio.playsInline=true;audio.currentTime=0;
-      galmaLoginChimePrimePromise=Promise.resolve(audio.play()).then(()=>{
-        audio.dataset.galmaUnlocked='1';audio.dataset.galmaPriming='1';return true;
+      audio.muted=false;audio.volume=0;audio.playsInline=true;
+      const started=audio.play();
+      galmaLoginChimePrimePromise=Promise.resolve(started).then(()=>{
+        audio.pause();audio.currentTime=0;audio.volume=originalVolume;
+        audio.dataset.galmaUnlocked='1';return true;
       }).catch(error=>{
+        audio.volume=originalVolume;
         console.warn('Galma login chime could not be primed:',error);return false;
       });
-    }catch(error){console.warn('Galma login chime priming failed:',error);galmaLoginChimePrimePromise=Promise.resolve(false)}
+    }catch(error){audio.volume=originalVolume;console.warn('Galma login chime priming failed:',error);galmaLoginChimePrimePromise=Promise.resolve(false)}
     return galmaLoginChimePrimePromise;
-  }
-  function cancelGalmaLoginChimePrime(){
-    try{galmaLoginChimeAudio.pause();galmaLoginChimeAudio.currentTime=0;galmaLoginChimeAudio.muted=false;delete galmaLoginChimeAudio.dataset.galmaPriming}catch(e){}
   }
   function playGalmaLoginChime() {
     if (galmaLoginChimePlayed) return;
     galmaLoginChimePlayed = true;
     Promise.resolve(galmaLoginChimePrimePromise).then(()=>{
-      galmaLoginChimeAudio.muted=false;
-      galmaLoginChimeAudio.volume=0.22;
       galmaLoginChimeAudio.currentTime=0;
+      galmaLoginChimeAudio.volume=0.22;
       return galmaLoginChimeAudio.play();
-    }).then(()=>{delete galmaLoginChimeAudio.dataset.galmaPriming}).catch(error=>{
+    }).catch(error=>{
       console.warn('Galma login chime playback was blocked by the browser:',error);
-      galmaLoginChimePlayed=false;cancelGalmaLoginChimePrime();
+      galmaLoginChimePlayed=false;
     });
   }
   const localDoAuth = window.doAuth;
@@ -19173,6 +19181,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
           else console.warn('Pending zebra invitation could not be claimed yet:',claimError||claimData);
         }catch(claimError){console.warn('Pending zebra invitation claim failed:',claimError);}
       }
+      // Restore the original entry-chime timing: after auth/session claim, before profile loading.
+      playGalmaLoginChime();
       authStage = 'загрузка профиля и рейтингов';
       const player = await withGalmaTimeout(
         fetchOwnPlayer(data.user.id), 20000, 'загрузка профиля и рейтингов'
@@ -19181,9 +19191,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       await withGalmaTimeout(
         enterServerPlayer(player), 25000, 'открытие игрового профиля'
       );
-      playGalmaLoginChime();
     } catch (error) {
-      cancelGalmaLoginChimePrime();
       console.error('Galma Supabase authentication failed at stage:', authStage, error);
       const authErrorCode = String(error && (error.code || error.status) || '').toLowerCase();
       const authErrorDetail = String(error && error.message || '').toLowerCase();
