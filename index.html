@@ -18845,6 +18845,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     }));
   };
   async function enterServerPlayer(player) {
+    // Only a successfully resolved player entry (login/signup/guest) clears the logout guard.
+    try { localStorage.removeItem('galma_explicit_logout_v1'); } catch (storageError) { console.warn('Galma logout marker could not be cleared:', storageError); }
     const previousProfileId=me&&me.id?String(me.id):null;
     const nextProfileId=player&&player.id?String(player.id):null;
     if(previousProfileId&&nextProfileId&&previousProfileId!==nextProfileId){
@@ -19271,6 +19273,9 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   let galmaLogoutRequestInFlight = false;
   window.logoutAccount = async function () {
     if (galmaLogoutRequestInFlight) return;
+    // Persist the user's explicit logout across iOS background/restore.
+    // A leftover Supabase token must not reopen the club after logout.
+    try { localStorage.setItem('galma_explicit_logout_v1', '1'); } catch (storageError) { console.warn('Galma logout marker could not be saved:', storageError); }
     galmaLogoutRequestInFlight = true;
     const logoutButton = document.activeElement && document.activeElement.tagName === 'BUTTON' ? document.activeElement : null;
     const logoutButtonLabel = logoutButton ? logoutButton.textContent : '';
@@ -19337,6 +19342,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
 
   async function restoreServerSession() {
     try {
+      // Respect an explicit logout even if iOS/Supabase still exposes a cached session.
+      try { if (localStorage.getItem('galma_explicit_logout_v1') === '1') return; } catch (storageError) { console.warn('Galma logout marker could not be read:', storageError); }
       const { data, error } = await sb.auth.getSession();
       if (error) throw error;
       const user = data && data.session && data.session.user;
