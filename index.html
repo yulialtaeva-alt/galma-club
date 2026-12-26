@@ -16632,7 +16632,7 @@ getStage();
 
 
 
-<div id="galmaGambitCelebration" aria-live="polite"><div class="gambit-celebrate-card gambit-record-card"><img class="gambit-record-art" src="IMG_2642.webp" alt=""><div class="gambit-record-copy"><div class="gambit-celebrate-title">Новый рекорд Золотого гамбита!</div><div id="gambitCelebrateName" class="gambit-celebrate-name"></div><div class="gambit-celebrate-copy">Кролик снова ускорился.<br>И теперь он первый в общем рейтинге сезона.</div></div></div><div class="gambit-celebrate-card gambit-season-winner-card"><img class="gambit-record-art" src="IMG_2642.webp" alt=""><div id="gambitCelebrateAvatar" class="gambit-celebrate-avatar"></div><div class="gambit-celebrate-title">ТРИУМФАТОР ЗОЛОТОГО ГАМБИТА</div><div id="gambitCelebrateWinnerName" class="gambit-celebrate-name"></div><div class="gambit-celebrate-copy">Ваше мастерство, выдержка и воля к победе принесли вам высшую честь сезона. Galma склоняет голову перед своим триумфатором!</div></div></div>
+<div id="galmaGambitCelebration" aria-live="polite"><div class="gambit-celebrate-card gambit-record-card"><img class="gambit-record-art" src="IMG_2642.webp" alt=""><div class="gambit-record-copy"><div class="gambit-celebrate-title">Новый рекорд Золотого гамбита!</div><div id="gambitCelebrateName" class="gambit-celebrate-name"></div><div class="gambit-celebrate-copy">Кролик снова ускорился.<br>И теперь он первый в общем рейтинге сезона.</div></div></div><div class="gambit-celebrate-card gambit-season-winner-card"><img class="gambit-record-art" src="IMG_2642.webp" alt=""><div id="gambitCelebrateAvatar" class="gambit-celebrate-avatar"></div><div class="gambit-celebrate-title">ТРИУМФАТОР ЗОЛОТОГО ГАМБИТА</div><div id="gambitCelebrateWinnerName" class="gambit-celebrate-name"></div><div class="gambit-celebrate-copy">Сильная игра — и заслуженная победа. Твоё имя останется в летописи сезона. А теперь посмотрим, кому удастся поднять планку ещё выше.</div></div></div>
 <script id="galma-gambit-season-runtime">
 (function(){
  const $=id=>document.getElementById(id),DAY=86400000,EPOCH=Date.UTC(2026,11,7),OPEN=14*DAY,CYCLE=28*DAY;
@@ -16651,6 +16651,15 @@ getStage();
       else if(avatarUrl){const img=document.createElement('img');img.src=avatarUrl;img.alt=nick||'Аватар победителя';img.style.cssText='display:block;width:100%;height:100%;object-fit:cover;border-radius:50%';img.onerror=()=>{box.innerHTML='<span style="font-size:48px;line-height:80px">♛</span>'};box.replaceChildren(img)}
       else box.innerHTML='<span style="font-size:48px;line-height:80px">♛</span>';
     }
+    /* Подгружаем настоящую пользовательскую аватарку, если в объявлении была безопасная заглушка. */
+    if(reveal&&id&&p&&p.avaT==='i'&&(!p.avaV||p.avaV==='♛')&&typeof sb!=='undefined'&&box){
+      sb.from('profiles').select('avatar_type,avatar_value').eq('id',id).maybeSingle()
+       .then(({data,error})=>{if(!error&&data&&box.isConnected){
+        const fresh={...p,avaT:data.avatar_type||'e',avaV:data.avatar_value||'♛'};
+        box.innerHTML=avaH(fresh);
+       }})
+       .catch(error=>console.warn('Gambit winner avatar refresh failed:',error&&error.message||error));
+    }
     const name=reveal?$('gambitCelebrateWinnerName'):$('gambitCelebrateName');if(name)name.textContent=reveal?(nick||p&&p.nick||'Победитель'):(Number(recordScore||0)+' ходов');
     if(!reveal){
       const title=root.querySelector('.gambit-record-copy .gambit-celebrate-title'),copy=root.querySelector('.gambit-record-copy .gambit-celebrate-copy');
@@ -16661,7 +16670,7 @@ getStage();
       const title=winnerCard&&winnerCard.querySelector('.gambit-celebrate-title');
       const copy=winnerCard&&winnerCard.querySelector('.gambit-celebrate-copy');
       if(title)title.textContent='ТРИУМФАТОР ЗОЛОТОГО ГАМБИТА · СЕЗОН №'+Number(seasonNo);
-      if(copy){const honour='Ваше мастерство, выдержка и воля к победе принесли вам высшую честь сезона. Galma склоняет голову перед своим триумфатором!';const note=String(finalMessage||'').replace(/(?:До скорых встреч!\s*){2,}/gi,'До скорых встреч!').trim();copy.textContent=honour+(note?'\n\n'+note:'');}
+      if(copy){const honour='Сильная игра — и заслуженная победа. Твоё имя останется в летописи сезона. А теперь посмотрим, кому удастся поднять планку ещё выше.';const note=String(finalMessage||'').replace(/(?:До скорых встреч!\s*){2,}/gi,'До скорых встреч!').trim();copy.textContent=honour+(note?'\n\n'+note:'');}
       const oldResult=document.getElementById('gambitFinish');
       if(oldResult)oldResult.classList.add('hidden');
     }
@@ -16710,19 +16719,18 @@ const seasonClosedChoiceStyle=document.createElement('style');seasonClosedChoice
   window.galmaGambitSeenRecordNotices=window.galmaGambitSeenRecordNotices||new Set();
   if(window.galmaGambitSeenRecordNotices.has(key))return;
   window.galmaGambitSeenRecordNotices.add(key);
-  const board=document.getElementById('goldBoardWrap');
-  if(!board||!board.getClientRects().length)return;
-  const rect=board.getBoundingClientRect();
+  const seenKey='galma_gambit_record_notice_seen_v1_'+String(window.galmaGambitCurrentUid||'guest');
+  try{if(localStorage.getItem(seenKey)===key)return;localStorage.setItem(seenKey,key)}catch(e){}
   let el=document.getElementById('gambitAnonymousRecordNotice');
   if(!el){
    el=document.createElement('div');el.id='gambitAnonymousRecordNotice';
    el.setAttribute('role','status');el.setAttribute('aria-live','polite');
-   el.style.cssText='position:fixed!important;z-index:99999!important;left:0;top:0;right:auto;bottom:auto;transform:translate(-50%,-50%)!important;opacity:0;pointer-events:none;width:max-content;max-width:min(90vw,420px);box-sizing:border-box;padding:8px 12px;border:0!important;border-radius:0;background:transparent!important;background-color:transparent!important;box-shadow:none!important;text-align:center;text-shadow:0 1px 6px rgba(0,0,0,.75),0 0 16px rgba(221,174,94,.3);transition:opacity .55s ease;font:600 18px Georgia,serif;letter-spacing:.12em;color:rgba(255,226,171,.82)';
-   el.innerHTML='<div style="color:rgba(239,204,143,.82)">✦ НОВЫЙ РЕКОРД ✦</div><div id="gambitAnonymousRecordScore" style="font:600 30px Georgia,serif;letter-spacing:.02em;color:rgba(255,231,185,.86);margin-top:5px"></div>';
+   el.style.cssText='position:fixed!important;z-index:2147483005!important;left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%) scale(.98)!important;opacity:0;pointer-events:none;width:max-content;max-width:min(88vw,390px);box-sizing:border-box;padding:17px 24px;border:1px solid rgba(224,185,119,.58)!important;border-radius:12px;background:rgba(34,9,16,.76)!important;background-color:rgba(34,9,16,.76)!important;backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);box-shadow:0 12px 36px rgba(0,0,0,.42),inset 0 0 18px rgba(224,185,119,.08)!important;text-align:center;text-shadow:0 1px 6px rgba(0,0,0,.75);transition:opacity .45s ease,transform .45s ease;font:600 17px Georgia,serif;letter-spacing:.10em;color:rgba(255,226,171,.94)';
+   el.innerHTML='<div style="color:rgba(239,204,143,.96)">✦ НОВЫЙ РЕКОРД ГАМБИТА ✦</div><div id="gambitAnonymousRecordScore" style="font:600 28px Georgia,serif;letter-spacing:.02em;color:rgba(255,231,185,.98);margin-top:7px"></div>';
    document.body.appendChild(el);
   }
-  el.style.left=(rect.left+rect.width/2)+'px';
-  el.style.top=(rect.top+rect.height/2)+'px';
+  el.style.left='50%';
+  el.style.top='50%';
   const value=el.querySelector('#gambitAnonymousRecordScore');if(value)value.textContent=Number(score)+' зачётных ходов';
   el.style.opacity='1';
   clearTimeout(window.galmaAnonymousRecordNoticeTimer);
@@ -21749,7 +21757,7 @@ async function refreshRemoteProfiles(){
  async function loadState(force){
   const {data:sessionData}=await sb.auth.getSession(),session=sessionData&&sessionData.session;if(!session||!session.user)return;
   const nextUid=String(session.user.id);
-  uid=nextUid; // Keep retryLoadState armed while the login claim finishes.
+  uid=nextUid;window.galmaGambitCurrentUid=nextUid; // Keep retryLoadState armed while the login claim finishes.
   /* Do not hydrate Gambit until this browser's auth session has won the profile claim.
      A new login fires SIGNED_IN before galma_claim_active_session finishes. */
   const {data:sessionIsActive,error:sessionCheckError}=await sb.rpc('galma_check_active_session');
@@ -21794,6 +21802,11 @@ async function refreshRemoteProfiles(){
    applyRemote();
    const latestFinal=finalEventResult&&finalEventResult.data;
    if(latestFinal&&window.galmaGambitHandleSeasonFinal)window.galmaGambitHandleSeasonFinal({id:latestFinal.id,season:latestFinal.season_number,nick:latestFinal.winner_name,playerId:latestFinal.winner_id,movesCount:latestFinal.score,mode:latestFinal.mode,message:latestFinal.message,avatar:latestFinal.avatar||null});
+   /* Новые участники клуба тоже видят последнее подтверждённое сезонное достижение. */
+   sb.from('galma_gambit_announcements').select('record_id,score,created_at')
+    .order('created_at',{ascending:false}).limit(1).maybeSingle()
+    .then(({data,error})=>{if(!error&&data&&Date.now()-(Date.parse(data.created_at)||0)<7*86400000&&window.galmaGambitShowPublicRecordNotice)window.galmaGambitShowPublicRecordNotice(data.score,data.record_id)})
+    .catch(error=>console.warn('Gambit announcement refresh failed:',error&&error.message||error));
    Promise.allSettled([refreshRemoteProfiles(),refreshLeaderboard(),refreshPersonalBests(),refreshPublicRecords()]).then(async auxiliary=>{
     auxiliary.forEach((r,i)=>{if(r.status==='rejected')console.warn('Galma Gambit auxiliary sync failed:',i,r.reason&&r.reason.message||r.reason)});
     try{const freshPresence=await sb.from('galma_gambit_presence').select('*');if(!freshPresence.error)remotePlayers=freshPresence.data||remotePlayers}catch(e){console.warn('Gambit presence refresh failed:',e&&e.message||e)}
