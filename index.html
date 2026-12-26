@@ -19031,7 +19031,9 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     me = player;
     cur = me;
     isGuest = Boolean(player && player.__isGuest === true);
-    window.galmaSuppressOldFinalAnnouncements=Boolean(isGuest||(player&&player.__newlyRegistered));
+    /* Подавляем только уже существующий финал при самой первой регистрации.
+       Гостям финальные карточки не показываем вообще; обычным игрокам — как прежде. */
+    window.galmaSuppressOldFinalAnnouncements=Boolean(player&&player.__newlyRegistered);
     if (isGrosNick(me && me.nick)) {
       const presetGrid = document.getElementById('presetGrid');
       if (presetGrid) { delete presetGrid.dataset.ready; delete presetGrid.dataset.ownerNick; }
@@ -19195,8 +19197,10 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         player.__newlyRegistered=true;
         player.zebraGiftAccess=Boolean(zebraGiftClaimed);
         player.tNick = 0; player.tAva = 0;
-        await beginGalmaWelcomeTransition(()=>enterServerPlayer(player,true));
+        /* Звук запускаем сразу после подтверждения авторизации, не дожидаясь
+           приветственного экрана, подарочных окон или салюта. */
         if (data.session) playGalmaLoginChime();
+        await beginGalmaWelcomeTransition(()=>enterServerPlayer(player,true));
         if (!data.session) pop('Почти готово','Аккаунт создан. Если в Supabase включено подтверждение email, подтвердите адрес и затем войдите.',false);
         return;
       }
@@ -21622,9 +21626,19 @@ async function galmaShowFirstRegistrationSaluteAfterGifts(){
     piece.style.setProperty('--drift',((Math.random()-.5)*150)+'px');piece.style.setProperty('--spin',(360+Math.random()*720)+'deg');
     confetti.appendChild(piece);
   }
-  const title=document.createElement('div');title.textContent='Добро пожаловать в GALMA CLUB PRIVÉ';
-  title.style.cssText='position:relative;z-index:3;max-width:90vw;padding:0 16px;text-align:center;font:italic clamp(25px,6vw,38px)/1.25 Georgia,serif;letter-spacing:.025em;color:#ffe6ad;text-shadow:0 0 5px #fff0c8,0 0 16px rgba(255,205,112,.95),0 0 34px rgba(226,166,65,.78);animation:gambitCardRise .8s cubic-bezier(.2,.8,.2,1) both';
-  overlay.append(confetti,title);document.body.appendChild(overlay);
+  const title=document.createElement('div');title.className='galma-opening-sparkle-title';title.setAttribute('aria-label','С открытием!');
+  [...'С открытием!'].forEach((char,index)=>{
+    const letter=document.createElement('span');letter.className='galma-opening-sparkle-letter';
+    letter.textContent=char===' '?'\u00a0':char;letter.style.setProperty('--letter-delay',(index*.105)+'s');title.appendChild(letter);
+  });
+  const sparkleStyle=document.createElement('style');sparkleStyle.textContent=`
+    .galma-opening-sparkle-title{position:relative;z-index:3;max-width:92vw;padding:0 16px;text-align:center;white-space:nowrap;font:600 clamp(30px,7vw,46px)/1.2 Georgia,'Times New Roman',serif;letter-spacing:.015em;color:#f6dfad}
+    .galma-opening-sparkle-letter{display:inline-block;opacity:0;transform:translateY(7px);animation:galmaSparkleWrite .72s cubic-bezier(.2,.75,.25,1) var(--letter-delay) forwards}
+    .galma-opening-sparkle-letter:not(:empty){text-shadow:0 0 2px rgba(255,245,210,.8),0 0 7px rgba(255,211,126,.65)}
+    @keyframes galmaSparkleWrite{0%{opacity:0;transform:translateY(7px);filter:brightness(1.8);text-shadow:0 0 0 transparent}45%{opacity:1;filter:brightness(2.2);text-shadow:0 0 5px #fff1c7,0 0 18px #e7b95f,0 0 27px rgba(255,224,154,.9)}100%{opacity:1;transform:translateY(0);filter:brightness(1);text-shadow:0 0 3px rgba(255,234,187,.65),0 0 10px rgba(214,166,80,.35)}}
+    @media(prefers-reduced-motion:reduce){.galma-opening-sparkle-letter{opacity:1;transform:none;animation:none}}
+  `;
+  overlay.append(confetti,sparkleStyle,title);document.body.append(overlay);
   setTimeout(()=>{overlay.style.transition='opacity .7s ease';overlay.style.opacity='0';setTimeout(()=>overlay.remove(),750);},4200);
 }
 window.galmaShowFirstRegistrationSaluteAfterGifts=galmaShowFirstRegistrationSaluteAfterGifts;
@@ -22002,6 +22016,8 @@ async function refreshRemoteProfiles(){
    applyRemote();
    const latestFinal=finalEventResult&&finalEventResult.data;
    if(latestFinal&&window.galmaGambitHandleSeasonFinal)window.galmaGambitHandleSeasonFinal({id:latestFinal.id,season:latestFinal.season_number,nick:latestFinal.winner_name,playerId:latestFinal.winner_id,movesCount:latestFinal.score,mode:latestFinal.mode,message:latestFinal.message,avatar:latestFinal.avatar||null});
+   /* После первичной синхронизации старого финала новые объявления снова доступны. */
+   if(window.galmaSuppressOldFinalAnnouncements)window.galmaSuppressOldFinalAnnouncements=false;
    Promise.allSettled([refreshRemoteProfiles(),refreshLeaderboard(),refreshPersonalBests(),refreshPublicRecords()]).then(async auxiliary=>{
     auxiliary.forEach((r,i)=>{if(r.status==='rejected')console.warn('Galma Gambit auxiliary sync failed:',i,r.reason&&r.reason.message||r.reason)});
     try{const freshPresence=await sb.from('galma_gambit_presence').select('*');if(!freshPresence.error)remotePlayers=freshPresence.data||remotePlayers}catch(e){console.warn('Gambit presence refresh failed:',e&&e.message||e)}
