@@ -19814,8 +19814,9 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if(activeUid===uid&&channel){ensureHallPolling();return;}
     if(channel){sb.removeChannel(channel);channel=null;}
     activeUid=uid;
-    channel=sb.channel('galma-server-hall-'+uid)
-      .on('postgres_changes',{event:'*',schema:'public',table:'galma_tables'},payload=>{
+    const hallChannel=sb.channel('galma-server-hall-'+uid);
+    channel=hallChannel;
+    hallChannel.on('postgres_changes',{event:'*',schema:'public',table:'galma_tables'},payload=>{
         const row=payload&&payload.new;
         const currentId=curT&&curT.serverBacked?String(curT.id):'';
         const rowId=row&&row.id?String(row.id):'';
@@ -19852,6 +19853,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         if(curT&&curT.serverBacked&&!$('mRes')?.classList.contains('hidden'))syncServerMatchResult(curT,curT);
       })
       .subscribe(status=>{
+        if(hallChannel!==channel)return;
         if(status==='SUBSCRIBED'){
           hallRealtimeReconnectAttempt=0;
           if(hallRealtimeReconnectTimer){clearTimeout(hallRealtimeReconnectTimer);hallRealtimeReconnectTimer=null;}
@@ -19861,7 +19863,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
           if(typeof window.galmaLoadRegisteredPlayersNow==='function')window.galmaLoadRegisteredPlayersNow();
         }else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){
           console.warn('Galma hall realtime status:',status);
-          scheduleHallRealtimeReconnect(channel,status);
+          scheduleHallRealtimeReconnect(hallChannel,status);
         }
       });
     ensureHallPolling();
