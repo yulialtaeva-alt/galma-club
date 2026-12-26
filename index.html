@@ -19429,6 +19429,9 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       // Paint the authoritative table list before optional roster/history enrichment.
       const immediateRows=syncedRows.filter(row=>row.status!=='closed').map(mapServerTable);
       tbls=[...immediateRows,...tbls.filter(t=>!t.serverBacked)];
+      // Render the authoritative server table list immediately after the first read.
+      // Profile, rating and move-history hydration must not leave the hall looking empty after reload.
+      if(typeof drawHall==='function'&&$('vClub')&&!$('vClub').classList.contains('hidden'))drawHall();
       // Incoming/outgoing challenges are actionable immediately; do not wait
       // for optional roster and move-history hydration before showing the prompt.
       const uidForChallenge=String(me&&me.id||'');
@@ -19563,7 +19566,17 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       const {data,error}=await sb.rpc('galma_check_active_session');
       if(error){console.warn('Galma active-session check failed:',error);return;}
       if(data===true){sessionFalseChecks=0;return;}
+      // Only an explicit false is a session conflict. Empty/unknown responses are not proof.
+      if(data!==false)return;
       if(++sessionFalseChecks<5)return;
+      // Safari can resume with a stale access token after a long device lock.
+      // Refresh auth and confirm the server-side session claim before signing out.
+      const refreshed=await sb.auth.refreshSession();
+      if(refreshed&&refreshed.error){console.warn('Galma session refresh deferred:',refreshed.error);return;}
+      const confirmation=await sb.rpc('galma_check_active_session');
+      if(confirmation.error){console.warn('Galma active-session confirmation deferred:',confirmation.error);return;}
+      if(confirmation.data===true){sessionFalseChecks=0;return;}
+      if(confirmation.data!==false)return;
       sessionKickout=true;
       if(sessionWatchTimer){clearInterval(sessionWatchTimer);sessionWatchTimer=null;}
       try{await sb.auth.signOut({scope:'local'});}catch(signOutError){console.warn('Galma local sign-out failed:',signOutError);}
@@ -24534,6 +24547,49 @@ function setClubRulesTab(tab){
   if(curT&&curT.isBotPractice===true)return startCasperServerSession();
   return oldAgain.apply(this,arguments);
  };
+})();
+</script>
+
+<script id="galma-five-minute-place-memory-v1">
+(function(){
+ 'use strict';
+ const KEY='galma_last_main_place_v1',SAVE_EVERY=300000;
+ const allowed=new Set(['vClub','vLab']);
+ let restored=false;
+ function visible(id){const el=document.getElementById(id);return !!el&&!el.classList.contains('hidden');}
+ function currentPlace(){
+  if(visible('vGame'))return 'vGame';
+  if(visible('vLab'))return 'vLab';
+  if(visible('vClub'))return 'vClub';
+  return null;
+ }
+ function save(){
+  const place=currentPlace();
+  if(!place)return;
+  const uid=window.me&&window.me.id?String(window.me.id):'';
+  try{sessionStorage.setItem(KEY,JSON.stringify({place,uid,at:Date.now()}));}catch(e){}
+ }
+ function read(){try{return JSON.parse(sessionStorage.getItem(KEY)||'null')}catch(e){return null}}
+ // Save immediately on backgrounding/navigation and periodically as a fallback.
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')save();else save();});
+ window.addEventListener('pagehide',save);
+ window.addEventListener('beforeunload',save);
+ setInterval(save,SAVE_EVERY);
+ // A live server party always takes priority and is restored from galma_tables.
+ // Otherwise restore the last non-modal club section after auth and hall sync settle.
+ const restoreTimer=setInterval(()=>{
+  if(restored||!window.me||!window.me.id)return;
+  const snap=read();
+  if(!snap||snap.uid&&String(snap.uid)!==String(window.me.id)){restored=true;clearInterval(restoreTimer);return;}
+  if(window.curT&&window.curT.serverBacked)return;
+  if(window.galmaServerHallLoading===true)return;
+  if(!visible('vClub'))return;
+  if(snap.place==='vLab'&&allowed.has(snap.place)){
+   const lab=document.getElementById('vLab');
+   if(lab){document.getElementById('vClub')?.classList.add('hidden');lab.classList.remove('hidden');}
+  }
+  restored=true;clearInterval(restoreTimer);
+ },750);
 })();
 </script>
 
