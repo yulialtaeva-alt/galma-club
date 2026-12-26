@@ -21724,8 +21724,9 @@ async function refreshRemoteProfiles(){
    .on('postgres_changes',{event:'INSERT',schema:'public',table:'galma_gambit_announcements'},payload=>{
     const row=payload.new||{},seed=remoteSeason&&remoteSeason.stage&&remoteSeason.stage.seed;
     const submitting=original.get.call(localStorage,'galma_gambit_submitting_record_v1');
-    const current=window.galmaGambitGetWinner?window.galmaGambitGetWinner():null;
-    if(String(row.season_seed)!==String(seed)||String(row.record_id)===String(submitting)||current&&String(current.id)===String(row.record_id))return;
+    /* The winner state can update before this INSERT reaches other clients.
+       Do not suppress the announcement just because the new winner is already visible. */
+    if(String(row.season_seed)!==String(seed)||String(row.record_id)===String(submitting))return;
     if(typeof window.galmaGambitShowPublicRecordNotice==='function')window.galmaGambitShowPublicRecordNotice(row.score);
    }).subscribe();
   if(finalChannel)sb.removeChannel(finalChannel);
