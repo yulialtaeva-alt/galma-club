@@ -12397,6 +12397,7 @@ function moves(r0,c0){
 
 function drawBoard(){
   if(curT&&curT.serverBacked&&role==='player'&&gameLive&&Number(turn)!==Number(myCol)){sel=null;hints=[];}
+  if(typeof window.galmaCasperRefreshManualControl==='function')window.galmaCasperRefreshManualControl();
   updBars();buildStickerPalette();syncMissclickButton();
   const ranks=vSide===1?new Array('8','7','6','5','4','3','2','1'):new Array('1','2','3','4','5','6','7','8');
   const files=vSide===1?new Array('a','b','c','d','e','f','g','h'):new Array('h','g','f','e','d','c','b','a');
@@ -12866,6 +12867,8 @@ function buildStickerPalette(){
 
 function tap(r,c){
   if(role!=='player'||!gameLive||moveBusy)return;
+  if(curT&&curT.casperServerBacked&&turn===2&&
+     !(window.galmaCasperManualControl&&(isAriAvatarAccount()||isMortyAvatarAccount())))return;
   const val=brd[r][c];
   if(val===turn){sel={r,c};hints=moves(r,c);drawBoard();}
   else if(sel&&brd[r][c]===0){
@@ -13319,23 +13322,26 @@ function chooseHomeBlockerMove(){
 let galmaHomeBotTimer=null,galmaHomeBotGeneration=0,galmaHomeBotRetryCount=0;
 function scheduleHomeBlockerMove(){
   if(!curT||curT.isBotPractice!==true||!gameLive||role!=='player'||turn!==2||moveBusy)return;
+  if(window.galmaCasperManualControl&&(isAriAvatarAccount()||isMortyAvatarAccount()))return;
   if(galmaHomeBotTimer)clearTimeout(galmaHomeBotTimer);
   const tableId=curT.id,generation=++galmaHomeBotGeneration;
   galmaHomeBotTimer=setTimeout(async()=>{
     galmaHomeBotTimer=null;
-    const stillCurrent=()=>generation===galmaHomeBotGeneration&&curT&&curT.id===tableId&&gameLive&&turn===2&&!moveBusy;
+    const stillCurrent=()=>generation===galmaHomeBotGeneration&&curT&&curT.id===tableId&&gameLive&&turn===2&&!moveBusy&&!window.galmaCasperManualControl;
     if(!stillCurrent())return;
     try{
       // Решение принимает серверная функция; браузер только отображает подтверждённый ход.
       const sb=window.galmaSupabase;
       if(!sb||!sb.functions)throw new Error('Серверный расчёт Каспера временно недоступен');
       const {data,error}=await sb.functions.invoke('galma-home-blocker-move',{
-        body:{board:brd.map(row=>row.slice()),moveHistory:Array.isArray(moveHistory)?moveHistory.slice(-100):[]}
+        body:{sessionId:curT.casperSessionId,expectedRevision:Number(curT.casperRevision)||0}
       });
       if(error)throw error;
       if(!stillCurrent())return;
       const choice=data&&data.move;
       if(!choice){if(curT&&curT.casperServerBacked&&window.galmaCasperFinishServerSession){void window.galmaCasperFinishServerSession(1,'bot_no_moves');return;}endG(1,'Каспер не нашёл допустимого хода.');return;}
+      if(!data.ticketId)throw new Error('Сервер не выдал подтверждение хода Каспера.');
+      curT.casperBotMoveTicketId=String(data.ticketId);
       galmaHomeBotRetryCount=0;
       const path=findMovePath(choice.from.r,choice.from.c,choice.to.r,choice.to.c);
       if(!path.length){if(curT&&curT.casperServerBacked&&window.galmaCasperFinishServerSession){void window.galmaCasperFinishServerSession(1,'bot_no_moves');return;}endG(1,'Каспер не смог выполнить ход.');return;}
@@ -24644,6 +24650,41 @@ function setClubRulesTab(tab){
   sel=null;hints=[];moveBusy=false;
   tms={t1:curT.tSec||10,r1:curT.rSec||120,t2:curT.tSec||10,r2:curT.rSec||120};
  }
+ window.galmaCasperManualControl=false;
+ function canManuallyControlCasper(){
+  return Boolean(me&&!isGuest&&(isAriAvatarAccount()||isMortyAvatarAccount()));
+ }
+ function refreshCasperManualControlButton(){
+  let button=$('casperManualControlBtn');
+  if(!curT||curT.casperServerBacked!==true||!canManuallyControlCasper()){
+   if(button)button.remove();
+   if(!curT||curT.casperServerBacked!==true)window.galmaCasperManualControl=false;
+   return;
+  }
+  const host=$('topStrip')?.querySelector('.clock-panel');
+  if(!host)return;
+  if(!button){
+   button=document.createElement('button');button.type='button';button.id='casperManualControlBtn';
+   button.className='sec';button.style.cssText='display:block;margin:4px 0 0 auto;padding:4px 7px;font-size:10px;line-height:1.15;white-space:nowrap;border-color:rgba(214,178,119,.55);color:#ead5b5';
+   button.addEventListener('click',window.galmaCasperToggleManualControl);
+   host.appendChild(button);
+  }
+  button.textContent=window.galmaCasperManualControl?'Вернуть ход Касперу':'Взять ход Каспера';
+  button.disabled=Boolean(moveBusy);
+  button.setAttribute('aria-pressed',window.galmaCasperManualControl?'true':'false');
+ }
+ window.galmaCasperRefreshManualControl=refreshCasperManualControlButton;
+ window.galmaCasperToggleManualControl=function(){
+  if(!canManuallyControlCasper()||!curT||curT.casperServerBacked!==true||moveBusy)return;
+  window.galmaCasperManualControl=!window.galmaCasperManualControl;
+  if(window.galmaCasperManualControl){
+   if(galmaHomeBotTimer){clearTimeout(galmaHomeBotTimer);galmaHomeBotTimer=null;}
+   galmaHomeBotGeneration++;
+  }else if(gameLive&&turn===2){
+   scheduleHomeBlockerMove();
+  }
+  refreshCasperManualControlButton();
+ };
  async function startCasperServerSession(){
   if(!me||!me.id||isGuest)return pop('Вход необходим','Для игры с Каспером войдите в клуб.',true);
   if(gameLive&&curT&&String(curT.id)!==BOT_ID&&role==='player')return pop('Партия ещё идёт','Сначала завершите текущую партию или выйдите из неё.',true);
@@ -24658,11 +24699,11 @@ function setClubRulesTab(tab){
    if(error)throw error;
    const session=rowOf(data);
    if(!session||!session.id)throw new Error('Сервер не вернул идентификатор партии.');
-   clearCasperMoveVisual();curT=table;applySession(session,await loadMoves(session.id));
+   clearCasperMoveVisual();window.galmaCasperManualControl=false;table.casperBotMoveTicketId='';curT=table;applySession(session,await loadMoves(session.id));
    role='player';myCol=1;vSide=1;activeTableId=BOT_ID;
    stopOpponentWait();stopPostGameClock();stopMatchReplyClock();
    hide('mPrev');hide('mRes');hide('vClub');$('mainWrap').classList.remove('hall-wide');show('vGame');
-   applyBoardTheme();updRole();drawBoard();updBars();drawTChat();
+   applyBoardTheme();updRole();drawBoard();updBars();drawTChat();refreshCasperManualControlButton();
    const {error:presenceError}=await sb.rpc('galma_casper_presence_heartbeat',{p_active:true});
    if(presenceError)console.warn('Casper presence was not refreshed:',presenceError);
    if(turn===2)scheduleHomeBlockerMove();
@@ -24681,23 +24722,28 @@ function setClubRulesTab(tab){
   if(!curT||!curT.casperServerBacked||!gameLive)return;
   const sb=client(),sessionId=curT.casperSessionId,revision=Number(curT.casperRevision)||0;
   const requestId=crypto.randomUUID();
+  const manualControl=Number(side)===2&&window.galmaCasperManualControl&&canManuallyControlCasper();
+  const botTicketId=Number(side)===2&&!manualControl?String(curT.casperBotMoveTicketId||''):'';
   try{
    const {data,error}=await sb.rpc('galma_casper_submit_move',{
     p_session_id:sessionId,p_expected_revision:revision,p_request_id:requestId,p_actor_side:Number(side),
-    p_from_row:Number(from.r),p_from_col:Number(from.c),p_to_row:Number(to.r),p_to_col:Number(to.c)
+    p_from_row:Number(from.r),p_from_col:Number(from.c),p_to_row:Number(to.r),p_to_col:Number(to.c),
+    p_manual_control:Boolean(manualControl),p_bot_ticket_id:botTicketId||null
    });
    if(error)throw error;
    const row=rowOf(data);
    if(!row||!row.id)throw new Error('Сервер не вернул подтверждённое состояние партии.');
    const moves=await loadMoves(sessionId);
+   curT.casperBotMoveTicketId='';
    clearCasperMoveVisual();applySession(row,moves);
-   drawBoard();updBars();saveActiveTableState();
+   drawBoard();updBars();refreshCasperManualControlButton();saveActiveTableState();
    if(row.status==='completed'){
     const winner=Number(row.winner_side)||0;
     const reason=row.result_reason==='home'?(winner===1?'Белые завели все шашки в дом!':'Чёрные завели все шашки в дом!'):
       row.result_reason==='exit_limit'||row.result_reason==='exit_limit_draw'?'После 30 ходов определён результат выхода из дома.':
       row.result_reason==='move_limit'||row.result_reason==='move_limit_draw'?'Достигнут предел ходов.':'Партия завершена.';
-    gameLive=true;endG(winner,reason);
+    gameLive=true;window.galmaCasperManualControl=false;endG(winner,reason);
+    refreshCasperManualControlButton();
     await sb.rpc('galma_casper_presence_heartbeat',{p_active:false});
    }else if(turn===2){
     scheduleHomeBlockerMove();
