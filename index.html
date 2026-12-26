@@ -20473,7 +20473,16 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     closeGalmaTableRealtime();curT=null;activeTableId=null;role='spectator';refreshServerHall();
   }
   function showServerChallenge(row){
-    const uid=String(me&&me.id||''),challenger=String(row.challenger_id||'');
+    const uid=String(me&&me.id||'');
+    const isSeatedPlayer=role==='player'&&(uid===String(row.player1_id||'')||uid===String(row.player2_id||''));
+    // Spectators must never see or answer a player-to-player challenge.
+    if(!isSeatedPlayer){
+      if(serverChallengeTimer)clearTimeout(serverChallengeTimer);
+      serverChallengeTimer=null;matchInvitePending=false;serverChallengeShownKey='';
+      hide('mMatchReply');
+      return;
+    }
+    const challenger=String(row.challenger_id||'');
     const challengeKey=String(row.id)+'|'+String(row.challenge_expires_at||'');
     if(serverChallengeShownKey===challengeKey)return;
     serverChallengeShownKey=challengeKey;
@@ -20689,7 +20698,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         if(data.status==='closed')throw new Error('Table waiting period expired');
         enterServerTable(data,requestedRole);
         if(!skipHallRefresh)await refreshServerHall();
-        if(data.status==='challenge')showServerChallenge(data);
+        if(data.status==='challenge'&&requestedRole==='player')showServerChallenge(data);
         return;
       }catch(error){
         const detail=String(error&&error.message||'');
