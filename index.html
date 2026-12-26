@@ -18988,32 +18988,32 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   function primeGalmaLoginChime() {
     const audio=galmaLoginChimeAudio;
     if(audio.dataset.galmaUnlocked==='1')return galmaLoginChimePrimePromise;
-    const originalVolume=audio.volume;
     try{
-      // iPad Safari is more reliable when the media element is started inside
-      // the submit gesture with volume zero, rather than muted playback.
-      audio.muted=false;audio.volume=0;audio.playsInline=true;
-      const started=audio.play();
-      galmaLoginChimePrimePromise=Promise.resolve(started).then(()=>{
-        audio.pause();audio.currentTime=0;audio.volume=originalVolume;
-        audio.dataset.galmaUnlocked='1';return true;
+      // Keep the media element silently running from the submit gesture.
+      // Safari then allows the real chime to be heard after the server confirms entry.
+      audio.muted=true;audio.volume=1;audio.playsInline=true;audio.currentTime=0;
+      galmaLoginChimePrimePromise=Promise.resolve(audio.play()).then(()=>{
+        audio.dataset.galmaUnlocked='1';audio.dataset.galmaPriming='1';return true;
       }).catch(error=>{
-        audio.volume=originalVolume;
         console.warn('Galma login chime could not be primed:',error);return false;
       });
-    }catch(error){audio.volume=originalVolume;console.warn('Galma login chime priming failed:',error);galmaLoginChimePrimePromise=Promise.resolve(false)}
+    }catch(error){console.warn('Galma login chime priming failed:',error);galmaLoginChimePrimePromise=Promise.resolve(false)}
     return galmaLoginChimePrimePromise;
+  }
+  function cancelGalmaLoginChimePrime(){
+    try{galmaLoginChimeAudio.pause();galmaLoginChimeAudio.currentTime=0;galmaLoginChimeAudio.muted=false;delete galmaLoginChimeAudio.dataset.galmaPriming}catch(e){}
   }
   function playGalmaLoginChime() {
     if (galmaLoginChimePlayed) return;
     galmaLoginChimePlayed = true;
     Promise.resolve(galmaLoginChimePrimePromise).then(()=>{
-      galmaLoginChimeAudio.currentTime=0;
+      galmaLoginChimeAudio.muted=false;
       galmaLoginChimeAudio.volume=0.22;
+      galmaLoginChimeAudio.currentTime=0;
       return galmaLoginChimeAudio.play();
-    }).catch(error=>{
+    }).then(()=>{delete galmaLoginChimeAudio.dataset.galmaPriming}).catch(error=>{
       console.warn('Galma login chime playback was blocked by the browser:',error);
-      galmaLoginChimePlayed=false;
+      galmaLoginChimePlayed=false;cancelGalmaLoginChimePrime();
     });
   }
   const localDoAuth = window.doAuth;
@@ -19173,8 +19173,6 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
           else console.warn('Pending zebra invitation could not be claimed yet:',claimError||claimData);
         }catch(claimError){console.warn('Pending zebra invitation claim failed:',claimError);}
       }
-      // Start the already-preloaded chime as soon as authentication and the active-session claim succeed.
-      playGalmaLoginChime();
       authStage = 'загрузка профиля и рейтингов';
       const player = await withGalmaTimeout(
         fetchOwnPlayer(data.user.id), 20000, 'загрузка профиля и рейтингов'
@@ -19183,7 +19181,9 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       await withGalmaTimeout(
         enterServerPlayer(player), 25000, 'открытие игрового профиля'
       );
+      playGalmaLoginChime();
     } catch (error) {
+      cancelGalmaLoginChimePrime();
       console.error('Galma Supabase authentication failed at stage:', authStage, error);
       const authErrorCode = String(error && (error.code || error.status) || '').toLowerCase();
       const authErrorDetail = String(error && error.message || '').toLowerCase();
@@ -21567,23 +21567,40 @@ async function beginGalmaWelcomeTransition(enterClub){
   }
   const field=GLOBAL_KEYS[key];return field&&remoteSeason?remoteSeason[field]??null:null;
  }
- window.galmaGambitFlushPendingSeasonFinal=function(){
+ function galmaFinalSeenStorageKey(){return 'galma_gambit_final_seen_ids_v1_'+String(uid||'guest')}
+function galmaHasSeenFinal(id){
+ const value=String(id||'');if(!value)return true;
+ try{
+  const ids=JSON.parse(localStorage.getItem(galmaFinalSeenStorageKey())||'[]');
+  if(Array.isArray(ids)&&ids.includes(value))return true;
+  return localStorage.getItem('galma_gambit_final_seen_v1_'+String(uid||'guest'))===value;
+ }catch(e){return false}
+}
+function galmaMarkFinalSeen(id){
+ const value=String(id||'');if(!value)return;
+ try{
+  const key=galmaFinalSeenStorageKey(),ids=JSON.parse(localStorage.getItem(key)||'[]');
+  const next=Array.isArray(ids)?ids.filter(x=>typeof x==='string'):[];
+  if(!next.includes(value))next.push(value);
+  localStorage.setItem(key,JSON.stringify(next.slice(-100)));
+  localStorage.setItem('galma_gambit_final_seen_v1_'+String(uid||'guest'),value);
+ }catch(e){}
+}
+window.galmaGambitFlushPendingSeasonFinal=function(){
  const announcement=window.galmaGambitPendingSeasonFinal;if(!announcement)return false;
  const view=document.getElementById('vGame');
  const result=document.getElementById('mRes'),post=document.getElementById('postGameStatus');
  if(view&&!view.classList.contains('hidden')&&!document.body.classList.contains('waiting-opponent')&&!(result&&!result.classList.contains('hidden'))&&!(post&&!post.classList.contains('hidden')))return false;
  window.galmaGambitPendingSeasonFinal=null;
- const seenKey='galma_gambit_final_seen_v1_'+String(uid||'guest');
- try{localStorage.setItem(seenKey,String(announcement.id))}catch(e){}
+ galmaMarkFinalSeen(announcement.id);
  if(typeof window.showGambitSeasonWinnerCelebration==='function')window.showGambitSeasonWinnerCelebration(announcement.nick,announcement.playerId,announcement.movesCount,announcement.season,announcement.message,announcement.avatar||null);
  if(window.galmaGambitFinalObserver){window.galmaGambitFinalObserver.disconnect();window.galmaGambitFinalObserver=null}
  return true;
 };
 window.galmaGambitHandleSeasonFinal=function(announcement){
  if(!announcement||!announcement.id)return;
- const announcementId=String(announcement.id),seenKey='galma_gambit_final_seen_v1_'+String(uid||'guest');
- let seenId='';try{seenId=localStorage.getItem(seenKey)||''}catch(e){}
- if(announcementId===String(lastFinalAnnouncementId)||announcementId===seenId){lastFinalAnnouncementId=announcementId;return;}
+ const announcementId=String(announcement.id);
+ if(announcementId===String(lastFinalAnnouncementId)||galmaHasSeenFinal(announcementId)){lastFinalAnnouncementId=announcementId;return;}
  lastFinalAnnouncementId=announcementId;
  window.galmaGambitPendingSeasonFinal=announcement;
  if(!window.galmaGambitFinalObserver){
