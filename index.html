@@ -16659,8 +16659,14 @@ getStage();
        .then(({data,error})=>{
         if(error)throw error;
         if(data&&box.isConnected){
-          const fresh={...(p&&typeof p==='object'?p:{}),id:data.id,nick:data.nickname||nick||'Победитель',name:data.display_name||data.nickname||nick||'Победитель',avaT:data.avatar_type||'e',avaV:data.avatar_value||'♛'};
-          if(typeof avaH==='function')box.innerHTML=avaH(fresh);
+          const value=String(data.avatar_value||'');
+          const safeUploaded=/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(value);
+          const fresh={...(p&&typeof p==='object'?p:{}),id:data.id,nick:data.nickname||nick||'Победитель',name:data.display_name||data.nickname||nick||'Победитель',avaT:data.avatar_type||'e',avaV:value||'♛'};
+          if(fresh.avaT==='i'&&safeUploaded){
+            const img=document.createElement('img');img.src=value;img.alt=fresh.nick||'Аватар победителя';
+            img.style.cssText='display:block;width:100%;height:100%;object-fit:cover;border-radius:50%';
+            img.onerror=()=>{box.textContent='♛'};box.replaceChildren(img);
+          }else if(typeof avaH==='function')box.innerHTML=avaH(fresh);
         }
        })
        .catch(error=>console.warn('Gambit winner avatar refresh failed:',error&&error.message||error));
