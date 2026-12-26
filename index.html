@@ -19318,7 +19318,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       const code=String(error && (error.code || error.status) || '').toLowerCase();
       const detail=String(error && error.message || '').toLowerCase();
       let message='Не удалось выполнить операцию. Попробуйте ещё раз.';
-      if (isNetworkUnavailable) { console.warn('Galma sign-in request did not reach the server:',error); return; }
+      if (isNetworkUnavailable) { console.warn('Galma sign-in request could not be completed:',error); pop('Связь с клубом прервалась','Попробуйте переподключиться или выбрать другую сеть. Мы работаем над тем, чтобы Гальма становилась стабильнее и вам было приятнее возвращаться за игровые столы. Спасибо за терпение!',true); return; }
       if (isInvalidCredentials) message='Неверный ник или пароль.';
       else if (/already registered|user already exists/.test(detail)) message='Этот аккаунт уже создан. Переключитесь на «Вход» и используйте тот же ник и пароль. Если регистрация оборвалась, игровой профиль восстановится автоматически.';
       else if (/duplicate key|unique constraint/.test(detail) || code==='23505') message='Такой ник уже занят другим участником клуба. Выберите другое имя.';
@@ -20089,7 +20089,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       sessionUid=String(data&&data.session&&data.session.user&&data.session.user.id||'');
     }catch(sessionError){
       console.warn('Galma server session unavailable before table creation:',sessionError);
-      releaseCreateLock();return pop('Стол подождёт','Пока не получилось открыть стол. Попробуйте ещё раз чуть позже.',true);
+      releaseCreateLock();return pop('Стол подождёт','Не удалось связаться с клубом. Попробуйте переподключиться или выбрать другую сеть. Мы работаем над стабильностью Гальмы. Спасибо за терпение!',true);
     }
     if(!sessionUid||sessionUid!==String(me.id)){
       releaseCreateLock();return pop('Сессия обновляется','Стол пока не создан. Войдите в клуб ещё раз.',true);
@@ -20153,7 +20153,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       const message=/already at another table/i.test(detail)?'Вы уже участвуете в другом столе. Сначала выйдите из него.':
         /rating requirement/i.test(detail)?'Ваш рейтинг ниже минимального для этого стола.':
         /permission|row-level|not allowed/i.test(detail)?'Сервер отклонил создание стола. Проверьте права доступа.':
-        'Пока не получилось открыть стол. Попробуйте ещё раз чуть позже.';
+        'Не удалось связаться с клубом. Попробуйте переподключиться или выбрать другую сеть. Мы работаем над стабильностью Гальмы. Спасибо за терпение!';
       pop('Не удалось создать стол',message,true);
     }finally{releaseCreateLock();}
   };
@@ -23289,7 +23289,7 @@ async function refreshRemoteProfiles(){
  }
  const oldQuit=window.quitT;
  if(typeof oldQuit==='function'){
-  window.quitT=async function(){const wasBot=currentBotSession();if(wasBot||presenceActive)await setPresence(false);return oldQuit.apply(this,arguments);};
+  window.quitT=async function(){const wasBot=currentBotSession();if(wasBot||presenceActive)await setPresence(false);try{return await oldQuit.apply(this,arguments);}finally{if(wasBot){await setPresence(false);rosterAt=0;void refreshRosterAndPaint(true);}}};
  }
  const oldEnd=window.endG;
  if(typeof oldEnd==='function'){
