@@ -20013,10 +20013,11 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       try{await refreshServerHall();}catch(syncError){console.warn('Galma table list refresh after create failure:',syncError);}
       const detail=String(error&&error.message||'');
       const networkFailure=/fetch failed|failed to fetch|network|timeout|load failed|galma_timeout:/i.test(detail);
+      if(networkFailure){console.warn('Galma table creation will be retried after the hall refresh:',error);return;}
       const message=/already at another table/i.test(detail)?'Вы уже участвуете в другом столе. Сначала выйдите из него.':
         /rating requirement/i.test(detail)?'Ваш рейтинг ниже минимального для этого стола.':
         /permission|row-level|not allowed/i.test(detail)?'Сервер отклонил создание стола. Проверьте права доступа.':
-        networkFailure?'Клуб на мгновение не ответил. Попробуйте ещё раз чуть позже.':'Пока не получилось открыть стол. Попробуйте ещё раз чуть позже.';
+        'Пока не получилось открыть стол. Попробуйте ещё раз чуть позже.';
       pop('Не удалось создать стол',message,true);
     }finally{releaseCreateLock();}
   };
@@ -20579,9 +20580,9 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         await refreshServerHall();
         if(staleSeat)return;
         const networkFailure=/fetch failed|failed to fetch|network|timeout|load failed|galma_timeout:/i.test(detail);
+        if(networkFailure){console.warn('Galma table join will retry after hall refresh:',error);return;}
         const message=/already at another table/i.test(detail)?'Вы уже участвуете в другом столе. Сначала выйдите из него.':
-          /rating requirement/i.test(detail)?'Ваш рейтинг ниже минимального для этого стола.':
-          networkFailure?'Клуб на мгновение не ответил. Попробуйте ещё раз чуть позже.':'Пока не получилось занять место за столом. Попробуйте ещё раз.';
+          /rating requirement/i.test(detail)?'Ваш рейтинг ниже минимального для этого стола.':'Пока не получилось занять место за столом. Попробуйте ещё раз.';
         pop('Не удалось войти',message,true);
       }
     }finally{
@@ -24723,8 +24724,8 @@ function setClubRulesTab(tab){
    console.error('Casper server session start failed:',error);
    const detail=String(error&&error.message||'');
    const networkFailure=/fetch failed|failed to fetch|network|timeout|load failed|galma_timeout:/i.test(detail);
-   const message=networkFailure?'Клуб на мгновение не ответил. Попробуйте ещё раз чуть позже.':'Каспер пока не смог начать партию. Попробуйте ещё раз.';
-   pop('Каспер пока не ответил',message,true);
+   if(networkFailure){console.warn('Casper server session start will retry after reconnection:',error);return;}
+   pop('Каспер пока не ответил','Каспер пока не смог начать партию. Попробуйте ещё раз.',true);
   }
  }
  async function submitCasperServerMove(from,to,side){
