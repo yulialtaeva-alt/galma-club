@@ -19349,9 +19349,14 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       console.error('Galma session restoration failed:', diagnostic);
       const reason = [diagnostic.name, diagnostic.code, diagnostic.status, diagnostic.message].filter(Boolean).join(' · ');
       const networkFailure = /fetch failed|failed to fetch|network|timeout|load failed|galma_timeout:/i.test(reason);
-      const recoveryMessage = networkFailure
-        ? 'Пожалуйста, проверьте подключение к интернету или попробуйте позже. Мы работаем над стабильностью доступа к клубу.'
-        : 'Не удалось загрузить данные аккаунта. Причина: ' + reason + '. Попробуйте войти заново.';
+      if (networkFailure) {
+        // On initial page load the login screen is already visible. A transient
+        // network failure must not cover it with a blocking system popup; the
+        // player can retry sign-in when the connection is available.
+        console.warn('Galma session restoration deferred until the player retries sign-in.');
+        return;
+      }
+      const recoveryMessage = 'Не удалось загрузить данные аккаунта. Причина: ' + reason + '. Попробуйте войти заново.';
       pop('Не удалось восстановить профиль', recoveryMessage, true);
     }
   }
