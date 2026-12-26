@@ -17924,6 +17924,25 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
 
   async function syncCurrentProfile(options={}) {
     if (!me || !me.id || !me.role && !me.nick) return;
+    const profileUid=String(me.id);
+    // iOS may suspend the page while the screen is locked. Revalidate the
+    // Supabase session before writing so a stale access token is not used.
+    const ensureProfileSession=async(forceRefresh=false)=>{
+      const current=await sb.auth.getSession();
+      if(current.error)throw current.error;
+      let session=current.data&&current.data.session;
+      const expiresSoon=session&&session.expires_at&&Number(session.expires_at)*1000<Date.now()+60000;
+      if(forceRefresh||!session||!session.user||String(session.user.id)!==profileUid||expiresSoon){
+        const refreshed=await sb.auth.refreshSession();
+        if(refreshed.error)throw refreshed.error;
+        session=refreshed.data&&refreshed.data.session;
+      }
+      if(!session||!session.user||String(session.user.id)!==profileUid){
+        throw new Error('Сессия профиля устарела. Войдите в аккаунт заново.');
+      }
+      return session;
+    };
+    await ensureProfileSession();
     const profilePatch = {
       nickname: me.nick,
       display_name: me.name || me.nick,
@@ -17940,8 +17959,14 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       profilePatch.avatar_type = me.avaT || 'e';
       profilePatch.avatar_value = me.avaV || '👑';
     }
-    const { data, error } = await sb.from('profiles').update(profilePatch)
-      .eq('id', me.id).select('avatar_changed_at').single();
+    let result = await sb.from('profiles').update(profilePatch)
+      .eq('id', profileUid).select('avatar_changed_at').single();
+    if(result.error&&(result.error.status===401||/jwt|token.*(expired|invalid)|expired.*token/i.test(String(result.error.message||'')))){
+      await ensureProfileSession(true);
+      result = await sb.from('profiles').update(profilePatch)
+        .eq('id', profileUid).select('avatar_changed_at').single();
+    }
+    const { data, error } = result;
     if (error) {
       window.galmaLastProfileSyncError = error.message || 'Неизвестная ошибка Supabase';
       console.error('Galma profile sync failed:', error);
