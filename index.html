@@ -21605,9 +21605,13 @@ window.galmaGambitFlushPendingSeasonFinal=function(){
  const view=document.getElementById('vGame');
  const result=document.getElementById('mRes'),post=document.getElementById('postGameStatus');
  if(view&&!view.classList.contains('hidden')&&!document.body.classList.contains('waiting-opponent')&&!(result&&!result.classList.contains('hidden'))&&!(post&&!post.classList.contains('hidden')))return false;
+ if(typeof window.showGambitSeasonWinnerCelebration!=='function')return false;
+ window.showGambitSeasonWinnerCelebration(announcement.nick,announcement.playerId,announcement.movesCount,announcement.season,announcement.message,announcement.avatar||null);
+ const celebration=document.getElementById('galmaGambitCelebration');
+ if(!celebration||!celebration.classList.contains('show'))return false;
  window.galmaGambitPendingSeasonFinal=null;
+ /* Считаем финал просмотренным только после фактического показа карточки. */
  galmaMarkFinalSeen(announcement.id);
- if(typeof window.showGambitSeasonWinnerCelebration==='function')window.showGambitSeasonWinnerCelebration(announcement.nick,announcement.playerId,announcement.movesCount,announcement.season,announcement.message,announcement.avatar||null);
  if(window.galmaGambitFinalObserver){window.galmaGambitFinalObserver.disconnect();window.galmaGambitFinalObserver=null}
  return true;
 };
@@ -21616,8 +21620,7 @@ window.galmaGambitHandleSeasonFinal=function(announcement){
  const announcementId=String(announcement.id);
  if(announcementId===String(lastFinalAnnouncementId)||galmaHasSeenFinal(announcementId)){lastFinalAnnouncementId=announcementId;return;}
  lastFinalAnnouncementId=announcementId;
- /* Mark receipt immediately, even if the visual ceremony must wait for a match to finish. */
- galmaMarkFinalSeen(announcementId);
+ /* Получение финала не означает просмотр: сохраняем его в ожидании до показа вне партии. */
  window.galmaGambitPendingSeasonFinal=announcement;
  if(!window.galmaGambitFinalObserver){
   window.galmaGambitFinalObserver=new MutationObserver(()=>window.galmaGambitFlushPendingSeasonFinal());
