@@ -14439,6 +14439,7 @@ window.addEventListener('galma-profile-ready',()=>setTimeout(restoreHomeBotAfter
   readGazettePublishedCache();
   let serverGazetteArchive=[];
   let serverGazetteEvents=[];
+  let serverGazetteSeasonFinals=[];
   let serverGazetteProfiles=[];
   let gazetteRealtimeChannel=null;
   let gazetteRefreshPromise=null;
@@ -14548,6 +14549,8 @@ window.addEventListener('galma-profile-ready',()=>setTimeout(restoreHomeBotAfter
       }).filter(Boolean);
       if(eventResult.error)console.warn('Galma Gazette event load failed:',eventResult.error);
       else serverGazetteEvents=(eventResult.data||[]).filter(row=>String(row.issue_id||'')===String(serverGazetteIssueId||'')).slice().reverse();
+      const seasonFinalResult=await client.from('galma_gambit_season_events').select('id,season_number,winner_name,winner_id,score,mode,message,avatar,created_at').order('created_at',{ascending:false}).limit(12);
+      if(seasonFinalResult.error)console.warn('Galma Gazette Gambit finals load failed:',seasonFinalResult.error); else serverGazetteSeasonFinals=seasonFinalResult.data||[];
       if(profileResult.error)console.warn('Galma Gazette profile lookup failed:',profileResult.error);
       else serverGazetteProfiles=(profileResult.data||[]).map(p=>({id:p.id,nick:p.nickname,avaT:p.avatar_type,avaV:p.avatar_value}));
       render(true);
@@ -14560,7 +14563,7 @@ window.addEventListener('galma-profile-ready',()=>setTimeout(restoreHomeBotAfter
     const client=window.galmaSupabase;if(!client||gazetteRealtimeChannel)return;
     gazetteRealtimeChannel=client.channel('galma-gazette-server-sync')
       .on('postgres_changes',{event:'*',schema:'public',table:'galma_club_chronicle'},()=>refreshGazetteFromServer().catch(e=>console.warn('Gazette live refresh failed:',e)))
-      .on('postgres_changes',{event:'INSERT',schema:'public',table:'galma_gazette_events'},()=>refreshGazetteFromServer().catch(e=>console.warn('Gazette event refresh failed:',e)))
+      .on('postgres_changes',{event:'INSERT',schema:'public',table:'galma_gazette_events'},()=>refreshGazetteFromServer().catch(e=>console.warn('Gazette event refresh failed:',e))) .on('postgres_changes',{event:'INSERT',schema:'public',table:'galma_gambit_season_events'},()=>refreshGazetteFromServer().catch(e=>console.warn('Gazette Gambit finale refresh failed:',e)))
       .subscribe(status=>{if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED')console.warn('Gazette realtime status:',status);});
   }
   async function publishGazetteToServer(issue){
@@ -14662,7 +14665,7 @@ window.addEventListener('galma-profile-ready',()=>setTimeout(restoreHomeBotAfter
     const rautSection=rautResults.length?'<section class="gazette-saturday-event" style="margin:28px 0;padding:20px 22px;border:1px solid rgba(173,137,91,.5);border-left:3px solid #8e3c45;background:linear-gradient(135deg,rgba(54,24,29,.09),rgba(173,137,91,.06))"><div class="gazette-reading-rubric">GALMA CLUB PRIVÉ · ИТОГИ РАУТОВ</div>'+rautResults.map(item=>{const meta=item.meta||{},date=String(meta.date||'').split('-').reverse().join('.'),mode=({m3x3:'Квадрат 3×3',m3x4:'Прямоугольник 3×4',tri:'Треугольник'}[meta.mode]||'Клубный раут'),podium=Array.isArray(meta.podium)?meta.podium:[];return '<div style="padding:12px 0;border-bottom:1px solid rgba(173,137,91,.2)"><h3 style="margin:8px 0 4px">'+esc(meta.label||'Субботний раут')+'</h3><div style="font-size:11px;color:#bda98d">'+esc(date)+' · '+esc(mode)+'</div><div style="margin-top:8px">'+podium.map(x=>'<div style="padding:3px 0">'+({1:'🥇',2:'🥈',3:'🥉'}[Number(x.place)]||'')+' '+Number(x.place)+' место — <b>'+esc(x.nickname||'Участник клуба')+'</b></div>').join('')+'</div></div>'}).join('')+'</section>':'';
     const seenLeagueChallenges=new Set();
     const leagueResults=serverGazetteEvents.map(row=>{let meta=row.metadata||{};if(typeof meta==='string'){try{meta=JSON.parse(meta)}catch(e){meta={}}}return {row,meta}}).filter(x=>x.row.category==='league'&&x.meta.challenge_id).sort((a,b)=>String(b.row.created_at||'').localeCompare(String(a.row.created_at||''))).filter(x=>{const id=String(x.meta.challenge_id);if(seenLeagueChallenges.has(id))return false;seenLeagueChallenges.add(id);return true;}).slice(0,6);
-    const leagueSection=leagueResults.length?'<section class="gazette-saturday-event" style="margin:28px 0;padding:20px 22px;border:1px solid rgba(173,137,91,.5);border-left:3px solid #8e3c45;background:linear-gradient(135deg,rgba(54,24,29,.09),rgba(173,137,91,.06))"><div class="gazette-reading-rubric">GALMA CLUB PRIVÉ · ЛЕТОПИСЬ ЛИГ</div>'+leagueResults.map(x=>'<div style="padding:12px 0;border-bottom:1px solid rgba(173,137,91,.2)"><p style="margin:0;color:#e6d4ba">'+renderGazetteText(x.row.message)+'</p></div>').join('')+'</section>':'';
+    const leagueSection=leagueResults.length?'<section class="gazette-saturday-event" style="margin:28px 0;padding:20px 22px;border:1px solid rgba(173,137,91,.5);border-left:3px solid #8e3c45;background:linear-gradient(135deg,rgba(54,24,29,.09),rgba(173,137,91,.06))"><div class="gazette-reading-rubric">GALMA CLUB PRIVÉ · ЛЕТОПИСЬ ЛИГ</div>'+leagueResults.map(x=>'<div style="padding:12px 0;border-bottom:1px solid rgba(173,137,91,.2)"><p style="margin:0;color:#e6d4ba">'+renderGazetteText(x.row.message)+'</p></div>').join('')+'</section>':''; const gambitFinalsSection=serverGazetteSeasonFinals.length?'<section class="gazette-saturday-event" style="margin:28px 0;padding:20px 22px;border:1px solid rgba(173,137,91,.5);border-left:3px solid #c5a15e;background:linear-gradient(135deg,rgba(54,24,29,.09),rgba(173,137,91,.06))"><div class="gazette-reading-rubric">GALMA CLUB PRIVÉ · ЛЕТОПИСЬ ЗОЛОТОГО ГАМБИТА</div>'+serverGazetteSeasonFinals.map(row=>{const mode=({m3x3:'Квадрат 3×3',m3x4:'Прямоугольник 3×4',tri:'Треугольник'}[row.mode]||'Золотой гамбит'),date=row.created_at?new Date(row.created_at).toLocaleDateString('ru-RU'):'',message=String(row.message||'Сезон завершён. Благодарим всех участников.').replace(/(?:\s*До скорых встреч!){2,}$/i,' До скорых встреч!');return '<div style="padding:12px 0;border-bottom:1px solid rgba(173,137,91,.2)"><h3 style="margin:8px 0 4px">Сезон №'+Number(row.season_number||0)+' · '+esc(mode)+'</h3><div style="font-size:11px;color:#bda98d">'+esc(date)+'</div><p style="margin:8px 0 4px">'+(row.winner_id?('Победитель сезона — <b>'+esc(row.winner_name||'Участник клуба')+'</b>. Лучший результат — <b>'+Number(row.score||0)+' зачётных ходов</b>.'):'Сезон завершён без подтверждённого победителя.')+'</p><p style="margin:4px 0;color:#e6d4ba">'+esc(message)+'</p></div>'}).join('')+'</section>':'';
     return `<article class="gazette-reading-article">
       <div class="gazette-reading-rubric">${esc(d.rubric)}</div>
       <div class="gazette-reading-date">${esc(d.date)}</div>
@@ -14672,6 +14675,7 @@ window.addEventListener('galma-profile-ready',()=>setTimeout(restoreHomeBotAfter
       ${eventSection}
       ${rautSection}
       ${leagueSection}
+      ${gambitFinalsSection}
     </article>`;
   }
   function gazetteAssetUrl(value){
@@ -16837,7 +16841,7 @@ const seasonClosedChoiceStyle=document.createElement('style');seasonClosedChoice
   if($('gambitAdminWinner'))$('gambitAdminWinner').innerHTML=w?'<b>'+esc(w.nick||'Игрок')+'</b> · '+modeLabel+' · <b>'+Number(w.movesCount||0)+' ходов</b><br>'+(w.achieved_at?new Date(w.achieved_at).toLocaleString('ru-RU'):''):'Победитель пока не определён.';
   const dl=$('gambitSeasonDeadline');if(dl&&ctl&&ctl.deadlineMs&&!dl.value){const d=new Date(ctl.deadlineMs);dl.value=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)}
   const recordsHost=$('gambitAdminRecords'),api=window.galmaGambitServerState;
-  if(recordsHost){const rows=api&&api.ready&&typeof api.getPersonalBests==='function'?api.getPersonalBests():[],published=api&&api.getPublicRecords?api.getPublicRecords():[];const recent=rows.slice().sort((a,b)=>Date.parse(b.achieved_at||0)-Date.parse(a.achieved_at||0)).slice(0,30);recordsHost.innerHTML=recent.length?recent.map(r=>{const done=published.some(x=>String(x.sourceRecordId||'')===String(r.record_id));return '<div class="gambit-admin-record"><div><b>'+esc(r.nickname||r.display_name||'Игрок')+' · '+esc(r.best_score)+' ходов</b><small>Сезон №'+esc(r.season_number||'—')+' · '+esc(r.mode==='m3x3'?'3×3':r.mode==='m3x4'?'3×4':'Треугольник')+' · '+esc(r.achieved_at?new Date(r.achieved_at).toLocaleDateString('ru-RU'):'')+'</small></div><button type="button" class="sec" '+(done?'disabled':'')+' data-gambit-publish-player="'+esc(r.player_id)+'" data-gambit-publish-seed="'+esc(r.season_seed)+'">'+(done?'В архиве':'Выложить запись')+'</button></div>'}).join(''):'<div class="gambit-workshop-empty">Пока нет подтверждённых рекордных партий.</div>'}
+  if(recordsHost){const rows=api&&api.ready&&typeof api.getPersonalBests==='function'?api.getPersonalBests():[],published=api&&api.getPublicRecords?api.getPublicRecords():[];const firstPlaceKeys=new Set((api&&api.getLeaderboard?api.getLeaderboard():[]).filter(x=>Number(x.rank)===1).map(x=>String(x.season_seed)+':'+String(x.player_id)));const recent=rows.filter(r=>firstPlaceKeys.has(String(r.season_seed)+':'+String(r.player_id))).slice().sort((a,b)=>Date.parse(b.achieved_at||0)-Date.parse(a.achieved_at||0)).slice(0,30);recordsHost.innerHTML=recent.length?recent.map(r=>{const done=published.some(x=>String(x.sourceRecordId||'')===String(r.record_id));return '<div class="gambit-admin-record"><div><b>'+esc(r.nickname||r.display_name||'Игрок')+' · '+esc(r.best_score)+' ходов</b><small>Сезон №'+esc(r.season_number||'—')+' · '+esc(r.mode==='m3x3'?'3×3':r.mode==='m3x4'?'3×4':'Треугольник')+' · '+esc(r.achieved_at?new Date(r.achieved_at).toLocaleDateString('ru-RU'):'')+'</small></div><button type="button" class="sec" '+(done?'disabled':'')+' data-gambit-publish-player="'+esc(r.player_id)+'" data-gambit-publish-seed="'+esc(r.season_seed)+'">'+(done?'В архиве':'Выложить запись')+'</button></div>'}).join(''):'<div class="gambit-workshop-empty">Пока нет подтверждённых рекордных партий.</div>'}
   /* Список берётся из серверного реестра; полная запись читается отдельно только для администратора. */
  }
  async function openSeason(){
@@ -16892,7 +16896,7 @@ const seasonClosedChoiceStyle=document.createElement('style');seasonClosedChoice
   if(!$('gambitAdminSeasonPreview').innerHTML.trim())previewSeason();
   if(!confirm('Закрыть сезон №'+st.number+'? После подтверждения сервер зафиксирует итог и покажет церемонию.'))return;
   if(!window.galmaGambitServerState||!window.galmaGambitServerState.ready)return pop('Нет связи с сервером','Сезон не закрыт. Повторите, когда соединение восстановится.',true);
-  const message=($('gambitSeasonMessage').value||'').trim()||'Спасибо всем участникам. До скорых встреч!';
+  const message=(($('gambitSeasonMessage').value||'').trim().replace(/(?:\s*До скорых встреч!)+$/i,'').trim())||'Спасибо всем участникам.';
   const award=Boolean($('gambitSeasonAward').checked);
   try{
    const result=await window.galmaGambitServerState.closeSeason(message,award);
