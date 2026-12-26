@@ -11274,7 +11274,7 @@ async function loadServerClubAchievementRecords(){
   ['rated_games','♖','Домовой доски','Первая рейтинговая партия откроет запись']
  ];
  try{
-  const {data,error}=await client.rpc('galma_get_club_record_leaders');
+  const {data,error}=await client.from('galma_club_record_leaders').select('category,player_id,value,unit,achieved_at');
   if(error)throw error;
   const rows=Array.isArray(data)?data:[],byCategory=new Map(rows.map(x=>[String(x.category),x]));
   const ids=[...new Set(rows.map(x=>String(x.player_id||'')).filter(Boolean))];
