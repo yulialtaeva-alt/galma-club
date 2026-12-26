@@ -23131,7 +23131,7 @@ async function refreshRemoteProfiles(){
  'use strict';
  const BOT_ID='galma_home_blocker_3x4';
  const sb=()=>window.galmaSupabase;
- let roster=[],rosterAt=0,presenceActive=false,presenceBusy=false,presenceDesired=null,promptTimer=null,rosterBusy=false;
+ let roster=[],rosterAt=0,presenceActive=false,presenceBusy=false,presenceDesired=null,promptTimer=null,rosterBusy=false,rosterRefreshQueued=false,invitePollBusy=false,casperRealtimeChannel=null,casperRealtimeUid=null,casperRealtimeReconnectTimer=null,casperPresencePaintTimer=null;
  const ignoredInviteIds=new Set();
  window.galmaCasperIncomingInvite=null;
  const esc=v=>typeof escChat==='function'?escChat(String(v??'')):String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -23154,7 +23154,7 @@ async function refreshRemoteProfiles(){
  }
  async function loadRoster(force){
   const client=sb();if(!client||!me||!me.id||isGuest)return roster;
-  if(rosterBusy)return roster;
+  if(rosterBusy){if(force)rosterRefreshQueued=true;return roster;}
   if(!force&&Date.now()-rosterAt<3500)return roster;
   rosterBusy=true;
   try{
@@ -23169,7 +23169,7 @@ async function refreshRemoteProfiles(){
    });
    rosterAt=Date.now();
   }catch(error){console.warn('Casper roster refresh failed:',error);}
-  finally{rosterBusy=false;}
+  finally{rosterBusy=false;if(rosterRefreshQueued){rosterRefreshQueued=false;setTimeout(()=>void refreshRosterAndPaint(true),120);}}
   return roster;
  }
  function playerMarkup(p,withInvite){
@@ -23300,13 +23300,18 @@ async function refreshRemoteProfiles(){
   window.requestMatchInvite=async function(){const wasBot=Boolean(curT&&curT.serverBacked===true&&curT.isBotPractice===true);const out=await oldAgain.apply(this,arguments);if(wasBot)await setPresence(true);return out;};
  }
  async function pollIncomingInvite(){
-  if(!currentBotSession()||!sb())return;
+  if(invitePollBusy||!currentBotSession()||!sb())return;
   if(window.galmaCasperIncomingInvite)return;
+  invitePollBusy=true;
   try{
    const {data,error}=await sb().from('galma_bot_table_invites').select('*').eq('invitee_id',me.id).eq('status','pending').gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}).limit(1);
    if(error)throw error;
    const invite=(data||[])[0];if(!invite||ignoredInviteIds.has(String(invite.id)))return;
    const {data:profile}=await sb().from('profiles').select('id,nickname,display_name,avatar_type,avatar_value').eq('id',invite.inviter_id).maybeSingle();
+   if(!currentBotSession())return;
+   const {data:stillPending,error:verifyError}=await sb().from('galma_bot_table_invites').select('id').eq('id',invite.id).eq('invitee_id',me.id).eq('status','pending').gt('expires_at',new Date().toISOString()).maybeSingle();
+   if(verifyError)throw verifyError;
+   if(!stillPending||!currentBotSession())return;
    const inviter={id:String(invite.inviter_id),nick:profile?.nickname||profile?.display_name||'Игрок',avaT:profile?.avatar_type||'e',avaV:profile?.avatar_value||'👑',rat:{total:{r:50}}};
    if(Array.isArray(bots)){const known=bots.find(p=>String(p.id)===inviter.id);if(known)Object.assign(known,inviter);else bots.push(inviter);}
    window.galmaCasperIncomingInvite={id:String(invite.id),tableId:String(invite.table_id),expiresAt:Date.parse(invite.expires_at),inviter};
@@ -23322,6 +23327,7 @@ async function refreshRemoteProfiles(){
    const tick=()=>{const left=Math.max(0,Math.ceil((window.galmaCasperIncomingInvite.expiresAt-Date.now())/1000));const counter=document.getElementById('matchReplyCountdown');if(counter)counter.textContent=String(left);if(left<=0){ignoredInviteIds.add(String(window.galmaCasperIncomingInvite.id));clearInterval(promptTimer);promptTimer=null;hide('mMatchReply');window.galmaCasperIncomingInvite=null;}};
    tick();promptTimer=setInterval(tick,250);
   }catch(error){console.warn('Casper incoming invite check failed:',error);}
+  finally{invitePollBusy=false;}
  }
  const oldAnswer=window.answerMatchInvite;
  window.answerMatchInvite=async function(accepted){
@@ -23348,11 +23354,60 @@ async function refreshRemoteProfiles(){
    if(accept)accept.disabled=false;if(decline)decline.disabled=false;
   }
  };
+ function closeIncomingInviteIfCancelled(row){
+  const current=window.galmaCasperIncomingInvite;
+  if(!current||!row||String(row.id)!==String(current.id)||row.status==='pending')return;
+  ignoredInviteIds.add(String(current.id));
+  if(promptTimer)clearInterval(promptTimer);promptTimer=null;
+  window.galmaCasperIncomingInvite=null;hide('mMatchReply');
+ }
+ function stopCasperRealtime(){
+  if(casperRealtimeReconnectTimer){clearTimeout(casperRealtimeReconnectTimer);casperRealtimeReconnectTimer=null;}
+  const client=sb(),channel=casperRealtimeChannel;
+  casperRealtimeChannel=null;casperRealtimeUid=null;
+  if(client&&channel)void client.removeChannel(channel);
+ }
+ function startCasperRealtime(){
+  const client=sb(),uid=String(me&&me.id||'');
+  if(!client||!uid||isGuest)return;
+  if(casperRealtimeChannel&&casperRealtimeUid===uid)return;
+  stopCasperRealtime();
+  const channel=client.channel('galma-casper-live:'+uid);
+  casperRealtimeChannel=channel;casperRealtimeUid=uid;
+  channel
+   .on('postgres_changes',{event:'*',schema:'public',table:'galma_bot_presence'},()=>{
+    if(casperPresencePaintTimer)clearTimeout(casperPresencePaintTimer);
+    casperPresencePaintTimer=setTimeout(()=>{casperPresencePaintTimer=null;void refreshRosterAndPaint(true);},160);
+   })
+   .on('postgres_changes',{event:'*',schema:'public',table:'galma_bot_table_invites',filter:'invitee_id=eq.'+uid},payload=>{
+    const row=payload&&payload.new&&payload.new.id?payload.new:payload&&payload.old;
+    if(!row)return;
+    closeIncomingInviteIfCancelled(row);
+    if(row.status==='pending'&&currentBotSession())void pollIncomingInvite();
+   })
+   .subscribe(status=>{
+    if(casperRealtimeChannel!==channel)return;
+    if(status==='SUBSCRIBED'){
+     if(casperRealtimeReconnectTimer){clearTimeout(casperRealtimeReconnectTimer);casperRealtimeReconnectTimer=null;}
+     void refreshRosterAndPaint(true);void pollIncomingInvite();
+    }else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){
+     console.warn('Casper realtime status:',status);
+     if(casperRealtimeReconnectTimer)clearTimeout(casperRealtimeReconnectTimer);
+     casperRealtimeReconnectTimer=setTimeout(()=>{if(casperRealtimeChannel===channel){void client.removeChannel(channel);casperRealtimeChannel=null;casperRealtimeUid=null;}startCasperRealtime();},5000);
+    }
+   });
+ }
+ window.addEventListener('galma-profile-ready',startCasperRealtime);
+ if(sb()&&sb().auth)sb().auth.onAuthStateChange((event,session)=>{
+  const uid=session&&session.user&&String(session.user.id);
+  if(uid){setTimeout(startCasperRealtime,0);}
+  else if(event==='SIGNED_OUT')stopCasperRealtime();
+ });
  setInterval(()=>{if(!document.hidden){void syncPresence();void refreshRosterAndPaint(false);}},12000);
  setInterval(()=>{if(!document.hidden)void pollIncomingInvite();},2500);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){void syncPresence();void refreshRosterAndPaint(true);void pollIncomingInvite();}});
  window.addEventListener('beforeunload',()=>{if(presenceActive&&sb())sb().rpc('galma_casper_presence_heartbeat',{p_active:false});});
- setTimeout(()=>{void syncPresence();void refreshRosterAndPaint(true);void pollIncomingInvite();},1800);
+ setTimeout(()=>{startCasperRealtime();void syncPresence();void refreshRosterAndPaint(true);void pollIncomingInvite();},1800);
 })();
 </script>
 
