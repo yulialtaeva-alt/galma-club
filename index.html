@@ -4744,6 +4744,47 @@ body.galma-hq-open{overflow:hidden!important}
 .gambit-season-flash{position:relative;z-index:6;margin:8px 0 10px!important}
 </style>
 
+<style id="galma-gambit-season-winner-art-card-fix">
+/* Season winner uses the full illustrated award window, not the compact generic popup. */
+#galmaGambitCelebration:not(.record-mode) .gambit-season-winner-card{
+ display:block!important;position:relative!important;box-sizing:border-box!important;
+ width:min(88vw,420px)!important;max-width:420px!important;aspect-ratio:640/677!important;
+ height:auto!important;min-height:0!important;margin:0!important;padding:0!important;
+ border:0!important;border-radius:0!important;background:transparent!important;
+ box-shadow:0 0 0 2px rgba(255,220,151,.45),0 0 30px rgba(245,183,73,.62),0 0 68px rgba(239,158,48,.38)!important;
+ animation:gambitCardRise .8s cubic-bezier(.2,.8,.2,1) both!important;
+}
+#galmaGambitCelebration:not(.record-mode) .gambit-season-winner-card .gambit-record-art{
+ position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+ object-fit:contain!important;z-index:0!important;
+}
+#galmaGambitCelebration:not(.record-mode) .gambit-season-winner-card .gambit-celebrate-avatar{
+ position:absolute!important;left:50%!important;top:17%!important;transform:translateX(-50%)!important;
+ width:clamp(58px,15vw,78px)!important;height:clamp(58px,15vw,78px)!important;
+ margin:0!important;z-index:2!important;
+}
+#galmaGambitCelebration:not(.record-mode) .gambit-season-winner-card .gambit-celebrate-title{
+ position:absolute!important;top:39%!important;left:13%!important;right:13%!important;
+ z-index:2!important;text-align:center!important;font:700 clamp(13px,3.5vw,18px)/1.2 Georgia,serif!important;
+ letter-spacing:.02em!important;color:#ffe4a7!important;text-shadow:0 1px 5px #170609,0 0 13px rgba(255,205,111,.8)!important;
+}
+#galmaGambitCelebration:not(.record-mode) .gambit-season-winner-card .gambit-celebrate-name{
+ position:absolute!important;top:48%!important;left:12%!important;right:12%!important;
+ z-index:2!important;margin:0!important;text-align:center!important;
+ font:700 clamp(27px,7.5vw,40px)/1.05 Georgia,serif!important;color:#fff0c9!important;
+ text-shadow:0 0 8px #f5bd58,0 0 24px rgba(255,190,73,.8)!important;
+ overflow-wrap:anywhere!important;
+}
+#galmaGambitCelebration:not(.record-mode) .gambit-season-winner-card .gambit-celebrate-copy{
+ position:absolute!important;top:60%!important;left:15%!important;right:15%!important;
+ z-index:2!important;text-align:center!important;font:italic clamp(11px,3vw,15px)/1.35 Georgia,serif!important;
+ color:#ffdfaa!important;text-shadow:0 1px 5px rgba(24,7,7,.95)!important;
+}
+@media(max-width:480px){
+ #galmaGambitCelebration:not(.record-mode) .gambit-season-winner-card{width:min(94vw,420px)!important}
+}
+</style>
+
 <style id="league-hall-match-styles">
 #leagueHallMatch{width:100%;display:flex;justify-content:center}
 #leagueHallMatch.hidden{display:none}
@@ -16594,9 +16635,13 @@ getStage();
       if(title)title.textContent='Новый рекорд Золотого гамбита!';
       if(copy)copy.innerHTML='Кролик снова ускорился.<br>И теперь он первый в общем рейтинге сезона.';
     }else if(seasonNo){
-      const title=root.querySelector('.gambit-celebrate-title'),copy=root.querySelector('.gambit-celebrate-copy');
+      const winnerCard=root.querySelector('.gambit-season-winner-card');
+      const title=winnerCard&&winnerCard.querySelector('.gambit-celebrate-title');
+      const copy=winnerCard&&winnerCard.querySelector('.gambit-celebrate-copy');
       if(title)title.textContent='ТРИУМФАТОР ЗОЛОТОГО ГАМБИТА · СЕЗОН №'+Number(seasonNo);
       if(copy)copy.textContent=finalMessage||'Ваше мастерство, выдержка и воля к победе принесли вам высшую честь сезона. Galma склоняет голову перед своим триумфатором!';
+      const oldResult=document.getElementById('gambitFinish');
+      if(oldResult)oldResult.classList.add('hidden');
     }
     root.querySelectorAll('.gambit-confetti,.gambit-firework-extra').forEach(x=>x.remove());
     const layer=document.createElement('div');layer.className='gambit-confetti';layer.setAttribute('aria-hidden','true');
