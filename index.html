@@ -19154,7 +19154,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       const detail=String(error && error.message || '').toLowerCase();
       let message='Не удалось выполнить операцию. Попробуйте ещё раз.';
       if (isInvalidCredentials) message='Неверный ник или пароль.';
-      else if (isNetworkUnavailable) message='Пожалуйста, перейдите на другую сеть или включите VPN. Мы работаем над тем, чтобы вход был стабильным из любых сетей и стран.';
+      else if (isNetworkUnavailable) message='Пожалуйста, проверьте подключение к интернету или попробуйте позже. Мы работаем над стабильностью доступа к клубу.';
       else if (/already registered|user already exists/.test(detail)) message='Этот аккаунт уже создан. Переключитесь на «Вход» и используйте тот же ник и пароль. Если регистрация оборвалась, игровой профиль восстановится автоматически.';
       else if (/duplicate key|unique constraint/.test(detail) || code==='23505') message='Такой ник уже занят другим участником клуба. Выберите другое имя.';
       else if (/password.*(weak|short|least)|at least 6 characters/.test(detail)) message='Пароль слишком короткий или не соответствует требованиям. Используйте не менее 6 символов.';
@@ -19350,7 +19350,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       const reason = [diagnostic.name, diagnostic.code, diagnostic.status, diagnostic.message].filter(Boolean).join(' · ');
       const networkFailure = /fetch failed|failed to fetch|network|timeout|load failed|galma_timeout:/i.test(reason);
       const recoveryMessage = networkFailure
-        ? 'Пожалуйста, перейдите на другую сеть или включите VPN. Мы работаем над тем, чтобы вход был стабильным из любых сетей и стран.'
+        ? 'Пожалуйста, проверьте подключение к интернету или попробуйте позже. Мы работаем над стабильностью доступа к клубу.'
         : 'Не удалось загрузить данные аккаунта. Причина: ' + reason + '. Попробуйте войти заново.';
       pop('Не удалось восстановить профиль', recoveryMessage, true);
     }
@@ -19998,7 +19998,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       const message=/already at another table/i.test(detail)?'Вы уже участвуете в другом столе. Сначала выйдите из него.':
         /rating requirement/i.test(detail)?'Ваш рейтинг ниже минимального для этого стола.':
         /permission|row-level|not allowed/i.test(detail)?'Сервер отклонил создание стола. Проверьте права доступа.':
-        networkFailure?'Пожалуйста, перейдите на другую сеть или включите VPN. Мы работаем над тем, чтобы вход был стабильным из любых сетей и стран.':
+        networkFailure?'Пожалуйста, проверьте подключение к интернету или попробуйте позже. Мы работаем над стабильностью доступа к клубу.':
         'Не удалось создать стол на сервере. Проверьте соединение и попробуйте ещё раз.';
       pop('Не удалось создать стол',message,true);
     }finally{releaseCreateLock();}
@@ -20564,7 +20564,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         const networkFailure=/fetch failed|failed to fetch|network|timeout|load failed|galma_timeout:/i.test(detail);
         const message=/already at another table/i.test(detail)?'Вы уже участвуете в другом столе. Сначала выйдите из него.':
           /rating requirement/i.test(detail)?'Ваш рейтинг ниже минимального для этого стола.':
-          networkFailure?'Пожалуйста, перейдите на другую сеть или включите VPN. Мы работаем над тем, чтобы вход был стабильным из любых сетей и стран.':
+          networkFailure?'Пожалуйста, проверьте подключение к интернету или попробуйте позже. Мы работаем над стабильностью доступа к клубу.':
           'Не удалось войти за серверный стол. Проверьте соединение и попробуйте ещё раз.';
         pop('Не удалось войти',message,true);
       }
@@ -24627,7 +24627,7 @@ function setClubRulesTab(tab){
    const detail=String(error&&error.message||'');
    const networkFailure=/fetch failed|failed to fetch|network|timeout|load failed|galma_timeout:/i.test(detail);
    const message=networkFailure
-    ?'Пожалуйста, перейдите на другую сеть или включите VPN. Мы работаем над тем, чтобы вход был стабильным из любых сетей и стран.'
+    ?'Пожалуйста, проверьте подключение к интернету или попробуйте позже. Мы работаем над стабильностью доступа к клубу.'
     :'Сервер не подтвердил создание или восстановление партии. Ничего локально не запускаю. Попробуйте ещё раз.';
    pop('Каспер не запустил партию',message,true);
   }
