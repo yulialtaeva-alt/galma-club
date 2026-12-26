@@ -24730,7 +24730,7 @@ function setClubRulesTab(tab){
   const manualControl=Number(side)===2&&window.galmaCasperManualControl&&canManuallyControlCasper();
   const botTicketId=Number(side)===2&&!manualControl?String(curT.casperBotMoveTicketId||''):'';
   try{
-   const {data,error}=await sb.rpc('galma_casper_submit_move',{
+   const {data,error}=await sb.rpc('galma_casper_submit_move_authorized',{
     p_session_id:sessionId,p_expected_revision:revision,p_request_id:requestId,p_actor_side:Number(side),
     p_from_row:Number(from.r),p_from_col:Number(from.c),p_to_row:Number(to.r),p_to_col:Number(to.c),
     p_manual_control:Boolean(manualControl),p_bot_ticket_id:botTicketId||null
