@@ -17970,11 +17970,15 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if (error) {
       window.galmaLastProfileSyncError = error.message || 'Неизвестная ошибка Supabase';
       console.error('Galma profile sync failed:', error);
-      const bankNotice = $('avatarBankNotice');
-      if (bankNotice && $('mAvatarBank') && !$('mAvatarBank').classList.contains('hidden')) {
-        bankNotice.textContent = 'Не удалось сохранить аватар. Проверьте соединение и настройки доступа.';
+      if (Number(window.galmaSilentResumeRecoveryUntil||0)>Date.now()) {
+        console.warn('Galma profile sync notice suppressed during automatic resume recovery.');
       } else {
-        pop('Не удалось синхронизировать профиль', 'Не удалось сохранить изменения на сервере. Проверьте соединение и попробуйте ещё раз.', true);
+        const bankNotice = $('avatarBankNotice');
+        if (bankNotice && $('mAvatarBank') && !$('mAvatarBank').classList.contains('hidden')) {
+          bankNotice.textContent = 'Не удалось сохранить аватар. Проверьте соединение и настройки доступа.';
+        } else {
+          pop('Не удалось синхронизировать профиль', 'Не удалось сохранить изменения на сервере. Проверьте соединение и попробуйте ещё раз.', true);
+        }
       }
       return false;
     }
@@ -24445,6 +24449,43 @@ function setClubRulesTab(tab){
   if(curT&&curT.isBotPractice===true)return startCasperServerSession();
   return oldAgain.apply(this,arguments);
  };
+})();
+</script>
+
+<script id="galma-ios-resume-reload-v1">
+(function(){
+ 'use strict';
+ const HIDDEN_KEY='galma_resume_hidden_at_v1';
+ const RELOAD_KEY='galma_resume_reload_at_v1';
+ const MIN_HIDDEN_MS=60000;
+ const RELOAD_GUARD_MS=120000;
+ let reloadQueued=false;
+ function read(key){try{return Number(sessionStorage.getItem(key)||0)||0;}catch(e){return 0;}}
+ function write(key,value){try{sessionStorage.setItem(key,String(value));}catch(e){}}
+ function clear(key){try{sessionStorage.removeItem(key);}catch(e){}}
+ function armSilentRecovery(){window.galmaSilentResumeRecoveryUntil=Date.now()+25000;}
+ async function reloadAfterResume(){
+  if(reloadQueued||document.visibilityState==='hidden')return;
+  const hiddenAt=read(HIDDEN_KEY);
+  if(!hiddenAt||Date.now()-hiddenAt<MIN_HIDDEN_MS||!navigator.onLine)return;
+  const lastReload=read(RELOAD_KEY);
+  if(lastReload&&Date.now()-lastReload<RELOAD_GUARD_MS){clear(HIDDEN_KEY);return;}
+  reloadQueued=true;armSilentRecovery();write(RELOAD_KEY,Date.now());clear(HIDDEN_KEY);
+  // Discard suspended requests and stale Realtime channels. The startup hall
+  // loader restores the current server table (player/spectator), or the hall.
+  setTimeout(function(){window.location.reload();},350);
+ }
+ function onVisibility(){
+  if(document.visibilityState==='hidden'){if(!read(HIDDEN_KEY))write(HIDDEN_KEY,Date.now());return;}
+  armSilentRecovery();reloadAfterResume();
+ }
+ if(read(RELOAD_KEY)&&Date.now()-read(RELOAD_KEY)<RELOAD_GUARD_MS)armSilentRecovery();
+ document.addEventListener('visibilitychange',onVisibility);
+ window.addEventListener('pageshow',function(event){
+  if(event&&event.persisted){if(!read(HIDDEN_KEY))write(HIDDEN_KEY,Date.now()-MIN_HIDDEN_MS);onVisibility();}
+  else reloadAfterResume();
+ });
+ window.addEventListener('online',reloadAfterResume);
 })();
 </script>
 </body>
