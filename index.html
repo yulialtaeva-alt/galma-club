@@ -9097,6 +9097,14 @@ body:has(#mainWrap > #vAuth:not(.hidden)) #vGame{
 #mGazette .gazette-gambit-winner span,
 #mGazette .gazette-gambit-winner b{color:#f4e5c9!important}
 #mGazette .gazette-gambit-winner div:first-child{color:#ffe6ad!important}
+/* Основная статья на бумаге остаётся тёмной; отдельная хроника Гамбита — светлой на винном фоне. */
+#mGazette .gazette-gambit-chronicle p,
+#mGazette .gazette-gambit-chronicle h3,
+#mGazette .gazette-gambit-chronicle .gazette-reading-rubric,
+#mGazette .gazette-gambit-chronicle div[style*="color:"],
+#mGazette .gazette-gambit-chronicle span[style*="color:"],
+#mGazette .gazette-gambit-chronicle small[style*="color:"]{color:#f1e3cc!important;text-shadow:0 1px 2px rgba(0,0,0,.45)!important}
+#mGazette .gazette-gambit-chronicle h3{color:#ffe6ad!important}
 @media(min-width:600px){
   #mGazette>.modal-win{width:min(96vw,1120px)!important;max-width:1120px!important}
   #mGazette .gazette-reading-article{padding:24px 34px 30px!important}
@@ -14787,7 +14795,7 @@ window.addEventListener('galma-profile-ready',()=>setTimeout(restoreHomeBotAfter
   // immediately, without waiting for the Supabase request to return.
   if(cachedGazetteIssue)preloadGazetteBannerPhoto(cachedGazetteIssue);
   function markup(d,readMode){
-    const photo=d.photoRemoved?'':`<div class="gazette-modern-photo" style="visibility:hidden"><img src="${esc(String(d.photo))}" alt="" loading="eager" fetchpriority="high" decoding="async" style="transform:scale(${d.photoScale})" onload="this.parentElement.style.visibility='visible'" onerror="if(!this.dataset.galmaRetried){this.dataset.galmaRetried='1';const file=new URL(this.src,location.href).pathname.split('/').pop();this.src=new URL('/'+file+'?galma_local_fallback=1',location.origin).href}else{this.closest('.gazette-modern-photo')?.remove()}"></div>`;
+    const photo=d.photoRemoved?'':`<div class="gazette-modern-photo" style="visibility:hidden"><img src="${esc(String(d.photo))}" alt="" loading="eager" fetchpriority="high" decoding="async" style="transform:scale(${d.photoScale})" onload="this.parentElement.style.visibility='visible'" onerror="if(!this.dataset.galmaRetried){this.dataset.galmaRetried='1';const file=new URL(this.src,location.href).pathname.split('/').pop();this.src='https://raw.githubusercontent.com/yulialtaeva-alt/galma-club/main/'+encodeURIComponent(file)+'?galma_fallback=1'}else{this.closest('.gazette-modern-photo')?.remove()}"></div>`;
     const copy=`<div class="gazette-modern-copy" style="--gz-copy-color:${d.color};--gz-copy-x:${d.textX}%;--gz-copy-y:${d.textY}%;--gz-copy-width:${d.textWidth}%;--gz-font-scale:${d.fontScale};--gz-copy-align:${d.textAlign};--gz-rubric-color:${d.rubricColor};--gz-headline-color:${d.headlineColor};--gz-subtitle-color:${d.subtitleColor};--gz-date-color:${d.dateColor};--gz-rubric-font:${gazetteFont(d.rubricFont)};--gz-headline-font:${gazetteFont(d.titleFont)};--gz-subtitle-font:${gazetteFont(d.subtitleFont)};--gz-date-font:${gazetteFont(d.dateFont)};--gz-rubric-scale:${d.rubricScale};--gz-headline-scale:${d.headlineScale};--gz-subtitle-scale:${d.subtitleScale};--gz-date-scale:${d.dateScale}">
       <div class="gazette-modern-kicker">${esc(d.rubric)}</div>
       <h2>${esc(d.headline)}</h2><p class="gazette-modern-subtitle">${esc(d.subtitle)}</p>
