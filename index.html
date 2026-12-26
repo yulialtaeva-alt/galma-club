@@ -16712,14 +16712,17 @@ const seasonClosedChoiceStyle=document.createElement('style');seasonClosedChoice
   window.galmaGambitSeenRecordNotices.add(key);
   const board=document.getElementById('goldBoardWrap');
   if(!board||!board.getClientRects().length)return;
+  const rect=board.getBoundingClientRect();
   let el=document.getElementById('gambitAnonymousRecordNotice');
   if(!el){
    el=document.createElement('div');el.id='gambitAnonymousRecordNotice';
    el.setAttribute('role','status');el.setAttribute('aria-live','polite');
-   el.style.cssText='position:absolute!important;z-index:40!important;left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%)!important;opacity:0;pointer-events:none;width:max-content;max-width:90%;box-sizing:border-box;padding:8px 12px;border:0!important;border-radius:0;background:transparent!important;background-color:transparent!important;box-shadow:none!important;text-align:center;text-shadow:0 1px 6px rgba(0,0,0,.75),0 0 16px rgba(221,174,94,.3);transition:opacity .55s ease;font:600 18px Georgia,serif;letter-spacing:.12em;color:rgba(255,226,171,.66)';
-   el.innerHTML='<div style="color:rgba(239,204,143,.62)">✦ НОВЫЙ РЕКОРД ✦</div><div id="gambitAnonymousRecordScore" style="font:600 30px Georgia,serif;letter-spacing:.02em;color:rgba(255,231,185,.68);margin-top:5px"></div>';
+   el.style.cssText='position:fixed!important;z-index:99999!important;left:0;top:0;right:auto;bottom:auto;transform:translate(-50%,-50%)!important;opacity:0;pointer-events:none;width:max-content;max-width:min(90vw,420px);box-sizing:border-box;padding:8px 12px;border:0!important;border-radius:0;background:transparent!important;background-color:transparent!important;box-shadow:none!important;text-align:center;text-shadow:0 1px 6px rgba(0,0,0,.75),0 0 16px rgba(221,174,94,.3);transition:opacity .55s ease;font:600 18px Georgia,serif;letter-spacing:.12em;color:rgba(255,226,171,.82)';
+   el.innerHTML='<div style="color:rgba(239,204,143,.82)">✦ НОВЫЙ РЕКОРД ✦</div><div id="gambitAnonymousRecordScore" style="font:600 30px Georgia,serif;letter-spacing:.02em;color:rgba(255,231,185,.86);margin-top:5px"></div>';
+   document.body.appendChild(el);
   }
-  if(el.parentElement!==board)board.appendChild(el);
+  el.style.left=(rect.left+rect.width/2)+'px';
+  el.style.top=(rect.top+rect.height/2)+'px';
   const value=el.querySelector('#gambitAnonymousRecordScore');if(value)value.textContent=Number(score)+' зачётных ходов';
   el.style.opacity='1';
   clearTimeout(window.galmaAnonymousRecordNoticeTimer);
@@ -21924,6 +21927,22 @@ async function refreshRemoteProfiles(){
   const {data,error}=await sb.rpc('galma_gambit_submit_record',{p_record:record});
   if(error)throw error;
   if(!data||data.ok!==true)throw new Error('Сервер не подтвердил сохранение рекорда'+(data&&data.reason?': '+data.reason:''));
+  /* Сразу обновляем локальную копию таблицы лидеров подтверждённым ответом RPC.
+     Фоновая перезагрузка таблицы не должна оставлять на экране прошлый рекорд. */
+  if(data.new_record){
+   const row={season_seed:String(record.stageSeed),season_number:Number(remoteSeason&&remoteSeason.stage&&remoteSeason.stage.number||0),
+    mode:String(record.mode||''),player_id:String(uid),nickname:String(record.nick||me&&me.nick||'Игрок'),
+    display_name:String(record.nick||me&&me.nick||'Игрок'),best_score:Number(data.best_score||record.movesCount||0),
+    raw_moves:Number(record.rawMovesCount||0),bonus_total:Number(record.bonusTotal||0),
+    record_id:String(data.record_id||record.id),achieved_at:new Date().toISOString(),rank:Number(data.rank||1)};
+   const next=remoteLeaderboard.filter(item=>String(item.player_id)!==String(uid));
+   next.push(row);
+   next.sort((a,b)=>(Number(a.best_score)||0)-(Number(b.best_score)||0)||
+    (Date.parse(a.achieved_at||0)||0)-(Date.parse(b.achieved_at||0)||0));
+   next.forEach((item,index)=>item.rank=index+1);
+   remoteLeaderboard=next;
+   local('galma_gambit_leaderboard_v1',next);
+  }
   /* Return the authoritative result immediately. Secondary refreshes must not delay the result card. */
   Promise.all([
    sb.from('galma_gambit_presence').select('*').eq('user_id',uid).maybeSingle(),
