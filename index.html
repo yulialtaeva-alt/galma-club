@@ -11274,7 +11274,7 @@ async function loadServerClubAchievementRecords(){
   ['rated_games','♖','Домовой доски','Первая рейтинговая партия откроет запись']
  ];
  try{
-  const {data,error}=await client.from('galma_club_record_leaders').select('category,player_id,value,unit,achieved_at');
+  const {data,error}=await client.rpc('galma_get_club_record_leaders');
   if(error)throw error;
   const rows=Array.isArray(data)?data:[],byCategory=new Map(rows.map(x=>[String(x.category),x]));
   const ids=[...new Set(rows.map(x=>String(x.player_id||'')).filter(Boolean))];
@@ -11320,7 +11320,7 @@ async function loadServerGambitClubRecord(){
   const playerId=String(last.playerId),profileResult=await client.from('profiles').select('id,nickname,avatar_type,avatar_value').eq('id',playerId).maybeSingle();
   const rawProfile=profileResult?.data||null;
   const cachedPlayer=(typeof findP==='function'?findP(playerId):null)||(me&&String(me.id)===playerId?me:null);
-  const profile=rawProfile?{id:rawProfile.id,nick:rawProfile.nickname||last.nick||'Участник клуба',avaT:rawProfile.avatar_type,avaV:rawProfile.avatar_value}:cachedPlayer;
+  const profile=rawProfile?{id:rawProfile.id,nick:rawProfile.nickname||last.nick||'Участник клуба',avaT:rawProfile.avatar_type,avaV:rawProfile.avatar_value,rat:{total:{r:50,w:0,l:0,d:0},m3x3:{r:50},m3x4:{r:50},tri:{r:50}}}:cachedPlayer;
   const value=Number(last.streak||champions.streak||5);
   const record={playerId,nick:last.nick||profile?.nick||'Участник клуба',value,unit:'сезонов подряд',date:last.date?new Date(last.date).toLocaleDateString('ru-RU'):'',at:Date.parse(last.date)||Date.now(),profile};
   const fresh=galmaClubRecordCard('✦','Гуру Золотого гамбита',record,'Первый чемпионский рекорд ещё впереди');
