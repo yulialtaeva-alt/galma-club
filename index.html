@@ -19375,7 +19375,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
 (function(){
   const sb=window.galmaSupabase;
   if(!sb)return;
-  let channel=null,activeUid=null,refreshTimer=null,loading=false,refreshQueued=false,remoteMoveAnimating=false,pendingRemoteRow=null,syncPollTimer=null;
+  let channel=null,activeUid=null,refreshTimer=null,loading=false,refreshQueued=false,remoteMoveAnimating=false,pendingRemoteRow=null,syncPollTimer=null,hallRealtimeReconnectTimer=null,hallRealtimeReconnectAttempt=0;
   const locallyExitedServerTables=new Set();
   const localCreateTable=window.createTable;
   const labelMode=m=>m==='m3x3'?'3×3':m==='m3x4'?'3×4':'Треуг';
@@ -19789,6 +19789,27 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')resumeHallSync();});
   window.addEventListener('pageshow',resumeHallSync);
   window.addEventListener('focus',resumeHallSync);
+  window.addEventListener('online',()=>{
+    // A restored network must refresh the hall and the active table, not wait for a stale tab timer.
+    resumeHallSync().then(()=>{
+      if(curT&&curT.serverBacked&&typeof connectServerTableRealtime==='function')
+        connectServerTableRealtime(curT).catch(error=>console.warn('Galma table realtime resume failed:',error));
+    });
+  });
+  function scheduleHallRealtimeReconnect(source,status){
+    if(source!==channel||!activeUid||hallRealtimeReconnectTimer)return;
+    const uid=activeUid;
+    const delay=Math.min(30000,1500*Math.pow(2,Math.min(hallRealtimeReconnectAttempt++,5)));
+    console.warn('Galma hall realtime reconnect scheduled:',status,'in',delay,'ms');
+    hallRealtimeReconnectTimer=setTimeout(async()=>{
+      hallRealtimeReconnectTimer=null;
+      if(source!==channel||uid!==activeUid)return;
+      channel=null;activeUid=null;
+      try{await sb.removeChannel(source);}catch(error){console.warn('Galma old hall channel cleanup failed:',error);}
+      if(!navigator.onLine)return;
+      startRealtime(uid);
+    },delay);
+  }
   function startRealtime(uid){
     if(activeUid===uid&&channel){ensureHallPolling();return;}
     if(channel){sb.removeChannel(channel);channel=null;}
@@ -19831,7 +19852,17 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         if(curT&&curT.serverBacked&&!$('mRes')?.classList.contains('hidden'))syncServerMatchResult(curT,curT);
       })
       .subscribe(status=>{
-        if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')console.warn('Galma hall realtime status:',status);
+        if(status==='SUBSCRIBED'){
+          hallRealtimeReconnectAttempt=0;
+          if(hallRealtimeReconnectTimer){clearTimeout(hallRealtimeReconnectTimer);hallRealtimeReconnectTimer=null;}
+          // Realtime is live again: immediately reconcile the authoritative hall snapshot.
+          refreshServerHall();
+          if(typeof window.galmaTouchPresenceNow==='function')window.galmaTouchPresenceNow();
+          if(typeof window.galmaLoadRegisteredPlayersNow==='function')window.galmaLoadRegisteredPlayersNow();
+        }else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){
+          console.warn('Galma hall realtime status:',status);
+          scheduleHallRealtimeReconnect(channel,status);
+        }
       });
     ensureHallPolling();
     if(sessionWatchTimer)clearInterval(sessionWatchTimer);
