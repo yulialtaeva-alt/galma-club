@@ -24578,11 +24578,10 @@ function setClubRulesTab(tab){
  // A live server party always takes priority and is restored from galma_tables.
  // Otherwise restore the last non-modal club section after auth and hall sync settle.
  const restoreTimer=setInterval(()=>{
-  if(restored||!window.me||!window.me.id)return;
+  if(restored||typeof me==='undefined'||!me||!me.id)return;
   const snap=read();
-  if(!snap||snap.uid&&String(snap.uid)!==String(window.me.id)){restored=true;clearInterval(restoreTimer);return;}
-  if(window.curT&&window.curT.serverBacked)return;
-  if(window.galmaServerHallLoading===true)return;
+  if(!snap||snap.uid&&String(snap.uid)!==String(me.id)){restored=true;clearInterval(restoreTimer);return;}
+  if(typeof curT!=='undefined'&&curT&&curT.serverBacked)return;
   if(!visible('vClub'))return;
   if(snap.place==='vLab'&&allowed.has(snap.place)){
    const lab=document.getElementById('vLab');
