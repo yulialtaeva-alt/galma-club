@@ -19970,6 +19970,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const [timeSeconds,roundMinutes]=timePreset.split('|').map(Number);
     const tableTheme=canUseRubyOnyx(me)&&me.bTheme==='th-madem'?'th-madem':(me.bTheme||'th-classic');
     const title='№'+(tbls.filter(t=>t.serverBacked).length+1)+' • '+labelMode(m);
+    let createdTableId='';
     try{
       const {data,error}=await sb.rpc('galma_create_table',{
         p_mode:m,p_time_seconds:timeSeconds,p_round_seconds:roundMinutes*60,
@@ -19977,15 +19978,46 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         p_min_rating:0,p_color:Number(colorRaw),p_theme:tableTheme,p_title:title,p_diagonal:diagonal
       });
       if(error)throw error;
-      const {data:createdRow,error:fetchError}=await sb.from('galma_tables').select('*').eq('id',data).single();
-      if(fetchError)throw fetchError;
-      const created=mapServerTable(createdRow);
+      // The create RPC is a committed mutation. Never replay it because a
+      // following read failed; retain its ID and reconcile that exact row.
+      createdTableId=String(data||'');
+      if(!createdTableId)throw new Error('Create RPC returned no table id');
+      let createdRow=null,lastReadError=null;
+      for(let attempt=0;attempt<3&&!createdRow;attempt++){
+        try{
+          const result=await sb.from('galma_tables').select('*').eq('id',createdTableId).maybeSingle();
+          if(result.error)throw result.error;
+          createdRow=result.data||null;
+          if(!createdRow)lastReadError=new Error('Created table row is not visible yet');
+        }catch(readError){lastReadError=readError;}
+        if(!createdRow&&attempt<2)await new Promise(resolve=>setTimeout(resolve,400*(attempt+1)));
+      }
+      if(!createdRow){
+        try{await refreshServerHall();}catch(syncError){console.warn('Galma hall reconciliation after successful create:',syncError);}
+        const recovered=tbls.find(table=>table&&table.serverBacked&&String(table.id)===createdTableId);
+        if(recovered)createdRow=recovered;
+      }
+      if(!createdRow)throw lastReadError||new Error('Table was created but could not be loaded');
+      const created=createdRow.serverBacked?createdRow:mapServerTable(createdRow);
       hide('mCreate');
       tbls=[created,...tbls.filter(t=>!t.serverBacked)];
       curT=created;
       await serverJoin('player');
     }catch(error){
-      console.error('Galma server table creation failed:',error);
+      console.error('Galma server table creation/reconciliation failed:',error);
+      if(createdTableId){
+        // The server already confirmed creation. Recover only this table by ID;
+        // do not tell the player it was not created and do not send create again.
+        try{await refreshServerHall();}catch(syncError){console.warn('Galma table list refresh after committed create:',syncError);}
+        const recovered=tbls.find(table=>table&&table.serverBacked&&String(table.id)===createdTableId);
+        if(recovered){
+          hide('mCreate');curT=recovered;
+          await serverJoin('player');
+          return;
+        }
+        pop('Стол уже создан','Сервер подтвердил создание стола, но связь оборвалась при загрузке. Не нажимайте «Создать» повторно — обновите зал, чтобы восстановить этот стол.',true);
+        return;
+      }
       try{await refreshServerHall();}catch(syncError){console.warn('Galma table list refresh after create failure:',syncError);}
       const detail=String(error&&error.message||'');
       const message=/already at another table/i.test(detail)?'Вы уже участвуете в другом столе. Сначала выйдите из него.':
