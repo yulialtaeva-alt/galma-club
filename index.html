@@ -17796,7 +17796,6 @@ const galmaRetryableReadFetch = async (input, init = {}) => {
 const galmaAuthDiagnosticFetch = async (input, init = {}) => {
   const requestUrl = typeof input === 'string' ? input : (input && input.url) || '';
   if (!/\/auth\/v1\/token(?:[?]|$)/.test(requestUrl)) return galmaRetryableReadFetch(input, init);
-  const isPasswordGrant = /\/auth\/v1\/token\?[^#]*grant_type=password(?:&|$)/i.test(requestUrl);
   const headers = new Headers(input instanceof Request ? input.headers : undefined);
   new Headers(init.headers || {}).forEach((value, key) => headers.set(key, value));
   const diagnostic = {
@@ -17804,36 +17803,21 @@ const galmaAuthDiagnosticFetch = async (input, init = {}) => {
     apikeyPresent: headers.has('apikey'),
     outcome: 'pending',
     status: null,
-    durationMs: null,
-    attempts: 0
+    durationMs: null
   };
   window.galmaAuthDiagnostics.last = diagnostic;
-  // iOS Safari on some mobile networks can fail a password-grant fetch before
-  // a response reaches the page. Retry this specific login request once or
-  // twice; never replay refresh-token grants because token rotation is not safe.
-  const maxAttempts = isPasswordGrant ? 3 : 1;
-  const requestTemplate = typeof Request !== 'undefined' && input instanceof Request
-    ? input.clone() : null;
-  let lastError = null;
-  for (let attempt = 0; attempt < maxAttempts; attempt++) {
-    diagnostic.attempts = attempt + 1;
-    try {
-      const requestInput = requestTemplate ? requestTemplate.clone() : input;
-      const response = await window.fetch(requestInput, init);
-      diagnostic.outcome = 'response';
-      diagnostic.status = response.status;
-      diagnostic.durationMs = Date.now() - diagnostic.startedAt;
-      return response;
-    } catch (error) {
-      lastError = error;
-      diagnostic.outcome = 'network_error';
-      diagnostic.errorName = String(error && error.name || 'Error');
-      diagnostic.durationMs = Date.now() - diagnostic.startedAt;
-      if (!isPasswordGrant || attempt + 1 >= maxAttempts || navigator.onLine === false) throw error;
-      await new Promise(resolve => window.setTimeout(resolve, attempt === 0 ? 450 : 1100));
-    }
+  try {
+    const response = await window.fetch(input, init);
+    diagnostic.outcome = 'response';
+    diagnostic.status = response.status;
+    diagnostic.durationMs = Date.now() - diagnostic.startedAt;
+    return response;
+  } catch (error) {
+    diagnostic.outcome = 'network_error';
+    diagnostic.errorName = String(error && error.name || 'Error');
+    diagnostic.durationMs = Date.now() - diagnostic.startedAt;
+    throw error;
   }
-  throw lastError || new TypeError('Auth network request failed');
 };
 // iOS Safari can report a successful password sign-in while its Web Storage
 // adapter is unavailable or late to expose the newly saved session. Keep an
