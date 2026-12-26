@@ -9079,16 +9079,9 @@ body:has(#mainWrap > #vAuth:not(.hidden)) #vGame{
 #mGazette .gazette-reading-article{
   width:100%!important;max-width:1080px!important;
   color:#f4e5c9!important;
-  background:
-    radial-gradient(ellipse at 50% 0%,rgba(190,111,105,.20),transparent 58%),
-    linear-gradient(145deg,#652638 0%,#4d1b2d 55%,#351321 100%)!important;
-  border-color:rgba(230,190,126,.78)!important;
 }
-#mGazette .gazette-reading-page{
-  background:linear-gradient(145deg,rgba(112,43,62,.58),rgba(65,22,39,.72))!important;
-  border-color:rgba(230,190,126,.38)!important;
-  color:#f4e5c9!important;
-}
+/* Не меняем бумагу и подложку газетной страницы — только контраст текста. */
+#mGazette .gazette-reading-page{color:#f4e5c9!important;}
 #mGazette .gazette-reading-article p,
 #mGazette .gazette-reading-page p,
 #mGazette .gazette-reading-article li,
@@ -9099,7 +9092,6 @@ body:has(#mainWrap > #vAuth:not(.hidden)) #vGame{
 #mGazette .gazette-reading-date{color:#f0d39d!important}
 #mGazette .gazette-reading-article h2{color:#ffe6ad!important}
 #mGazette .gazette-reading-article h3{color:#f1d18a!important}
-#mGazette .gazette-gambit-winner{background:linear-gradient(135deg,#68283a 0%,#4b1a2b 58%,#2b111c 100%)!important}
 #mGazette .gazette-gambit-winner div,
 #mGazette .gazette-gambit-winner p,
 #mGazette .gazette-gambit-winner span,
@@ -19039,6 +19031,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     me = player;
     cur = me;
     isGuest = Boolean(player && player.__isGuest === true);
+    window.galmaSuppressOldFinalAnnouncements=Boolean(isGuest||(player&&player.__newlyRegistered));
     if (isGrosNick(me && me.nick)) {
       const presetGrid = document.getElementById('presetGrid');
       if (presetGrid) { delete presetGrid.dataset.ready; delete presetGrid.dataset.ownerNick; }
@@ -19199,6 +19192,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
           if (sessionError) throw sessionError;
         }
         const player = profileToPlayer(profile, modes.map(mode => ({mode,rating:50})));
+        player.__newlyRegistered=true;
         player.zebraGiftAccess=Boolean(zebraGiftClaimed);
         player.tNick = 0; player.tAva = 0;
         await beginGalmaWelcomeTransition(()=>enterServerPlayer(player,true));
@@ -21606,8 +21600,14 @@ async function galmaShowFirstRegistrationSaluteAfterGifts(){
   try{if(localStorage.getItem(key)==='1')return;}catch(e){}
   const giftIds=['mZebraWelcome','mMademWelcome','mMidnightWelcome','mGrosWelcome','mRybaPilaWelcome','mCloakGiftWelcome'];
   const started=Date.now();
+  function giftGreetingIsOpen(id){
+    const el=document.getElementById(id);if(!el)return false;
+    if(el.classList.contains('hidden')||el.getAttribute('aria-hidden')==='true')return false;
+    const style=window.getComputedStyle(el);
+    return style.display!=='none'&&style.visibility!=='hidden'&&Number(style.opacity||1)>0.02;
+  }
   while(Date.now()-started<120000){
-    if(!giftIds.some(id=>document.getElementById(id)))break;
+    if(!giftIds.some(giftGreetingIsOpen))break;
     await new Promise(resolve=>setTimeout(resolve,250));
   }
   try{if(localStorage.getItem(key)==='1')return;localStorage.setItem(key,'1');}catch(e){}
@@ -21757,6 +21757,12 @@ window.galmaGambitFlushPendingSeasonFinal=function(){
 window.galmaGambitHandleSeasonFinal=function(announcement){
  if(!announcement||!announcement.id)return;
  const announcementId=String(announcement.id);
+ if(window.galmaSuppressOldFinalAnnouncements||typeof isGuest!=='undefined'&&isGuest||!uid){
+  lastFinalAnnouncementId=announcementId;
+  /* Не показываем старый финал новичкам и анонимным гостям; запоминаем пропуск. */
+  try{const key=galmaFinalSeenStorageKey(),ids=JSON.parse(original.get.call(localStorage,key)||'[]');const next=Array.isArray(ids)?ids:[];if(!next.includes(announcementId))next.push(announcementId);original.set.call(localStorage,key,JSON.stringify(next.slice(-100)));}catch(e){}
+  return;
+ }
  if(announcementId===String(lastFinalAnnouncementId)||galmaHasSeenFinal(announcementId)){lastFinalAnnouncementId=announcementId;return;}
  lastFinalAnnouncementId=announcementId;
  /* Получение финала только ставит его в очередь. Просмотр отмечается после показа карточки. */
