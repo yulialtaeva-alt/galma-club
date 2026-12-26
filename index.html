@@ -20126,45 +20126,50 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     $('matchAcceptBtn').disabled=direction!=='incoming';
     $('matchDeclineBtn').disabled=false;
     show('mMatchReply');
-    if(serverChallengeTimer)clearInterval(serverChallengeTimer);
+    if(serverChallengeTimer)clearTimeout(serverChallengeTimer);
     serverChallengeDeadline=Date.parse(row.challenge_expires_at||'')||Date.now()+20000;
-    const tick=async()=>{
-      const left=Math.max(0,Math.ceil((serverChallengeDeadline-Date.now())/1000));
-      const counter=$('matchReplyCountdown');if(counter)counter.innerText=left;
-      if(left>0)return;
-      clearInterval(serverChallengeTimer);serverChallengeTimer=null;
+    const checkChallengeStatus=async()=>{
+      // The visible countdown is finished. Keep it at zero while checking the
+      // authoritative row; never restart the countdown or run overlapping polls.
+      const counter=$('matchReplyCountdown');if(counter)counter.innerText='0';
       try{
+        let data=null;
         if(direction==='outgoing'){
-          // Only the invited player may expire a challenge. The challenger
-          // polls the authoritative row so its timer cannot race acceptance.
-          const {data,error}=await sb.from('galma_tables').select('*').eq('id',targetId(row)).maybeSingle();
-          if(error)throw error;
-          if(data&&data.status!=='challenge'){
-            routeResolvedServerChallenge(data);
-            await refreshServerHall();
-            return;
-          }
-          serverChallengeDeadline=Date.now()+1000;
-          serverChallengeTimer=setInterval(tick,500);
+          // The challenger must not expire the invite: only observe the server row.
+          const result=await sb.from('galma_tables').select('*').eq('id',targetId(row)).maybeSingle();
+          if(result.error)throw result.error;
+          data=result.data;
+        }else{
+          const result=await sb.rpc('galma_expire_table_challenge',{p_table_id:targetId(row)});
+          if(result.error)throw result.error;
+          data=result.data;
+        }
+        if(data&&data.status!=='challenge'){
+          if(serverChallengeTimer)clearTimeout(serverChallengeTimer);
+          serverChallengeTimer=null;
+          routeResolvedServerChallenge(data);
+          await refreshServerHall();
           return;
         }
-        const {data,error}=await sb.rpc('galma_expire_table_challenge',{p_table_id:targetId(row)});
-        if(error)throw error;
-        if(data&&data.status==='challenge'){
-          // Continue waiting while a slow acceptance request is still in flight.
-          serverChallengeDeadline=Date.now()+1000;
-          serverChallengeTimer=setInterval(tick,500);
-          return;
-        }
-        routeResolvedServerChallenge(data);
-        await refreshServerHall();
       }catch(error){
-        console.warn('Challenge expiry handling failed:',error);
-        serverChallengeShownKey='';matchInvitePending=false;hide('mMatchReply');
-        await refreshServerHall();
+        // A temporary network error must not dismiss a still-pending challenge.
+        console.warn('Challenge status check failed; will retry:',error);
+      }
+      if(matchInvitePending&&serverChallengeShownKey===challengeKey){
+        serverChallengeTimer=setTimeout(checkChallengeStatus,1200);
       }
     };
-    tick();serverChallengeTimer=setInterval(tick,500);
+    const countdownTick=()=>{
+      const left=Math.max(0,Math.ceil((serverChallengeDeadline-Date.now())/1000));
+      const counter=$('matchReplyCountdown');if(counter)counter.innerText=left;
+      if(left<=0){
+        if(serverChallengeTimer)clearTimeout(serverChallengeTimer);
+        serverChallengeTimer=setTimeout(checkChallengeStatus,0);
+        return;
+      }
+      serverChallengeTimer=setTimeout(countdownTick,200);
+    };
+    countdownTick();
   }
   function targetId(row){return String(row.id);}
   function syncServerDrawOffer(row){
