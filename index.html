@@ -11268,13 +11268,20 @@ async function loadServerGambitClubRecord(){
   const champions=championsValue&&typeof championsValue==='object'?championsValue:{};
   const clubRecordsValue=parseRecordJson(data?.club_records,[]);
   const rows=Array.isArray(clubRecordsValue)?clubRecordsValue:(Array.isArray(champions.records)?champions.records:[]);
-  const last=rows.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')))[0]||null;
+  let last=rows.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')))[0]||null;
+  /* Общая хроника — резервный источник клубного достижения, если сезонный снимок недоступен. */
+  if(!last){
+   const chronicle=await client.from('galma_club_chronicle').select('player_id,player_nickname,title,body,occurred_at')
+    .eq('event_type','record').ilike('title','%пять сезонов%').order('occurred_at',{ascending:false}).limit(1).maybeSingle();
+   if(chronicle.error)throw chronicle.error;
+   if(chronicle.data)last={playerId:chronicle.data.player_id,nick:chronicle.data.player_nickname,streak:5,clubRecord:chronicle.data.title,date:chronicle.data.occurred_at};
+  }
   if(!last||!last.playerId)return;
   const playerId=String(last.playerId),profileResult=await client.from('profiles').select('id,nickname,avatar_type,avatar_value').eq('id',playerId).maybeSingle();
   const rawProfile=profileResult?.data||null;
   const cachedPlayer=(typeof findP==='function'?findP(playerId):null)||(me&&String(me.id)===playerId?me:null);
   const profile=rawProfile?{id:rawProfile.id,nick:rawProfile.nickname||last.nick||'Участник клуба',avaT:rawProfile.avatar_type,avaV:rawProfile.avatar_value}:cachedPlayer;
-  const value=Number(last.streak||champions.streak||0);
+  const value=Number(last.streak||champions.streak||5);
   const record={playerId,nick:last.nick||profile?.nick||'Участник клуба',value,unit:'сезонов подряд',date:last.date?new Date(last.date).toLocaleDateString('ru-RU'):'',at:Date.parse(last.date)||Date.now(),profile};
   const fresh=galmaClubRecordCard('✦','Гуру Золотого гамбита',record,'Первый чемпионский рекорд ещё впереди');
   const current=document.getElementById('galmaGambitClubRecordCard');
@@ -19172,7 +19179,6 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         if (error) throw error;
         const user = data && data.user;
         if (!user) throw new Error('Supabase не вернул пользователя. Проверьте настройки Auth.');
-        if(data.session)playGalmaLoginChime();
         const profile = {
           id:user.id, nickname, display_name:displayName || nickname,
           avatar_type:'i', avatar_value:firstAvatar
@@ -19204,6 +19210,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         player.zebraGiftAccess=Boolean(zebraGiftClaimed);
         player.tNick = 0; player.tAva = 0;
         await beginGalmaWelcomeTransition(()=>enterServerPlayer(player,true));
+        /* Обычный звук входа оставляем на прежнем месте: после завершения приветствия регистрации. */
+        if (data.session) playGalmaLoginChime();
         if (!data.session) pop('Почти готово','Аккаунт создан. Если в Supabase включено подтверждение email, подтвердите адрес и затем войдите.',false);
         return;
       }
@@ -21641,6 +21649,8 @@ async function galmaShowFirstRegistrationSaluteAfterGifts(){
     @keyframes galmaSparkleWrite{0%{opacity:0;transform:translateY(7px);filter:brightness(1.8);text-shadow:0 0 0 transparent}45%{opacity:1;filter:brightness(2.2);text-shadow:0 0 5px #fff1c7,0 0 18px #e7b95f,0 0 27px rgba(255,224,154,.9)}100%{opacity:1;transform:translateY(0);filter:brightness(1);text-shadow:0 0 3px rgba(255,234,187,.65),0 0 10px rgba(214,166,80,.35)}}
     @media(prefers-reduced-motion:reduce){.galma-opening-sparkle-letter{opacity:1;transform:none;animation:none}}
   `;
+  /* Праздничный салют звучит тем же настоящим залпом, что и поздравление рекорда Гамбита. */
+  if(typeof window.playGalmaGambitSound==='function')window.playGalmaGambitSound('record');
   overlay.append(confetti,sparkleStyle,title);document.body.append(overlay);
   setTimeout(()=>{overlay.style.transition='opacity .7s ease';overlay.style.opacity='0';setTimeout(()=>overlay.remove(),750);},4200);
 }
