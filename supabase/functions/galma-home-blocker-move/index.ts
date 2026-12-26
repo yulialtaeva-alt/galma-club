@@ -207,7 +207,6 @@ Deno.serve(async (req:Request)=>{
   const history=(moveRows||[]).map((x:any)=>({side:Number(x.actor_side),from:key(Number(x.from_row),Number(x.from_col)),to:key(Number(x.to_row),Number(x.to_col))}));
   const roots=legalMoves(board,2).map(m=>({m,board:applyMove(board,m)})).sort((a,b)=>positionScore(b.board,history)-positionScore(a.board,history)).slice(0,10);
   if(!roots.length)return new Response(JSON.stringify({move:null,source:"server"}),{headers:{...cors,"Content-Type":"application/json"}});
-  const serviceClient=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
   const keys=[...roots.map(x=>actionKey(board,x.m)),...roots.map(x=>generalizedDefenseKey(board,x.m,history))];
   const {data:memory,error:memoryError}=await serviceClient.from("galma_home_blocker_strategy_memory").select("action_key,regret_sum,reward_sum,weight_sum").in("action_key",keys);
   if(memoryError)return fail("Strategy memory unavailable",503);
