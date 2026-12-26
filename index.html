@@ -20340,7 +20340,27 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   window.answerMatchInvite=async function(accepted){
     if(!curT||!curT.serverBacked)return localAnswerMatchInvite.apply(this,arguments);
     if(!matchInvitePending)return;
-    if(matchInviteDirection==='outgoing'&&!accepted){await window.quitT();return;}
+    if(matchInviteDirection==='outgoing'&&!accepted){
+      // Cancel the invitation itself; leaving the table uses a different RPC
+      // and can leave the pending challenge/player slots inconsistent.
+      const cancelButton=$('matchDeclineBtn');
+      if(cancelButton){cancelButton.disabled=true;cancelButton.innerText='Отменяем…';}
+      try{
+        const {data,error}=await sb.rpc('galma_respond_table_challenge',{p_table_id:curT.serverId,p_accept:false});
+        if(error)throw error;
+        matchInvitePending=false;hide('mMatchReply');serverChallengeShownKey='';
+        if(serverChallengeTimer)clearInterval(serverChallengeTimer);
+        serverChallengeTimer=null;
+        routeResolvedServerChallenge(data);
+        await refreshServerHall();
+      }catch(error){
+        console.error('Galma outgoing challenge cancellation failed:',error);
+        if(cancelButton){cancelButton.disabled=false;cancelButton.innerText='Отменить вызов';}
+        pop('Не удалось отменить вызов','Сервер пока не подтвердил отмену. Попробуйте ещё раз.',true);
+        await refreshServerHall();
+      }
+      return;
+    }
     if(matchInviteDirection!=='incoming')return;
     const acceptButton=$('matchAcceptBtn'),declineButton=$('matchDeclineBtn');
     if(acceptButton)acceptButton.disabled=true;
