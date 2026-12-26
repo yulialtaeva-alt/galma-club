@@ -24752,7 +24752,10 @@ function setClubRulesTab(tab){
  if(read(RELOAD_KEY)&&Date.now()-read(RELOAD_KEY)<RELOAD_GUARD_MS)armSilentRecovery();
  document.addEventListener('visibilitychange',onVisibility);
  window.addEventListener('pageshow',function(event){
-  if(event&&event.persisted){if(!read(HIDDEN_KEY))write(HIDDEN_KEY,Date.now()-MIN_HIDDEN_MS);onVisibility();}
+  // Returning from iOS Safari's back-forward cache is not proof of a long
+  // suspension. Keep the real hidden timestamp so brief screen locks do not
+  // trigger a full page reload.
+  if(event&&event.persisted){onVisibility();}
   else reloadAfterResume();
  });
  window.addEventListener('online',reloadAfterResume);
