@@ -20459,48 +20459,58 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       queueRealtimeTableRow(row);
     }else syncServerActive([row]);
   };
+  const serverJoinInFlight=new Set();
   async function serverJoin(requestedRole,retrying=false){
     const target=curT;
     if(!target||!target.serverBacked)return false;
     locallyExitedServerTables.delete(String(target.serverId));
     if(!me||!me.id||isGuest)return pop('Вход необходим','Для серверного стола войдите в клуб.',true);
     if(requestedRole==='player'&&ratingGate(target))return;
+    const pendingKey=String(target.serverId)+'|'+requestedRole;
+    // Ignore rapid repeat taps while the first authoritative seat request is
+    // still running. The one internal stale-seat retry remains permitted.
+    if(!retrying&&serverJoinInFlight.has(pendingKey))return;
+    if(!retrying)serverJoinInFlight.add(pendingKey);
     try{
-      const {data,error}=await sb.rpc('galma_join_table',{p_table_id:target.serverId,p_as_spectator:requestedRole==='spectator'});
-      if(error)throw error;
-      if(data.status==='closed')throw new Error('Table waiting period expired');
-      enterServerTable(data,requestedRole);
-      await refreshServerHall();
-      if(data.status==='challenge')showServerChallenge(data);
-      return;
-    }catch(error){
-      const detail=String(error&&error.message||'');
-      const staleSeat=/table not found|could not find the table|table is full|already seated at this table|waiting period expired|table waiting period expired/i.test(detail);
-      if(!retrying&&staleSeat){
-        // The hall card may have shown an older seat snapshot. Re-read the row
-        // and retry once only if the requested seat is still genuinely free.
-        try{
-          const latest=await sb.from('galma_tables').select('*').eq('id',String(target.serverId||target.id)).maybeSingle();
-          if(!latest.error&&latest.data&&latest.data.status!=='closed'&&
-             (!latest.data.player1_id||!latest.data.player2_id)&&
-             requestedRole==='player'){
-            const mapped=mapServerTable(latest.data);
-            const idx=tbls.findIndex(t=>t.serverBacked&&String(t.id)===String(mapped.id));
-            if(idx>=0)tbls[idx]=mapped;else tbls.unshift(mapped);
-            curT=mapped;
-            return serverJoin(requestedRole,true);
-          }
-        }catch(reconcileError){console.warn('Galma stale seat reconciliation failed:',reconcileError);}
+      try{
+        const {data,error}=await sb.rpc('galma_join_table',{p_table_id:target.serverId,p_as_spectator:requestedRole==='spectator'});
+        if(error)throw error;
+        if(data.status==='closed')throw new Error('Table waiting period expired');
+        enterServerTable(data,requestedRole);
         await refreshServerHall();
+        if(data.status==='challenge')showServerChallenge(data);
         return;
+      }catch(error){
+        const detail=String(error&&error.message||'');
+        const staleSeat=/table not found|could not find the table|table is full|already seated at this table|waiting period expired|table waiting period expired/i.test(detail);
+        if(!retrying&&staleSeat){
+          // The hall card may have shown an older seat snapshot. Re-read the row
+          // and retry once only if the requested seat is still genuinely free.
+          try{
+            const latest=await sb.from('galma_tables').select('*').eq('id',String(target.serverId||target.id)).maybeSingle();
+            if(!latest.error&&latest.data&&latest.data.status!=='closed'&&
+               (!latest.data.player1_id||!latest.data.player2_id)&&
+               requestedRole==='player'){
+              const mapped=mapServerTable(latest.data);
+              const idx=tbls.findIndex(t=>t.serverBacked&&String(t.id)===String(mapped.id));
+              if(idx>=0)tbls[idx]=mapped;else tbls.unshift(mapped);
+              curT=mapped;
+              return serverJoin(requestedRole,true);
+            }
+          }catch(reconcileError){console.warn('Galma stale seat reconciliation failed:',reconcileError);}
+          await refreshServerHall();
+          return;
+        }
+        console.warn('Galma server join reconciled without a user-facing error:',error);
+        await refreshServerHall();
+        if(staleSeat)return;
+        const message=/already at another table/i.test(detail)?'Вы уже участвуете в другом столе. Сначала выйдите из него.':
+          /rating requirement/i.test(detail)?'Ваш рейтинг ниже минимального для этого стола.':
+          'Не удалось войти за серверный стол. Проверьте соединение и попробуйте ещё раз.';
+        pop('Не удалось войти',message,true);
       }
-      console.warn('Galma server join reconciled without a user-facing error:',error);
-      await refreshServerHall();
-      if(staleSeat)return;
-      const message=/already at another table/i.test(detail)?'Вы уже участвуете в другом столе. Сначала выйдите из него.':
-        /rating requirement/i.test(detail)?'Ваш рейтинг ниже минимального для этого стола.':
-        'Не удалось войти за серверный стол. Проверьте соединение и попробуйте ещё раз.';
-      pop('Не удалось войти',message,true);
+    }finally{
+      if(!retrying)serverJoinInFlight.delete(pendingKey);
     }
   }
   window.joinTable=function(rl){
