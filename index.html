@@ -25158,39 +25158,22 @@ function setClubRulesTab(tab){
 (function(){
  'use strict';
  const HIDDEN_KEY='galma_resume_hidden_at_v1';
- const RELOAD_KEY='galma_resume_reload_at_v1';
- const MIN_HIDDEN_MS=60000;
- const RELOAD_GUARD_MS=20000;
- let reloadQueued=false;
- function read(key){try{return Number(sessionStorage.getItem(key)||0)||0;}catch(e){return 0;}}
- function write(key,value){try{sessionStorage.setItem(key,String(value));}catch(e){}}
- function clear(key){try{sessionStorage.removeItem(key);}catch(e){}}
+ function read(){try{return Number(sessionStorage.getItem(HIDDEN_KEY)||0)||0;}catch(e){return 0;}}
+ function clear(){try{sessionStorage.removeItem(HIDDEN_KEY);}catch(e){}}
  function armSilentRecovery(){window.galmaSilentResumeRecoveryUntil=Date.now()+25000;}
- async function reloadAfterResume(){
-  if(reloadQueued||document.visibilityState==='hidden')return;
-  const hiddenAt=read(HIDDEN_KEY);
-  if(!hiddenAt||Date.now()-hiddenAt<MIN_HIDDEN_MS||!navigator.onLine)return;
-  const lastReload=read(RELOAD_KEY);
-  if(lastReload&&Date.now()-lastReload<RELOAD_GUARD_MS){clear(HIDDEN_KEY);return;}
-  reloadQueued=true;armSilentRecovery();write(RELOAD_KEY,Date.now());clear(HIDDEN_KEY);
-  // Discard suspended requests and stale Realtime channels. The startup hall
-  // loader restores the current server table (player/spectator), or the hall.
-  setTimeout(function(){window.location.reload();},350);
- }
  function onVisibility(){
-  if(document.visibilityState==='hidden'){if(!read(HIDDEN_KEY))write(HIDDEN_KEY,Date.now());return;}
-  armSilentRecovery();reloadAfterResume();
+  if(document.visibilityState==='hidden'){
+   if(!read())try{sessionStorage.setItem(HIDDEN_KEY,String(Date.now()));}catch(e){}
+   return;
+  }
+  // Do not hard-reload iOS Safari after a screen lock. Other Galma resume
+  // handlers reconnect the hall, active table and presence using the live session.
+  armSilentRecovery();
+  clear();
  }
- if(read(RELOAD_KEY)&&Date.now()-read(RELOAD_KEY)<RELOAD_GUARD_MS)armSilentRecovery();
  document.addEventListener('visibilitychange',onVisibility);
- window.addEventListener('pageshow',function(event){
-  // Returning from iOS Safari's back-forward cache is not proof of a long
-  // suspension. Keep the real hidden timestamp so brief screen locks do not
-  // trigger a full page reload.
-  if(event&&event.persisted){onVisibility();}
-  else reloadAfterResume();
- });
- window.addEventListener('online',reloadAfterResume);
+ window.addEventListener('pageshow',onVisibility);
+ window.addEventListener('online',onVisibility);
 })();
 </script>
 
