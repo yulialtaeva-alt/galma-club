@@ -18976,7 +18976,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       const peer=button.getAttribute('data-peer'),player=findP(peer);openPM(peer,player&&player.nick||'Игрок');
     }));
   };
-  async function enterServerPlayer(player) {
+  async function enterServerPlayer(player, waitForGiftGreetings=false) {
     // Only a successfully resolved player entry (login/signup/guest) clears the logout guard.
     try { localStorage.removeItem('galma_explicit_logout_v1'); } catch (storageError) { console.warn('Galma logout marker could not be cleared:', storageError); }
     const previousProfileId=me&&me.id?String(me.id):null;
@@ -19019,12 +19019,16 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     // Personal gifts and private welcome notes belong only to permanent club accounts.
     // Anonymous guests receive the mask and temporary table access, never gift claims.
     if (!isGuest) {
-      if (typeof showZebraWelcomeOnce === 'function') window.setTimeout(() => showZebraWelcomeOnce(), 250);
-      if (typeof showMademWelcomeOnce === 'function') showMademWelcomeOnce();
-      if (typeof showGrosWelcomeOnce === 'function') window.setTimeout(() => showGrosWelcomeOnce(), 350);
-      if (typeof showRybaPilaWelcomeOnce === 'function') window.setTimeout(() => showRybaPilaWelcomeOnce(), 450);
-      if (typeof showMidnightWelcomeOnce === 'function') window.setTimeout(() => showMidnightWelcomeOnce(), 550);
-      if (typeof showCloakGiftWelcomeOnce === 'function') window.setTimeout(() => showCloakGiftWelcomeOnce(), 650);
+      const giftGreetings=[showZebraWelcomeOnce,showMademWelcomeOnce,showGrosWelcomeOnce,showRybaPilaWelcomeOnce,showMidnightWelcomeOnce,showCloakGiftWelcomeOnce].filter(fn=>typeof fn==='function');
+      if(waitForGiftGreetings)await Promise.allSettled(giftGreetings.map(fn=>fn()));
+      else{
+        if (typeof showZebraWelcomeOnce === 'function') window.setTimeout(() => showZebraWelcomeOnce(), 250);
+        if (typeof showMademWelcomeOnce === 'function') showMademWelcomeOnce();
+        if (typeof showGrosWelcomeOnce === 'function') window.setTimeout(() => showGrosWelcomeOnce(), 350);
+        if (typeof showRybaPilaWelcomeOnce === 'function') window.setTimeout(() => showRybaPilaWelcomeOnce(), 450);
+        if (typeof showMidnightWelcomeOnce === 'function') window.setTimeout(() => showMidnightWelcomeOnce(), 550);
+        if (typeof showCloakGiftWelcomeOnce === 'function') window.setTimeout(() => showCloakGiftWelcomeOnce(), 650);
+      }
     }
   }
 
@@ -19150,7 +19154,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         const player = profileToPlayer(profile, modes.map(mode => ({mode,rating:50})));
         player.zebraGiftAccess=Boolean(zebraGiftClaimed);
         player.tNick = 0; player.tAva = 0;
-        await beginGalmaWelcomeTransition(()=>enterServerPlayer(player));
+        await beginGalmaWelcomeTransition(()=>enterServerPlayer(player,true));
         if (data.session) playGalmaLoginChime();
         if (!data.session) pop('Почти готово','Аккаунт создан. Если в Supabase включено подтверждение email, подтвердите адрес и затем войдите.',false);
         return;
