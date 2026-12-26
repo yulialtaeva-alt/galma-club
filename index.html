@@ -15341,7 +15341,7 @@ window.addEventListener('galma-profile-ready',()=>setTimeout(restoreHomeBotAfter
   }catch(error){labDiag('Ошибка загрузчика',error.message||String(error));console.warn('Observatory public rooms refresh failed:',error)}
   finally{labRoomRefreshBusy=false;if(labRoomRefreshPending){labRoomRefreshPending=false;labRefreshServerRooms()}}
  }
- function startLabServerRoomPolling(){const sb=window.galmaSupabase;if(!sb)return;if(!labRoomListChannel){labRoomListChannel=sb.channel('galma-observatory-room-list').on('postgres_changes',{event:'*',schema:'public',table:'galma_observatory_rooms'},()=>labRefreshServerRooms()).on('postgres_changes',{event:'*',schema:'public',table:'galma_observatory_room_members'},()=>labRefreshServerRooms()).subscribe();}if(!labServerRoomsTimer){labRefreshServerRooms();labServerRoomsTimer=setInterval(labRefreshServerRooms,1500)}}
+ function startLabServerRoomPolling(){const sb=window.galmaSupabase;if(!sb)return;if(!labRoomListChannel){labRoomListChannel=sb.channel('galma-observatory-room-list').on('postgres_changes',{event:'*',schema:'public',table:'galma_observatory_rooms'},()=>labRefreshServerRooms()).on('postgres_changes',{event:'*',schema:'public',table:'galma_observatory_room_members'},()=>labRefreshServerRooms()).subscribe();}if(!labServerRoomsTimer){labRefreshServerRooms();labServerRoomsTimer=setInterval(labRefreshServerRooms,4000)}}
  async function labRecoverOwnerRoom(){
   const sb=window.galmaSupabase;if(!sb||!me||!me.id||isGuest)return;
   let saved=null;try{saved=JSON.parse(sessionStorage.getItem('galma_active_session')||'null')}catch(e){}
@@ -15400,7 +15400,7 @@ window.addEventListener('galma-profile-ready',()=>setTimeout(restoreHomeBotAfter
   const check=async()=>{if(done)return;if(Date.now()>=until){done=true;clearInterval(timer);return}try{const {data,error}=await sb.from('galma_observatory_invites').select('status').eq('id',inviteId).maybeSingle();if(error)throw error;if(data&&data.status!=='pending'){done=true;clearInterval(timer);pop(data.status==='accepted'?'Друг присоединился':'Приглашение отклонено',data.status==='accepted'?friendNick+' вошёл в Обсерваторию зрителем.':friendNick+' отказался от приглашения.')}}catch(error){console.warn('Observatory invite status check failed:',error)}};
   const timer=setInterval(check,1400);check();
  }
- function startLabInvitePolling(){if(labInvitePollTimer||!window.galmaSupabase)return;labPollInvites();labInvitePollTimer=setInterval(labPollInvites,2500)}
+ function startLabInvitePolling(){if(labInvitePollTimer||!window.galmaSupabase)return;labPollInvites();labInvitePollTimer=setInterval(labPollInvites,4000)}
  function save(){try{localStorage.setItem(KEY,JSON.stringify(tables))}catch(e){}}
  function labDiag(){
   const panel=document.getElementById('galmaObsDiag');
@@ -19493,7 +19493,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   }
   let liveRatingRefreshBusy=false,activeStateRefreshBusy=false,visibleRatingsRefreshBusy=false,lastVisibleRatingsRefresh=0,rosterHydrationVersion=0,visibleRatingRefreshVersion=0,matchRatingRefreshVersion=0;
   async function refreshVisibleServerRatings(){
-    if(visibleRatingsRefreshBusy||serverResultBusy||!me||!me.id||Date.now()-lastVisibleRatingsRefresh<3000)return;
+    if(visibleRatingsRefreshBusy||serverResultBusy||!me||!me.id||Date.now()-lastVisibleRatingsRefresh<8000)return;
     const ids=[...new Set([String(me.id),...tbls.filter(t=>t&&t.serverBacked).flatMap(t=>[t.p1,t.p2,...(t.sp||[])])
       .filter(id=>id&&id!=='me').map(String)])];
     if(!ids.length)return;
@@ -19581,7 +19581,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       refreshVisibleServerRatings();
       // One authoritative profile+rating poll updates every visible participant.
       // Avoid a second overlapping match-only request that could overwrite newer values.
-    },1500);
+    },3000);
   }
   let lastHallResumeAt=0;
   async function resumeHallSync(){
@@ -19661,7 +19661,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     sessionKickout=false;
     sessionFalseChecks=0;
     sessionWatchStartedAt=Date.now();
-    sessionWatchTimer=setInterval(verifyGalmaActiveSession,3000);
+    sessionWatchTimer=setInterval(verifyGalmaActiveSession,8000);
     waitForPlayer(uid);
   }
   sb.auth.onAuthStateChange((event,session)=>{
