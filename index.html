@@ -16716,11 +16716,12 @@ const seasonClosedChoiceStyle=document.createElement('style');seasonClosedChoice
  function anonymousRecordNotice(score,recordId){
   if(!Number.isFinite(Number(score)))return;
   const key=String(recordId||'score:'+score);
+  if(recordId&&String(window.galmaGambitLastSubmittedRecordId||'')===key)return;
   window.galmaGambitSeenRecordNotices=window.galmaGambitSeenRecordNotices||new Set();
   if(window.galmaGambitSeenRecordNotices.has(key))return;
   window.galmaGambitSeenRecordNotices.add(key);
   const seenKey='galma_gambit_record_notice_seen_v1_'+String(window.galmaGambitCurrentUid||'guest');
-  try{if(localStorage.getItem(seenKey)===key)return;localStorage.setItem(seenKey,key)}catch(e){}
+  try{if(sessionStorage.getItem(seenKey)===key)return;sessionStorage.setItem(seenKey,key)}catch(e){}
   let el=document.getElementById('gambitAnonymousRecordNotice');
   if(!el){
    el=document.createElement('div');el.id='gambitAnonymousRecordNotice';
@@ -21940,6 +21941,7 @@ async function refreshRemoteProfiles(){
   const {data,error}=await sb.rpc('galma_gambit_submit_record',{p_record:record});
   if(error)throw error;
   if(!data||data.ok!==true)throw new Error('Сервер не подтвердил сохранение рекорда'+(data&&data.reason?': '+data.reason:''));
+  window.galmaGambitLastSubmittedRecordId=String(data.record_id||record.id||'');
   /* Сразу обновляем локальную копию таблицы лидеров подтверждённым ответом RPC.
      Фоновая перезагрузка таблицы не должна оставлять на экране прошлый рекорд. */
   if(data.new_record){
