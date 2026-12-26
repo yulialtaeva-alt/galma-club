@@ -13327,7 +13327,8 @@ function scheduleHomeBlockerMove(){
   const tableId=curT.id,generation=++galmaHomeBotGeneration;
   galmaHomeBotTimer=setTimeout(async()=>{
     galmaHomeBotTimer=null;
-    const stillCurrent=()=>generation===galmaHomeBotGeneration&&curT&&curT.id===tableId&&gameLive&&turn===2&&!moveBusy&&!window.galmaCasperManualControl;
+    const stillCurrent=()=>generation===galmaHomeBotGeneration&&curT&&curT.id===tableId&&gameLive&&turn===2&&!moveBusy&&
+      !(window.galmaCasperManualControl&&(isAriAvatarAccount()||isMortyAvatarAccount()));
     if(!stillCurrent())return;
     try{
       // Решение принимает серверная функция; браузер только отображает подтверждённый ход.
