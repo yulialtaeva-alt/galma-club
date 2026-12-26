@@ -20195,6 +20195,12 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   }
   window.galmaHandleTableRealtimeRow=async function(row){
     if(!row||!curT||!curT.serverBacked||String(curT.id)!==String(row.id))return;
+    // Acceptance/decline/cancellation must move this device out of the
+    // invitation overlay immediately, not merely repaint the hall card/avatar.
+    if(matchInvitePending&&row.status!=='challenge'){
+      routeResolvedServerChallenge(row);
+      return;
+    }
     if(role==='spectator'&&!row.player1_id&&!row.player2_id){syncServerActive([row]);return;}
     if(row.status==='playing'&&row.state&&row.state.match_id){
       // Paint the authoritative board immediately; history enrichment must not
