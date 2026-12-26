@@ -21573,8 +21573,12 @@ async function beginGalmaWelcomeTransition(enterClub){
   const field=GLOBAL_KEYS[key];return field&&remoteSeason?remoteSeason[field]??null:null;
  }
  window.galmaGambitHandleSeasonFinal=function(announcement){
- if(!announcement||!announcement.id||String(announcement.id)===String(lastFinalAnnouncementId))return;
- lastFinalAnnouncementId=String(announcement.id);
+ if(!announcement||!announcement.id)return;
+ const announcementId=String(announcement.id),seenKey='galma_gambit_final_seen_v1_'+String(uid||'guest');
+ let seenId='';try{seenId=localStorage.getItem(seenKey)||''}catch(e){}
+ if(announcementId===String(lastFinalAnnouncementId)||announcementId===seenId){lastFinalAnnouncementId=announcementId;return;}
+ lastFinalAnnouncementId=announcementId;
+ try{localStorage.setItem(seenKey,announcementId)}catch(e){}
  if(typeof window.showGambitSeasonWinnerCelebration==='function')window.showGambitSeasonWinnerCelebration(announcement.nick,announcement.playerId,announcement.movesCount,announcement.season,announcement.message,announcement.avatar||null);
 };
 window.galmaGambitBroadcastSeasonFinal=async function(announcement){
@@ -21767,13 +21771,14 @@ async function refreshRemoteProfiles(){
   if(sessionIsActive!==true)throw new Error('Session claim is still pending or this browser was superseded');if(uid===nextUid&&ready&&!force)return;if(loadingUid===nextUid)return;loadingUid=nextUid;uid=nextUid;ready=false;
   const cachedUid=original.get.call(localStorage,'galma_gambit_cache_uid_v1');
   if(cachedUid&&cachedUid!==nextUid)[...Object.keys(PLAYER_KEYS),...Object.keys(GLOBAL_KEYS)].forEach(key=>original.remove.call(localStorage,key));
-  const [privateResult,presenceResult,seasonResult,profileResult]=await Promise.all([
+  const [privateResult,presenceResult,seasonResult,profileResult,finalEventResult]=await Promise.all([
    sb.from('galma_gambit_player_state').select('*').eq('user_id',uid).maybeSingle(),
    sb.from('galma_gambit_presence').select('*'),
    sb.from('galma_gambit_season_state').select('*').eq('id',true).maybeSingle(),
-   sb.from('profiles').select('role,nickname').eq('id',uid).maybeSingle()
+   sb.from('profiles').select('role,nickname').eq('id',uid).maybeSingle(),
+   sb.from('galma_gambit_season_events').select('id,season_number,winner_name,winner_id,score,mode,message,avatar').order('created_at',{ascending:false}).limit(1).maybeSingle()
   ]);
-  if(privateResult.error)throw privateResult.error;if(presenceResult.error)throw presenceResult.error;if(seasonResult.error)throw seasonResult.error;if(profileResult.error)throw profileResult.error;
+  if(privateResult.error)throw privateResult.error;if(presenceResult.error)throw presenceResult.error;if(seasonResult.error)throw seasonResult.error;if(profileResult.error)throw profileResult.error;if(finalEventResult.error)throw finalEventResult.error;
   profileAdmin=Boolean(profileResult.data&&(profileResult.data.role==='admin'||profileResult.data.nickname==='Ари'));
   ownPrivate=privateResult.data||null;remotePlayers=presenceResult.data||[];remoteSeason=seasonResult.data||{id:true};
   const oldAttempt=parse(original.get.call(localStorage,'galma_gambit_attempt_v1')),oldWorkshop=parse(original.get.call(localStorage,'galma_gambit_workshop_v1'),[]);
@@ -21801,6 +21806,8 @@ async function refreshRemoteProfiles(){
   ready=true;loadingUid=null;loadRetryAttempt=0;if(loadRetryTimer){clearTimeout(loadRetryTimer);loadRetryTimer=null}original.set.call(localStorage,'galma_gambit_cache_uid_v1',nextUid);installStorageBridge();extendGambitHallMarkup();
    /* Render the authoritative season and install the start handler before optional profile/record refreshes. */
    applyRemote();
+   const latestFinal=finalEventResult&&finalEventResult.data;
+   if(latestFinal&&window.galmaGambitHandleSeasonFinal)window.galmaGambitHandleSeasonFinal({id:latestFinal.id,season:latestFinal.season_number,nick:latestFinal.winner_name,playerId:latestFinal.winner_id,movesCount:latestFinal.score,mode:latestFinal.mode,message:latestFinal.message,avatar:latestFinal.avatar||null});
    Promise.allSettled([refreshRemoteProfiles(),refreshLeaderboard(),refreshPersonalBests(),refreshPublicRecords()]).then(async auxiliary=>{
     auxiliary.forEach((r,i)=>{if(r.status==='rejected')console.warn('Galma Gambit auxiliary sync failed:',i,r.reason&&r.reason.message||r.reason)});
     try{const freshPresence=await sb.from('galma_gambit_presence').select('*');if(!freshPresence.error)remotePlayers=freshPresence.data||remotePlayers}catch(e){console.warn('Gambit presence refresh failed:',e&&e.message||e)}
@@ -24905,5 +24912,22 @@ function setClubRulesTab(tab){
  window.addEventListener('online',reloadAfterResume);
 })();
 </script>
+
+<style id="galma-landscape-tablet-card-overflow-fix-v2">
+@media (orientation:landscape) and (min-width:768px) and (max-width:1099px){
+ .t-card{box-sizing:border-box!important;min-width:0!important;overflow:hidden!important}
+ .t-card .table-players{display:grid!important;grid-template-columns:minmax(0,1fr) 13px minmax(0,1fr)!important;gap:2px!important;width:100%!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important}
+ .t-card .table-player{display:flex!important;flex-direction:column!important;align-items:center!important;min-width:0!important;width:100%!important;max-width:100%!important;overflow:hidden!important;box-sizing:border-box!important}
+ .t-card .table-player .table-nick{display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;overflow-wrap:anywhere!important;word-break:break-word!important;white-space:normal!important;text-align:center!important;font-size:clamp(9px,1.12vw,12px)!important;line-height:1.08!important}
+ .t-card .table-player .table-rating{display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;white-space:normal!important;overflow-wrap:anywhere!important;text-align:center!important;font-size:clamp(9px,1.05vw,11px)!important;line-height:1.08!important}
+ .t-card .table-duel-mark{width:13px!important;min-width:13px!important;max-width:13px!important;overflow:hidden!important;padding-top:12px!important;font-size:12px!important}
+ .t-card .table-player .contact-mark{flex:0 0 10px!important;width:10px!important;min-width:10px!important;margin-left:2px!important}
+ .t-card .table-topline{min-width:0!important;max-width:100%!important;gap:3px!important}
+ .t-card .table-topline .table-title{min-width:0!important;overflow-wrap:anywhere!important;font-size:clamp(10px,1.25vw,14px)!important}
+ .t-card .casper-hall-meta{display:flex!important;justify-content:center!important;align-items:center!important;gap:3px!important;width:calc(100% - 8px)!important;max-width:calc(100% - 8px)!important;min-width:0!important;margin:5px auto 0!important;padding:3px 2px!important;box-sizing:border-box!important;white-space:nowrap!important;overflow:hidden!important;font-size:10px!important;line-height:1.1!important}
+ .t-card .casper-hall-meta .casper-count-icon{width:12px!important;height:12px!important;flex:0 0 12px!important}
+ .t-card .casper-hall-meta b{min-width:0!important;max-width:100%!important;font-size:11px!important;line-height:1!important;white-space:nowrap!important}
+}
+</style>
 </body>
 </html>
