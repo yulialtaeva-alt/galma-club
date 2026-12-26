@@ -16573,7 +16573,7 @@ getStage();
 
 
 
-<div id="galmaGambitCelebration" aria-live="polite"><div class="gambit-celebrate-card gambit-record-card"><img class="gambit-record-art" src="IMG_2642.webp" alt=""><div class="gambit-record-copy"><div class="gambit-celebrate-title">Новый рекорд Золотого гамбита!</div><div id="gambitCelebrateName" class="gambit-celebrate-name"></div><div class="gambit-celebrate-copy">Кролик снова ускорился.<br>И теперь он первый в общем рейтинге сезона.</div></div></div><div class="gambit-celebrate-card gambit-season-winner-card"><div id="gambitCelebrateAvatar" class="gambit-celebrate-avatar"></div><div class="gambit-celebrate-title">Новый Золотой мэтр Galma</div><div id="gambitCelebrateWinnerName" class="gambit-celebrate-name"></div><div class="gambit-celebrate-copy">Золотая корона меняет владельца. Поздравляем!</div></div></div>
+<div id="galmaGambitCelebration" aria-live="polite"><div class="gambit-celebrate-card gambit-record-card"><img class="gambit-record-art" src="IMG_2642.webp" alt=""><div class="gambit-record-copy"><div class="gambit-celebrate-title">Новый рекорд Золотого гамбита!</div><div id="gambitCelebrateName" class="gambit-celebrate-name"></div><div class="gambit-celebrate-copy">Кролик снова ускорился.<br>И теперь он первый в общем рейтинге сезона.</div></div></div><div class="gambit-celebrate-card gambit-season-winner-card"><img class="gambit-record-art" src="IMG_2642.webp" alt=""><div id="gambitCelebrateAvatar" class="gambit-celebrate-avatar"></div><div class="gambit-celebrate-title">ТРИУМФАТОР ЗОЛОТОГО ГАМБИТА</div><div id="gambitCelebrateWinnerName" class="gambit-celebrate-name"></div><div class="gambit-celebrate-copy">Ваше мастерство, выдержка и воля к победе принесли вам высшую честь сезона. Galma склоняет голову перед своим триумфатором!</div></div></div>
 <script id="galma-gambit-season-runtime">
 (function(){
  const $=id=>document.getElementById(id),DAY=86400000,EPOCH=Date.UTC(2026,11,7),OPEN=14*DAY,CYCLE=28*DAY;
@@ -16594,8 +16594,8 @@ getStage();
       if(copy)copy.innerHTML='Кролик снова ускорился.<br>И теперь он первый в общем рейтинге сезона.';
     }else if(seasonNo){
       const title=root.querySelector('.gambit-celebrate-title'),copy=root.querySelector('.gambit-celebrate-copy');
-      if(title)title.textContent='ПОБЕДИТЕЛЬ СЕЗОНА №'+Number(seasonNo);
-      if(copy)copy.textContent=finalMessage||'Лучший результат в Золотом гамбите. Поздравляем!';
+      if(title)title.textContent='ТРИУМФАТОР ЗОЛОТОГО ГАМБИТА · СЕЗОН №'+Number(seasonNo);
+      if(copy)copy.textContent=finalMessage||'Ваше мастерство, выдержка и воля к победе принесли вам высшую честь сезона. Galma склоняет голову перед своим триумфатором!';
     }
     root.querySelectorAll('.gambit-confetti,.gambit-firework-extra').forEach(x=>x.remove());
     const layer=document.createElement('div');layer.className='gambit-confetti';layer.setAttribute('aria-hidden','true');
@@ -16637,8 +16637,8 @@ getStage();
   let el=document.getElementById('gambitAnonymousRecordNotice');
   if(!el){
    el=document.createElement('div');el.id='gambitAnonymousRecordNotice';
-   el.style.cssText='position:fixed;z-index:100000;left:50%;top:calc(16px + env(safe-area-inset-top));transform:translateX(-50%) translateY(-12px);opacity:0;pointer-events:none;width:min(330px,calc(100vw - 28px));box-sizing:border-box;padding:13px 17px;border:1px solid rgba(220,181,105,.72);border-radius:12px;background:linear-gradient(135deg,rgba(37,20,16,.97),rgba(9,7,7,.98));box-shadow:0 10px 34px rgba(0,0,0,.58),0 0 18px rgba(220,181,105,.16);color:#f5e3c2;text-align:center;transition:opacity .25s,transform .3s';
-   el.innerHTML='<div style="font:700 11px Georgia,serif;letter-spacing:.17em;color:#e8c47e">✦ РЕКОРД ПОБИТ ✦</div><div id="gambitAnonymousRecordScore" style="margin-top:5px;font:700 25px Georgia,serif;color:#ffe0a1"></div>';
+   el.style.cssText='position:fixed;z-index:2147483003;left:50%;top:calc(13px + env(safe-area-inset-top));transform:translateX(-50%) translateY(-8px);opacity:0;pointer-events:none;width:auto;max-width:calc(100vw - 24px);box-sizing:border-box;padding:5px 12px;border:0;border-radius:0;background:transparent;box-shadow:none;color:rgba(255,226,171,.78);text-align:center;text-shadow:0 1px 5px rgba(0,0,0,.95),0 0 14px rgba(221,174,94,.35);transition:opacity .25s,transform .3s';
+   el.innerHTML='<div style="font:600 10px Georgia,serif;letter-spacing:.2em;color:rgba(239,204,143,.72)">✦ НОВЫЙ РЕКОРД ✦</div><div id="gambitAnonymousRecordScore" style="margin-top:1px;font:600 23px Georgia,serif;color:rgba(255,231,185,.78)"></div>';
    document.body.appendChild(el);
   }
   const value=el.querySelector('#gambitAnonymousRecordScore');if(value)value.textContent=Number(score||0)+' зачётных ходов';
@@ -16646,6 +16646,7 @@ getStage();
   clearTimeout(window.galmaAnonymousRecordNoticeTimer);
   window.galmaAnonymousRecordNoticeTimer=setTimeout(()=>{el.style.opacity='0';el.style.transform='translateX(-50%) translateY(-12px)'},5200);
  }
+ window.galmaGambitShowPublicRecordNotice=anonymousRecordNotice;
  window.addEventListener('storage',function(event){
   if(event.key!=='galma_gambit_winner_v1'||!event.newValue)return;
   try{const record=JSON.parse(event.newValue);if(record&&Number.isFinite(Number(record.movesCount)))anonymousRecordNotice(record.movesCount)}catch(e){}
@@ -21664,7 +21665,7 @@ async function refreshRemoteProfiles(){
     const submitting=original.get.call(localStorage,'galma_gambit_submitting_record_v1');
     const current=window.galmaGambitGetWinner?window.galmaGambitGetWinner():null;
     if(String(row.season_seed)!==String(seed)||String(row.record_id)===String(submitting)||current&&String(current.id)===String(row.record_id))return;
-    if(typeof pop==='function')pop('Рекорд Гамбита обновлён','Новый результат: '+Number(row.score||0)+' зачётных ходов.',false);
+    if(typeof window.galmaGambitShowPublicRecordNotice==='function')window.galmaGambitShowPublicRecordNotice(row.score);
    }).subscribe();
   if(finalChannel)sb.removeChannel(finalChannel);
    finalChannel=sb.channel('galma-gambit-season-final',{config:{broadcast:{self:false}}})
