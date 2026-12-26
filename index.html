@@ -20137,9 +20137,9 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     }
     if(serverChallengeTimer)clearTimeout(serverChallengeTimer);
     serverChallengeDeadline=Date.parse(row.challenge_expires_at||'')||Date.now()+20000;
-    let checking=false;
+    let checking=false,watchingChallenge=true;
     const checkChallengeStatus=async()=>{
-      if(checking)return;
+      if(checking||!watchingChallenge)return;
       checking=true;
       try{
         // Either participant can finalize an unanswered challenge after the
@@ -20147,6 +20147,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         const {data,error}=await sb.rpc('galma_expire_table_challenge',{p_table_id:targetId(row)});
         if(error)throw error;
         if(data&&data.status!=='challenge'){
+          watchingChallenge=false;
           if(serverChallengeTimer)clearTimeout(serverChallengeTimer);
           serverChallengeTimer=null;
           routeResolvedServerChallenge(data);
@@ -20158,7 +20159,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       }finally{
         checking=false;
       }
-      if((matchInvitePending||silentInitiator)&&serverChallengeShownKey===challengeKey){
+      if(watchingChallenge&&serverChallengeShownKey===challengeKey){
         serverChallengeTimer=setTimeout(checkChallengeStatus,1200);
       }
     };
@@ -20167,6 +20168,10 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       const counter=$('matchReplyCountdown');if(counter&&!silentInitiator)counter.innerText=left;
       if(left<=0){
         if(serverChallengeTimer)clearTimeout(serverChallengeTimer);
+        // The decision window ends at zero. Keep only the silent server
+        // finalization alive while the acceptance grace period is checked.
+        matchInvitePending=false;
+        if(!silentInitiator)hide('mMatchReply');
         serverChallengeTimer=setTimeout(checkChallengeStatus,0);
         return;
       }
