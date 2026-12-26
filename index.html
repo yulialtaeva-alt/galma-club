@@ -21829,7 +21829,13 @@ async function refreshRemoteProfiles(){
    }).catch(e=>console.warn('Gambit background refresh failed:',e&&e.message||e));
   const pendingRecord=parse(original.get.call(localStorage,'galma_gambit_pending_record_v1'));
   if(pendingRecord&&String(pendingRecord.stageSeed)===String(remoteSeason&&remoteSeason.stage&&remoteSeason.stage.seed)){
-   submitRecord(pendingRecord).then(()=>original.remove.call(localStorage,'galma_gambit_pending_record_v1')).catch(e=>console.warn('Pending Gambit record retry failed:',e&&e.message||e));
+   submitRecord(pendingRecord).then(result=>{
+    original.remove.call(localStorage,'galma_gambit_pending_record_v1');
+    if(result&&result.new_record&&Number(result.rank)===1&&window.showGambitRecordBreakSticker){
+     window.showGambitRecordBreakSticker(pendingRecord.nick||me&&me.nick||'Игрок',uid,Number(pendingRecord.movesCount||0));
+    }
+    window.dispatchEvent(new CustomEvent('galma-gambit-record-submitted'));
+   }).catch(e=>console.warn('Pending Gambit record retry failed:',e&&e.message||e));
   }
   const oldStart=window.startGoldGambit;
   if(oldStart&&!window.galmaGambitStartGuarded){window.startGoldGambit=async function(mode,warm){
