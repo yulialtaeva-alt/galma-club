@@ -11203,7 +11203,7 @@ async function loadServerClubLeagueRecords(){
  }catch(error){console.warn('Club league records load failed:',error&&error.message||error);block.innerHTML='<div class="galma-record-head"><b>⚔️ Летопись лиг</b><span>Сервер временно недоступен</span></div>';}
 }
 function openClubRecords(){
- const data=ensureGalmaRecords(),gambit=(()=>{try{const champions=JSON.parse(localStorage.getItem('galma_gambit_champions_v1')||'{}'),rows=JSON.parse(localStorage.getItem('galma_gambit_club_records_v1')||'[]'),last=Array.isArray(rows)&&rows.length?rows[rows.length-1]:null;if(last)return {playerId:last.playerId||'morty',nick:last.nick||'Морти',value:Number(last.streak||champions.streak||5),unit:'сезонов подряд',date:last.date||galmaRecordDate(last.at),at:Number(last.at)||Date.now()};return data.club.gambit;}catch(e){return data.club.gambit;}})();
+ const data=ensureGalmaRecords(),gambit=null; // Клубный рекорд берём только из подтверждённой серверной летописи.
  $('clubRecordsTitle').innerHTML='<img class="galma-ui-icon" src="galma_star.webp" alt=""> Рекорды клуба';
  $('clubRecordsIntro').style.textAlign='left';
  $('clubRecordsIntro').innerHTML='<div style="text-align:center;padding:4px 4px 10px;color:#d8c5a8"><div style="font-size:10px;letter-spacing:2px;color:#c9a76b">GALMA CLUB PRIVÉ</div><div style="font-size:10px;color:#c9a76b;letter-spacing:1.4px;margin-top:5px">КЛУБНЫЕ ДОСТИЖЕНИЯ И ИСТОРИЯ РЕКОРДОВ</div><small>Рекорды обновляются после рейтинговых партий</small></div>'+
@@ -11212,7 +11212,7 @@ function openClubRecords(){
  galmaClubRecordCard('⚡','Самая быстрая победа',data.club.fastest,'Первая быстрая победа ещё впереди')+
  galmaClubRecordCard('🛡️','Защитник лиги',data.club.league,'Первая успешная защита ещё впереди')+
  galmaClubRecordCard('⚔️','Гроза тронов',data.club.thrones,'Первый выигранный защитный матч ещё впереди')+
- galmaClubRecordCard('✦','Гуру Золотого гамбита',gambit,'Первый чемпионский рекорд ещё впереди');
+ galmaClubRecordCard('✦','Гуру Золотого гамбита',gambit,'Проверяем подтверждённую запись клуба…');
  show('mClubRecords');
  loadServerGambitClubRecord();
  loadClubRautRecords();
