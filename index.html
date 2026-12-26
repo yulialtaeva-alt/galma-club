@@ -15670,8 +15670,10 @@ window.addEventListener('galma-profile-ready',()=>setTimeout(restoreHomeBotAfter
   const visible=tables.filter(t=>!t.invisible&&!(t.serverRoomId&&labLeavingRoomIds.has(String(t.serverRoomId)))).slice().sort((a,b)=>{
     const playerForTable=t=>{
       const bot=t.readyBot?findP(t.readyBot):null;
-      const p1=t.ownerPresent===false?null:(t.ownerPlayer||bot||findP(t.ownerId)||bots.find(p=>p.nick===t.owner)||(t.owner===me.nick?me:null));
-      const p2=t.seat2?(t.seat2===me.nick?me:(t.seat2Id&&t.seat2Id===me.id?me:t.seat2Player||findP(t.seat2Id)||bots.find(p=>p.nick===t.seat2)||null)):null;
+      const rawP1=t.ownerPresent===false?null:(t.ownerPlayer||bot||findP(t.ownerId)||bots.find(p=>p.nick===t.owner)||(t.owner===me.nick?me:null));
+    const p1=rawP1&&!isCloakHiddenFromCurrentPlayer(rawP1)?rawP1:null;
+      const rawP2=t.seat2?(t.seat2===me.nick?me:(t.seat2Id&&t.seat2Id===me.id?me:t.seat2Player||findP(t.seat2Id)||bots.find(p=>p.nick===t.seat2)||null)):null;
+    const p2=rawP2&&!isCloakHiddenFromCurrentPlayer(rawP2)?rawP2:null;
       const ratings=[p1,p2].filter(Boolean).map(p=>Number(hallRatingForMode(p,t.mode))||0);
       return ratings.length?ratings.reduce((sum,value)=>sum+value,0)/ratings.length:0;
     };
