@@ -16645,7 +16645,8 @@ getStage();
     /* Запускаем звук до создания конфетти и анимаций — без визуальной очереди. */
     if(typeof window.playGalmaGambitSound==='function')window.playGalmaGambitSound(reveal?'award':'record');
     const cachedProfile=reveal&&typeof findP==='function'?(id==='me'?me:findP(id)):null;
-    const p=reveal?(profileSnapshot&&typeof profileSnapshot==='object'?profileSnapshot:cachedProfile):null,avatarUrl=reveal&&typeof profileSnapshot==='string'?profileSnapshot:'',box=$('gambitCelebrateAvatar');
+    const hasUploadedAvatar=profile=>Boolean(profile&&profile.avaT==='i'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(String(profile.avaV||'')));
+    const p=reveal?(hasUploadedAvatar(cachedProfile)?cachedProfile:(profileSnapshot&&typeof profileSnapshot==='object'?profileSnapshot:cachedProfile)):null,avatarUrl=reveal&&typeof profileSnapshot==='string'?profileSnapshot:'',box=$('gambitCelebrateAvatar');
     if(box){
       if(p&&typeof avaH==='function')box.innerHTML=avaH(p);
       else if(avatarUrl){const img=document.createElement('img');img.src=avatarUrl;img.alt=nick||'Аватар победителя';img.style.cssText='display:block;width:100%;height:100%;object-fit:cover;border-radius:50%';img.onerror=()=>{box.innerHTML='<span style="font-size:48px;line-height:80px">♛</span>'};box.replaceChildren(img)}
@@ -16654,7 +16655,7 @@ getStage();
     /* Always hydrate the winner avatar from the authoritative profile.
        Season snapshots can contain only the crown placeholder, while the real image
        is stored in profiles.avatar_value (including uploaded data URLs). */
-    if(reveal&&id&&typeof sb!=='undefined'&&box){
+    if(reveal&&id&&typeof sb!=='undefined'&&box&&!hasUploadedAvatar(p)){
       sb.from('profiles').select('id,nickname,display_name,avatar_type,avatar_value').eq('id',id).maybeSingle()
        .then(({data,error})=>{
         if(error)throw error;
@@ -21584,6 +21585,7 @@ async function beginGalmaWelcomeTransition(enterClub){
  function galmaFinalSeenStorageKey(){return 'galma_gambit_final_seen_ids_v1_'+String(uid||'guest')}
 function galmaHasSeenFinal(id){
  const value=String(id||'');if(!value)return true;
+ if(ownPrivate&&Array.isArray(ownPrivate.final_views)&&ownPrivate.final_views.includes(value))return true;
  try{
   const ids=JSON.parse(original.get.call(localStorage,galmaFinalSeenStorageKey())||'[]');
   if(Array.isArray(ids)&&ids.includes(value))return true;
@@ -21598,7 +21600,9 @@ function galmaMarkFinalSeen(id){
   if(!next.includes(value))next.push(value);
   original.set.call(localStorage,key,JSON.stringify(next.slice(-100)));
   original.set.call(localStorage,'galma_gambit_final_seen_v1_'+String(uid||'guest'),value);
- }catch(e){console.warn('Gambit finale view marker could not be saved:',e&&e.message||e)}
+ }catch(e){console.warn('Gambit finale local view marker could not be saved:',e&&e.message||e)}
+ if(ownPrivate){const viewed=Array.isArray(ownPrivate.final_views)?ownPrivate.final_views.slice():[];if(!viewed.includes(value))viewed.push(value);ownPrivate={...ownPrivate,final_views:viewed}}
+ if(uid&&sb&&typeof sb.rpc==='function')sb.rpc('galma_gambit_mark_final_view',{p_event_id:value}).then(({data,error})=>{if(error||data!==true)console.warn('Gambit finale server view marker failed:',error&&error.message||data)}).catch(error=>console.warn('Gambit finale server view marker failed:',error&&error.message||error));
 }
 window.galmaGambitFlushPendingSeasonFinal=function(){
  const announcement=window.galmaGambitPendingSeasonFinal;if(!announcement)return false;
@@ -21860,7 +21864,7 @@ async function refreshRemoteProfiles(){
    Promise.allSettled([refreshRemoteProfiles(),refreshLeaderboard(),refreshPersonalBests(),refreshPublicRecords()]).then(async auxiliary=>{
     auxiliary.forEach((r,i)=>{if(r.status==='rejected')console.warn('Galma Gambit auxiliary sync failed:',i,r.reason&&r.reason.message||r.reason)});
     try{const freshPresence=await sb.from('galma_gambit_presence').select('*');if(!freshPresence.error)remotePlayers=freshPresence.data||remotePlayers}catch(e){console.warn('Gambit presence refresh failed:',e&&e.message||e)}
-    try{await refreshRemoteProfiles()}catch(e){console.warn('Gambit hall profile hydration failed:',e&&e.message||e)}
+    /* The active-player profile cache was already hydrated above; avoid a second full avatar download. */
     applyRemote();
    }).catch(e=>console.warn('Gambit background refresh failed:',e&&e.message||e));
   const pendingRecord=parse(original.get.call(localStorage,'galma_gambit_pending_record_v1'));
