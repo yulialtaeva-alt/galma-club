@@ -23158,22 +23158,15 @@ async function refreshRemoteProfiles(){
   if(!force&&Date.now()-rosterAt<3500)return roster;
   rosterBusy=true;
   try{
-   const cutoff=new Date(Date.now()-45000).toISOString();
-   const {data:presence,error}=await client.from('galma_bot_presence').select('player_id,started_at,last_seen_at').gt('last_seen_at',cutoff).order('started_at',{ascending:true});
+   const {data:presence,error}=await client.rpc('galma_casper_active_roster');
    if(error)throw error;
-   const ids=(presence||[]).map(x=>String(x.player_id));
-   if(!ids.length){roster=[];rosterAt=Date.now();return roster;}
-   const {data:profiles,error:profileError}=await client.from('profiles').select('id,nickname,display_name,avatar_type,avatar_value,contacts,hide_stats,invisibility_cloak,role').in('id',ids);
-   if(profileError)throw profileError;
-   const byId=new Map((profiles||[]).map(p=>[String(p.id),p]));
    roster=(presence||[]).map(row=>{
-    const p=byId.get(String(row.player_id));if(!p||p.invisibility_cloak)return null;
-    const player={id:String(p.id),nick:p.nickname||p.display_name||'Игрок',name:p.display_name||p.nickname||'Игрок',
-     avaT:p.avatar_type||'e',avaV:p.avatar_value||'👑',hide:Boolean(p.hide_stats),contacts:Array.isArray(p.contacts)?p.contacts:[],
+    const player={id:String(row.id),nick:row.nickname||row.display_name||'Игрок',name:row.display_name||row.nickname||'Игрок',
+     avaT:row.avatar_type||'e',avaV:row.avatar_value||'👑',hide:Boolean(row.hide_stats),contacts:Array.isArray(row.contacts)?row.contacts:[],
      rat:{total:{r:50,w:0,l:0,d:0}}};
     if(Array.isArray(bots)){const known=bots.find(x=>String(x.id)===player.id);if(known)Object.assign(known,player);else bots.push(player);}
     return {...player,startedAt:row.started_at,lastSeenAt:row.last_seen_at};
-   }).filter(Boolean);
+   });
    rosterAt=Date.now();
   }catch(error){console.warn('Casper roster refresh failed:',error);}
   finally{rosterBusy=false;}
