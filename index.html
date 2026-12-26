@@ -11264,14 +11264,15 @@ async function loadServerClubAchievementRecords(){
  if(!host||!client)return;
  const card=(icon,title,record,empty)=>galmaClubRecordCard(icon,title,record,empty);
  try{
-  const [matchesR,leagueR,rautR,gambitR]=await Promise.all([
+  const [matchesR,leagueR,rautR,gambitR,leagueQualR]=await Promise.all([
    client.from('galma_matches').select('player1_id,player2_id,player1_outcome,completed_at').eq('status','completed').eq('rated',true).order('completed_at',{ascending:true}).limit(5000),
    client.from('galma_league_challenges').select('challenger_id,holder_id,result,status,resolved_at').eq('status','resolved').limit(2000),
    client.from('galma_raut_points_totals').select('player_id,nickname,total_points,podium_awards,games_awarded,participations_awarded').order('total_points',{ascending:false}).limit(2000),
-   client.from('galma_gambit_season_events').select('winner_id,winner_name,season_number,created_at').not('winner_id','is',null).limit(2000)
+   client.from('galma_gambit_season_events').select('winner_id,winner_name,season_number,created_at').not('winner_id','is',null).limit(2000),
+   client.from('galma_league_qualification').select('player_id,mode,rank,qualified_at').limit(1000)
   ]);
-  for(const r of [matchesR,leagueR,rautR,gambitR])if(r.error)throw r.error;
-  const matches=Array.isArray(matchesR.data)?matchesR.data:[],leagues=Array.isArray(leagueR.data)?leagueR.data:[],rauts=Array.isArray(rautR.data)?rautR.data:[],gambit=Array.isArray(gambitR.data)?gambitR.data:[];
+  for(const r of [matchesR,leagueR,rautR,gambitR,leagueQualR])if(r.error)throw r.error;
+  const matches=Array.isArray(matchesR.data)?matchesR.data:[],leagues=Array.isArray(leagueR.data)?leagueR.data:[],rauts=Array.isArray(rautR.data)?rautR.data:[],gambit=Array.isArray(gambitR.data)?gambitR.data:[],leagueQual=Array.isArray(leagueQualR.data)?leagueQualR.data:[];
   const stats=new Map(),ensure=id=>{id=String(id||'');if(!id)return null;if(!stats.has(id))stats.set(id,{id,played:0,winRun:0,bestWinRun:0,unbeatenRun:0,bestUnbeatenRun:0,firstWin:null,nick:''});return stats.get(id);};
   const outcome2=o=>o==='win'?'loss':o==='loss'?'win':'draw';
   matches.forEach(m=>{
@@ -11289,6 +11290,9 @@ async function loadServerClubAchievementRecords(){
    if(['defended','holder_technical'].includes(x.result)){const id=String(x.holder_id||'');if(id)defences.set(id,(defences.get(id)||0)+1);}
    if(['challenger','technical'].includes(x.result)){const id=String(x.challenger_id||'');if(id)throneWins.set(id,(throneWins.get(id)||0)+1);}
   });
+  const leagueModes=new Map(),leagueNames=new Map();
+  leagueQual.forEach(x=>{const id=String(x.player_id||'');if(!id)return;if(!leagueModes.has(id))leagueModes.set(id,new Set());leagueModes.get(id).add(String(x.mode||''));});
+  const leagueModeCounts=new Map([...leagueModes.entries()].map(([id,set])=>[id,set.size]));
   const rautPodiums=new Map(),rautNames=new Map();
   rauts.forEach(x=>{const id=String(x.player_id||'');if(!id)return;rautPodiums.set(id,Number(x.podium_awards)||0);rautNames.set(id,String(x.nickname||'Участник клуба'));});
   const gambitTitles=groupCount(gambit,'winner_id'),gambitNames=new Map();
@@ -11301,8 +11305,9 @@ async function loadServerClubAchievementRecords(){
    if(!entry){leaders.push(card(icon,title,null,empty));return;}
    const [id,value]=Array.isArray(entry)?entry:[entry.id,entry[field]];
    const s=stats.get(String(id));
-   leaders.push({icon,title,playerId:String(id),nick:s?.nick||nickMap?.get(String(id))||'Участник клуба',value:Number(value)||0,unit,date:s?.firstWin||''});
+   leaders.push({icon,title,playerId:String(id),nick:s?.nick||nickMap?.get(String(id))||'Участник клуба',value:Number(value)||0,unit,date:title==='Зайчонок дебюта'?(s?.firstWin||''):''});
   };
+  push('♜','Лиговый универсал',best(leagueModeCounts),null,'формата с квалификацией','Открой квалификацию ещё в одном формате',new Map());
   push('♜','Хранитель кресла',best(defences),null,'успешных защит','Первое удержанное кресло ещё впереди');
   push('♛','Охотник за тронами',best(throneWins),null,'выигранных вызовов','Первый захват кресла откроет эту запись');
   push('♞','Кот на пьедестале',best(rautPodiums),null,'наград раутов','Первый пьедестал уже ждёт своего героя',rautNames);
