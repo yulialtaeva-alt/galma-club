@@ -21585,20 +21585,20 @@ async function beginGalmaWelcomeTransition(enterClub){
 function galmaHasSeenFinal(id){
  const value=String(id||'');if(!value)return true;
  try{
-  const ids=JSON.parse(localStorage.getItem(galmaFinalSeenStorageKey())||'[]');
+  const ids=JSON.parse(original.get.call(localStorage,galmaFinalSeenStorageKey())||'[]');
   if(Array.isArray(ids)&&ids.includes(value))return true;
-  return localStorage.getItem('galma_gambit_final_seen_v1_'+String(uid||'guest'))===value;
+  return original.get.call(localStorage,'galma_gambit_final_seen_v1_'+String(uid||'guest'))===value;
  }catch(e){return false}
 }
 function galmaMarkFinalSeen(id){
  const value=String(id||'');if(!value)return;
  try{
-  const key=galmaFinalSeenStorageKey(),ids=JSON.parse(localStorage.getItem(key)||'[]');
+  const key=galmaFinalSeenStorageKey(),ids=JSON.parse(original.get.call(localStorage,key)||'[]');
   const next=Array.isArray(ids)?ids.filter(x=>typeof x==='string'):[];
   if(!next.includes(value))next.push(value);
-  localStorage.setItem(key,JSON.stringify(next.slice(-100)));
-  localStorage.setItem('galma_gambit_final_seen_v1_'+String(uid||'guest'),value);
- }catch(e){}
+  original.set.call(localStorage,key,JSON.stringify(next.slice(-100)));
+  original.set.call(localStorage,'galma_gambit_final_seen_v1_'+String(uid||'guest'),value);
+ }catch(e){console.warn('Gambit finale view marker could not be saved:',e&&e.message||e)}
 }
 window.galmaGambitFlushPendingSeasonFinal=function(){
  const announcement=window.galmaGambitPendingSeasonFinal;if(!announcement)return false;
@@ -21620,8 +21620,7 @@ window.galmaGambitHandleSeasonFinal=function(announcement){
  const announcementId=String(announcement.id);
  if(announcementId===String(lastFinalAnnouncementId)||galmaHasSeenFinal(announcementId)){lastFinalAnnouncementId=announcementId;return;}
  lastFinalAnnouncementId=announcementId;
- /* Сохраняем получение финала сразу — прежняя рабочая логика не повторяла его при следующем входе. */
- galmaMarkFinalSeen(announcementId);
+ /* Получение финала только ставит его в очередь. Просмотр отмечается после показа карточки. */
  window.galmaGambitPendingSeasonFinal=announcement;
  if(!window.galmaGambitFinalObserver){
   window.galmaGambitFinalObserver=new MutationObserver(()=>window.galmaGambitFlushPendingSeasonFinal());
