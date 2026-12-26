@@ -20052,11 +20052,24 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       if(left>0)return;
       clearInterval(serverChallengeTimer);serverChallengeTimer=null;
       try{
+        if(direction==='outgoing'){
+          // Only the invited player may expire a challenge. The challenger
+          // polls the authoritative row so its timer cannot race acceptance.
+          const {data,error}=await sb.from('galma_tables').select('*').eq('id',targetId(row)).maybeSingle();
+          if(error)throw error;
+          if(data&&data.status!=='challenge'){
+            routeResolvedServerChallenge(data);
+            await refreshServerHall();
+            return;
+          }
+          serverChallengeDeadline=Date.now()+1000;
+          serverChallengeTimer=setInterval(tick,500);
+          return;
+        }
         const {data,error}=await sb.rpc('galma_expire_table_challenge',{p_table_id:targetId(row)});
         if(error)throw error;
         if(data&&data.status==='challenge'){
-          // The server keeps a short delivery grace window so a tap made
-          // before zero is not lost to network latency or device clock skew.
+          // Continue waiting while a slow acceptance request is still in flight.
           serverChallengeDeadline=Date.now()+1000;
           serverChallengeTimer=setInterval(tick,500);
           return;
