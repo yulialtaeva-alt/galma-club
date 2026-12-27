@@ -26514,7 +26514,7 @@ function setClubRulesTab(tab){
    const host=document.getElementById('peekBox');if(!host)return;
    const cards=Array.from(host.querySelectorAll('.peek-regular-burgundy-card[data-galma-table-id]'));
    if(!cards.length)return;
-   const allTables=Array.isArray(window.tbls)?window.tbls:[];
+   const allTables=typeof tbls!=='undefined'&&Array.isArray(tbls)?tbls:[];
    const closed=cards.some(card=>{
     const id=String(card.getAttribute('data-galma-table-id')||'');
     const table=allTables.find(t=>String(t.id)===id);
