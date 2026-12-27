@@ -11560,15 +11560,15 @@ function setSub(k,n){sub=k;if(n===2)p2();if(n===3)p3();if(n===4)p4()}
 function openBoardsModal(){
   const boardModal=$('mBoards');
   if(boardModal){
-    /* Всегда выносим окно выбора доски прямо в body: так оно не зависит
-       от stacking context карточки игрока, на любом размере экрана. */
-    document.body.appendChild(boardModal);
+    /* Переносим окно в body для правильного слоя, но не задаём display вручную:
+       класс hidden должен свободно закрывать его штатной функцией hide(). */
+    if(boardModal.parentElement!==document.body)document.body.appendChild(boardModal);
     boardModal.style.setProperty('position','fixed','important');
-    boardModal.style.setProperty('inset','0','important');
-    boardModal.style.setProperty('z-index','2147483000','important');
-    boardModal.style.setProperty('display','flex','important');
-    boardModal.style.setProperty('visibility','visible','important');
-    boardModal.style.setProperty('pointer-events','auto','important');
+    boardModal.style.setProperty('z-index','9000','important');
+    boardModal.style.removeProperty('inset');
+    boardModal.style.removeProperty('display');
+    boardModal.style.removeProperty('visibility');
+    boardModal.style.removeProperty('pointer-events');
   }
   const curTh=dTheme||me.bTheme;
   $('boardsList').innerHTML=boardThemes.filter(b=>b.k==='th-classic'||(b.k==='th-madem'&&canUseRubyOnyx(me))).map(b=>{
@@ -28775,6 +28775,38 @@ body.fs-mode #btnExitFS{position:fixed!important;left:auto!important;right:6px!i
     width:100%!important;max-width:100%!important;
     align-self:stretch!important;box-sizing:border-box!important;
   }
+}
+</style>
+<style id="galma-modal-layer-and-size-repair-v1">
+/* Окна поверх карточки игрока, но без принудительного показа и растяжения на весь экран. */
+#mBoards{z-index:9000!important}
+#mBoards>.modal-win{
+  position:relative!important;
+  width:min(470px,calc(100vw - 32px))!important;
+  max-width:470px!important;
+  max-height:calc(100dvh - 32px)!important;
+  height:auto!important;min-height:0!important;
+  margin:auto!important;box-sizing:border-box!important;
+  overflow:hidden!important;
+}
+#mBoards #boardsList{
+  max-height:calc(100dvh - 150px)!important;
+  overflow-y:auto!important;overflow-x:hidden!important;
+  overscroll-behavior:contain!important;
+}
+#mAvatarBank{z-index:9100!important}
+#mAvatarBank>.modal-win{
+  width:min(760px,calc(100vw - 32px))!important;
+  max-width:760px!important;
+  max-height:calc(100dvh - 32px)!important;
+  height:min(760px,86dvh)!important;
+  min-height:0!important;margin:auto!important;
+  box-sizing:border-box!important;
+}
+#mAvatarBank .modal-scroll{
+  min-height:0!important;max-height:calc(100% - 118px)!important;
+  overflow-y:auto!important;overflow-x:hidden!important;
+  overscroll-behavior:contain!important;
 }
 </style>
 </body>
