@@ -20131,25 +20131,38 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       if(error)throw error;
       createdTableId=String(data||'');
       if(!createdTableId)throw new Error('Create RPC returned no table id');
-      // galma_join_table returns the authoritative table row, so no extra
-      // SELECT/retry or full hall refresh is needed before entering the table.
-      const created={id:createdTableId,serverId:createdTableId,serverBacked:true,
-        min:0,cCol:Number(colorRaw),m,tSec:timeSeconds,rSec:roundMinutes*60,
-        homeLim:Number(homeRaw),diagonal,bTheme:tableTheme};
+      // galma_create_table already assigns the creator to the selected seat.
+      // Read that committed row and enter it directly; a second join RPC is
+      // redundant and can leave the creator seated while the UI remains in the hall.
+      const {data:createdRow,error:createdRowError}=await sb.from('galma_tables')
+        .select('*').eq('id',createdTableId).single();
+      if(createdRowError)throw createdRowError;
+      if(!createdRow||![String(createdRow.player1_id||''),String(createdRow.player2_id||'')].includes(sessionUid)){
+        throw new Error('Created table row did not confirm the creator seat');
+      }
+      const created=mapServerTable(createdRow);
       hide('mCreate');
       tbls=[created,...tbls.filter(t=>!t.serverBacked)];
       curT=created;
-      await serverJoin('player',false,true);
+      locallyExitedServerTables.delete(createdTableId);
+      enterServerTable(createdRow,'player');
     }catch(error){
       console.error('Galma server table creation/reconciliation failed:',error);
       if(createdTableId){
         // The server already confirmed creation. Recover only this table by ID;
         // do not tell the player it was not created and do not send create again.
         try{await refreshServerHall();}catch(syncError){console.warn('Galma table list refresh after committed create:',syncError);}
-        const recovered=tbls.find(table=>table&&table.serverBacked&&String(table.id)===createdTableId);
-        if(recovered){
+        let recoveredRow=null;
+        try{
+          const {data,error}=await sb.from('galma_tables').select('*').eq('id',createdTableId).single();
+          if(!error)recoveredRow=data;
+        }catch(recoveryReadError){console.warn('Galma created table row recovery failed:',recoveryReadError);}
+        if(recoveredRow&&[String(recoveredRow.player1_id||''),String(recoveredRow.player2_id||'')].includes(sessionUid)){
+          const recovered=mapServerTable(recoveredRow);
           hide('mCreate');curT=recovered;
-          await serverJoin('player');
+          tbls=[recovered,...tbls.filter(table=>!table.serverBacked)];
+          locallyExitedServerTables.delete(createdTableId);
+          enterServerTable(recoveredRow,'player');
           return;
         }
         pop('Стол уже создан','Сервер подтвердил создание стола, но связь оборвалась при загрузке. Не нажимайте «Создать» повторно — обновите зал, чтобы восстановить этот стол.',true);
