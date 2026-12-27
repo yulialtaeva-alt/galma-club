@@ -12108,6 +12108,9 @@ function openPeekHall(){
     card.querySelector('.lab-card-frame-overlay')?.remove();
     const meta=document.createElement('div');meta.className='peek-observatory-meta';
     const viewers=(Array.isArray(room.viewers)?room.viewers:[]).filter(v=>{const p=v&&(v.id?findP(v.id):findP(v.nick));return !p||!isCloakHiddenFromCurrentPlayer(p)});
+    const live=Boolean(ensureTableState(room).gameLive);
+    const status=card.querySelector('.peek-card-status');
+    if(status){status.textContent=live?'Идёт партия':'Ожидает';status.classList.remove('is-experimental','is-live','is-waiting');status.classList.add(live?'is-live':'is-waiting');}
     const line=document.createElement('div');line.className='peek-observatory-meta-line';
     line.textContent=modeName(room.mode)+' · '+(room.locked?'Стол закрыт':room.joinClosed?'Подсадка закрыта':room.seat2?'Оба места заняты':'Ожидает игрока')+' · Зрителей: '+viewers.length;meta.appendChild(line);
     if(viewers.length){const list=document.createElement('div');list.className='peek-observatory-viewers';viewers.forEach(v=>{const p=v&&(v.id?findP(v.id):findP(v.nick));const item=document.createElement('span');item.className='peek-observatory-viewer';if(p){const avatar=document.createElement('span');avatar.className='ava-xs peek-hall-avatar '+publicRatingStyle(p,'total').c;avatar.innerHTML=avaH(p);item.appendChild(avatar);const nick=document.createElement('span');nick.textContent=p.nick||'Зритель';item.appendChild(nick);item.addEventListener('click',ev=>{ev.stopPropagation();openPeekHallPlayerCard(p.id)});}else item.textContent=String(v&&v.nick||'Зритель');list.appendChild(item)});meta.appendChild(list)}
@@ -26549,3 +26552,134 @@ function setClubRulesTab(tab){
  });
 })();
 </script>
+
+
+<style id="galma-quick-hall-final-parity-avatar-v4">
+/* Identical frame and title treatment for ordinary tables and Observatory cards. */
+#mPeek #peekBox .peek-regular-burgundy-card,
+#mPeek #peekBox .lab-hall-card.peek-observatory-card{
+ box-sizing:border-box!important;
+ border:1px solid rgba(202,158,96,.58)!important;
+ border-radius:16px!important;
+ box-shadow:0 8px 22px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,225,177,.08)!important;
+}
+#mPeek #peekBox .peek-regular-burgundy-card .table-title,
+#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-topline .table-title{
+ display:flex!important;align-items:center!important;gap:6px!important;
+ font-family:Forum,Georgia,serif!important;
+ font-size:17px!important;font-weight:400!important;
+ line-height:1.2!important;color:#f0d4a0!important;
+}
+#mPeek #peekBox .peek-card-status{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ min-height:28px!important;padding:4px 11px!important;
+ border-radius:18px!important;font-family:Forum,Georgia,serif!important;
+ font-size:13px!important;font-weight:600!important;letter-spacing:.01em!important;
+}
+#mPeek #peekBox .peek-card-status.is-waiting{
+ color:#a8e6ad!important;background:rgba(23,105,54,.22)!important;
+ border:1px solid rgba(91,190,112,.68)!important;
+}
+#mPeek #peekBox .peek-card-status.is-live{
+ color:#f4d17c!important;background:rgba(151,103,23,.24)!important;
+ border:1px solid rgba(219,171,67,.78)!important;
+}
+/* Stable mirrored player slots: identical inset from both card edges. */
+#mPeek #peekBox .peek-regular-burgundy-card .table-players,
+#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-players{
+ display:grid!important;
+ grid-template-columns:minmax(0,1fr) 18px minmax(0,1fr)!important;
+ align-items:center!important;justify-content:initial!important;
+ gap:5px!important;min-height:88px!important;
+ padding:0 8px!important;margin:0!important;box-sizing:border-box!important;
+}
+#mPeek #peekBox .peek-regular-burgundy-card .table-player,
+#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-player{
+ display:flex!important;flex-direction:row!important;
+ align-items:center!important;justify-content:flex-start!important;
+ gap:9px!important;min-width:0!important;width:100%!important;
+ flex:initial!important;text-align:left!important;
+}
+#mPeek #peekBox .peek-regular-burgundy-card .table-player:last-child,
+#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-player:last-child{
+ flex-direction:row!important;justify-content:flex-end!important;text-align:right!important;
+}
+#mPeek #peekBox .peek-regular-burgundy-card .table-player>.ava-xs,
+#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-player>.ava-xs{
+ position:relative!important;display:flex!important;align-items:center!important;justify-content:center!important;
+ flex:0 0 58px!important;width:58px!important;height:58px!important;
+ min-width:58px!important;min-height:58px!important;max-width:58px!important;max-height:58px!important;
+ box-sizing:border-box!important;border-radius:50%!important;
+ background:#000!important;overflow:hidden!important;padding:0!important;
+}
+#mPeek #peekBox .peek-regular-burgundy-card .table-player>.ava-xs img,
+#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-player>.ava-xs img{
+ display:block!important;position:static!important;
+ width:100%!important;height:100%!important;min-width:100%!important;min-height:100%!important;
+ max-width:100%!important;max-height:100%!important;
+ box-sizing:border-box!important;object-fit:contain!important;object-position:center bottom!important;
+ padding:0!important;margin:0!important;border:0!important;border-radius:0!important;
+ clip-path:none!important;background:transparent!important;transform:none!important;
+}
+/* Keep only the colored league ring itself; remove the extra dark circular outline. */
+#mPeek #peekBox .peek-regular-burgundy-card .table-player>.ava-xs,
+#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-player>.ava-xs{
+ outline:0!important;
+}
+#mPeek #peekBox .peek-regular-burgundy-card .table-player>.ava-xs.ring-yellow,
+#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-player>.ava-xs.ring-yellow{box-shadow:0 0 12px 3px rgba(229,189,119,.35)!important}
+#mPeek #peekBox .peek-regular-burgundy-card .table-player>.ava-xs.ring-cyan,
+#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-player>.ava-xs.ring-cyan{box-shadow:0 0 12px 3px rgba(32,150,162,.35)!important}
+#mPeek #peekBox .peek-regular-burgundy-card .table-player>.ava-xs.ring-blue,
+#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-player>.ava-xs.ring-blue{box-shadow:0 0 12px 3px rgba(40,100,180,.35)!important}
+#mPeek #peekBox .peek-regular-burgundy-card .table-player>.ava-xs.ring-purple,
+#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-player>.ava-xs.ring-purple{box-shadow:0 0 12px 3px rgba(138,72,170,.35)!important}
+#mPeek #peekBox .peek-regular-burgundy-card .table-player>.ava-xs.ring-green,
+#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-player>.ava-xs.ring-green{box-shadow:0 0 12px 3px rgba(28,138,88,.35)!important}
+#mPeek #peekBox .peek-regular-burgundy-card .table-player>.ava-xs.ring-red,
+#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-player>.ava-xs.ring-red{box-shadow:0 0 12px 3px rgba(185,30,52,.35)!important}
+#mPeek #peekBox .peek-regular-burgundy-card .table-player>.ava-xs.ring-black,
+#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-player>.ava-xs.ring-black{box-shadow:0 0 12px 3px rgba(0,0,0,.55)!important}
+#mPeek #peekBox .peek-regular-burgundy-card .table-player>.ava-xs.ring-joker,
+#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-player>.ava-xs.ring-joker{box-shadow:0 0 12px 3px rgba(0,0,0,.6)!important}
+#mPeek #peekBox .peek-regular-burgundy-card .peek-player-details,
+#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-player>div:not(.ava-xs){
+ display:flex!important;flex-direction:column!important;gap:3px!important;
+ flex:1 1 auto!important;min-width:0!important;max-width:calc(100% - 67px)!important;
+ text-align:left!important;align-items:flex-start!important;
+}
+#mPeek #peekBox .peek-regular-burgundy-card .table-player:last-child .peek-player-details,
+#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-player:last-child>div:not(.ava-xs){
+ text-align:right!important;align-items:flex-end!important;
+}
+#mPeek #peekBox .peek-regular-burgundy-card .table-nick,
+#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-nick{
+ display:block!important;width:auto!important;max-width:100%!important;
+ font-family:Arial,sans-serif!important;font-size:18px!important;font-weight:800!important;
+ line-height:1.15!important;color:#f7e4c5!important;text-align:inherit!important;
+ white-space:normal!important;overflow-wrap:anywhere!important;text-overflow:clip!important;
+}
+#mPeek #peekBox .peek-regular-burgundy-card .table-rating,
+#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-rating{
+ display:block!important;margin:0!important;font-family:Arial,sans-serif!important;
+ font-size:17px!important;font-weight:800!important;line-height:1.15!important;color:#e8c77f!important;
+}
+#mPeek #peekBox .peek-regular-burgundy-card .table-duel-mark,
+#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-duel-mark{
+ justify-self:center!important;align-self:center!important;
+}
+@media(max-width:390px){
+ #mPeek #peekBox .peek-regular-burgundy-card .table-players,
+ #mPeek #peekBox .lab-hall-card.peek-observatory-card .table-players{padding:0 5px!important;gap:3px!important}
+ #mPeek #peekBox .peek-regular-burgundy-card .table-player,
+ #mPeek #peekBox .lab-hall-card.peek-observatory-card .table-player{gap:6px!important}
+ #mPeek #peekBox .peek-regular-burgundy-card .table-player>.ava-xs,
+ #mPeek #peekBox .lab-hall-card.peek-observatory-card .table-player>.ava-xs{
+  flex-basis:58px!important;width:58px!important;height:58px!important;min-width:58px!important;min-height:58px!important;
+ }
+ #mPeek #peekBox .peek-regular-burgundy-card .table-nick,
+ #mPeek #peekBox .lab-hall-card.peek-observatory-card .table-nick{font-size:16px!important}
+ #mPeek #peekBox .peek-regular-burgundy-card .table-rating,
+ #mPeek #peekBox .lab-hall-card.peek-observatory-card .table-rating{font-size:15px!important}
+}
+</style>
