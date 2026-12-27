@@ -15728,7 +15728,9 @@ window.addEventListener('galma-profile-ready',()=>setTimeout(restoreHomeBotAfter
  window.openPeekHallPlayerCard=function(id){const key=String(id||'');const botId=String((typeof BOT_ID!=='undefined'&&BOT_ID)||((window.GALMA_HOME_BLOCKER_BOT&&window.GALMA_HOME_BLOCKER_BOT.id)||''));const profile=typeof findP==='function'?findP(key):null;if((botId&&key===botId)||(profile&&typeof isGalmaBotPlayer==='function'&&isGalmaBotPlayer(profile)))return;if(typeof openCard==='function')openCard(id)};
  window.openLabPeekHall=function(){
    const leagueCompare=(a,b)=>{const A=tableRank(a),B=tableRank(b),la=leagueForRating(A.avg).rank,lb=leagueForRating(B.avg).rank;return (hallLeagueSort==='low'?lb-la:la-lb)||B.avg-A.avg||B.best-A.best||a.id-b.id;};
-   const visibleTables=tbls.filter(t=>{
+   const quickHallSource=(me&&me.id)?tbls.filter(t=>t&&(t.serverBacked===true||t.isBotPractice===true)&&String(t.serverStatus||t.status||'active')!=='closed'):tbls.filter(t=>t&&!t.serverBacked&&String(t.status||'active')!=='closed');
+   const quickHallUnique=[...new Map(quickHallSource.map(t=>[String(t.id),t])).values()];
+   const visibleTables=quickHallUnique.filter(t=>{
      const occupied=(t.p1?1:0)+(t.p2?1:0),hasOneFree=occupied===1;
      if(t.invisible||t.goldGambit||t.isLeagueMatch)return false;
      if(t.isBotPractice===true&&String(t.id)!==String(GALMA_HOME_BLOCKER_BOT.id))return false;
@@ -25866,6 +25868,36 @@ function setClubRulesTab(tab){
 })();
 </script>
 
+
+<style id="galma-quick-hall-mobile-casper-layout-and-card-border-v3">
+/* Quick-preview only: keep Casper in the normal card flow on narrow screens. */
+#mPeek #peekBox #casperPeekCard{
+ position:relative!important;inset:auto!important;top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;
+ float:none!important;clear:both!important;transform:none!important;grid-column:1/-1!important;grid-row:auto!important;
+ width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;box-sizing:border-box!important;
+}
+@media(max-width:767px){
+ #mPeek #peekBox{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-auto-flow:row!important;align-items:start!important;gap:10px!important}
+ #mPeek #peekBox>*{position:relative!important;inset:auto!important;float:none!important;transform:none!important;grid-column:1!important;grid-row:auto!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;box-sizing:border-box!important}
+ #mPeek #peekBox #casperPeekCard{grid-column:1!important}
+}
+/* One identical outer frame for ordinary, Gambit and Observatory cards. */
+#mPeek #peekBox .peek-regular-burgundy-card,
+#mPeek #peekBox .gambit-quick-card,
+#mPeek #peekBox .lab-hall-card.peek-observatory-card{
+ position:relative!important;isolation:isolate!important;box-sizing:border-box!important;
+ border:1px solid rgba(218,177,111,.72)!important;border-radius:13px!important;
+ box-shadow:0 7px 18px rgba(0,0,0,.44),inset 0 0 0 1px rgba(255,230,184,.12)!important;
+}
+#mPeek #peekBox .peek-regular-burgundy-card:before,
+#mPeek #peekBox .gambit-quick-card:before,
+#mPeek #peekBox .lab-hall-card.peek-observatory-card:before{
+ content:""!important;display:block!important;position:absolute!important;inset:2px!important;z-index:8!important;
+ pointer-events:none!important;border:1px solid rgba(239,205,147,.62)!important;border-radius:10px!important;
+ box-shadow:inset 0 0 0 1px rgba(14,8,8,.72)!important;background:none!important;
+ -webkit-mask:none!important;mask:none!important;
+}
+</style>
 </body>
 </html>
 
