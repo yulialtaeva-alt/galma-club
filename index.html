@@ -20926,13 +20926,15 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         const check=await sb.from('galma_tables')
           .select('player1_id,player2_id,spectators,status')
           .eq('id',tableId).maybeSingle();
-        if(!check.error&&check.data){
+        if(!check.error){
           const uid=String(me&&me.id||'');
-          const row=check.data;
+          const row=check.data||{};
           const stillMember=String(row.player1_id||'')===uid||
             String(row.player2_id||'')===uid||
             (Array.isArray(row.spectators)&&row.spectators.some(id=>String(id)===uid));
-          if(!stillMember||row.status==='closed'){
+          // RLS may return no row once the server has already released this player.
+          // A successful empty lookup is therefore also confirmation that the old seat is gone.
+          if(!check.data||!stillMember||row.status==='closed'){
             locallyExitedServerTables.add(tableId);
             if(!localExitApplied)localQuitT();
             await refreshServerHall();
