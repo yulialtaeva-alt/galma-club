@@ -10032,7 +10032,7 @@ function closeLeagueReward(){
  setTimeout(showNextLeagueReward,120);
 }
 function showNextLeagueReward(){
- if(isGuest||!me||!me.nick||$('mRes')&&!$('mRes').classList.contains('hidden'))return;
+ if(!me||!me.nick||me.hide||$('mRes')&&!$('mRes').classList.contains('hidden'))return;
  ensureLeagueHistory(me);
  if(!me.activeLeagueAward){
    if(!me.pendingLeagueAwards.length)return;
@@ -12053,7 +12053,7 @@ async function sendPM(){
     if(sendButton){sendButton.disabled=false;sendButton.textContent=sendButton.dataset.originalText||'Отпр';delete sendButton.dataset.originalText;}
   }
 }
-function saveM(){if(!isGuest){try{localStorage.setItem('g_full3',JSON.stringify(me));}catch(e){console.warn('Player profile storage unavailable',e);}if(typeof window.galmaQueueAchievementSync==='function')window.galmaQueueAchievementSync();}updateHdr()}
+function saveM(){if(!isGuest){try{localStorage.setItem('g_full3',JSON.stringify(me));}catch(e){console.warn('Player profile storage unavailable',e);}}if(typeof window.galmaQueueAchievementSync==='function')window.galmaQueueAchievementSync();updateHdr()}
 function minimizePM(){hide('mPM');if($('pmEnvelopeWrap'))$('pmEnvelopeWrap').classList.remove('hidden');}
 function restorePendingPM(){const p=window._galmaPendingPM;if(p){window._galmaPendingPM=null;openPM(p.id,p.nick);}else if(pmPeerId)openPM(pmPeerId,$('pmH').innerText.replace('Чат: ',''));}
 function closePMEnvelope(){window._galmaPendingPM=null;const w=$('pmEnvelopeWrap');if(w)w.classList.add('hidden');}
@@ -18313,10 +18313,10 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   }
   let galmaAchievementSyncTimer = null, galmaAchievementSyncBusy = false;
   window.galmaQueueAchievementSync = function(){
-    if (isGuest || !me || !me.id || !window.galmaSupabase) return;
+    if (!me || !me.id || !window.galmaSupabase) return;
     clearTimeout(galmaAchievementSyncTimer);
     galmaAchievementSyncTimer = setTimeout(async()=>{
-      if (isGuest || !me || !me.id) return;
+      if (!me || !me.id) return;
       if (galmaAchievementSyncBusy) { galmaAchievementSyncTimer = setTimeout(()=>window.galmaQueueAchievementSync(),800); return; }
       galmaAchievementSyncBusy = true;
       try { const ok = await syncCurrentProfile(); if (!ok) console.warn('Galma achievement sync was not confirmed by server.'); }
@@ -19471,7 +19471,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   const localTogHide = window.togHide;
   window.togHide = function () {
     const result = localTogHide.apply(this, arguments);
-    if (me && me.id && !isGuest) syncCurrentProfile();
+    if (me && me.id) syncCurrentProfile();
     return result;
   };
 
@@ -20805,7 +20805,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const target=curT;
     if(!target||!target.serverBacked)return false;
     locallyExitedServerTables.delete(String(target.serverId));
-    if(!me||!me.id||isGuest)return pop('Вход необходим','Для серверного стола войдите в клуб.',true);
+    if(!me||!me.id)return pop('Вход необходим','Для серверного стола войдите в клуб.',true);
     if(requestedRole==='player'&&ratingGate(target))return;
     const pendingKey=String(target.serverId)+'|'+requestedRole;
     // Ignore rapid repeat taps while the first authoritative seat request is
@@ -22990,7 +22990,7 @@ async function refreshRemoteProfiles(){
       unread:!(r.challenger_viewed_at&&r.holder_viewed_at)};
   }
   async function refresh(silent){
-    if(typeof sb==='undefined'||!me?.id||String(me.id)==='me'||isGuest)return false;
+    if(typeof sb==='undefined'||!me?.id||String(me.id)==='me'||me.hide)return false;
     const uid=String(me.id);state.busy=true;
     try{
       const [sr,qr,cr]=await Promise.all([
@@ -23157,7 +23157,7 @@ async function refreshRemoteProfiles(){
   window.updateChallengeCornerBadge=updateBadge;
   let timer=null;
   function start(){
-    if(!me?.id||String(me.id)==='me'||isGuest){if(timer)clearInterval(timer);timer=setInterval(()=>{if(me?.id&&String(me.id)!=='me'&&!isGuest){clearInterval(timer);start();}},2500);return;}
+    if(!me?.id||String(me.id)==='me'||me.hide){if(timer)clearInterval(timer);timer=setInterval(()=>{if(me?.id&&String(me.id)!=='me'&&!me.hide){clearInterval(timer);start();}},2500);return;}
     refresh(true);
     if(state.channel){try{sb.removeChannel(state.channel);}catch(e){}}
     try{state.channel=sb.channel('galma-league-server-sync')
@@ -23167,8 +23167,8 @@ async function refreshRemoteProfiles(){
       .subscribe();}catch(e){console.warn('League Realtime subscription unavailable',e);}
     if(timer)clearInterval(timer);timer=setInterval(()=>{if(!document.hidden)refresh(true);},12000);
   }
-  window.addEventListener('focus',()=>{if(me?.id&&String(me.id)!=='me'&&!isGuest)refresh(true);});
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me?.id&&String(me.id)!=='me'&&!isGuest)refresh(true);});
+  window.addEventListener('focus',()=>{if(me?.id&&String(me.id)!=='me'&&!me.hide)refresh(true);});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me?.id&&String(me.id)!=='me'&&!me.hide)refresh(true);});
   start();
 })();
 </script>
@@ -23232,7 +23232,7 @@ async function refreshRemoteProfiles(){
  window.galmaCheckLeagueTonus=function(){return;};
  window.galmaRefreshLeagueHallMatch=async function(){
    const host=$('leagueHallMatch');if(!host)return;
-   if(!window.galmaProfileReady||!me?.id||isGuest){host.innerHTML='';host.classList.add('hidden');return;}
+   if(!window.galmaProfileReady||!me?.id||me.hide){host.innerHTML='';host.classList.add('hidden');return;}
    try{
      const {data,error}=await sb.from('galma_league_challenges').select('*')
        .in('status',['scheduled','playing']).order('confirmed_slot',{ascending:true}).limit(10);
@@ -23251,9 +23251,9 @@ async function refreshRemoteProfiles(){
    const wrapped=function(){const out=oldDraw.apply(this,arguments);window.galmaRefreshLeagueHallMatch();return out;};
    wrapped.__leagueServerHallWrapped=true;window.drawHall=wrapped;
  }
- window.addEventListener('galma-profile-ready',()=>{if(!isGuest)void window.galmaRefreshLeagueHallMatch();},{once:true});
- if(window.galmaProfileReady&&!isGuest)void window.galmaRefreshLeagueHallMatch();
- setInterval(()=>{if(!document.hidden&&window.galmaProfileReady&&!isGuest)void window.galmaRefreshLeagueHallMatch();},15000);
+ window.addEventListener('galma-profile-ready',()=>{if(!me?.hide)void window.galmaRefreshLeagueHallMatch();},{once:true});
+ if(window.galmaProfileReady&&!me?.hide)void window.galmaRefreshLeagueHallMatch();
+ setInterval(()=>{if(!document.hidden&&window.galmaProfileReady&&!me?.hide)void window.galmaRefreshLeagueHallMatch();},15000);
 })();
 </script>
 
