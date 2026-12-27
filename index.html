@@ -12053,7 +12053,7 @@ async function sendPM(){
     if(sendButton){sendButton.disabled=false;sendButton.textContent=sendButton.dataset.originalText||'Отпр';delete sendButton.dataset.originalText;}
   }
 }
-function saveM(){if(!isGuest){try{localStorage.setItem('g_full3',JSON.stringify(me));}catch(e){console.warn('Player profile storage unavailable',e);}}if(typeof window.galmaQueueAchievementSync==='function')window.galmaQueueAchievementSync();updateHdr()}
+function saveM(){if(!isGuest){try{localStorage.setItem('g_full3',JSON.stringify(me));}catch(e){console.warn('Player profile storage unavailable',e);}if(typeof window.galmaQueueAchievementSync==='function')window.galmaQueueAchievementSync();}updateHdr()}
 function minimizePM(){hide('mPM');if($('pmEnvelopeWrap'))$('pmEnvelopeWrap').classList.remove('hidden');}
 function restorePendingPM(){const p=window._galmaPendingPM;if(p){window._galmaPendingPM=null;openPM(p.id,p.nick);}else if(pmPeerId)openPM(pmPeerId,$('pmH').innerText.replace('Чат: ',''));}
 function closePMEnvelope(){window._galmaPendingPM=null;const w=$('pmEnvelopeWrap');if(w)w.classList.add('hidden');}
@@ -18313,10 +18313,10 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   }
   let galmaAchievementSyncTimer = null, galmaAchievementSyncBusy = false;
   window.galmaQueueAchievementSync = function(){
-    if (!me || !me.id || !window.galmaSupabase) return;
+    if (isGuest || !me || !me.id || !window.galmaSupabase) return;
     clearTimeout(galmaAchievementSyncTimer);
     galmaAchievementSyncTimer = setTimeout(async()=>{
-      if (!me || !me.id) return;
+      if (isGuest || !me || !me.id) return;
       if (galmaAchievementSyncBusy) { galmaAchievementSyncTimer = setTimeout(()=>window.galmaQueueAchievementSync(),800); return; }
       galmaAchievementSyncBusy = true;
       try { const ok = await syncCurrentProfile(); if (!ok) console.warn('Galma achievement sync was not confirmed by server.'); }
@@ -19471,7 +19471,26 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   const localTogHide = window.togHide;
   window.togHide = function () {
     const result = localTogHide.apply(this, arguments);
-    if (me && me.id) syncCurrentProfile();
+    if (me && me.id) {
+      if (isGuest) {
+        const desired = Boolean(me.hide);
+        const client = window.galmaSupabase;
+        if (!client) {
+          me.hide = !desired;
+          p2(); if (cur && cur.id === 'me') p1(); drawHall();
+          pop('Не удалось изменить статистику', 'Нет соединения с сервером. Изменение не сохранено.', true);
+        } else {
+          client.rpc('galma_guest_set_hide_stats', {p_hide: desired}).then(({error}) => {
+            if (error) throw error;
+          }).catch(error => {
+            console.warn('Guest Joker setting sync failed:', error);
+            me.hide = !desired;
+            saveM(); p2(); if (cur && cur.id === 'me') p1(); drawHall();
+            pop('Не удалось изменить статистику', 'Сервер не подтвердил изменение. Настройка возвращена обратно.', true);
+          });
+        }
+      } else syncCurrentProfile();
+    }
     return result;
   };
 
