@@ -12597,12 +12597,19 @@ function playGalmaUiSound(kind){
  if(!soundEnabled)return;
  if(!audioCtx||audioCtx.state==='closed')initMoveAudio();
  const ac=audioCtx;if(!ac)return;
+ const desktopAudio=window.matchMedia&&window.matchMedia('(min-width:1100px) and (orientation:landscape) and (pointer:fine)').matches;
  if(ac.state!=='running'){
-  const requestedAt=Date.now();
-  ac.resume().then(()=>{
-   /* Не воспроизводим устаревший звук входа после поздней разблокировки Safari. */
-   if(Date.now()-requestedAt<=700)playGalmaUiSoundNow(kind,ac);
-  }).catch(()=>{});
+  if(desktopAudio){
+   pendingGalmaUiSounds.push({kind,at:Date.now()});
+   if(pendingGalmaUiSounds.length>12)pendingGalmaUiSounds.splice(0,pendingGalmaUiSounds.length-12);
+   ac.resume().then(()=>flushPendingGalmaUiSounds(ac)).catch(error=>console.warn('Galma desktop UI audio resume failed:',error));
+  }else{
+   const requestedAt=Date.now();
+   ac.resume().then(()=>{
+    /* На мобильных сохраняем защиту от запоздалого звука после разблокировки. */
+    if(Date.now()-requestedAt<=700)playGalmaUiSoundNow(kind,ac);
+   }).catch(()=>{});
+  }
   return;
  }
  playGalmaUiSoundNow(kind,ac);
