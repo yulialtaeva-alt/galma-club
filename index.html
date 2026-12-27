@@ -3899,16 +3899,112 @@ if (!window.supabase) document.write('<script src="https://unpkg.com/@supabase/s
 @media(max-width:480px){#peekBox .peek-hall-table-card{padding:13px!important}#peekBox .peek-hall-players{grid-template-columns:1fr!important;gap:5px!important}#peekBox .peek-hall-avatar{width:54px!important;height:54px!important;min-width:54px!important;min-height:54px!important;flex-basis:54px!important}#peekBox .gambit-quick-title{font-size:17px!important}#peekBox .gambit-quick-card .ava-xs{width:52px!important;height:52px!important;min-width:52px!important;min-height:52px!important;flex-basis:52px!important}}
 </style>
 
-
+<style id="galma-quick-peek-final-fixes">
+#mPeek .peek-hall-window{height: min(84vh,900px)!important;height:min(84dvh,900px)!important;display:flex!important;flex-direction:column!important;overflow:hidden!important;border:1px solid rgba(211,174,111,.48)!important;border-radius:17px!important;background:linear-gradient(180deg,#1c1013,#090708)!important;box-shadow:0 18px 55px rgba(0,0,0,.68),0 0 24px rgba(155,91,58,.12)!important}
+#mPeek .peek-hall-header{position:relative!important;display:flex!important;align-items:center!important;gap:10px!important;min-height:54px!important;padding:12px 48px 12px 16px!important;border-bottom:1px solid rgba(211,174,111,.28)!important;background:linear-gradient(100deg,rgba(75,27,38,.98),rgba(25,13,16,.98))!important;box-shadow:inset 0 1px 0 rgba(255,225,177,.1)!important}
+#mPeek .peek-hall-header h3{font-family:Forum,Georgia,serif!important;font-size:21px!important;letter-spacing:.035em!important;color:#f0d4a0!important;white-space:nowrap!important}
+#mPeek .peek-hall-header .peek-hall-subtitle{margin-left:auto!important;font-size:9px!important;letter-spacing:.16em!important;color:rgba(220,190,145,.64)!important;white-space:nowrap!important}
+#mPeek .peek-hall-header .close-x{position:absolute!important;right:10px!important;top:50%!important;transform:translateY(-50%)!important}
+#mPeek #peekBox{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain!important}
+#peekBox .peek-hall-table-card{border:1px solid transparent!important;border-image:linear-gradient(135deg,#b98b50,#f1d49a 28%,#80512e 52%,#d6b16d 76%,#7a4a32) 1!important;border-radius:15px!important;background:radial-gradient(ellipse at 12% 0,rgba(130,42,55,.38),transparent 52%),linear-gradient(145deg,rgba(68,27,34,.98),rgba(22,12,15,.99))!important;box-shadow:0 7px 20px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,226,180,.12)!important;isolation:isolate!important}
+#peekBox .peek-hall-table-card:before{content:""!important;position:absolute!important;inset:1px!important;pointer-events:none!important;z-index:0!important;border-radius:13px!important;background:radial-gradient(circle at 8% 14%,rgba(255,226,175,.6) 0 1px,transparent 2px),radial-gradient(circle at 92% 22%,rgba(255,226,175,.48) 0 1px,transparent 2px),radial-gradient(circle at 76% 91%,rgba(255,226,175,.38) 0 1px,transparent 2px)!important;opacity:.8!important}
+#peekBox .peek-hall-table-card>*{position:relative!important;z-index:1!important}
+#peekBox .peek-lab-card{background:rgba(26,18,12,.92)!important;border:0!important;border-radius:10px!important;box-shadow:none!important;padding:6px 3px!important;isolation:isolate!important}
+#peekBox .peek-lab-card .lab-card-frame-overlay{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:fill!important;z-index:8!important;pointer-events:none!important}
+#peekBox .peek-lab-card .table-topline,#peekBox .peek-lab-card .table-players,#peekBox .peek-lab-card .lab-viewer-eye{position:relative!important;z-index:3!important}
+#peekBox .gambit-quick-card{background:linear-gradient(145deg,rgba(28,17,15,.72),rgba(10,8,8,.88)),url('gambit_marble_bg.webp?v=2') center/cover!important;border:0!important;border-radius:10px!important;box-shadow:none!important;isolation:isolate!important}
+#peekBox .peek-hall-avatar{border:0!important;box-shadow:none!important;background:transparent!important;overflow:visible!important}
+#peekBox .peek-hall-avatar img{border-radius:50%!important;clip-path:circle(50% at 50% 50%)!important}
+#peekBox .peek-hall-avatar .ava-xs,#peekBox .peek-hall-avatar>img{width:100%!important;height:100%!important}
+#peekBox .gambit-quick-card .ava-xs{width:56px!important;height:56px!important;min-width:56px!important;min-height:56px!important;flex:0 0 56px!important;border-radius:50%!important;overflow:visible!important;border:0!important;box-shadow:none!important;background:transparent!important}
+#peekBox .gambit-quick-card .ava-xs img{width:100%!important;height:100%!important;object-fit:cover!important;border-radius:50%!important;clip-path:circle(50% at 50% 50%)!important}
+#peekBox button.peek-hall-action{position:relative!important;z-index:12!important;pointer-events:auto!important;touch-action:manipulation!important;cursor:pointer!important}
+#peekBox .peek-lab-card button{position:relative!important;z-index:12!important;pointer-events:auto!important;touch-action:manipulation!important}
+@media(max-width:480px){#mPeek .peek-hall-header h3{font-size:18px!important}#mPeek .peek-hall-header .peek-hall-subtitle{font-size:8px!important}#mPeek .peek-hall-window{height:86dvh!important}}
+</style>
 <script id="galma-quick-peek-close-handler">window.closeGambitHallPeek=function(){hide('mPeek')};</script>
 
+<style id="galma-quick-peek-rank-rings-and-card-surfaces">
+#peekBox .peek-hall-avatar.ring-red{border:1px solid #b52438!important;box-shadow:0 0 0 1.2px #16090d,0 0 0 2.2px #b52438,0 0 11px 3px rgba(185,30,52,.42),0 0 19px 6px rgba(150,20,38,.18)!important}
+#peekBox .peek-hall-avatar.ring-green{border:1px solid #1e8758!important;box-shadow:0 0 0 1.2px #16090d,0 0 0 2.2px #1e8758,0 0 11px 3px rgba(28,138,88,.40),0 0 19px 6px rgba(18,102,64,.17)!important}
+#peekBox .peek-hall-avatar.ring-purple{border:1px solid #8a4aa8!important;box-shadow:0 0 0 1.2px #16090d,0 0 0 2.2px #8a4aa8,0 0 11px 3px rgba(138,72,170,.38),0 0 19px 6px rgba(105,50,132,.16)!important}
+#peekBox .peek-hall-avatar.ring-blue{border:1px solid #2b64b0!important;box-shadow:0 0 0 1.2px #16090d,0 0 0 2.2px #2b64b0,0 0 11px 3px rgba(40,100,180,.40),0 0 19px 6px rgba(26,72,136,.17)!important}
+#peekBox .peek-hall-avatar.ring-cyan{border:1px solid #2296a1!important;box-shadow:0 0 0 1.2px #16090d,0 0 0 2.2px #2296a1,0 0 11px 3px rgba(32,150,162,.38),0 0 19px 6px rgba(22,114,124,.16)!important}
+#peekBox .peek-hall-avatar.ring-yellow{border:1px solid #d4a64e!important;box-shadow:0 0 0 1.2px #16090d,0 0 0 2.2px #d4a64e,0 0 11px 3px rgba(229,189,119,.38),0 0 19px 6px rgba(196,152,68,.16)!important}
+#peekBox .peek-hall-avatar.ring-black{border:1px solid #2b2623!important;box-shadow:0 0 0 1.2px #0a0909,0 0 0 2.2px #2b2623,0 0 11px 3px rgba(0,0,0,.75),0 0 16px 4px rgba(0,0,0,.92)!important}
+#peekBox .peek-hall-avatar.ring-joker{border:1px solid #2b2623!important;box-shadow:0 0 0 1.2px #0a0909,0 0 0 2.2px #2b2623,0 0 14px 5px rgba(0,0,0,.82),0 0 24px 9px rgba(0,0,0,.92)!important}
+#peekBox .t-card.lab-hall-card{background:rgba(26,18,12,.92)!important;border:0!important;border-radius:10px!important;box-shadow:none!important;overflow:hidden!important;isolation:isolate!important}
+#peekBox .t-card.lab-hall-card .lab-card-frame-overlay{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:fill!important;z-index:8!important;pointer-events:none!important}
+#peekBox .t-card.lab-hall-card>*:not(.lab-card-frame-overlay){position:relative!important;z-index:3!important}
+#peekBox .gambit-quick-card .ava-xs{border-radius:50%!important;aspect-ratio:1/1!important;overflow:visible!important;box-sizing:border-box!important}
+#peekBox .gambit-quick-card .ava-xs.ring-red{border:1px solid #b52438!important;box-shadow:0 0 0 1.2px #16090d,0 0 0 2.2px #b52438,0 0 11px 3px rgba(185,30,52,.42),0 0 19px 6px rgba(150,20,38,.18)!important}
+#peekBox .gambit-quick-card .ava-xs.ring-green{border:1px solid #1e8758!important;box-shadow:0 0 0 1.2px #16090d,0 0 0 2.2px #1e8758,0 0 11px 3px rgba(28,138,88,.40),0 0 19px 6px rgba(18,102,64,.17)!important}
+#peekBox .gambit-quick-card .ava-xs.ring-purple{border:1px solid #8a4aa8!important;box-shadow:0 0 0 1.2px #16090d,0 0 0 2.2px #8a4aa8,0 0 11px 3px rgba(138,72,170,.38),0 0 19px 6px rgba(105,50,132,.16)!important}
+#peekBox .gambit-quick-card .ava-xs.ring-blue{border:1px solid #2b64b0!important;box-shadow:0 0 0 1.2px #16090d,0 0 0 2.2px #2b64b0,0 0 11px 3px rgba(40,100,180,.40),0 0 19px 6px rgba(26,72,136,.17)!important}
+#peekBox .gambit-quick-card .ava-xs.ring-cyan{border:1px solid #2296a1!important;box-shadow:0 0 0 1.2px #16090d,0 0 0 2.2px #2296a1,0 0 11px 3px rgba(32,150,162,.38),0 0 19px 6px rgba(22,114,124,.16)!important}
+#peekBox .gambit-quick-card .ava-xs.ring-yellow{border:1px solid #d4a64e!important;box-shadow:0 0 0 1.2px #16090d,0 0 0 2.2px #d4a64e,0 0 11px 3px rgba(229,189,119,.38),0 0 19px 6px rgba(196,152,68,.16)!important}
+#peekBox .gambit-quick-card .ava-xs.ring-black{border:1px solid #2b2623!important;box-shadow:0 0 0 1.2px #0a0909,0 0 0 2.2px #2b2623,0 0 11px 3px rgba(0,0,0,.75),0 0 16px 4px rgba(0,0,0,.92)!important}
+#peekBox .gambit-quick-card .ava-xs.ring-joker{border:1px solid #2b2623!important;box-shadow:0 0 0 1.2px #0a0909,0 0 0 2.2px #2b2623,0 0 14px 5px rgba(0,0,0,.82),0 0 24px 9px rgba(0,0,0,.92)!important}
+</style>
 
+<style id="galma-quick-peek-observatory-frame">
+#peekBox .peek-lab-card{position:relative!important;background:rgba(26,18,12,.92)!important;border:0!important;border-radius:10px!important;overflow:hidden!important;isolation:isolate!important;box-shadow:none!important}
+#peekBox .peek-lab-card:after{content:""!important;display:block!important;position:absolute!important;inset:0!important;z-index:8!important;pointer-events:none!important;background:url('./observatory_card_frame.webp?v=7') center/100% 100% no-repeat!important}
+#peekBox .peek-lab-card>*{position:relative!important;z-index:3!important}
+#peekBox .peek-lab-card .peek-hall-actions{position:relative!important;z-index:12!important}
+#peekBox .peek-lab-card .peek-hall-action{pointer-events:auto!important;position:relative!important;z-index:12!important}
+</style>
 
+<style id="galma-quick-peek-observatory-miniature-code-frame">
+#peekBox .t-card.lab-hall-card{position:relative!important;display:block!important;width:100%!important;height:auto!important;min-height:0!important;margin:9px 0!important;padding:15px 16px 13px!important;box-sizing:border-box!important;overflow:hidden!important;border:0!important;border-radius:13px!important;background-color:#080d19!important;background-image:linear-gradient(180deg,rgba(5,8,20,.22),rgba(5,7,16,.42)),url('./observatory_bg.webp')!important;background-position:center center!important;background-size:230px auto!important;background-repeat:repeat!important;box-shadow:0 7px 18px rgba(0,0,0,.48),inset 0 0 0 1px rgba(231,192,126,.12)!important;isolation:isolate!important}
+#peekBox .t-card.lab-hall-card:before{content:""!important;position:absolute!important;inset:2px!important;z-index:7!important;pointer-events:none!important;border-radius:11px!important;background:linear-gradient(135deg,rgba(255,231,185,.72),transparent 16%,transparent 83%,rgba(255,218,158,.58)),linear-gradient(90deg,rgba(168,119,61,.78),rgba(246,218,161,.9) 24%,rgba(116,72,38,.82) 51%,rgba(238,203,135,.82) 77%,rgba(128,77,43,.86));padding:1px;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+#peekBox .t-card.lab-hall-card:after{content:""!important;position:absolute!important;inset:0!important;z-index:6!important;pointer-events:none!important;border-radius:13px!important;background:radial-gradient(circle at 8% 12%,rgba(255,231,185,.78) 0 1px,transparent 2px),radial-gradient(circle at 91% 18%,rgba(255,221,165,.65) 0 1px,transparent 2px),radial-gradient(circle at 78% 88%,rgba(255,227,181,.5) 0 1px,transparent 2px),radial-gradient(circle at 20% 92%,rgba(255,221,165,.4) 0 1px,transparent 2px);box-shadow:inset 0 0 0 1px rgba(225,183,112,.55),inset 0 0 0 3px rgba(15,11,10,.65),inset 0 0 12px rgba(255,218,156,.08)}
+#peekBox .t-card.lab-hall-card>*{position:relative!important;z-index:9!important}
+#peekBox .t-card.lab-hall-card .lab-card-frame-overlay{display:none!important}
+#peekBox .t-card.lab-hall-card .table-topline{margin-bottom:9px!important}
+#peekBox .t-card.lab-hall-card .table-players{min-height:74px!important;gap:10px!important}
+#peekBox .peek-observatory-meta{position:relative!important;z-index:10!important;margin:9px 0 2px!important;padding:7px 8px 2px!important;border-top:1px solid rgba(225,190,132,.25)!important;color:#e3cfaa!important;font-size:11px!important;line-height:1.5!important;white-space:normal!important;overflow:visible!important}
+#peekBox .peek-observatory-meta-line{overflow-wrap:anywhere!important}
+#peekBox .peek-observatory-viewers{display:flex!important;flex-wrap:wrap!important;gap:6px 12px!important;margin-top:6px!important}
+#peekBox .peek-observatory-viewer{display:inline-flex!important;align-items:center!important;gap:6px!important;min-height:34px!important;cursor:pointer!important;color:#f1dfbd!important}
+#peekBox .peek-observatory-viewer .ava-xs{width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;flex:0 0 30px!important}
+#peekBox .t-card.lab-hall-card .lab-viewer-eye{z-index:12!important;pointer-events:auto!important}
+</style>
 
-
-
-
-
+<style id="galma-quick-peek-card-polish-v2">
+/* Быстрый просмотр: шапка не заходит под крестик даже на узком экране. */
+#mPeek .peek-hall-window{width:min(94vw,760px)!important;max-width:760px!important;max-height:88dvh!important}
+#mPeek .peek-hall-header{min-height:68px!important;box-sizing:border-box!important;padding:12px 58px 12px 16px!important;flex-wrap:wrap!important;justify-content:flex-start!important;gap:3px 10px!important}
+#mPeek .peek-hall-header h3{display:block!important;flex:1 1 100%!important;min-width:0!important;max-width:100%!important;padding-right:0!important;white-space:normal!important;overflow-wrap:anywhere!important;line-height:1.15!important;font-size:clamp(17px,4.6vw,21px)!important}
+#mPeek .peek-hall-header .peek-hall-subtitle{display:block!important;flex:1 1 100%!important;margin:0!important;font-size:8px!important;line-height:1.15!important}
+#mPeek .peek-hall-header .close-x{z-index:30!important;right:9px!important;top:10px!important;transform:none!important;width:36px!important;height:36px!important;min-width:36px!important;flex:0 0 36px!important}
+#peekBox{padding:10px 12px calc(14px + env(safe-area-inset-bottom))!important;box-sizing:border-box!important}
+#peekBox .peek-hall-card,#peekBox .gambit-quick-card,#peekBox .lab-hall-card{position:relative!important;box-sizing:border-box!important;width:100%!important;max-width:100%!important;height:auto!important;min-height:0!important;overflow:visible!important;overflow-wrap:anywhere!important;word-break:normal!important}
+#peekBox .peek-hall-card{border-radius:13px!important;isolation:isolate!important}
+#peekBox .peek-hall-card>*{max-width:100%;box-sizing:border-box}
+#peekBox .peek-hall-card button{white-space:normal!important;overflow-wrap:anywhere!important;min-width:0!important}
+#peekBox .peek-hall-card .peek-hall-person{min-width:0!important;max-width:100%!important;flex-wrap:wrap!important}
+#peekBox .peek-hall-card .peek-hall-person>span{min-width:0!important;overflow-wrap:anywhere!important}
+#peekBox .peek-hall-card .peek-hall-spectator-list{max-width:100%!important;overflow:visible!important}
+#peekBox .peek-hall-card .peek-hall-spectator{min-width:0!important;max-width:100%!important;overflow-wrap:anywhere!important}
+#peekBox .peek-hall-card .peek-bot-avatar{width:72px!important;height:72px!important;min-width:72px!important;min-height:72px!important;flex:0 0 72px!important;border:0!important;outline:0!important;background:transparent!important;box-shadow:none!important;border-radius:50%!important;overflow:visible!important;padding:0!important}
+#peekBox .peek-hall-card .peek-bot-avatar img{width:68px!important;height:68px!important;max-width:68px!important;max-height:68px!important;object-fit:contain!important;border:0!important;background:transparent!important;box-shadow:none!important;border-radius:50%!important}
+#peekBox .gambit-quick-card{padding:14px 15px!important;border:0!important;border-radius:13px!important;background-color:#130b0b!important;background-image:linear-gradient(145deg,rgba(13,7,8,.18),rgba(8,5,6,.42)),url('./gambit_marble_bg.webp?v=2')!important;background-position:center!important;background-size:cover!important;background-repeat:no-repeat!important;box-shadow:0 8px 20px rgba(0,0,0,.48),inset 0 0 0 1px rgba(226,185,111,.16)!important;isolation:isolate!important}
+#peekBox .t-card.lab-hall-card{padding:15px 16px 13px!important;background-image:linear-gradient(180deg,rgba(5,8,20,.24),rgba(5,7,16,.5)),url('./observatory_bg.webp')!important;background-position:center!important;background-size:cover!important;background-repeat:no-repeat!important;overflow:visible!important;border-radius:13px!important}
+#peekBox .gambit-quick-card:before,#peekBox .t-card.lab-hall-card:before,#peekBox .peek-hall-card:before{content:""!important;position:absolute!important;inset:1px!important;z-index:8!important;pointer-events:none!important;border-radius:inherit!important;padding:0!important;-webkit-mask:none!important;mask:none!important;border:1px solid rgba(235,197,125,.78)!important;box-shadow:inset 0 0 0 1px rgba(255,231,185,.28),inset 0 0 0 3px rgba(17,10,9,.72),0 0 8px rgba(235,190,111,.14)!important}
+#peekBox .gambit-quick-card:after,#peekBox .t-card.lab-hall-card:after,#peekBox .peek-hall-card:after{content:""!important;position:absolute!important;inset:0!important;z-index:9!important;pointer-events:none!important;border-radius:inherit!important;background:radial-gradient(ellipse 32px 2px at 24% 0%,rgba(255,231,178,.98),transparent 76%),radial-gradient(ellipse 25px 2px at 78% 100%,rgba(255,218,145,.92),transparent 76%),radial-gradient(ellipse 2px 18px at 100% 34%,rgba(255,224,164,.88),transparent 76%),radial-gradient(ellipse 2px 15px at 0% 72%,rgba(232,176,94,.82),transparent 76%),radial-gradient(circle at 8% 12%,rgba(255,231,185,.9) 0 1px,transparent 2px),radial-gradient(circle at 92% 18%,rgba(255,221,165,.8) 0 1px,transparent 2px)!important;filter:drop-shadow(0 0 4px rgba(255,194,98,.55))!important}
+#peekBox .gambit-quick-card>*,#peekBox .t-card.lab-hall-card>*,#peekBox .peek-hall-card>*{position:relative!important;z-index:10!important}
+#peekBox .peek-observatory-meta{overflow-wrap:anywhere!important;white-space:normal!important}
+#peekBox .peek-observatory-viewers{max-width:100%!important;overflow:visible!important}
+@media(max-width:420px){
+ #mPeek .peek-hall-window{width:calc(100vw - 18px)!important;max-width:calc(100vw - 18px)!important}
+ #mPeek .peek-hall-header{padding-left:12px!important;padding-right:54px!important}
+ #peekBox{padding-left:8px!important;padding-right:8px!important}
+ #peekBox .peek-hall-card{padding:11px!important}
+ #peekBox .peek-hall-card .peek-hall-person{gap:7px!important}
+ #peekBox .peek-hall-card .peek-hall-person .peek-hall-avatar{width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important;flex-basis:48px!important}
+}
+</style>
 <script id="galma-zebra-invite-capture">
 /* Save a personal invite immediately on landing, before the visitor opens the auth form. */
 try {
@@ -4145,7 +4241,7 @@ try {
 #tabHall .tables-grid .t-card.lab-hall-card::before{background-image:none!important;background-color:transparent!important;opacity:0!important;}
 </style>
 
-
+<style id="galma-observatory-preview-style">#mLabPreview .modal-win{background:linear-gradient(180deg,rgba(6,10,22,.62),rgba(5,8,16,.84)),url('galma_night_sky.webp') center top / auto 100% no-repeat !important;border:1px solid rgba(229,189,119,.6) !important}#mLabPreview #labPreviewContent .box{background:rgba(5,8,16,.48);border-color:rgba(229,189,119,.28);backdrop-filter:blur(2px)}#mLabPreview #labPreviewContent .obs-player-row{display:flex;align-items:center;gap:9px;margin:7px 0}#mLabPreview #labPreviewContent .obs-player-avatar{flex:0 0 34px;width:34px;height:34px}#mLabPreview #labPreviewContent .obs-viewer{display:inline-flex;align-items:center;gap:5px;margin:3px 8px 3px 0}#mLabPreview #labPreviewContent .obs-viewer .ava-xs{width:25px;height:25px}</style>
 
 <style>
 .galma-admin-door-entry{background:linear-gradient(110deg,rgba(55,9,19,.96),rgba(20,7,10,.98))!important;border:1px solid rgba(220,174,104,.72)!important;color:#f3d6a0!important}
@@ -25380,8 +25476,54 @@ function setClubRulesTab(tab){
 })();
 </script>
 
-
-
+<style id="galma-observatory-quick-peek-match-hall-v2">
+#peekBox .t-card.lab-hall-card.peek-observatory-card{position:relative!important;display:block!important;box-sizing:border-box!important;width:100%!important;min-height:154px!important;margin:9px 0!important;padding:14px 15px 12px!important;overflow:hidden!important;border:0!important;border-radius:13px!important;background-color:#080d19!important;background-image:linear-gradient(180deg,rgba(5,8,20,.20),rgba(5,7,16,.36)),url('./observatory_bg.webp')!important;background-position:center center!important;background-size:contain!important;background-repeat:no-repeat!important;box-shadow:0 7px 18px rgba(0,0,0,.48),inset 0 0 0 1px rgba(231,192,126,.12)!important;isolation:isolate!important;cursor:pointer!important}
+#peekBox .t-card.lab-hall-card.peek-observatory-card:before{content:""!important;position:absolute!important;inset:2px!important;z-index:7!important;pointer-events:none!important;border-radius:11px!important;background:linear-gradient(135deg,rgba(255,231,185,.72),transparent 16%,transparent 83%,rgba(255,218,158,.58)),linear-gradient(90deg,rgba(168,119,61,.78),rgba(246,218,161,.9) 24%,rgba(116,72,38,.82) 51%,rgba(238,203,135,.82) 77%,rgba(128,77,43,.86));padding:1px;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+#peekBox .t-card.lab-hall-card.peek-observatory-card:after{content:""!important;position:absolute!important;inset:0!important;z-index:6!important;pointer-events:none!important;border-radius:13px!important;background:radial-gradient(circle at 8% 12%,rgba(255,231,185,.78) 0 1px,transparent 2px),radial-gradient(circle at 91% 18%,rgba(255,221,165,.65) 0 1px,transparent 2px),radial-gradient(circle at 78% 88%,rgba(255,227,181,.5) 0 1px,transparent 2px),radial-gradient(circle at 20% 92%,rgba(255,221,165,.4) 0 1px,transparent 2px);box-shadow:inset 0 0 0 1px rgba(225,183,112,.55),inset 0 0 0 3px rgba(15,11,10,.65),inset 0 0 12px rgba(255,218,156,.08)}
+#peekBox .t-card.lab-hall-card.peek-observatory-card>*{position:relative!important;z-index:9!important}
+#peekBox .t-card.lab-hall-card.peek-observatory-card .table-topline{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;margin:0 0 10px!important;min-height:25px!important}
+#peekBox .t-card.lab-hall-card.peek-observatory-card .table-topline .table-title{display:flex!important;align-items:center!important;gap:6px!important;min-width:0!important;font-family:Forum,Georgia,serif!important;color:#f0d4a0!important;font-size:17px!important}
+#peekBox .t-card.lab-hall-card.peek-observatory-card .table-topline .table-title img{width:20px!important;height:20px!important;object-fit:contain!important}
+#peekBox .t-card.lab-hall-card.peek-observatory-card .table-players{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;min-height:74px!important;margin:0!important}
+#peekBox .t-card.lab-hall-card.peek-observatory-card .table-player{display:flex!important;flex:1 1 0!important;min-width:0!important;align-items:center!important;gap:7px!important;text-align:left!important}
+#peekBox .t-card.lab-hall-card.peek-observatory-card .table-player .ava-xs{width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;flex:0 0 42px!important;object-fit:contain!important}
+#peekBox .t-card.lab-hall-card.peek-observatory-card .table-player .table-nick{min-width:0!important;overflow-wrap:anywhere!important;font-size:12px!important;color:#fff0d5!important}
+#peekBox .t-card.lab-hall-card.peek-observatory-card .table-player .table-rating{font-size:11px!important;color:#e1c79d!important}
+#peekBox .t-card.lab-hall-card.peek-observatory-card .table-duel-mark{flex:0 0 auto!important;color:#d8b77c!important}
+#peekBox .t-card.lab-hall-card.peek-observatory-card .peek-hall-actions{display:flex!important;gap:7px!important;margin-top:8px!important}
+#peekBox .t-card.lab-hall-card.peek-observatory-card .peek-hall-action{flex:1 1 0!important;min-width:0!important;padding:7px 8px!important}
+#peekBox .t-card.lab-hall-card.peek-observatory-card .peek-observatory-meta{margin-top:8px!important;padding-top:7px!important;border-top:1px solid rgba(225,190,132,.25)!important;color:#e3cfaa!important;font-size:11px!important}
+#peekBox .t-card.lab-hall-card.peek-observatory-card .peek-observatory-viewers{display:flex!important;flex-wrap:wrap!important;gap:6px 12px!important;margin-top:5px!important}
+#peekBox .t-card.lab-hall-card.peek-observatory-card .peek-observatory-viewer{display:inline-flex!important;align-items:center!important;gap:6px!important;color:#f1dfbd!important}
+@media(max-width:480px){#peekBox .t-card.lab-hall-card.peek-observatory-card{padding:12px 10px!important;min-height:142px!important}#peekBox .t-card.lab-hall-card.peek-observatory-card .table-player{gap:5px!important}#peekBox .t-card.lab-hall-card.peek-observatory-card .table-player .ava-xs{width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;flex-basis:36px!important}#peekBox .t-card.lab-hall-card.peek-observatory-card .table-player .table-nick{font-size:11px!important}}
+</style>
+<style id="galma-quick-observatory-card-parity-v1">
+#mPeek #peekBox .t-card.lab-hall-card.peek-observatory-card{
+ background:radial-gradient(ellipse at 18% 0,rgba(117,35,49,.24),transparent 58%),linear-gradient(145deg,#421a24,#291018 72%,#1b0d12)!important;
+ background-image:radial-gradient(ellipse at 18% 0,rgba(117,35,49,.24),transparent 58%),linear-gradient(145deg,#421a24,#291018 72%,#1b0d12)!important;
+ border:1px solid rgba(212,175,55,.38)!important;border-radius:12px!important;
+ box-shadow:0 7px 18px rgba(0,0,0,.42),inset 0 0 0 1px rgba(243,198,119,.08)!important;
+}
+#mPeek #peekBox .t-card.lab-hall-card.peek-observatory-card:before,
+#mPeek #peekBox .t-card.lab-hall-card.peek-observatory-card:after{display:none!important;content:none!important}
+#mPeek #peekBox .t-card.lab-hall-card.peek-observatory-card .table-player>.ava-xs{
+ position:relative!important;display:flex!important;align-items:center!important;justify-content:center!important;
+ box-sizing:border-box!important;border-radius:50%!important;overflow:visible!important;
+ background-clip:padding-box!important;outline:none!important;flex-shrink:0!important;
+}
+#mPeek #peekBox .t-card.lab-hall-card.peek-observatory-card .table-player>.ava-xs>img{
+ display:block!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;
+ border-radius:50%!important;object-fit:cover!important;clip-path:circle(50% at 50% 50%)!important;
+}
+#mPeek #peekBox .t-card.lab-hall-card.peek-observatory-card .table-player>.ava-xs.ring-yellow{border:1.5px solid #d4a64e!important;box-shadow:0 0 0 1px #16090d,0 0 0 2.5px #d4a64e,0 0 12px 4px rgba(229,189,119,.39),0 0 21px 7px rgba(196,152,68,.17)!important}
+#mPeek #peekBox .t-card.lab-hall-card.peek-observatory-card .table-player>.ava-xs.ring-cyan{border:1.5px solid #2296a1!important;box-shadow:0 0 0 1px #16090d,0 0 0 2.5px #2296a1,0 0 12px 4px rgba(32,150,162,.39),0 0 21px 7px rgba(22,114,124,.17)!important}
+#mPeek #peekBox .t-card.lab-hall-card.peek-observatory-card .table-player>.ava-xs.ring-blue{border:1.5px solid #163a70!important;box-shadow:0 0 0 1px #16090d,0 0 0 2.5px #163a70,0 0 12px 4px rgba(22,58,112,.39),0 0 21px 7px rgba(22,58,112,.17)!important}
+#mPeek #peekBox .t-card.lab-hall-card.peek-observatory-card .table-player>.ava-xs.ring-purple{border:1.5px solid #8c5ba8!important;box-shadow:0 0 0 1px #16090d,0 0 0 2.5px #8c5ba8,0 0 12px 4px rgba(140,91,168,.39),0 0 21px 7px rgba(140,91,168,.17)!important}
+#mPeek #peekBox .t-card.lab-hall-card.peek-observatory-card .table-player>.ava-xs.ring-green{border:1.5px solid #135e32!important;box-shadow:0 0 0 1px #16090d,0 0 0 2.5px #135e32,0 0 12px 4px rgba(19,94,50,.39),0 0 21px 7px rgba(19,94,50,.17)!important}
+#mPeek #peekBox .t-card.lab-hall-card.peek-observatory-card .table-player>.ava-xs.ring-red{border:1.5px solid #a82020!important;box-shadow:0 0 0 1px #16090d,0 0 0 2.5px #a82020,0 0 12px 4px rgba(168,32,32,.39),0 0 21px 7px rgba(168,32,32,.17)!important}
+#mPeek #peekBox .t-card.lab-hall-card.peek-observatory-card .table-player>.ava-xs.ring-black{border:1.5px solid #2b2623!important;box-shadow:0 0 0 1px #0a0909,0 0 0 2.5px #2b2623,0 0 11px 3px rgba(0,0,0,.75),0 0 16px 4px rgba(0,0,0,.92)!important}
+#mPeek #peekBox .t-card.lab-hall-card.peek-observatory-card .table-player>.ava-xs.ring-joker{border:1px solid #2b2623!important;box-shadow:0 0 0 1.2px #0a0909,0 0 0 2.2px #2b2623,0 0 14px 5px rgba(0,0,0,.82),0 0 24px 9px rgba(0,0,0,.92)!important}
+</style>
 <script id="galma-quick-observatory-card-parity-runtime-v1">
 (function(){
  const previous=window.openLabPeekHall;
@@ -25410,7 +25552,15 @@ function setClubRulesTab(tab){
 
 <style id="galma-quick-preview-player-profile-top-layer">#mCard{z-index:2147483010!important;position:fixed!important;inset:0!important}#mCard:not(.hidden){pointer-events:auto!important}#mCard .modal-win{position:relative!important;z-index:1!important}</style>
 
-
+<style id="galma-quick-hall-columns-roster-and-unified-league-rings-v1">
+#mCasperRoster{z-index:2147483010!important}
+#mCard{z-index:2147483030!important}
+#mCasperRoster .modal-win{position:relative!important;z-index:1!important}
+#mPeek #peekBox{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;align-content:start!important;align-items:start!important;gap:12px!important}
+#mPeek #peekBox>*{min-width:0!important;width:100%!important;max-width:100%!important;margin:0!important;box-sizing:border-box!important}
+@media(min-width:1200px){#mPeek #peekBox{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media(max-width:767px){#mPeek #peekBox{grid-template-columns:minmax(0,1fr)!important;gap:10px!important}}
+</style>
 
 
 
@@ -25422,12 +25572,93 @@ function setClubRulesTab(tab){
 }
 </style>
 
+<style id="galma-observatory-fox-avatar-fit-v1">
+#mPeek #peekBox .peek-observatory-card .table-player>.ava-xs>img[src*="03_fox_femme_fedora"]{
+ width:84%!important;height:84%!important;max-width:84%!important;max-height:84%!important;
+ object-fit:contain!important;object-position:center center!important;
+}
+</style>
+
+<script id="galma-quick-preview-avatar-fit-and-friend-corner-runtime-v1">
+(function(){
+  function normalizeQuickPreview(){
+    const box=document.getElementById('peekBox');
+    if(!box)return;
+    const cards=box.querySelectorAll('.peek-regular-burgundy-card,.gambit-quick-card,.lab-hall-card');
+    cards.forEach(card=>{
+      let marker=null;
+      if(card.classList.contains('peek-regular-burgundy-card')){
+        marker=card.querySelector('.peek-title-friend,.peek-friend-over-star');
+      }else if(card.classList.contains('gambit-quick-card')){
+        marker=card.querySelector('.gambit-quick-friend-mark');
+      }else if(card.classList.contains('lab-hall-card')){
+        marker=card.querySelector('.table-contact-row img,.peek-title-friend');
+        if(!marker&&card.classList.contains('has-contact-spectator')){
+          marker=document.createElement('img');marker.src='contact_icon.webp.webp';marker.alt='Друг за столом';
+        }
+      }
+      card.querySelectorAll('.peek-friend-corner').forEach(el=>el.remove());
+      if(marker){
+        const corner=document.createElement('span');
+        corner.className='peek-friend-corner';
+        if(marker.tagName==='IMG'){
+          marker.removeAttribute('class');marker.removeAttribute('style');
+          marker.removeAttribute('role');marker.removeAttribute('onclick');
+          corner.appendChild(marker);
+        }else{
+          const img=marker.querySelector('img');
+          if(img){const copy=img.cloneNode(true);copy.removeAttribute('class');copy.removeAttribute('style');corner.appendChild(copy);}
+          else corner.textContent='✦';
+        }
+        card.appendChild(corner);
+      }
+      card.querySelectorAll('.peek-title-friend,.peek-friend-over-star,.table-contact-row,.gambit-quick-friend-mark').forEach(el=>el.remove());
+    });
+  }
+  const previous=window.openLabPeekHall;
+  if(typeof previous==='function'){
+    window.openLabPeekHall=function(){
+      const result=previous.apply(this,arguments);
+      normalizeQuickPreview();
+      requestAnimationFrame(normalizeQuickPreview);
+      return result;
+    };
+  }
+  document.addEventListener('DOMContentLoaded',normalizeQuickPreview);
+})();
+</script>
 
 
-
-
-
-
+<script id="galma-quick-preview-avatar-and-observatory-background-runtime-v2">
+(function(){
+ const previous=window.openLabPeekHall;
+ if(typeof previous!=='function')return;
+ window.openLabPeekHall=function(){
+  const result=previous.apply(this,arguments);
+  const box=document.getElementById('peekBox');
+  if(!box)return result;
+  box.querySelectorAll('.lab-hall-card[data-observatory-id]').forEach(card=>{
+   card.classList.add('peek-observatory-card');
+   card.style.setProperty('background-color','#080d19','important');
+   card.style.setProperty('background-image',"linear-gradient(180deg,rgba(5,8,20,.20),rgba(5,7,16,.36)),url('./observatory_bg.webp')",'important');
+   card.style.setProperty('background-position','center center','important');
+   card.style.setProperty('background-size','cover','important');
+   card.style.setProperty('background-repeat','no-repeat','important');
+  });
+  box.querySelectorAll('.peek-regular-burgundy-card,.gambit-quick-card,.lab-hall-card').forEach(card=>{
+   const existing=card.querySelector('.peek-friend-corner');
+   const icon=card.querySelector('img[src*="contact_icon"]')||existing?.querySelector('img');
+   if(!icon){existing?.remove();return;}
+   const copy=icon.cloneNode(true);
+   copy.removeAttribute('class');copy.removeAttribute('style');copy.removeAttribute('onclick');copy.removeAttribute('role');
+   card.querySelectorAll('img[src*="contact_icon"]').forEach(el=>el.remove());
+   existing?.remove();
+   const corner=document.createElement('span');corner.className='peek-friend-corner';corner.appendChild(copy);card.appendChild(corner);
+  });
+  return result;
+ };
+})();
+</script>
 
 
 <!-- GALMA QUICK PREVIEW AVATAR MEDALLION UNIFICATION V1 -->
@@ -25504,43 +25735,145 @@ function setClubRulesTab(tab){
 
 
 <style id="galma-quick-hall-clean-rebuild-v1">
-#mPeek #peekBox{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important;min-width:0!important}
-#mPeek #peekBox>*{position:relative!important;inset:auto!important;float:none!important;transform:none!important;order:2!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;box-sizing:border-box!important;grid-column:auto!important;grid-row:auto!important}
-#mPeek #peekBox #casperPeekCard{order:0!important;position:relative!important;inset:auto!important;transform:none!important;display:block!important;float:none!important;clear:both!important;width:100%!important;max-width:100%!important;margin:0 0 2px!important}
-#mPeek #peekBox .peek-regular-burgundy-card,#mPeek #peekBox .gambit-quick-card,#mPeek #peekBox .lab-hall-card.peek-observatory-card{order:2!important;position:relative!important;display:block!important;isolation:isolate!important;width:100%!important;min-width:0!important;max-width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;margin:0!important;padding:9px 10px!important;box-sizing:border-box!important;border:1.5px solid #b88d55!important;border-radius:14px!important;box-shadow:inset 0 0 0 1px rgba(245,211,157,.18),0 3px 10px rgba(0,0,0,.28)!important;overflow:hidden!important}
-#mPeek #peekBox .peek-regular-burgundy-card:before,#mPeek #peekBox .peek-regular-burgundy-card:after,#mPeek #peekBox .lab-hall-card.peek-observatory-card:before,#mPeek #peekBox .lab-hall-card.peek-observatory-card:after{content:none!important;display:none!important}
-#mPeek #peekBox .peek-regular-burgundy-card .table-topline,#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-topline{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:7px!important;min-height:24px!important;margin:0 0 6px!important;padding:0 0 5px!important;border-bottom:1px solid rgba(220,184,127,.3)!important}
-#mPeek #peekBox .peek-regular-burgundy-card .table-title,#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-title{display:flex!important;align-items:center!important;gap:5px!important;margin:0!important;padding:0!important;font-family:Forum,Georgia,serif!important;font-size:15px!important;line-height:1.2!important;font-weight:400!important;color:#efd29b!important}
-#mPeek #peekBox .peek-card-status{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-height:23px!important;padding:3px 8px!important;border-radius:14px!important;font-family:Forum,Georgia,serif!important;font-size:12px!important;font-weight:600!important;line-height:1.1!important;white-space:nowrap!important}
+/* One compact, shared layout for every card in the hall preview. */
+#mPeek #peekBox{
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;
+ gap:9px!important;min-width:0!important;
+}
+#mPeek #peekBox>*{
+ position:relative!important;inset:auto!important;float:none!important;transform:none!important;
+ width:100%!important;max-width:100%!important;min-width:0!important;
+ margin:0!important;box-sizing:border-box!important;grid-column:auto!important;grid-row:auto!important;
+}
+#mPeek #peekBox #casperPeekCard{
+ order:0!important;display:block!important;float:none!important;clear:both!important;
+ position:relative!important;inset:auto!important;transform:none!important;
+ width:100%!important;max-width:100%!important;margin:0 0 2px!important;
+}
+#mPeek #peekBox .peek-regular-burgundy-card,
+#mPeek #peekBox .gambit-quick-card,
+#mPeek #peekBox .lab-hall-card.peek-observatory-card{
+ position:relative!important;display:block!important;isolation:isolate!important;
+ width:100%!important;min-width:0!important;max-width:100%!important;
+ height:auto!important;min-height:0!important;max-height:none!important;
+ margin:0!important;padding:10px 11px!important;box-sizing:border-box!important;
+ border:1.5px solid #b88d55!important;border-radius:15px!important;
+ box-shadow:inset 0 0 0 1px rgba(245,211,157,.22),0 4px 13px rgba(0,0,0,.32)!important;
+ overflow:hidden!important;
+}
+#mPeek #peekBox .peek-regular-burgundy-card:before,
+#mPeek #peekBox .gambit-quick-card:before,
+#mPeek #peekBox .lab-hall-card.peek-observatory-card:before{
+ content:none!important;display:none!important;
+}
+#mPeek #peekBox .peek-regular-burgundy-card .table-topline,
+#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-topline{
+ display:flex!important;align-items:center!important;justify-content:space-between!important;
+ gap:8px!important;min-height:26px!important;margin:0 0 8px!important;padding:0 0 6px!important;
+ border-bottom:1px solid rgba(220,184,127,.32)!important;
+}
+#mPeek #peekBox .peek-regular-burgundy-card .table-title,
+#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-title{
+ display:flex!important;align-items:center!important;gap:5px!important;
+ margin:0!important;padding:0!important;font-family:Forum,Georgia,serif!important;
+ font-size:16px!important;line-height:1.2!important;font-weight:400!important;color:#efd29b!important;
+}
+#mPeek #peekBox .lab-hall-card.peek-observatory-card .lab-hall-type-icon{width:20px!important;height:20px!important;object-fit:contain!important}
+#mPeek #peekBox .peek-card-top-right{display:flex!important;align-items:center!important;gap:5px!important;flex:0 0 auto!important}
+#mPeek #peekBox .peek-card-status{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ min-height:25px!important;padding:3px 9px!important;border-radius:15px!important;
+ font-family:Forum,Georgia,serif!important;font-size:12px!important;font-weight:600!important;line-height:1.15!important;
+ white-space:nowrap!important;
+}
 #mPeek #peekBox .peek-card-status.is-waiting{color:#a9e5ad!important;background:rgba(25,112,54,.22)!important;border:1px solid #4d9d5e!important}
 #mPeek #peekBox .peek-card-status.is-live{color:#f2d07c!important;background:rgba(150,105,24,.23)!important;border:1px solid #c69b42!important}
-#mPeek #peekBox .peek-card-status.is-experimental{color:#f2d7a2!important;background:rgba(25,112,54,.14)!important;border:1px solid #4d9d5e!important;font-size:12px!important}
-#mPeek #peekBox .peek-friend-corner{position:absolute!important;right:7px!important;bottom:7px!important;z-index:20!important;width:19px!important;height:19px!important;display:flex!important;visibility:visible!important;opacity:1!important}
-#mPeek #peekBox .peek-friend-corner img{display:block!important;width:19px!important;height:19px!important;min-width:19px!important;object-fit:contain!important}
-#mPeek #peekBox .peek-regular-burgundy-card .table-players,#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-players{display:grid!important;grid-template-columns:minmax(0,1fr) 12px minmax(0,1fr)!important;align-items:center!important;gap:3px!important;width:100%!important;min-height:58px!important;margin:0!important;padding:1px 2px!important;box-sizing:border-box!important}
-#mPeek #peekBox .peek-regular-burgundy-card .table-player,#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-player{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:6px!important;min-width:0!important;width:100%!important;max-width:100%!important;flex:initial!important;margin:0!important;padding:0!important;text-align:left!important}
-#mPeek #peekBox .peek-regular-burgundy-card .table-player:last-child,#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-player:last-child{flex-direction:row!important;justify-content:flex-end!important;text-align:right!important}
-#mPeek #peekBox .peek-regular-burgundy-card .table-player>.ava-xs,#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-player>.ava-xs{position:relative!important;display:flex!important;align-items:center!important;justify-content:center!important;flex:0 0 52px!important;width:52px!important;height:52px!important;min-width:52px!important;min-height:52px!important;max-width:52px!important;max-height:52px!important;padding:0!important;margin:0!important;box-sizing:border-box!important;border-radius:50%!important;overflow:hidden!important;background:#080707!important;outline:0!important}
-#mPeek #peekBox .peek-regular-burgundy-card .table-player>.ava-xs img,#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-player>.ava-xs img{display:block!important;position:static!important;flex:none!important;width:100%!important;height:100%!important;min-width:100%!important;min-height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;object-position:center center!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;clip-path:none!important;box-shadow:none!important;background:transparent!important;transform:none!important}
-#mPeek #peekBox .peek-regular-burgundy-card .table-player>.ava-xs.ring-yellow,#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-player>.ava-xs.ring-yellow{border:2px solid #d5a74d!important;box-shadow:0 0 0 1px #171014,0 0 8px rgba(213,167,77,.26)!important}
-#mPeek #peekBox .peek-regular-burgundy-card .table-player>.ava-xs.ring-blue,#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-player>.ava-xs.ring-blue{border:2px solid #24518e!important;box-shadow:0 0 0 1px #171014,0 0 8px rgba(36,81,142,.26)!important}
-#mPeek #peekBox .peek-regular-burgundy-card .table-player>.ava-xs.ring-cyan,#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-player>.ava-xs.ring-cyan{border:2px solid #2699a5!important;box-shadow:0 0 0 1px #171014,0 0 8px rgba(38,153,165,.26)!important}
-#mPeek #peekBox .peek-regular-burgundy-card .table-player>.ava-xs.ring-purple,#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-player>.ava-xs.ring-purple{border:2px solid #9064ad!important;box-shadow:0 0 0 1px #171014,0 0 8px rgba(144,100,173,.26)!important}
-#mPeek #peekBox .peek-regular-burgundy-card .table-player>.ava-xs.ring-green,#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-player>.ava-xs.ring-green{border:2px solid #247a4d!important;box-shadow:0 0 0 1px #171014,0 0 8px rgba(36,122,77,.26)!important}
-#mPeek #peekBox .peek-regular-burgundy-card .table-player>.ava-xs.ring-red,#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-player>.ava-xs.ring-red{border:2px solid #b83c45!important;box-shadow:0 0 0 1px #171014,0 0 8px rgba(184,60,69,.26)!important}
-#mPeek #peekBox .peek-regular-burgundy-card .peek-player-details,#mPeek #peekBox .lab-hall-card.peek-observatory-card .peek-player-details{display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:flex-start!important;flex:1 1 auto!important;min-width:0!important;max-width:calc(100% - 58px)!important;gap:2px!important;text-align:left!important}
-#mPeek #peekBox .peek-regular-burgundy-card .table-player:last-child .peek-player-details,#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-player:last-child .peek-player-details{order:-1!important;align-items:flex-end!important;text-align:right!important}
-#mPeek #peekBox .peek-regular-burgundy-card .table-nick,#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-nick{display:block!important;margin:0!important;max-width:100%!important;font-family:Arial,sans-serif!important;font-size:16px!important;font-weight:800!important;line-height:1.12!important;color:#f7e4c5!important;white-space:normal!important;overflow-wrap:anywhere!important}
-#mPeek #peekBox .peek-regular-burgundy-card .table-rating,#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-rating{display:block!important;margin:0!important;font-family:Arial,sans-serif!important;font-size:15px!important;font-weight:800!important;line-height:1.12!important;color:#e8c77f!important}
-#mPeek #peekBox .lab-hall-card.peek-observatory-card .peek-observatory-meta{margin-top:6px!important;padding-top:5px!important;border-top:1px solid rgba(220,184,127,.25)!important;font-size:11px!important;line-height:1.35!important;color:#d4c2a5!important}
-#mPeek #peekBox .lab-hall-card.peek-observatory-card .peek-observatory-viewers{display:flex!important;flex-wrap:wrap!important;gap:5px!important;margin-top:4px!important}
+#mPeek #peekBox .peek-card-status.is-experimental{color:#d9c9eb!important;background:rgba(85,59,105,.18)!important;border:1px solid #816a98!important;font-size:12px!important}
+#mPeek #peekBox .peek-title-friend,
+#mPeek #peekBox .peek-friend-corner img{display:block!important;width:18px!important;height:18px!important;min-width:18px!important;object-fit:contain!important;opacity:1!important;visibility:visible!important}
+#mPeek #peekBox .peek-regular-burgundy-card .table-players,
+#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-players{
+ display:grid!important;grid-template-columns:minmax(0,1fr) 15px minmax(0,1fr)!important;
+ align-items:center!important;gap:4px!important;width:100%!important;min-height:70px!important;
+ margin:0!important;padding:2px 3px!important;box-sizing:border-box!important;
+}
+#mPeek #peekBox .peek-regular-burgundy-card .table-duel-mark,
+#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-duel-mark{justify-self:center!important;font-size:17px!important}
+#mPeek #peekBox .peek-regular-burgundy-card .table-player,
+#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-player{
+ display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;
+ gap:7px!important;min-width:0!important;width:100%!important;max-width:100%!important;
+ flex:initial!important;margin:0!important;padding:0!important;text-align:left!important;
+}
+#mPeek #peekBox .peek-regular-burgundy-card .table-player:last-child,
+#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-player:last-child{
+ flex-direction:row!important;justify-content:flex-end!important;text-align:right!important;
+}
+#mPeek #peekBox .peek-regular-burgundy-card .table-player>.ava-xs,
+#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-player>.ava-xs{
+ position:relative!important;display:flex!important;align-items:center!important;justify-content:center!important;
+ flex:0 0 56px!important;width:56px!important;height:56px!important;min-width:56px!important;min-height:56px!important;
+ max-width:56px!important;max-height:56px!important;padding:0!important;margin:0!important;
+ box-sizing:border-box!important;border-radius:50%!important;overflow:hidden!important;
+ background:#080707!important;outline:0!important;
+}
+#mPeek #peekBox .peek-regular-burgundy-card .table-player>.ava-xs img,
+#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-player>.ava-xs img{
+ display:block!important;position:static!important;flex:none!important;
+ width:100%!important;height:100%!important;min-width:100%!important;min-height:100%!important;
+ max-width:100%!important;max-height:100%!important;object-fit:contain!important;object-position:center center!important;
+ margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
+ clip-path:none!important;box-shadow:none!important;background:transparent!important;transform:none!important;
+}
+#mPeek #peekBox .peek-regular-burgundy-card .table-player>.ava-xs.ring-yellow,
+#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-player>.ava-xs.ring-yellow{border:2px solid #d5a74d!important;box-shadow:0 0 0 1px #171014,0 0 9px rgba(213,167,77,.28)!important}
+#mPeek #peekBox .peek-regular-burgundy-card .table-player>.ava-xs.ring-blue,
+#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-player>.ava-xs.ring-blue{border:2px solid #24518e!important;box-shadow:0 0 0 1px #171014,0 0 9px rgba(36,81,142,.28)!important}
+#mPeek #peekBox .peek-regular-burgundy-card .table-player>.ava-xs.ring-cyan,
+#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-player>.ava-xs.ring-cyan{border:2px solid #2699a5!important;box-shadow:0 0 0 1px #171014,0 0 9px rgba(38,153,165,.28)!important}
+#mPeek #peekBox .peek-regular-burgundy-card .table-player>.ava-xs.ring-purple,
+#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-player>.ava-xs.ring-purple{border:2px solid #9064ad!important;box-shadow:0 0 0 1px #171014,0 0 9px rgba(144,100,173,.28)!important}
+#mPeek #peekBox .peek-regular-burgundy-card .table-player>.ava-xs.ring-green,
+#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-player>.ava-xs.ring-green{border:2px solid #247a4d!important;box-shadow:0 0 0 1px #171014,0 0 9px rgba(36,122,77,.28)!important}
+#mPeek #peekBox .peek-regular-burgundy-card .table-player>.ava-xs.ring-red,
+#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-player>.ava-xs.ring-red{border:2px solid #b83c45!important;box-shadow:0 0 0 1px #171014,0 0 9px rgba(184,60,69,.28)!important}
+#mPeek #peekBox .peek-regular-burgundy-card .peek-player-details,
+#mPeek #peekBox .lab-hall-card.peek-observatory-card .peek-player-details{
+ display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:flex-start!important;
+ flex:1 1 auto!important;min-width:0!important;max-width:calc(100% - 63px)!important;gap:2px!important;text-align:left!important;
+}
+#mPeek #peekBox .peek-regular-burgundy-card .table-player:last-child .peek-player-details,
+#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-player:last-child .peek-player-details{
+ order:-1!important;align-items:flex-end!important;text-align:right!important;
+}
+#mPeek #peekBox .peek-regular-burgundy-card .table-nick,
+#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-nick{
+ display:block!important;margin:0!important;max-width:100%!important;font-family:Arial,sans-serif!important;
+ font-size:16px!important;font-weight:800!important;line-height:1.12!important;color:#f7e4c5!important;
+ white-space:normal!important;overflow-wrap:anywhere!important;
+}
+#mPeek #peekBox .peek-regular-burgundy-card .table-rating,
+#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-rating{
+ display:block!important;margin:0!important;font-family:Arial,sans-serif!important;
+ font-size:15px!important;font-weight:800!important;line-height:1.12!important;color:#e8c77f!important;
+}
+#mPeek #peekBox .lab-hall-card.peek-observatory-card .peek-observatory-meta{
+ margin-top:7px!important;padding-top:6px!important;border-top:1px solid rgba(220,184,127,.26)!important;
+ font-size:11px!important;line-height:1.4!important;color:#d4c2a5!important;
+}
+#mPeek #peekBox .lab-hall-card.peek-observatory-card .peek-observatory-viewers{display:flex!important;flex-wrap:wrap!important;gap:5px!important;margin-top:5px!important}
 #mPeek #peekBox .lab-hall-card.peek-observatory-card .peek-observatory-viewer{display:inline-flex!important;align-items:center!important;gap:4px!important;font-size:11px!important}
 #mPeek #peekBox .lab-hall-card.peek-observatory-card .peek-observatory-viewer .ava-xs{width:22px!important;height:22px!important;min-width:22px!important;min-height:22px!important}
-#mPeek #peekBox .lab-hall-card.peek-observatory-card .peek-hall-actions{display:none!important}
-#mPeek #peekBox .peek-regular-burgundy-card .table-duel-mark{justify-self:center!important;font-size:15px!important}
-@media(max-width:390px){#mPeek #peekBox{gap:7px!important}#mPeek #peekBox .peek-regular-burgundy-card,#mPeek #peekBox .lab-hall-card.peek-observatory-card{padding:8px 9px!important}#mPeek #peekBox .peek-regular-burgundy-card .table-player>.ava-xs,#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-player>.ava-xs{flex-basis:48px!important;width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important}#mPeek #peekBox .peek-regular-burgundy-card .table-nick,#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-nick{font-size:14px!important}#mPeek #peekBox .peek-regular-burgundy-card .table-rating,#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-rating{font-size:13px!important}}
+#mPeek #peekBox .peek-friend-corner{position:absolute!important;right:7px!important;bottom:7px!important;z-index:20!important;width:19px!important;height:19px!important;display:flex!important}
+@media(max-width:390px){
+ #mPeek #peekBox{gap:7px!important}
+ #mPeek #peekBox .peek-regular-burgundy-card,#mPeek #peekBox .lab-hall-card.peek-observatory-card{padding:8px 9px!important}
+ #mPeek #peekBox .peek-regular-burgundy-card .table-players,#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-players{grid-template-columns:minmax(0,1fr) 12px minmax(0,1fr)!important;min-height:64px!important;gap:2px!important;padding:1px!important}
+ #mPeek #peekBox .peek-regular-burgundy-card .table-player>.ava-xs,#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-player>.ava-xs{flex-basis:50px!important;width:50px!important;height:50px!important;min-width:50px!important;min-height:50px!important}
+ #mPeek #peekBox .peek-regular-burgundy-card .table-player,#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-player{gap:5px!important}
+ #mPeek #peekBox .peek-regular-burgundy-card .table-nick,#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-nick{font-size:14px!important}
+ #mPeek #peekBox .peek-regular-burgundy-card .table-rating,#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-rating{font-size:13px!important}
+}
 </style>
-
-<script id="galma-quick-hall-clean-rebuild-runtime-v2">(function(){'use strict';function normalize(){const box=document.getElementById('peekBox');if(!box)return;const casper=box.querySelector('#casperPeekCard');if(casper)box.prepend(casper);box.querySelectorAll('.peek-regular-burgundy-card,.gambit-quick-card,.lab-hall-card').forEach(card=>{card.classList.add('peek-regular-burgundy-card');if(card.classList.contains('lab-hall-card'))card.classList.add('peek-observatory-card');card.querySelectorAll('.peek-hall-actions').forEach(el=>el.remove());const exp=card.querySelector('.peek-card-status.is-experimental');if(exp)exp.textContent='Экспериментальный';let friend=false;if(card.dataset.galmaTableId){const t=(typeof tbls!=='undefined'&&Array.isArray(tbls)?tbls:[]).find(x=>String(x.id)===String(card.dataset.galmaTableId));const ids=t?[t.p1,t.p2,...(Array.isArray(t.sp)?t.sp:[])]:[];friend=ids.some(pid=>pid!=null&&Array.isArray(me&&me.contacts)&&me.contacts.some(cid=>cid!=null&&String(cid).trim()===String(pid).trim()));}else{friend=!!card.querySelector('.gambit-quick-friend-mark,.lab-friend-mark')||card.classList.contains('has-contact-spectator');}card.querySelectorAll('.peek-friend-corner').forEach(el=>el.remove());card.querySelectorAll('img[src*="contact_icon"]').forEach(el=>el.remove());if(friend){const corner=document.createElement('span');corner.className='peek-friend-corner';const img=document.createElement('img');img.src='contact_icon.webp.webp';img.alt='Друг за столом';img.title='Друг за столом';corner.appendChild(img);card.appendChild(corner);}card.querySelectorAll('.table-player').forEach(p=>{const a=p.querySelector(':scope > .ava-xs');if(!a)return;let d=p.querySelector(':scope > .peek-player-details');if(!d){d=document.createElement('span');d.className='peek-player-details';const n=p.querySelector(':scope > .table-nick'),r=p.querySelector(':scope > .table-rating');if(n)d.appendChild(n);if(r)d.appendChild(r);p.appendChild(d);}});});}const old=window.openLabPeekHall;if(typeof old==='function'&&!old.__galmaCleanRebuild){const wrapped=function(){const r=old.apply(this,arguments);normalize();requestAnimationFrame(normalize);setTimeout(normalize,100);return r;};wrapped.__galmaCleanRebuild=true;window.openLabPeekHall=wrapped;}document.addEventListener('DOMContentLoaded',normalize);})();</script>
 
 <script id="galma-quick-hall-observatory-info-only-v1">(function(){'use strict';function wire(){const box=document.getElementById('peekBox');if(!box)return;box.querySelectorAll('.lab-hall-card[data-observatory-id]').forEach(card=>{card.onclick=function(ev){if(ev.target&&ev.target.closest&&ev.target.closest('.table-player .ava-xs,.table-player .table-nick,.lab-viewer-eye,button'))return;ev.preventDefault();ev.stopPropagation();const id=card.dataset.observatoryId;if(typeof window.openLabPreview==='function'){window.openLabPreview(id);requestAnimationFrame(()=>{const join=document.getElementById('labPreviewJoin'),watch=document.getElementById('labPreviewWatch');if(join)join.hidden=true;if(watch)watch.hidden=true;const body=document.getElementById('labPreviewContent');if(body&&!body.querySelector('.quick-observatory-conventions')){const note=document.createElement('div');note.className='quick-observatory-conventions';note.style.cssText='margin-top:10px;padding:9px 10px;border-left:2px solid #c59b5d;background:#1a0d11;color:#f0d5a5;font-size:12px;line-height:1.55';note.innerHTML='<b>Конвенции Обсерватории</b><br>Свободная расстановка и разбор позиций.';body.appendChild(note);}});}};});}const old=window.openLabPeekHall;if(typeof old==='function'&&!old.__galmaObsInfoOnly){const wrapped=function(){const r=old.apply(this,arguments);wire();requestAnimationFrame(wire);return r;};wrapped.__galmaObsInfoOnly=true;window.openLabPeekHall=wrapped;}document.addEventListener('DOMContentLoaded',wire);})();</script>
