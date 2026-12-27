@@ -19833,6 +19833,45 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if(attempt<40)setTimeout(()=>waitForPlayer(uid,attempt+1),250);
   }
   let sessionWatchTimer=null,sessionKickout=false,sessionWatchStartedAt=0,sessionFalseChecks=0;
+  // One active Galma tab per account in this browser. Supabase session_id
+  // already arbitrates separate devices; this marker also covers tabs sharing one auth token.
+  const galmaTabInstanceId=(()=>{try{return crypto.randomUUID();}catch(e){return String(Date.now())+'-'+Math.random().toString(36).slice(2);}})();
+  const galmaTabOpenedAt=Date.now();
+  let galmaTabConflictHandled=false;
+  function galmaTabStorageKey(uid){return 'galma_active_tab_v1_'+String(uid||'');}
+  async function closeGalmaForSecondLogin(){
+    if(galmaTabConflictHandled)return;
+    galmaTabConflictHandled=true;sessionKickout=true;
+    if(sessionWatchTimer){clearInterval(sessionWatchTimer);sessionWatchTimer=null;}
+    const oldUid=String(activeUid||me&&me.id||'');
+    try{await sb.auth.signOut({scope:'local'});}catch(signOutError){console.warn('Galma local sign-out failed:',signOutError);}
+    activeUid=null;me=null;cur=null;isGuest=false;
+    if(typeof hide==='function'){hide('vClub');hide('vGame');hide('vLab');hide('mCard');hide('mPeek');hide('mPrev');}
+    if(typeof show==='function')show('vAuth');
+    if(typeof setAuthMode==='function')setAuthMode('log');
+    if(typeof pop==='function')pop('Профиль открыт на двух устройствах','Ваш профиль открыт в другом окне Гальмы. Работа продолжится там, где вы вошли последними. Это окно вернулось на экран входа.',true);
+    console.info('Galma session closed in an older tab:',oldUid);
+  }
+  function claimGalmaActiveTab(uid){
+    if(!uid||galmaTabConflictHandled)return false;
+    const key=galmaTabStorageKey(uid),mine={id:galmaTabInstanceId,openedAt:galmaTabOpenedAt};
+    try{
+      const current=JSON.parse(localStorage.getItem(key)||'null');
+      if(current&&current.id!==mine.id&&Number(current.openedAt)>mine.openedAt){
+        void closeGalmaForSecondLogin();return false;
+      }
+      localStorage.setItem(key,JSON.stringify(mine));
+      return true;
+    }catch(error){console.warn('Galma same-browser tab coordination unavailable:',error);return true;}
+  }
+  window.addEventListener('storage',event=>{
+    if(!activeUid||!event.key||event.key!==galmaTabStorageKey(activeUid)||!event.newValue)return;
+    try{
+      const current=JSON.parse(event.newValue);
+      if(current&&current.id!==galmaTabInstanceId&&Number(current.openedAt)>=galmaTabOpenedAt)
+        void closeGalmaForSecondLogin();
+    }catch(error){console.warn('Galma tab session marker could not be read:',error);}
+  });
   async function verifyGalmaActiveSession(){
     if(sessionKickout||!activeUid)return;
     // Auth emits SIGNED_IN before galma_claim_active_session finishes.
@@ -19852,17 +19891,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       if(confirmation.error){console.warn('Galma active-session confirmation deferred:',confirmation.error);return;}
       if(confirmation.data===true){sessionFalseChecks=0;return;}
       if(confirmation.data!==false)return;
-      sessionKickout=true;
-      if(sessionWatchTimer){clearInterval(sessionWatchTimer);sessionWatchTimer=null;}
-      try{await sb.auth.signOut({scope:'local'});}catch(signOutError){console.warn('Galma local sign-out failed:',signOutError);}
       // A newer login has claimed this account on another device.
-      // Return this browser to the login screen without reloading the whole app.
-      activeUid=null;
-      me=null;cur=null;isGuest=false;
-      if(typeof hide==='function'){hide('vClub');hide('vGame');hide('vLab');hide('mCard');}
-      if(typeof show==='function')show('vAuth');
-      if(typeof setAuthMode==='function')setAuthMode('log');
-      // Не показываем посетителю техническое системное уведомление о завершении сессии.
+      await closeGalmaForSecondLogin();
     }catch(error){console.warn('Galma active-session check failed:',error);}
   }
   let liveRatingRefreshBusy=false,activeStateRefreshBusy=false,visibleRatingsRefreshBusy=false,lastVisibleRatingsRefresh=0,rosterHydrationVersion=0,visibleRatingRefreshVersion=0,matchRatingRefreshVersion=0;
@@ -20009,6 +20039,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     },delay);
   }
   function startRealtime(uid){
+    if(!claimGalmaActiveTab(uid))return;
     if(activeUid===uid&&channel){ensureHallPolling();return;}
     if(channel){sb.removeChannel(channel);channel=null;}
     activeUid=uid;
@@ -20078,6 +20109,13 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const uid=session&&session.user&&String(session.user.id);
     if(uid)startRealtime(uid);
     else if(event==='SIGNED_OUT'){
+      const signedOutUid=String(activeUid||'');
+      if(signedOutUid){
+        try{
+          const marker=JSON.parse(localStorage.getItem(galmaTabStorageKey(signedOutUid))||'null');
+          if(marker&&marker.id===galmaTabInstanceId)localStorage.removeItem(galmaTabStorageKey(signedOutUid));
+        }catch(e){}
+      }
       activeUid=null;
       if(syncPollTimer){clearInterval(syncPollTimer);syncPollTimer=null;}
       if(sessionWatchTimer){clearInterval(sessionWatchTimer);sessionWatchTimer=null;}
