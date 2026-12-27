@@ -22855,7 +22855,7 @@ async function refreshRemoteProfiles(){
  function adminOnly(){
   try{
    if(typeof me==='undefined'||!me||isGuest)return false;
-   return ['a8f60528-510a-46cf-8d90-14aaa3c3ecce','f16a2d8b-0aca-45a1-8bf1-83b22b9c29db'].includes(String(me.id||''));
+   return String(me.role||'').toLowerCase()==='admin'||['a8f60528-510a-46cf-8d90-14aaa3c3ecce','f16a2d8b-0aca-45a1-8bf1-83b22b9c29db'].includes(String(me.id||''));
   }catch(e){return false}
  }
  window.galmaCanAccessHQ=adminOnly;
@@ -27601,8 +27601,9 @@ function setClubRulesTab(tab){
 </style>
 
 <style id="galma-desktop-lounge-tab-visibility-fix">
-/* На компьютере открытая гостиная должна отображаться как обычная вкладка клуба. */
+/* Компьютер: скрытая вкладка зала не должна перекрывать выбранные разделы. */
 @media (min-width:1100px) and (orientation:landscape) and (pointer:fine){
+  #tabHall.hidden{display:none!important}
   #tabLounge.lounge-tab:not(.hidden){
     display:flex!important;
     visibility:visible!important;
