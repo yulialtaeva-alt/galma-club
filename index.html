@@ -19686,6 +19686,9 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       const {data,error}=await sb.from('galma_tables').select('*').order('created_at',{ascending:false});
       if(error)throw error;
       let syncedRows=data||[];
+      const previewTableForClose=tbls.find(t=>String(t.id)===String(previewTableId||'')||String(t.serverId||'')===String(previewTableId||''));
+      const closedPreviewRow=previewTableId&&syncedRows.find(row=>row&&row.status==='closed'&&(String(row.id)===String(previewTableId)||previewTableForClose&&(String(row.id)===String(previewTableForClose.id)||String(row.id)===String(previewTableForClose.serverId||''))));
+      if(closedPreviewRow){hide('mPrev');hide('mConv');hide('mPeek');hide('mCasperRoster');previewTableId=null;}
       // Paint the authoritative table list before optional roster/history enrichment.
       const immediateRows=syncedRows.filter(row=>row.status!=='closed').map(mapServerTable);
       tbls=[...immediateRows,...tbls.filter(t=>!t.serverBacked)];
@@ -23723,9 +23726,9 @@ window.galmaCasperSeatFromPeek=async function(){
       if(gameLive&&role==='player'){if(typeof pop==='function')pop('Партия ещё идёт','Сначала завершите текущую партию, затем можно пересесть к Касперу.',true);return;}
       if(typeof quitT==='function'){await quitT();const afterLeave=document.getElementById('vGame');if(afterLeave&&!afterLeave.classList.contains('hidden')&&curT&&String(curT.id)!==id){if(typeof pop==='function')pop('Не удалось освободить стол','Сервер ещё не подтвердил выход с прежнего стола. Каспер пока не запускается.',true);return;}}
     }
-    await start();
+    const started=await start();
     const target=typeof curT!=='undefined'?curT:null,view=document.getElementById('vGame');
-    if(target&&String(target.id)===id&&target.casperSessionId&&view&&!view.classList.contains('hidden')){if(typeof hide==='function'){hide('mPeek');hide('mCasperRoster');}return;}
+    if(started===true&&target&&String(target.id)===id&&target.casperSessionId&&view&&!view.classList.contains('hidden')){if(typeof hide==='function'){hide('mPeek');hide('mCasperRoster');}return;}
     if(typeof pop==='function')pop('Не удалось пересесть к Касперу','Сервер пока не подтвердил начало партии. Обновите список и попробуйте ещё раз.',true);
   }catch(error){console.error('Quick hall Casper seating failed:',error);if(typeof pop==='function')pop('Не удалось пересесть к Касперу','Переход не был подтверждён сервером. Попробуйте ещё раз чуть позже.',true);}
   finally{if(button&&button.isConnected){button.disabled=false;button.textContent='Сесть';}}
@@ -25260,13 +25263,13 @@ function setClubRulesTab(tab){
   refreshCasperManualControlButton();
  };
  async function startCasperServerSession(){
-  if(!me||!me.id||isGuest)return pop('Вход необходим','Для игры с Каспером войдите в клуб.',true);
-  const activeGame=document.getElementById('vGame');if(gameLive&&activeGame&&!activeGame.classList.contains('hidden')&&curT&&String(curT.id)!==BOT_ID&&role==='player')return pop('Партия ещё идёт','Сначала завершите текущую партию или выйдите из неё.',true);
-  const sb=client();if(!sb)return pop('Связь с клубом недоступна','Не удалось подключиться к серверу. Партия не запущена.',true);
-  if(me.invisibilityCloak)try{await removeCloakForNormalPlay()}catch(error){return;}
+  if(!me||!me.id||isGuest){pop('Вход необходим','Для игры с Каспером войдите в клуб.',true);return false;}
+  const activeGame=document.getElementById('vGame');if(gameLive&&activeGame&&!activeGame.classList.contains('hidden')&&curT&&String(curT.id)!==BOT_ID&&role==='player'){pop('Партия ещё идёт','Сначала завершите текущую партию или выйдите из неё.',true);return false;}
+  const sb=client();if(!sb){pop('Связь с клубом недоступна','Не удалось подключиться к серверу. Партия не запущена.',true);return false;}
+  if(me.invisibilityCloak)try{await removeCloakForNormalPlay()}catch(error){return false;}
   if(typeof ensureHomeBlockerTable==='function')ensureHomeBlockerTable();
   const table=tbls.find(t=>String(t.id)===BOT_ID);
-  if(!table)return pop('Каспер недоступен','Не удалось подготовить стол Каспера.',true);
+  if(!table){pop('Каспер недоступен','Не удалось подготовить стол Каспера.',true);return false;}
   try{
    const key=crypto.randomUUID();
    const {data,error}=await sb.rpc('galma_casper_start_session',{p_client_key:key});
@@ -25282,12 +25285,13 @@ function setClubRulesTab(tab){
    if(presenceError)console.warn('Casper presence was not refreshed:',presenceError);
    if(turn===2)scheduleHomeBlockerMove();
    saveActiveTableState();
+   return true;
   }catch(error){
    console.error('Casper server session start failed:',error);
    const detail=String(error&&error.message||'');
    const networkFailure=/fetch failed|failed to fetch|network|timeout|load failed|galma_timeout:/i.test(detail);
-   if(networkFailure){console.warn('Casper server session start will retry after reconnection:',error);return;}
-   pop('Каспер пока не ответил','Каспер пока не смог начать партию. Попробуйте ещё раз.',true);
+   if(networkFailure){console.warn('Casper server session start will retry after reconnection:',error);pop('Связь с Каспером прервалась','Партия не началась. Проверьте соединение и попробуйте ещё раз.',true);return false;}
+   pop('Каспер пока не ответил','Каспер пока не смог начать партию. Попробуйте ещё раз.',true);return false;
   }
  }
  async function submitCasperServerMove(from,to,side){
