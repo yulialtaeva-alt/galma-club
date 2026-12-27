@@ -20638,6 +20638,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     }
   }
   function syncServerActive(rows){
+    const previewRow=(rows||[]).find(x=>String(x.id)===String(previewTableId||''));
+    if(previewTableId&&previewRow&&previewRow.status==='closed'){hide('mPrev');hide('mConv');hide('mPeek');hide('mCasperRoster');previewTableId=null;}
     if(!curT||!curT.serverBacked)return;
     const row=(rows||[]).find(x=>String(x.id)===String(curT.id));
     if(!row)return;
@@ -23268,14 +23270,13 @@ async function refreshRemoteProfiles(){
  function renderPeek(){
   const host=document.getElementById('peekBox');if(!host)return;
   const keepRosterOpen=Boolean(document.getElementById('casperPeekRoster')&&!document.getElementById('casperPeekRoster').classList.contains('hidden'));
-  Array.from(host.children).forEach(el=>{const heading=el.querySelector('b')?.textContent?.trim()||'';const text=(el.innerText||el.textContent||'').trim();if(el.dataset.casperCard==='1'||/^Каспер(?:\s|$|·|—)/i.test(heading)||(/^Каспер(?:\s|$|·|—)/i.test(text)&&el.querySelector('button')))el.remove();});
+  Array.from(host.children).forEach(el=>{const heading=el.querySelector('b')?.textContent?.trim()||'';const tableTitle=el.querySelector('.table-title')?.textContent?.trim()||'';const text=(el.innerText||el.textContent||'').trim();if(el.dataset.casperCard==='1'||tableTitle==='Каспер'||/^Каспер(?:\s|$|·|—)/i.test(heading)||(/^Каспер(?:\s|$|·|—)/i.test(text)&&el.querySelector('button')))el.remove();});
   const invite=canInviteFromCurrentTable();
   const bot=GALMA_HOME_BLOCKER_BOT,player=me&&me.id&&roster.some(p=>String(p.id)===String(me.id))?me:null;
-  const person=p=>p?'<span class="peek-casper-player"><span class="ava-xs peek-hall-avatar '+(p===bot?'peek-casper-bot-avatar ring-blue':publicRatingStyle(p,'m3x4').c)+'" style="width:58px;height:58px;min-width:58px;min-height:58px;flex:0 0 58px;padding:0">'+avaH(p)+'</span><span class="peek-hall-player-copy"><b>'+esc(p.nick)+'</b><strong>'+(p===bot?'1800':displayRating(p))+'</strong></span></span>':'';
+  const person=p=>p?'<span class="peek-casper-player"><span class="ava-xs peek-hall-avatar '+publicRatingStyle(p,'m3x4').c+'" style="width:58px;height:58px;min-width:58px;min-height:58px;flex:0 0 58px;padding:0">'+avaH(p)+'</span><span class="peek-hall-player-copy"><b>'+esc(p.nick)+'</b><strong>'+(p===bot?'1800':displayRating(p))+'</strong></span></span>':'';
   const card=document.createElement('div');card.className='box';card.id='casperPeekCard';card.dataset.casperCard='1';card.style.padding='9px';
-  card.style.position='relative';card.style.background='radial-gradient(ellipse at 50% 0%,rgba(83,40,35,.30),transparent 58%),linear-gradient(145deg,#090708 0%,#160b0d 48%,#080607 100%)';card.style.border='1px solid rgba(198,151,91,.38)';card.style.boxShadow='inset 0 0 24px rgba(0,0,0,.72),0 8px 20px rgba(0,0,0,.55)';card.innerHTML='<div class="peek-hall-card-head" style="padding-right:72px"><b>Каспер — я клубный страж</b></div><div class="casper-peek-count" aria-label="Играют с Каспером: '+roster.length+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3.2 3.2 0 1 0 0-6.4A3.2 3.2 0 0 0 9 11Zm7.2-.5a2.7 2.7 0 1 0 0-5.4 2.7 2.7 0 0 0 0 5.4ZM2.8 19.2c.2-3.1 2.5-5.2 6.2-5.2s6 2.1 6.2 5.2v.6H2.8v-.6Zm13.3.6v-.7a6.1 6.1 0 0 0-1.6-3.9c.7-.5 1.6-.8 2.7-.8 2.5 0 4.1 1.6 4.3 4.2v1.2h-5.4Z" fill="currentColor"/></svg><b>'+roster.length+'</b></div>'+
+  card.style.position='relative';card.style.background='radial-gradient(ellipse at 50% 0%,rgba(83,40,35,.30),transparent 58%),linear-gradient(145deg,#090708 0%,#160b0d 48%,#080607 100%)';card.style.border='1px solid rgba(198,151,91,.38)';card.style.boxShadow='inset 0 0 24px rgba(0,0,0,.72),0 8px 20px rgba(0,0,0,.55)';card.innerHTML='<div class="casper-peek-club-description" style="text-align:center;padding:5px 8px 10px;margin:0 0 8px;border-bottom:1px solid rgba(190,151,105,.22)"><b style="display:block;color:#e8c88e;font-size:13px;margin-bottom:4px">Клубный бот-соперник</b><span style="display:block;color:#d8c5a8;font-size:12px;line-height:1.5">Я клубный призрак: появляюсь без стука, а шашки увожу вполне по-настоящему. Всегда готов сыграть партию!</span><strong style="display:block;color:#e6bd72;font-size:11px;margin-top:5px">Свободен и ждёт соперника</strong></div><div class="peek-hall-card-head" style="padding-right:72px"><b>Каспер — я клубный страж</b></div><div class="casper-peek-count" aria-label="Играют с Каспером: '+roster.length+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3.2 3.2 0 1 0 0-6.4A3.2 3.2 0 0 0 9 11Zm7.2-.5a2.7 2.7 0 1 0 0-5.4 2.7 2.7 0 0 0 0 5.4ZM2.8 19.2c.2-3.1 2.5-5.2 6.2-5.2s6 2.1 6.2 5.2v.6H2.8v-.6Zm13.3.6v-.7a6.1 6.1 0 0 0-1.6-3.9c.7-.5 1.6-.8 2.7-.8 2.5 0 4.1 1.6 4.3 4.2v1.2h-5.4Z" fill="currentColor"/></svg><b>'+roster.length+'</b></div>'+
    '<div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:7px 0 9px">'+person(player)+'<span style="color:#c9ad7a">✦</span>'+person(bot)+'</div>'+
-   '<div style="font-size:11px;line-height:1.55;color:#cbb99f;margin:0 0 8px">Формат 3/4 · личная тренировочная партия. Вы отображаетесь здесь только пока действительно играете с Каспером.</div>'+
    '<div style="display:flex;gap:7px;flex-wrap:wrap"><button type="button" style="flex:1;min-width:115px;padding:7px" onclick="galmaCasperSeatFromPeek()">Сесть</button><button type="button" class="sec" style="flex:1;min-width:135px;padding:7px" onclick="galmaCasperTogglePeekRoster()">Кто играет · '+roster.length+'</button></div>'+
    '<div id="casperPeekRoster" class="hidden" style="margin-top:7px">'+rosterMarkup(invite)+'</div>';
   host.appendChild(card);
@@ -23441,6 +23442,10 @@ async function refreshRemoteProfiles(){
   const channel=client.channel('galma-casper-live:'+uid);
   casperRealtimeChannel=channel;casperRealtimeUid=uid;
   channel
+   .on('postgres_changes',{event:'UPDATE',schema:'public',table:'profiles'},payload=>{
+    if(payload&&payload.new&&window.galmaHandleTableProfileUpdate)window.galmaHandleTableProfileUpdate(payload.new);
+    if(document.getElementById('mPeek')&&!document.getElementById('mPeek').classList.contains('hidden'))void refreshRosterAndPaint(true);
+   })
    .on('postgres_changes',{event:'*',schema:'public',table:'galma_bot_presence'},()=>{
     if(casperPresencePaintTimer)clearTimeout(casperPresencePaintTimer);
     casperPresencePaintTimer=setTimeout(()=>{casperPresencePaintTimer=null;void refreshRosterAndPaint(true);},160);
@@ -23689,37 +23694,28 @@ async function refreshRemoteProfiles(){
 
 <script id="galma-quick-peek-raut-runtime">
 window.galmaCasperSeatFromPeek=async function(){
-  const id=String(typeof BOT_ID!=='undefined'?BOT_ID:(window.GALMA_HOME_BLOCKER_BOT&&window.GALMA_HOME_BLOCKER_BOT.id)||'');
+  const id=String(window.GALMA_HOME_BLOCKER_BOT&&window.GALMA_HOME_BLOCKER_BOT.id||(typeof BOT_ID!=='undefined'?BOT_ID:''));
   const button=document.querySelector('#casperPeekCard button[onclick*="galmaCasperSeatFromPeek"]');
-  if(!id||typeof window.galmaStartCasperServerSession!=='function'){
-    if(typeof pop==='function')pop('Каспер недоступен','Не удалось подготовить переход к партии.',true);
-    return;
-  }
+  if(!id){if(typeof pop==='function')pop('Каспер недоступен','Не удалось определить клубный стол. Обновите зал и попробуйте ещё раз.',true);return;}
   if(button){button.disabled=true;button.textContent='Пересаживаем…';}
   try{
+    let start=window.galmaStartCasperServerSession;
+    for(let attempt=0;typeof start!=='function'&&attempt<20;attempt++){await new Promise(resolve=>setTimeout(resolve,100));start=window.galmaStartCasperServerSession;}
+    if(typeof start!=='function')throw new Error('Функция запуска серверной партии Каспера не инициализирована.');
     const game=document.getElementById('vGame');
     const actuallyAtTable=Boolean(game&&!game.classList.contains('hidden')&&curT&&(role==='player'||role==='spectator'));
     if(actuallyAtTable&&String(curT.id)!==id){
-      if(gameLive&&role==='player'){
-        if(typeof pop==='function')pop('Партия ещё идёт','Сначала завершите текущую партию, затем можно пересесть к Касперу.',true);
-        return;
-      }
+      if(gameLive&&role==='player'){if(typeof pop==='function')pop('Партия ещё идёт','Сначала завершите текущую партию, затем можно пересесть к Касперу.',true);return;}
       if(typeof quitT==='function'){await quitT();const afterLeave=document.getElementById('vGame');if(afterLeave&&!afterLeave.classList.contains('hidden')&&curT&&String(curT.id)!==id){if(typeof pop==='function')pop('Не удалось освободить стол','Сервер ещё не подтвердил выход с прежнего стола. Каспер пока не запускается.',true);return;}}
     }
-    await window.galmaStartCasperServerSession();
+    await start();
     const target=typeof curT!=='undefined'?curT:null,view=document.getElementById('vGame');
-    if(target&&String(target.id)===id&&target.casperSessionId&&view&&!view.classList.contains('hidden')){
-      if(typeof hide==='function'){hide('mPeek');hide('mCasperRoster');}
-      return;
-    }
+    if(target&&String(target.id)===id&&target.casperSessionId&&view&&!view.classList.contains('hidden')){if(typeof hide==='function'){hide('mPeek');hide('mCasperRoster');}return;}
     if(typeof pop==='function')pop('Не удалось пересесть к Касперу','Сервер пока не подтвердил начало партии. Обновите список и попробуйте ещё раз.',true);
-  }catch(error){
-    console.error('Quick hall Casper seating failed:',error);
-    if(typeof pop==='function')pop('Не удалось пересесть к Касперу','Переход не был подтверждён сервером. Попробуйте ещё раз чуть позже.',true);
-  }finally{
-    if(button&&button.isConnected){button.disabled=false;button.textContent='Сесть';}
-  }
+  }catch(error){console.error('Quick hall Casper seating failed:',error);if(typeof pop==='function')pop('Не удалось пересесть к Касперу','Переход не был подтверждён сервером. Попробуйте ещё раз чуть позже.',true);}
+  finally{if(button&&button.isConnected){button.disabled=false;button.textContent='Сесть';}}
 };
+
 (function(){
  const old=window.galmaGoldGambitQuickPeekMarkup;
  if(typeof old!=='function')return;
@@ -25611,4 +25607,14 @@ function setClubRulesTab(tab){
 #mPeek #peekBox>*{min-width:0!important;width:100%!important;max-width:100%!important;margin:0!important;box-sizing:border-box!important}
 @media(min-width:1200px){#mPeek #peekBox{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
 @media(max-width:767px){#mPeek #peekBox{grid-template-columns:minmax(0,1fr)!important;gap:10px!important}}
+</style>
+
+<style id="galma-casper-quick-peek-real-league-rings-v1">
+#peekBox #casperPeekCard .peek-casper-player>.ava-xs.ring-yellow{border:2.5px solid #d4af37!important;box-shadow:0 0 6px rgba(212,175,55,.35)!important}
+#peekBox #casperPeekCard .peek-casper-player>.ava-xs.ring-cyan{border:2.5px solid #0e7c7b!important;box-shadow:0 0 8px rgba(14,124,123,.5)!important}
+#peekBox #casperPeekCard .peek-casper-player>.ava-xs.ring-blue{border:2.5px solid #163a70!important;box-shadow:0 0 8px rgba(22,58,112,.55)!important}
+#peekBox #casperPeekCard .peek-casper-player>.ava-xs.ring-purple{border:2.5px solid #8c5ba8!important;box-shadow:0 0 9px rgba(140,91,168,.5)!important}
+#peekBox #casperPeekCard .peek-casper-player>.ava-xs.ring-green{border:2.5px solid #135e32!important;box-shadow:0 0 9px rgba(19,94,50,.55)!important}
+#peekBox #casperPeekCard .peek-casper-player>.ava-xs.ring-red{border:2.5px solid #a82020!important;box-shadow:0 0 11px rgba(168,32,32,.6),0 0 0 1px #d4af37!important}
+#peekBox #casperPeekCard .peek-casper-player>.ava-xs.ring-yellow,#peekBox #casperPeekCard .peek-casper-player>.ava-xs.ring-cyan,#peekBox #casperPeekCard .peek-casper-player>.ava-xs.ring-blue,#peekBox #casperPeekCard .peek-casper-player>.ava-xs.ring-purple,#peekBox #casperPeekCard .peek-casper-player>.ava-xs.ring-green,#peekBox #casperPeekCard .peek-casper-player>.ava-xs.ring-red{box-sizing:border-box!important;border-radius:50%!important;overflow:visible!important}
 </style>
