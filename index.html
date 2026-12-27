@@ -15359,7 +15359,7 @@ window.addEventListener('galma-profile-ready',()=>setTimeout(restoreHomeBotAfter
   function sorted(){return events.slice().sort((a,b)=>(startOf(a)+(a.time||'')).localeCompare(startOf(b)+(b.time||'')))}
   function readDraft(){try{const d=JSON.parse(localStorage.getItem(DRAFT)||'null');return Array.isArray(d)?d:[]}catch(e){return []}}
   async function saveDraft(){try{if(!admin()||!window.galmaSupabase)throw new Error('Нет прав администратора или серверной сессии.');const rows=events.filter(e=>e&&e.id&&!String(e.id).startsWith('gambit_server_')&&!String(e.id).startsWith('gx_league_')&&e.source!=='external').map(e=>({id:String(e.id),title:String(e.title||'').trim().slice(0,90),event_date:e.date||e.startDate,start_date:e.startDate||e.date,end_date:e.endDate||e.startDate||e.date,event_time:e.time||'',event_type:e.type||'Турнир',description:e.description||'',rules:e.rules||'',created_by:me.id,updated_at:new Date().toISOString()}));if(rows.length){const r=await window.galmaSupabase.from('galma_calendar_events').upsert(rows,{onConflict:'id'});if(r.error)throw r.error;}serverReady=true;serverError='';events=events.map(e=>e&&e.source!=='external'&&!String(e.id||'').startsWith('gambit_server_')&&!String(e.id||'').startsWith('gx_league_')&&!String(e.id||'').startsWith('gx_raut_')?{...e,source:'server'}:e);return true}catch(e){serverError=String(e&&e.message||e);console.error('Galma Express calendar save failed:',e);if(typeof pop==='function')pop('Календарь не сохранён',serverError,true);return false}}
-  function syncGambitEvents(){const league=typeof window.galmaGetLeagueCalendarEvents==='function'?window.galmaGetLeagueCalendarEvents():[],base=events.filter(e=>!String(e.id||'').startsWith('gambit_server_')&&!String(e.id||'').startsWith('gx_league_')&&!String(e.id||'').startsWith('gx_raut_')&&e.source!=='external'),all=base.concat(externalEvents,Array.isArray(league)?league:[],rautEvents),byId=new Map();all.forEach(e=>{if(e&&e.id)byId.set(String(e.id),e)});events=Array.from(byId.values())}
+  function syncGambitEvents(){const api=window.galmaGambitServerState,gambit=api&&api.ready&&typeof api.getCalendarEvents==='function'?api.getCalendarEvents():[],league=typeof window.galmaGetLeagueCalendarEvents==='function'?window.galmaGetLeagueCalendarEvents():[],base=events.filter(e=>!String(e.id||'').startsWith('gambit_server_')&&!String(e.id||'').startsWith('gx_league_')&&!String(e.id||'').startsWith('gx_raut_')&&e.source!=='external'),all=base.concat(externalEvents,Array.isArray(gambit)?gambit:[],Array.isArray(league)?league:[],rautEvents),byId=new Map();all.forEach(e=>{if(e&&e.id)byId.set(String(e.id),e)});events=Array.from(byId.values())}
   let calendarReady=false,externalEvents=[],rautEvents=[];
   window.galmaExpressAddEvent=function(event){if(!event||!event.id)return false;if(event.rautId)return true;if(!externalEvents.some(x=>String(x.id)===String(event.id)))externalEvents.push({...event,source:'external'});render();return true;};
   function exportSchedule(){if(!admin())return;const blob=new Blob([JSON.stringify({version:1,events:events.filter(e=>!String(e.id||'').startsWith('gambit_server_'))},null,2)+'\n'],{type:'application/json;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='galma_calendar_backup.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);if(typeof pop==='function')pop('Резервная копия готова','Расписание уже хранится на сервере клуба и доступно всем участникам.',false);}
@@ -23366,7 +23366,7 @@ async function refreshRemoteProfiles(){
  function ensureHallRosterModal(){
   if(document.getElementById('mCasperRoster'))return;
   const modal=document.createElement('div');modal.id='mCasperRoster';modal.className='modal-bg hidden';modal.style.zIndex='2147483010';
-  modal.innerHTML='<div class="modal-win" style="height:auto;max-height:75vh"><div class="modal-head"><h3 style="margin:0">Кто играет с Каспером</h3><button class="close-x" type="button" onclick="hide(\'mCasperRoster\')">✕</button></div><div id="casperHallRoster" style="overflow:auto;max-height:60vh"></div></div>';
+  modal.innerHTML='<div class="modal-win" style="width:min(420px,calc(100vw - 36px));max-width:420px;min-width:0;height:auto;max-height:75vh;box-sizing:border-box;overflow:hidden"><div class="modal-head"><h3 style="margin:0">Кто играет с Каспером</h3><button class="close-x" type="button" onclick="hide(\'mCasperRoster\')">✕</button></div><div id="casperHallRoster" style="overflow-y:auto;overflow-x:hidden;max-height:60vh;overscroll-behavior:contain"></div></div>';
   document.body.appendChild(modal);
  }
  window.galmaCasperShowHallRoster=async function(){
@@ -28807,6 +28807,49 @@ body.fs-mode #btnExitFS{position:fixed!important;left:auto!important;right:6px!i
   min-height:0!important;max-height:calc(100% - 118px)!important;
   overflow-y:auto!important;overflow-x:hidden!important;
   overscroll-behavior:contain!important;
+}
+</style>
+<style id="galma-desktop-scrollbar-and-hall-strip-polish-v1">
+@media (min-width:1100px) and (orientation:landscape) and (pointer:fine){
+  /* Плашка новостей/чата точно совпадает по ширине с рядом основных действий. */
+  #tabHall>.ticker{
+    display:flex!important;flex:0 0 100%!important;
+    width:100%!important;min-width:100%!important;max-width:100%!important;
+    align-self:stretch!important;box-sizing:border-box!important;
+    margin-left:0!important;margin-right:0!important;
+  }
+  /* Единая тонкая фирменная прокрутка вместо системной. */
+  #sideMenu.drawer,
+  #mExpressSchedule .gx-calendar-body,
+  #mExpressSchedule .gx-event-list,
+  #mExpressSchedule .gx-editor,
+  #mCasperRoster #casperHallRoster{
+    scrollbar-width:thin!important;
+    scrollbar-color:rgba(190,145,83,.78) rgba(22,13,15,.92)!important;
+    overscroll-behavior:contain!important;
+  }
+  #sideMenu.drawer::-webkit-scrollbar,
+  #mExpressSchedule .gx-calendar-body::-webkit-scrollbar,
+  #mExpressSchedule .gx-event-list::-webkit-scrollbar,
+  #mExpressSchedule .gx-editor::-webkit-scrollbar,
+  #mCasperRoster #casperHallRoster::-webkit-scrollbar{width:8px!important}
+  #sideMenu.drawer::-webkit-scrollbar-track,
+  #mExpressSchedule .gx-calendar-body::-webkit-scrollbar-track,
+  #mExpressSchedule .gx-event-list::-webkit-scrollbar-track,
+  #mExpressSchedule .gx-editor::-webkit-scrollbar-track,
+  #mCasperRoster #casperHallRoster::-webkit-scrollbar-track{
+    background:rgba(22,13,15,.92)!important;border-left:1px solid rgba(190,145,83,.12)!important;
+  }
+  #sideMenu.drawer::-webkit-scrollbar-thumb,
+  #mExpressSchedule .gx-calendar-body::-webkit-scrollbar-thumb,
+  #mExpressSchedule .gx-event-list::-webkit-scrollbar-thumb,
+  #mExpressSchedule .gx-editor::-webkit-scrollbar-thumb,
+  #mCasperRoster #casperHallRoster::-webkit-scrollbar-thumb{
+    background:linear-gradient(180deg,#c6a16b,#765238)!important;
+    border:2px solid rgba(22,13,15,.92)!important;border-radius:8px!important;
+  }
+  #mExpressSchedule .gx-calendar-window{max-height:calc(100dvh - 40px)!important}
+  #mExpressSchedule .gx-calendar-body{max-height:calc(100dvh - 130px)!important}
 }
 </style>
 </body>
