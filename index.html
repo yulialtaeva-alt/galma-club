@@ -20214,7 +20214,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       sessionUid=String(data&&data.session&&data.session.user&&data.session.user.id||'');
     }catch(sessionError){
       console.warn('Galma server session unavailable before table creation:',sessionError);
-      releaseCreateLock();return pop('Стол подождёт','Не удаётся установить устойчивое соединение с клубом через вашу текущую сеть. Попробуйте переподключиться или временно выбрать другую сеть. Если не получится, повторите попытку чуть позже. Мы продолжаем работать над стабильностью Гальмы. Спасибо за терпение!',true);
+      releaseCreateLock();return pop('Сервер пока не ответил','Сервер пока не ответил, поэтому стол не создан. Попробуйте ещё раз чуть позже или подключитесь через другую сеть. Мы продолжаем работу, чтобы в ближайшее время Гальма стабильнее работала у всех операторов. Спасибо за терпение!',true);
     }
     if(!sessionUid||sessionUid!==String(me.id)){
       releaseCreateLock();return pop('Сессия обновляется','Стол пока не создан. Войдите в клуб ещё раз.',true);
@@ -20287,7 +20287,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       try{await refreshServerHall();}catch(syncError){console.warn('Galma table list refresh after create failure:',syncError);}
       const detail=String(error&&error.message||'');
       const networkFailure=/fetch failed|failed to fetch|network|timeout|load failed|galma_timeout:/i.test(detail);
-      if(networkFailure){console.warn('Galma table creation will be retried after the hall refresh:',error);return;}
+      if(networkFailure){console.warn('Galma table creation will be retried after the hall refresh:',error);pop('Сервер пока не ответил','Сервер пока не ответил, поэтому стол не создан. Попробуйте ещё раз чуть позже или подключитесь через другую сеть. Мы продолжаем работу, чтобы в ближайшее время Гальма стабильнее работала у всех операторов. Спасибо за терпение!',true);return;}
       if(/already at another table/i.test(detail)){
         // The server may have committed the table/seat even when the client received
         // a duplicate-membership response. Reconcile silently and reopen the existing seat.
