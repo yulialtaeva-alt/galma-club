@@ -15742,10 +15742,10 @@ window.addEventListener('galma-profile-ready',()=>setTimeout(restoreHomeBotAfter
      const player=p=>p?'<div class="table-player" data-player-id="'+escChat(p.id)+'" aria-label="'+escChat(p.nick)+'"><div class="ava-xs '+publicRatingStyle(p,'total').c+'">'+avaH(p)+'</div><div class="table-nick" title="'+escChat(p.nick)+'">'+escChat(p.nick)+'</div><div class="table-rating">'+displayRating(p)+'</div></div>':'<div class="table-player"><div class="ava-empty">+</div></div>';
      const isMyContact=id=>Array.isArray(me&&me.contacts)&&me.contacts.some(cid=>String(cid)===String(id));
      const hasContactAtTable=[p1,p2].some(p=>p&&isMyContact(p.id))||(Array.isArray(t.sp)?t.sp:[]).some(id=>{const p=findP(id);return p&&!isCloakHiddenFromCurrentPlayer(p)&&isMyContact(id)});
-     const cardClasses='t-card skin-'+(idx%2)+' rot-'+(idx%4)+(hasContactAtTable?' has-contact-spectator':'')+' peek-regular-burgundy-card';
+     const cardClasses='t-card skin-'+(idx%2)+' rot-'+(idx%4)+' peek-regular-burgundy-card';
      const rawTitle=String(t.n??''),cardTitle=t.isBotPractice===true?'Каспер':(/стол/i.test(rawTitle)?rawTitle:'Стол '+rawTitle);
      const visibleSpectatorCount=(Array.isArray(t.sp)?t.sp:[]).filter(id=>{const p=findP(id);return p&&!isCloakHiddenFromCurrentPlayer(p)}).length;
-     return '<div class="'+cardClasses+'" data-galma-table-id="'+String(t.id)+'" onclick="openPrev(\''+String(t.id)+'\')">'+(hasContactAtTable?'<div class="table-contact-row"><img src="contact_icon.webp.webp" alt="" aria-label="Друг в контактах"></div>':'')+'<div class="table-topline"><div class="table-title">'+escChat(cardTitle)+'</div>'+(visibleSpectatorCount?'<div class="eye" aria-label="Зрители">👁️ '+visibleSpectatorCount+'</div>':'')+'</div><div class="table-players">'+player(t.isBotPractice===true?null:p1)+'<span class="table-duel-mark" aria-hidden="true">✦</span>'+player(t.isBotPractice===true?GALMA_HOME_BLOCKER_BOT:p2)+'</div></div>';
+     return '<div class="'+cardClasses+'" data-galma-table-id="'+String(t.id)+'" onclick="openPrev(\''+String(t.id)+'\')"><div class="table-topline"><div class="table-title">'+escChat(cardTitle)+'</div>'+(visibleSpectatorCount?'<div class="eye" aria-label="Зрители">👁️ '+visibleSpectatorCount+'</div>':'')+'</div><div class="table-players">'+player(t.isBotPractice===true?null:p1)+'<span class="table-duel-mark" aria-hidden="true">'+(hasContactAtTable?'<img class="peek-friend-over-star" src="contact_icon.webp.webp" alt="Друг за столом">':'')+'✦</span>'+player(t.isBotPractice===true?GALMA_HOME_BLOCKER_BOT:p2)+'</div></div>';
    }).join('');
    const labs=window.galmaLab&&typeof window.galmaLab.cardMarkup==='function'?window.galmaLab.cardMarkup():'';
    const gambits=window.galmaGoldGambitQuickPeekMarkup&&typeof window.galmaGoldGambitQuickPeekMarkup==='function'?window.galmaGoldGambitQuickPeekMarkup():'';
@@ -24982,6 +24982,28 @@ function setClubRulesTab(tab){
 }
 </style>
 
+
+<style id="galma-quick-hall-avatar-friend-observatory-final">
+/* Quick hall only: preserve avatar proportions inside the circular shells. */
+#mPeek #peekBox .peek-regular-burgundy-card .table-player>.ava-xs,
+#mPeek #peekBox #casperPeekCard .peek-casper-player>.peek-hall-avatar{width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important;max-width:48px!important;max-height:48px!important;flex:0 0 48px!important;border-radius:50%!important;overflow:hidden!important;box-sizing:border-box!important}
+#mPeek #peekBox .peek-regular-burgundy-card .table-player>.ava-xs img,
+#mPeek #peekBox #casperPeekCard .peek-casper-player>.peek-hall-avatar img{display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;object-position:center!important;border-radius:50%!important;clip-path:circle(50% at 50% 50%)!important}
+/* The friend badge belongs above the central star, not in a card corner. */
+#mPeek #peekBox .peek-regular-burgundy-card.has-contact-spectator:after{content:none!important;display:none!important}
+#mPeek #peekBox .peek-regular-burgundy-card .peek-friend-over-star{display:block!important;width:17px!important;height:17px!important;object-fit:contain!important;margin:0 auto 2px!important;filter:drop-shadow(0 1px 2px #000)!important}
+#mPeek #peekBox .peek-regular-burgundy-card .table-duel-mark{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:0!important;padding-top:0!important;align-self:center!important}
+/* Observatory preview: use the same leather card surface as the main hall, without its picture-frame overlay. */
+#mPeek #peekBox .lab-hall-card{position:relative!important;overflow:hidden!important;border:1px solid rgba(202,158,96,.48)!important;border-radius:13px!important;background:radial-gradient(ellipse at 10% 0,rgba(111,47,52,.25),transparent 55%),linear-gradient(145deg,rgba(42,25,24,.97),rgba(13,10,10,.99))!important;box-shadow:0 8px 22px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,225,177,.08)!important}
+#mPeek #peekBox .lab-hall-card .lab-card-frame-overlay{display:none!important}
+#mPeek #peekBox .lab-hall-card:before,#mPeek #peekBox .lab-hall-card:after{pointer-events:none!important}
+#mPeek #peekBox .lab-hall-card .table-contact-row{position:absolute!important;top:4px!important;right:6px!important;left:auto!important;bottom:auto!important;z-index:12!important}
+#mPeek #peekBox .lab-hall-card.has-contact-spectator:after{content:none!important;display:none!important}
+#mPeek #peekBox .lab-hall-card .table-players{position:relative!important;z-index:2!important}
+#mPeek #peekBox .lab-hall-card .table-players>*{position:relative!important;z-index:2!important}
+#mPeek #peekBox .lab-hall-card .table-topline{position:relative!important;z-index:2!important}
+#mPeek #peekBox .lab-hall-card .eye{position:relative!important;z-index:3!important;pointer-events:auto!important}
+</style>
 </body>
 </html>
 
