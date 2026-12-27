@@ -26896,3 +26896,426 @@ function setClubRulesTab(tab){
 #mPeek #peekBox #casperPeekCard .peek-casper-player>.ava-xs.ring-red,
 #mPeek #peekBox .peek-hall-avatar.ring-red {border:1.5px solid #b52438!important;box-shadow:0 0 0 1px #16090d,0 0 0 2.5px #b52438,0 0 12px 4px rgba(185,30,52,.39),0 0 21px 7px rgba(150,20,38,.17)!important}
 </style>
+<style id="galma-desktop-landscape-tablet-parity-v1">
+/* Desktop receives the proven landscape-tablet game composition; touch and portrait layouts remain independent. */
+@media(min-width:1100px) and (orientation:landscape) and (pointer:fine){
+  #vGame:not(.fs-layout) #landscapePlayers{
+    grid-column:1!important;grid-row:4/6!important;
+    display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+    grid-template-rows:auto minmax(0,1fr)!important;gap:6px 12px!important;
+    align-items:start!important;min-width:0!important;min-height:0!important;width:100%!important;
+  }
+}
+</style>
+<style id="galma-tablet-landscape-fullscreen-layout-v1-desktop-parity">
+/* Планшет горизонтально: игроки слева, доска по центру, действия по краям. */
+@media(min-width:1100px) and (orientation:landscape) and (pointer:fine){
+  #vGame.fs-layout{
+    grid-template-columns:minmax(190px,24vw) minmax(0,1fr) 58px!important;
+    grid-template-rows:minmax(118px,21dvh) minmax(0,1fr)!important;
+    gap:8px!important;
+    padding:calc(10px + env(safe-area-inset-top)) 10px calc(12px + env(safe-area-inset-bottom))!important;
+  }
+  #vGame.fs-layout #topStrip{
+    grid-column:1!important;grid-row:1!important;
+    align-self:stretch!important;justify-content:flex-start!important;
+    align-items:stretch!important;text-align:left!important;
+    min-width:0!important;min-height:0!important;
+    padding:10px!important;gap:8px!important;overflow:visible!important;
+  }
+  #vGame.fs-layout #botStrip{
+    grid-column:1!important;grid-row:2!important;
+    align-self:stretch!important;justify-content:center!important;
+    align-items:stretch!important;text-align:left!important;
+    min-width:0!important;min-height:0!important;
+    padding:10px!important;gap:8px!important;overflow:visible!important;
+  }
+  #vGame.fs-layout #topStrip>div:first-child,
+  #vGame.fs-layout #botStrip>div:first-child{
+    display:flex!important;flex-direction:row!important;
+    align-items:center!important;justify-content:flex-start!important;
+    gap:12px!important;width:100%!important;min-width:0!important;
+  }
+  #vGame.fs-layout #topStrip .ava-xs,
+  #vGame.fs-layout #botStrip .ava-xs{
+    flex:0 0 78px!important;width:78px!important;height:78px!important;
+    min-width:78px!important;min-height:78px!important;
+    font-size:34px!important;overflow:hidden!important;
+  }
+  #vGame.fs-layout #topStrip .ava-xs img,
+  #vGame.fs-layout #botStrip .ava-xs img{
+    width:100%!important;height:100%!important;
+    object-fit:contain!important;object-position:center center!important;
+    padding:3px!important;transform:none!important;
+  }
+  #vGame.fs-layout #topNick,#vGame.fs-layout #botNick{
+    display:block!important;max-width:100%!important;
+    font-size:clamp(15px,2.1vh,20px)!important;
+    line-height:1.2!important;white-space:normal!important;
+    overflow-wrap:anywhere!important;
+  }
+  #vGame.fs-layout #topRating,#vGame.fs-layout #botRating{
+    font-size:clamp(14px,1.8vh,17px)!important;
+    line-height:1.25!important;margin-top:3px!important;
+  }
+  #vGame.fs-layout #topRoleCol,#vGame.fs-layout #botRoleCol{
+    font-size:clamp(13px,1.6vh,16px)!important;line-height:1.2!important;
+  }
+  #vGame.fs-layout #topStrip .clock-panel,
+  #vGame.fs-layout #botStrip .clock-panel{
+    display:flex!important;flex-direction:column!important;
+    gap:8px!important;width:100%!important;
+    text-align:left!important;font-size:clamp(14px,1.8vh,17px)!important;
+    line-height:1.3!important;white-space:normal!important;
+  }
+  #vGame.fs-layout #topStrip .clock-panel>div,
+  #vGame.fs-layout #botStrip .clock-panel>div{
+    display:flex!important;align-items:center!important;
+    flex-wrap:wrap!important;gap:5px!important;
+  }
+  #vGame.fs-layout #topStrip .clock-panel b,
+  #vGame.fs-layout #botStrip .clock-panel b{
+    font-size:clamp(17px,2.2vh,21px)!important;
+  }
+  #vGame.fs-layout #topStrip .bar-bg,
+  #vGame.fs-layout #botStrip .bar-bg{
+    flex:1 1 100%!important;width:100%!important;
+    max-width:none!important;height:6px!important;margin:2px 0 0!important;
+  }
+  #vGame.fs-layout .arena{display:contents!important}
+  #vGame.fs-layout .move-box{
+    grid-column:2!important;grid-row:1!important;
+    width:100%!important;min-width:0!important;
+    align-self:center!important;justify-self:stretch!important;
+    box-sizing:border-box!important;padding:7px 12px!important;
+    margin:0!important;display:grid!important;
+    grid-template-columns:1fr!important;grid-template-rows:auto auto!important;
+    gap:5px!important;overflow:visible!important;
+  }
+  #vGame.fs-layout .move-count{
+    grid-column:1!important;width:100%!important;
+    display:flex!important;align-items:center!important;
+    justify-content:center!important;gap:12px!important;
+  }
+  #vGame.fs-layout .move-count>div:first-child{
+    font-size:clamp(13px,1.7vh,16px)!important;white-space:nowrap!important;
+  }
+  #vGame.fs-layout #myMoveBig{
+    font-size:clamp(22px,3.2vh,30px)!important;
+    line-height:1!important;margin:0!important;
+  }
+  #vGame.fs-layout #moveDrawHome{
+    display:flex!important;flex-direction:row!important;
+    justify-content:space-between!important;align-items:center!important;
+    gap:12px!important;width:100%!important;min-width:0!important;
+  }
+  #vGame.fs-layout #moveDrawHome button{
+    flex:0 1 auto!important;width:auto!important;min-width:100px!important;
+    min-height:36px!important;padding:7px 12px!important;
+    font-size:clamp(13px,1.7vh,16px)!important;
+  }
+  #vGame.fs-layout #moveDrawHome button.hidden{display:none!important}
+  #vGame.fs-layout .move-box>button{display:none!important}
+  #vGame.fs-layout .board-wrap{
+    grid-column:2!important;grid-row:2!important;
+    justify-self:center!important;align-self:center!important;
+    width:min(100%,calc(100dvh - 165px))!important;
+    height:auto!important;max-width:none!important;max-height:100%!important;
+    aspect-ratio:1!important;margin:0!important;
+    padding:clamp(8px,1.2vmin,14px)!important;
+  }
+  body.fs-mode #btnExitFS{
+    left:auto!important;right:10px!important;
+    top:50%!important;bottom:auto!important;
+    transform:translateY(-50%)!important;
+    min-height:40px!important;padding:9px 7px!important;
+    max-width:54px!important;white-space:normal!important;
+    text-align:center!important;line-height:1.15!important;
+  }
+}
+</style>
+<style id="galma-tablet-landscape-fullscreen-player-stack-and-exit-v2-desktop-parity">
+/* Планшет горизонтально: карточка игрока и часы строго вертикальными блоками. */
+@media(min-width:1100px) and (orientation:landscape) and (pointer:fine){
+  #vGame.fs-layout{
+    grid-template-columns:minmax(205px,25vw) minmax(0,1fr) 116px!important;
+  }
+  #vGame.fs-layout #topStrip,
+  #vGame.fs-layout #botStrip{
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:stretch!important;
+    justify-content:center!important;
+    gap:10px!important;
+    padding:10px 8px!important;
+    text-align:left!important;
+    overflow:visible!important;
+  }
+  #vGame.fs-layout #topStrip>div:first-child,
+  #vGame.fs-layout #botStrip>div:first-child{
+    display:flex!important;
+    flex-direction:row!important;
+    align-items:center!important;
+    justify-content:flex-start!important;
+    gap:10px!important;
+    width:100%!important;
+    min-width:0!important;
+  }
+  #vGame.fs-layout #topStrip .ava-xs,
+  #vGame.fs-layout #botStrip .ava-xs{
+    flex:0 0 68px!important;
+    width:68px!important;height:68px!important;
+    min-width:68px!important;min-height:68px!important;
+  }
+  #vGame.fs-layout #topStrip>div:first-child>div:last-child,
+  #vGame.fs-layout #botStrip>div:first-child>div:last-child{
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:flex-start!important;
+    justify-content:center!important;
+    gap:3px!important;
+    min-width:0!important;
+    flex:1 1 auto!important;
+  }
+  #vGame.fs-layout #topNick,#vGame.fs-layout #botNick{
+    font-size:clamp(15px,2vh,19px)!important;
+    line-height:1.15!important;
+    overflow-wrap:anywhere!important;
+  }
+  #vGame.fs-layout #topRating,#vGame.fs-layout #botRating{
+    font-size:clamp(14px,1.8vh,17px)!important;
+    margin:0!important;
+  }
+  #vGame.fs-layout #topRoleCol,#vGame.fs-layout #botRoleCol{
+    font-size:clamp(13px,1.65vh,16px)!important;
+    margin:0!important;
+  }
+  #vGame.fs-layout #topStrip .clock-panel,
+  #vGame.fs-layout #botStrip .clock-panel{
+    display:block!important;
+    width:100%!important;
+    text-align:left!important;
+    font-size:clamp(14px,1.8vh,17px)!important;
+    line-height:1.2!important;
+    white-space:normal!important;
+  }
+  #vGame.fs-layout #topStrip .clock-panel>div,
+  #vGame.fs-layout #botStrip .clock-panel>div{
+    display:block!important;
+    width:100%!important;
+    margin:0 0 7px!important;
+    text-align:left!important;
+  }
+  #vGame.fs-layout #topStrip .clock-panel b,
+  #vGame.fs-layout #botStrip .clock-panel b{
+    display:inline-block!important;
+    font-size:clamp(16px,2vh,20px)!important;
+    margin-left:4px!important;
+  }
+  #vGame.fs-layout #topStrip .clock-panel .bar-bg,
+  #vGame.fs-layout #botStrip .clock-panel .bar-bg{
+    display:block!important;
+    width:100%!important;
+    max-width:none!important;
+    height:6px!important;
+    margin:4px 0 0!important;
+  }
+  body.fs-mode #btnExitFS{
+    left:auto!important;right:6px!important;
+    top:50%!important;bottom:auto!important;
+    transform:translateY(-50%)!important;
+    box-sizing:border-box!important;
+    display:flex!important;
+    align-items:center!important;
+    justify-content:center!important;
+    width:104px!important;max-width:104px!important;
+    min-width:104px!important;min-height:58px!important;
+    padding:8px 6px!important;
+    white-space:normal!important;
+    overflow:visible!important;
+    text-align:center!important;
+    font-size:12px!important;
+    line-height:1.2!important;
+    overflow-wrap:normal!important;
+  }
+}
+</style>
+<style id="galma-tablet-landscape-fullscreen-player-panels-and-coordinates-v3-desktop-parity">
+/* Планшет горизонтально, полный экран: свободные панели игроков и читаемые координаты доски. */
+@media(min-width:1100px) and (orientation:landscape) and (pointer:fine){
+  #vGame.fs-layout #topStrip,
+  #vGame.fs-layout #botStrip{
+    background:transparent!important;
+    border:0!important;
+    outline:0!important;
+    box-shadow:none!important;
+    overflow:visible!important;
+  }
+  #vGame.fs-layout #topStrip .ava-xs,
+  #vGame.fs-layout #botStrip .ava-xs,
+  #vGame.fs-layout #topStrip #topAva,
+  #vGame.fs-layout #botStrip #botAva{
+    overflow:visible!important;
+    clip-path:none!important;
+    -webkit-clip-path:none!important;
+    isolation:isolate!important;
+  }
+  #vGame.fs-layout #topStrip .ava-xs img,
+  #vGame.fs-layout #botStrip .ava-xs img{
+    border-radius:50%!important;
+    object-fit:contain!important;
+    object-position:center!important;
+  }
+  #vGame.fs-layout #boardWrap #ranksCol,
+  #vGame.fs-layout #boardWrap #filesRow{
+    font-size:clamp(16px,2.5vh,23px)!important;
+    line-height:1!important;
+  }
+  #vGame.fs-layout #boardWrap #ranksCol>span,
+  #vGame.fs-layout #boardWrap #filesRow>span{
+    font-size:inherit!important;
+    line-height:1!important;
+  }
+}
+</style>
+<style id="galma-tablet-landscape-fullscreen-board-expand-v3-desktop-parity">
+/* Горизонтальный планшет, полный режим: оставляем запас вокруг доски, чтобы декоративная рамка целиком помещалась на экране. */
+@media(min-width:1100px) and (orientation:landscape) and (pointer:fine){
+  #vGame.fs-layout .board-wrap{
+    grid-column:2!important;
+    grid-row:2!important;
+    justify-self:center!important;
+    align-self:center!important;
+    width:min(100%,calc(100dvh - 180px))!important;
+    height:auto!important;
+    min-width:0!important;
+    max-width:100%!important;
+    max-height:100%!important;
+    aspect-ratio:1/1!important;
+    box-sizing:border-box!important;
+    margin:0!important;
+  }
+}
+/* В круге показываем аватар целиком, не отрезая края исходной картинки. */
+@media(min-width:1100px) and (orientation:landscape) and (pointer:fine){
+  #vGame.fs-layout #topStrip #topAva img,
+  #vGame.fs-layout #botStrip #botAva img{
+    width:100%!important;
+    height:100%!important;
+    object-fit:contain!important;
+    object-position:center!important;
+    padding:0!important;
+    clip-path:none!important;
+    -webkit-clip-path:none!important;
+    border-radius:50%!important;
+  }
+}
+</style>
+<style id="galma-tablet-landscape-compact-coordinates-and-side-by-side-players-v1-desktop-parity">
+/* Обычный режим горизонтального планшета: игроки по краям общей верхней строки, доска ниже. */
+@media(min-width:1100px) and (orientation:landscape) and (pointer:fine){
+  #vGame:not(.fs-layout) #landscapePlayers{
+    grid-column:1!important;
+    grid-row:4/6!important;
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+    grid-template-rows:auto minmax(0,1fr)!important;
+    gap:6px 12px!important;
+    align-items:start!important;
+    min-width:0!important;
+    min-height:0!important;
+    width:100%!important;
+  }
+  #vGame:not(.fs-layout) #topStrip{grid-column:1!important;grid-row:1!important}
+  #vGame:not(.fs-layout) #botStrip{grid-column:2!important;grid-row:1!important}
+  #vGame:not(.fs-layout) #landscapePlayers .arena{
+    grid-column:1/3!important;grid-row:2!important;
+    justify-content:center!important;min-width:0!important;min-height:0!important;
+    margin:0!important;
+  }
+  /* Наш игрок: аватар у левого края, затем данные, затем таймеры. */
+  #vGame:not(.fs-layout) #topStrip{
+    display:flex!important;flex-direction:row!important;
+    justify-content:flex-start!important;align-items:center!important;
+    gap:9px!important;width:100%!important;min-width:0!important;
+    box-sizing:border-box!important;padding:5px 7px!important;margin:0!important;
+  }
+  #vGame:not(.fs-layout) #topStrip>div:first-child{
+    display:flex!important;flex-direction:row!important;
+    align-items:center!important;gap:8px!important;
+    flex:0 1 auto!important;min-width:0!important;
+  }
+  #vGame:not(.fs-layout) #topStrip>div:first-child>div:last-child{
+    display:flex!important;flex-direction:column!important;
+    align-items:flex-start!important;justify-content:center!important;
+    text-align:left!important;min-width:0!important;
+  }
+  #vGame:not(.fs-layout) #topStrip .clock-panel{
+    flex:1 1 105px!important;min-width:88px!important;
+    display:flex!important;flex-direction:column!important;
+    justify-content:center!important;text-align:left!important;
+    font-size:10px!important;line-height:1.15!important;
+  }
+  /* Соперник: таймеры слева, данные, затем аватар у правого края. */
+  #vGame:not(.fs-layout) #botStrip{
+    display:flex!important;flex-direction:row-reverse!important;
+    justify-content:flex-start!important;align-items:center!important;
+    gap:9px!important;width:100%!important;min-width:0!important;
+    box-sizing:border-box!important;padding:5px 7px!important;margin:0!important;
+  }
+  #vGame:not(.fs-layout) #botStrip>div:first-child{
+    display:flex!important;flex-direction:row-reverse!important;
+    align-items:center!important;gap:8px!important;
+    flex:0 1 auto!important;min-width:0!important;
+  }
+  #vGame:not(.fs-layout) #botStrip>div:first-child>div:last-child{
+    display:flex!important;flex-direction:column!important;
+    align-items:flex-end!important;justify-content:center!important;
+    text-align:right!important;min-width:0!important;
+  }
+  #vGame:not(.fs-layout) #botStrip .clock-panel{
+    flex:1 1 105px!important;min-width:88px!important;
+    display:flex!important;flex-direction:column!important;
+    justify-content:center!important;text-align:right!important;
+    font-size:10px!important;line-height:1.15!important;
+  }
+  /* Не уменьшаем аватары: возвращаем прежний размер 76px. */
+  #vGame:not(.fs-layout) #topStrip .ava-xs,
+  #vGame:not(.fs-layout) #botStrip .ava-xs{
+    width:76px!important;height:76px!important;
+    min-width:76px!important;min-height:76px!important;
+    max-width:76px!important;max-height:76px!important;
+    flex:0 0 76px!important;
+  }
+  #vGame:not(.fs-layout) #topNick,
+  #vGame:not(.fs-layout) #botNick{
+    display:block!important;max-width:100%!important;
+    overflow:hidden!important;text-overflow:ellipsis!important;
+    white-space:nowrap!important;font-size:clamp(11px,1.15vw,14px)!important;
+    line-height:1.15!important;
+  }
+  #vGame:not(.fs-layout) #topRating,
+  #vGame:not(.fs-layout) #botRating,
+  #vGame:not(.fs-layout) #topRoleCol,
+  #vGame:not(.fs-layout) #botRoleCol{
+    font-size:clamp(10px,1vw,12px)!important;line-height:1.2!important;
+  }
+  #vGame:not(.fs-layout) #topStrip .clock-panel>div,
+  #vGame:not(.fs-layout) #botStrip .clock-panel>div{
+    display:block!important;width:100%!important;margin:0 0 4px!important;
+    white-space:nowrap!important;
+  }
+  #vGame:not(.fs-layout) #topStrip .clock-panel .bar-bg,
+  #vGame:not(.fs-layout) #botStrip .clock-panel .bar-bg{
+    display:block!important;width:100%!important;max-width:none!important;
+    height:5px!important;margin:2px 0 0!important;
+  }
+  #vGame:not(.fs-layout) #boardWrap #ranksCol,
+  #vGame:not(.fs-layout) #boardWrap #filesRow{
+    font-size:clamp(12px,1.35vw,16px)!important;
+    font-weight:700!important;line-height:1!important;
+  }
+  #vGame:not(.fs-layout) #boardWrap #ranksCol>span,
+  #vGame:not(.fs-layout) #boardWrap #filesRow>span{font-size:inherit!important}
+}
+</style>
