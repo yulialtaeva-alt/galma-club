@@ -23727,8 +23727,9 @@ window.galmaCasperSeatFromPeek=async function(){
       if(typeof quitT==='function'){await quitT();const afterLeave=document.getElementById('vGame');if(afterLeave&&!afterLeave.classList.contains('hidden')&&curT&&String(curT.id)!==id){if(typeof pop==='function')pop('Не удалось освободить стол','Сервер ещё не подтвердил выход с прежнего стола. Каспер пока не запускается.',true);return;}}
     }
     const started=await start();
+    if(started!==true)return;
     const target=typeof curT!=='undefined'?curT:null,view=document.getElementById('vGame');
-    if(started===true&&target&&String(target.id)===id&&target.casperSessionId&&view&&!view.classList.contains('hidden')){if(typeof hide==='function'){hide('mPeek');hide('mCasperRoster');}return;}
+    if(target&&String(target.id)===id&&target.casperSessionId&&view&&!view.classList.contains('hidden')){if(typeof hide==='function'){hide('mPeek');hide('mCasperRoster');}return;}
     if(typeof pop==='function')pop('Не удалось пересесть к Касперу','Сервер пока не подтвердил начало партии. Обновите список и попробуйте ещё раз.',true);
   }catch(error){console.error('Quick hall Casper seating failed:',error);if(typeof pop==='function')pop('Не удалось пересесть к Касперу','Переход не был подтверждён сервером. Попробуйте ещё раз чуть позже.',true);}
   finally{if(button&&button.isConnected){button.disabled=false;button.textContent='Сесть';}}
