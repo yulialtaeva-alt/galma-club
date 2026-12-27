@@ -20018,7 +20018,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         // Apply actionable challenge/seat transitions from the realtime payload
         // immediately; the full hall refresh may be busy with roster/history work.
         if(row&&rowId){
-          if(row.status==='closed'&&String(previewTableId||'')===rowId){hide('mPrev');hide('mConv');hide('mPeek');hide('mCasperRoster');previewTableId=null;}
+          const previewTable=tbls.find(t=>String(t.id)===String(previewTableId||'')||String(t.serverId||'')===String(previewTableId||''));
+          if(row.status==='closed'&&previewTableId&&(String(previewTableId)===rowId||previewTable&&(String(previewTable.id)===rowId||String(previewTable.serverId||'')===rowId))){hide('mPrev');hide('mConv');hide('mPeek');hide('mCasperRoster');previewTableId=null;}
           const knownTable=tbls.find(t=>t&&t.serverBacked&&String(t.id)===rowId);
           const isFreshRevision=!knownTable||Number(row.revision||0)>=Number(knownTable.serverRevision||0);
           const uidNow=String(me&&me.id||'');
@@ -20640,7 +20641,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     }
   }
   function syncServerActive(rows){
-    const previewRow=(rows||[]).find(x=>String(x.id)===String(previewTableId||''));
+    const previewTable=tbls.find(t=>String(t.id)===String(previewTableId||'')||String(t.serverId||'')===String(previewTableId||''));
+    const previewRow=(rows||[]).find(x=>String(x.id)===String(previewTableId||'')||(previewTable&&String(x.id)===String(previewTable.serverId||'')));
     if(previewTableId&&previewRow&&previewRow.status==='closed'){hide('mPrev');hide('mConv');hide('mPeek');hide('mCasperRoster');previewTableId=null;}
     if(!curT||!curT.serverBacked)return;
     const row=(rows||[]).find(x=>String(x.id)===String(curT.id));
@@ -23275,13 +23277,14 @@ async function refreshRemoteProfiles(){
   Array.from(host.children).forEach(el=>{const heading=el.querySelector('b')?.textContent?.trim()||'';const tableTitle=el.querySelector('.table-title')?.textContent?.trim()||'';const text=(el.innerText||el.textContent||'').trim();if(el.dataset.casperCard==='1'||tableTitle==='Каспер'||/^Каспер(?:\s|$|·|—)/i.test(heading)||(/^Каспер(?:\s|$|·|—)/i.test(text)&&el.querySelector('button')))el.remove();});
   const invite=canInviteFromCurrentTable();
   const bot=GALMA_HOME_BLOCKER_BOT,player=me&&me.id&&roster.some(p=>String(p.id)===String(me.id))?me:null;
-  const person=p=>p?'<span class="peek-casper-player"><span class="ava-xs peek-hall-avatar '+publicRatingStyle(p,'m3x4').c+'" style="width:58px;height:58px;min-width:58px;min-height:58px;flex:0 0 58px;padding:0">'+avaH(p)+'</span><span class="peek-hall-player-copy"><b>'+esc(p.nick)+'</b><strong>'+(p===bot?'1800':displayRating(p))+'</strong></span></span>':'';
+  const person=p=>p?'<span class="peek-casper-player"><span class="ava-xs peek-hall-avatar '+publicRatingStyle(p,'total').c+'" style="width:58px;height:58px;min-width:58px;min-height:58px;flex:0 0 58px;padding:0">'+avaH(p)+'</span><span class="peek-hall-player-copy"><b>'+esc(p.nick)+'</b><strong>'+(p===bot?'1800':displayRating(p))+'</strong></span></span>':'';
   const card=document.createElement('div');card.className='box';card.id='casperPeekCard';card.dataset.casperCard='1';card.style.padding='9px';
-  card.style.position='relative';card.style.background='radial-gradient(ellipse at 50% 0%,rgba(83,40,35,.30),transparent 58%),linear-gradient(145deg,#090708 0%,#160b0d 48%,#080607 100%)';card.style.border='1px solid rgba(198,151,91,.38)';card.style.boxShadow='inset 0 0 24px rgba(0,0,0,.72),0 8px 20px rgba(0,0,0,.55)';card.innerHTML='<div class="casper-peek-club-description" style="text-align:center;padding:5px 8px 10px;margin:0 0 8px;border-bottom:1px solid rgba(190,151,105,.22)"><b style="display:block;color:#e8c88e;font-size:13px;margin-bottom:4px">Клубный бот-соперник</b><span style="display:block;color:#d8c5a8;font-size:12px;line-height:1.5">Я клубный призрак: появляюсь без стука, а шашки увожу вполне по-настоящему. Всегда готов сыграть партию!</span><strong style="display:block;color:#e6bd72;font-size:11px;margin-top:5px">Свободен и ждёт соперника</strong></div><div class="peek-hall-card-head" style="padding-right:72px"><b>Каспер — я клубный страж</b></div><div class="casper-peek-count" aria-label="Играют с Каспером: '+roster.length+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3.2 3.2 0 1 0 0-6.4A3.2 3.2 0 0 0 9 11Zm7.2-.5a2.7 2.7 0 1 0 0-5.4 2.7 2.7 0 0 0 0 5.4ZM2.8 19.2c.2-3.1 2.5-5.2 6.2-5.2s6 2.1 6.2 5.2v.6H2.8v-.6Zm13.3.6v-.7a6.1 6.1 0 0 0-1.6-3.9c.7-.5 1.6-.8 2.7-.8 2.5 0 4.1 1.6 4.3 4.2v1.2h-5.4Z" fill="currentColor"/></svg><b>'+roster.length+'</b></div>'+
+  card.style.position='relative';card.style.background='radial-gradient(ellipse at 50% 0%,rgba(83,40,35,.30),transparent 58%),linear-gradient(145deg,#090708 0%,#160b0d 48%,#080607 100%)';card.style.border='1px solid rgba(198,151,91,.38)';card.style.boxShadow='inset 0 0 24px rgba(0,0,0,.72),0 8px 20px rgba(0,0,0,.55)';card.innerHTML='<div class="peek-hall-card-head" style="padding-right:72px"><b>Каспер — я клубный страж</b></div><div class="casper-peek-count" aria-label="Играют с Каспером: '+roster.length+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3.2 3.2 0 1 0 0-6.4A3.2 3.2 0 0 0 9 11Zm7.2-.5a2.7 2.7 0 1 0 0-5.4 2.7 2.7 0 0 0 0 5.4ZM2.8 19.2c.2-3.1 2.5-5.2 6.2-5.2s6 2.1 6.2 5.2v.6H2.8v-.6Zm13.3.6v-.7a6.1 6.1 0 0 0-1.6-3.9c.7-.5 1.6-.8 2.7-.8 2.5 0 4.1 1.6 4.3 4.2v1.2h-5.4Z" fill="currentColor"/></svg><b>'+roster.length+'</b></div>'+
    '<div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:7px 0 9px">'+person(player)+'<span style="color:#c9ad7a">✦</span>'+person(bot)+'</div>'+
+   '<div class="casper-peek-club-description" style="text-align:left;padding:8px 4px 10px;margin:0 0 8px;border-top:1px solid rgba(190,151,105,.22);color:#d8c5a8;font-size:12px;line-height:1.55">Формат 3/4. Я клубный призрак: появляюсь без стука, а шашки увожу вполне по-настоящему. Всегда готов сыграть партию!</div>'+
    '<div style="display:flex;gap:7px;flex-wrap:wrap"><button type="button" style="flex:1;min-width:115px;padding:7px" onclick="galmaCasperSeatFromPeek()">Сесть</button><button type="button" class="sec" style="flex:1;min-width:135px;padding:7px" onclick="galmaCasperTogglePeekRoster()">Кто играет · '+roster.length+'</button></div>'+
    '<div id="casperPeekRoster" class="hidden" style="margin-top:7px">'+rosterMarkup(invite)+'</div>';
-  host.appendChild(card);
+  host.prepend(card);
   if(keepRosterOpen){const list=document.getElementById('casperPeekRoster');if(list)list.classList.remove('hidden');const toggle=card.querySelector('button.sec');if(toggle)toggle.textContent='Скрыть список';}
  }
  window.galmaCasperTogglePeekRoster=function(){
@@ -25258,7 +25261,7 @@ function setClubRulesTab(tab){
  };
  async function startCasperServerSession(){
   if(!me||!me.id||isGuest)return pop('Вход необходим','Для игры с Каспером войдите в клуб.',true);
-  if(gameLive&&curT&&String(curT.id)!==BOT_ID&&role==='player')return pop('Партия ещё идёт','Сначала завершите текущую партию или выйдите из неё.',true);
+  const activeGame=document.getElementById('vGame');if(gameLive&&activeGame&&!activeGame.classList.contains('hidden')&&curT&&String(curT.id)!==BOT_ID&&role==='player')return pop('Партия ещё идёт','Сначала завершите текущую партию или выйдите из неё.',true);
   const sb=client();if(!sb)return pop('Связь с клубом недоступна','Не удалось подключиться к серверу. Партия не запущена.',true);
   if(me.invisibilityCloak)try{await removeCloakForNormalPlay()}catch(error){return;}
   if(typeof ensureHomeBlockerTable==='function')ensureHomeBlockerTable();
@@ -25621,21 +25624,12 @@ function setClubRulesTab(tab){
 @media(max-width:767px){#mPeek #peekBox{grid-template-columns:minmax(0,1fr)!important;gap:10px!important}}
 </style>
 
-<style id="galma-casper-quick-peek-real-league-rings-v1">
-#peekBox #casperPeekCard .peek-casper-player>.ava-xs.ring-yellow{border:2.5px solid #d4af37!important;box-shadow:0 0 6px rgba(212,175,55,.35)!important}
-#peekBox #casperPeekCard .peek-casper-player>.ava-xs.ring-cyan{border:2.5px solid #0e7c7b!important;box-shadow:0 0 8px rgba(14,124,123,.5)!important}
-#peekBox #casperPeekCard .peek-casper-player>.ava-xs.ring-blue{border:2.5px solid #163a70!important;box-shadow:0 0 8px rgba(22,58,112,.55)!important}
-#peekBox #casperPeekCard .peek-casper-player>.ava-xs.ring-purple{border:2.5px solid #8c5ba8!important;box-shadow:0 0 9px rgba(140,91,168,.5)!important}
-#peekBox #casperPeekCard .peek-casper-player>.ava-xs.ring-green{border:2.5px solid #135e32!important;box-shadow:0 0 9px rgba(19,94,50,.55)!important}
-#peekBox #casperPeekCard .peek-casper-player>.ava-xs.ring-red{border:2.5px solid #a82020!important;box-shadow:0 0 11px rgba(168,32,32,.6),0 0 0 1px #d4af37!important}
-#peekBox #casperPeekCard .peek-casper-player>.ava-xs.ring-yellow,#peekBox #casperPeekCard .peek-casper-player>.ava-xs.ring-cyan,#peekBox #casperPeekCard .peek-casper-player>.ava-xs.ring-blue,#peekBox #casperPeekCard .peek-casper-player>.ava-xs.ring-purple,#peekBox #casperPeekCard .peek-casper-player>.ava-xs.ring-green,#peekBox #casperPeekCard .peek-casper-player>.ava-xs.ring-red{box-sizing:border-box!important;border-radius:50%!important;overflow:visible!important}
-</style>
 
-<style id="galma-quick-hall-actual-league-rings-v2">
-#peekBox .ring-yellow{border:2.5px solid #d4af37!important;box-shadow:0 0 6px rgba(212,175,55,.35)!important}
-#peekBox .ring-cyan{border:2.5px solid #0e7c7b!important;box-shadow:0 0 8px rgba(14,124,123,.5)!important}
-#peekBox .ring-blue{border:2.5px solid #163a70!important;box-shadow:0 0 8px rgba(22,58,112,.55)!important}
-#peekBox .ring-purple{border:2.5px solid #8c5ba8!important;box-shadow:0 0 9px rgba(140,91,168,.5)!important}
-#peekBox .ring-green{border:2.5px solid #135e32!important;box-shadow:0 0 9px rgba(19,94,50,.55)!important}
-#peekBox .ring-red{border:2.5px solid #a82020!important;box-shadow:0 0 11px rgba(168,32,32,.6),0 0 0 1px #d4af37!important}
+
+
+
+<style id="galma-casper-quick-card-position-v2">
+@media (min-width:700px){
+ #peekBox #casperPeekCard{display:block!important;width:min(100%,760px)!important;max-width:760px!important;margin:0 auto 18px!important;box-sizing:border-box!important}
+}
 </style>
