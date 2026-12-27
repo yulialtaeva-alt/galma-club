@@ -20205,8 +20205,18 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       const detail=String(error&&error.message||'');
       const networkFailure=/fetch failed|failed to fetch|network|timeout|load failed|galma_timeout:/i.test(detail);
       if(networkFailure){console.warn('Galma table creation will be retried after the hall refresh:',error);return;}
-      const message=/already at another table/i.test(detail)?'Вы уже участвуете в другом столе. Сначала выйдите из него.':
-        /rating requirement/i.test(detail)?'Ваш рейтинг ниже минимального для этого стола.':
+      if(/already at another table/i.test(detail)){
+        // The server may have committed the table/seat even when the client received
+        // a duplicate-membership response. Reconcile silently and reopen the existing seat.
+        try{
+          const {data:activeRows,error:activeReadError}=await sb.from('galma_tables').select('*').neq('status','closed').or('player1_id.eq.'+sessionUid+',player2_id.eq.'+sessionUid).order('created_at',{ascending:false}).limit(1);
+          if(activeReadError)throw activeReadError;
+          const activeRow=(activeRows||[])[0];
+          if(activeRow){const activeTable=mapServerTable(activeRow);tbls=[activeTable,...tbls.filter(table=>!table.serverBacked)];curT=activeTable;locallyExitedServerTables.delete(String(activeRow.id));hide('mCreate');enterServerTable(activeRow,'player');return;}
+        }catch(reconcileError){console.warn('Galma existing table reconciliation failed:',reconcileError);}
+        return;
+      }
+      const message=/rating requirement/i.test(detail)?'Ваш рейтинг ниже минимального для этого стола.':
         /permission|row-level|not allowed/i.test(detail)?'Сервер отклонил создание стола. Проверьте права доступа.':
         'Не удаётся установить устойчивое соединение с клубом через вашу текущую сеть. Попробуйте переподключиться или временно выбрать другую сеть. Если не получится, повторите попытку чуть позже. Мы продолжаем работать над стабильностью Гальмы. Спасибо за терпение!';
       pop('Не удалось создать стол',message,true);
@@ -25003,6 +25013,24 @@ function setClubRulesTab(tab){
 #mPeek #peekBox .lab-hall-card .table-players>*{position:relative!important;z-index:2!important}
 #mPeek #peekBox .lab-hall-card .table-topline{position:relative!important;z-index:2!important}
 #mPeek #peekBox .lab-hall-card .eye{position:relative!important;z-index:3!important;pointer-events:auto!important}
+</style>
+
+<style id="galma-quick-hall-unified-medallion-size-v2">
+/* All quick-hall avatars share one complete medallion size, including the league rim. */
+#mPeek #peekBox .peek-regular-burgundy-card .table-player>.ava-xs,
+#mPeek #peekBox #casperPeekCard .peek-casper-player>.peek-hall-avatar,
+#mPeek #peekBox .lab-hall-card .table-player>.ava-xs,
+#mPeek #peekBox .gambit-quick-card .ava-xs,
+#mPeek #peekBox .peek-hall-avatar{width:56px!important;height:56px!important;min-width:56px!important;min-height:56px!important;max-width:56px!important;max-height:56px!important;flex:0 0 56px!important;box-sizing:border-box!important;border-radius:50%!important;overflow:visible!important}
+#mPeek #peekBox .peek-regular-burgundy-card .table-player>.ava-xs>img,
+#mPeek #peekBox #casperPeekCard .peek-casper-player>.peek-hall-avatar>img,
+#mPeek #peekBox .lab-hall-card .table-player>.ava-xs>img,
+#mPeek #peekBox .gambit-quick-card .ava-xs>img,
+#mPeek #peekBox .peek-hall-avatar>img{display:block!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;object-position:center!important;border-radius:50%!important;clip-path:circle(50% at 50% 50%)!important}
+#mPeek #peekBox .peek-regular-burgundy-card .table-player>.ava-xs,
+#mPeek #peekBox #casperPeekCard .peek-casper-player>.peek-hall-avatar,
+#mPeek #peekBox .lab-hall-card .table-player>.ava-xs,
+#mPeek #peekBox .gambit-quick-card .ava-xs{padding:2px!important}
 </style>
 </body>
 </html>
