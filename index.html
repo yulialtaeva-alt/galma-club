@@ -19724,6 +19724,18 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       // Resolve the authoritative move path before applying a live-to-live board update,
       // otherwise the piece has already jumped and cannot be animated.
       if(!syncActiveEarly)syncServerActive(syncedRows);
+      // A successful full hall read that no longer contains the open table is
+      // authoritative too: RLS can hide a row after the server has released this user.
+      if(curT&&curT.serverBacked&&!syncedRows.some(row=>String(row.id)===String(curT.serverId||curT.id))){
+        const staleId=String(curT.serverId||curT.id);
+        locallyExitedServerTables.add(staleId);
+        if(serverChallengeTimer)clearInterval(serverChallengeTimer);
+        serverChallengeTimer=null;matchInvitePending=false;stopServerResultPolling();
+        serverChallengeShownKey='';hide('mMatchReply');hide('mRes');
+        resetTableFullscreen();clearRegularTableSession();stopOpponentWait();
+        closeGalmaTableRealtime();curT=null;activeTableId=null;gameLive=false;
+        hide('vGame');$('mainWrap').classList.add('hall-wide');show('vClub');
+      }
       const previousServerRows=tbls.filter(t=>t.serverBacked);
       const serverRows=syncedRows.filter(row=>row.status!=='closed').map(row=>{
         const mapped=mapServerTable(row);
