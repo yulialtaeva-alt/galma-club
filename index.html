@@ -28397,11 +28397,19 @@ body.fs-mode #btnExitFS{position:fixed!important;left:auto!important;right:6px!i
 
 
 <style id="galma-game-layer-over-hall-fix">
-/* Обычное окно партии должно перекрывать зал: зал позиционирован, а #vGame без слоя оставался под ним. */
+/* Обычный игровой стол — отдельное окно поверх зала, вне потока прокрутки страницы. */
 #vGame:not(.hidden):not(.fs-layout){
-  position:relative!important;
-  z-index:2!important;
+  position:fixed!important;
+  inset:0!important;
+  z-index:2000!important;
+  left:0!important;right:0!important;top:0!important;bottom:0!important;
+  width:100vw!important;min-width:0!important;max-width:none!important;
+  height:100dvh!important;min-height:0!important;
+  margin:0!important;transform:none!important;
+  overflow-y:auto!important;overflow-x:hidden!important;
+  box-sizing:border-box!important;
 }
+#vGame.hidden{display:none!important}
 </style>
 
 <style id="galma-lounge-overlay-and-wider-private-chat-v1">
