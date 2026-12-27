@@ -20121,13 +20121,6 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const uid=session&&session.user&&String(session.user.id);
     if(uid)startRealtime(uid);
     else if(event==='SIGNED_OUT'){
-      const signedOutUid=String(activeUid||'');
-      if(signedOutUid){
-        try{
-          const marker=JSON.parse(localStorage.getItem(galmaTabStorageKey(signedOutUid))||'null');
-          if(marker&&marker.id===galmaTabInstanceId)localStorage.removeItem(galmaTabStorageKey(signedOutUid));
-        }catch(e){}
-      }
       activeUid=null;
       if(syncPollTimer){clearInterval(syncPollTimer);syncPollTimer=null;}
       if(sessionWatchTimer){clearInterval(sessionWatchTimer);sessionWatchTimer=null;}
