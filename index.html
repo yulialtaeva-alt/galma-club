@@ -23712,7 +23712,7 @@ async function refreshRemoteProfiles(){
 
 <script id="galma-quick-peek-raut-runtime">
 window.galmaCasperSeatFromPeek=async function(){
-  const id=String(window.GALMA_HOME_BLOCKER_BOT&&window.GALMA_HOME_BLOCKER_BOT.id||(typeof BOT_ID!=='undefined'?BOT_ID:''));
+  const id='galma_home_blocker_3x4';
   const button=document.querySelector('#casperPeekCard button[onclick*="galmaCasperSeatFromPeek"]');
   if(!id){if(typeof pop==='function')pop('Каспер недоступен','Не удалось определить клубный стол. Обновите зал и попробуйте ещё раз.',true);return;}
   if(button){button.disabled=true;button.textContent='Пересаживаем…';}
@@ -24886,6 +24886,63 @@ function setClubRulesTab(tab){
 /* Casper is visually distinct from ordinary tables in the quick hall. */
 #mPeek #peekBox #casperPeekCard{background:radial-gradient(ellipse at 50% 0%,rgba(83,40,35,.30),transparent 58%),linear-gradient(145deg,#090708 0%,#160b0d 48%,#080607 100%)!important;border:1px solid rgba(198,151,91,.38)!important;box-shadow:inset 0 0 24px rgba(0,0,0,.72),0 8px 20px rgba(0,0,0,.55)!important}
 </style>
+
+<style id="galma-quick-hall-final-ring-and-casper-layout-repair">
+/* Casper spans the whole tablet/desktop grid row and is centered in that row. */
+@media(min-width:700px){
+ #mPeek #peekBox #casperPeekCard{
+  grid-column:1/-1!important;
+  justify-self:center!important;
+  width:min(100%,760px)!important;
+  max-width:760px!important;
+  margin:0 auto 18px!important;
+ }
+}
+/* The league ring is drawn on the avatar shell; do not clip its outer glow. */
+#mPeek #peekBox .peek-hall-avatar{
+ overflow:visible!important;
+}
+#mPeek #peekBox .peek-hall-avatar>img{
+ border-radius:50%!important;
+}
+/* Restore the real shared league ring after older quick-card rules removed it. */
+#mPeek #peekBox #casperPeekCard .peek-casper-player>.ava-xs.ring-yellow,
+#mPeek #peekBox .peek-hall-table-card .peek-hall-avatar.ring-yellow{
+ border:1.5px solid #d4a64e!important;
+ box-shadow:0 0 0 1px #16090d,0 0 0 2.5px #d4a64e,0 0 12px 4px rgba(229,189,119,.39),0 0 21px 7px rgba(196,152,68,.17)!important;
+}
+#mPeek #peekBox #casperPeekCard .peek-casper-player>.ava-xs.ring-cyan,
+#mPeek #peekBox .peek-hall-table-card .peek-hall-avatar.ring-cyan{
+ border:1.5px solid #2296a1!important;
+ box-shadow:0 0 0 1px #16090d,0 0 0 2.5px #2296a1,0 0 12px 4px rgba(32,150,162,.39),0 0 21px 7px rgba(22,114,124,.17)!important;
+}
+#mPeek #peekBox #casperPeekCard .peek-casper-player>.ava-xs.ring-blue,
+#mPeek #peekBox .peek-hall-table-card .peek-hall-avatar.ring-blue{
+ border:1.5px solid #163a70!important;
+ box-shadow:0 0 0 1px #16090d,0 0 0 2.5px #163a70,0 0 12px 4px rgba(22,58,112,.39),0 0 21px 7px rgba(22,58,112,.17)!important;
+}
+#mPeek #peekBox #casperPeekCard .peek-casper-player>.ava-xs.ring-purple,
+#mPeek #peekBox .peek-hall-table-card .peek-hall-avatar.ring-purple{
+ border:1.5px solid #8c5ba8!important;
+ box-shadow:0 0 0 1px #16090d,0 0 0 2.5px #8c5ba8,0 0 12px 4px rgba(140,91,168,.39),0 0 21px 7px rgba(140,91,168,.17)!important;
+}
+#mPeek #peekBox #casperPeekCard .peek-casper-player>.ava-xs.ring-green,
+#mPeek #peekBox .peek-hall-table-card .peek-hall-avatar.ring-green{
+ border:1.5px solid #135e32!important;
+ box-shadow:0 0 0 1px #16090d,0 0 0 2.5px #135e32,0 0 12px 4px rgba(19,94,50,.39),0 0 21px 7px rgba(19,94,50,.17)!important;
+}
+#mPeek #peekBox #casperPeekCard .peek-casper-player>.ava-xs.ring-red,
+#mPeek #peekBox .peek-hall-table-card .peek-hall-avatar.ring-red{
+ border:1.5px solid #a82020!important;
+ box-shadow:0 0 0 1px #16090d,0 0 0 2.5px #a82020,0 0 12px 4px rgba(168,32,32,.39),0 0 21px 7px rgba(168,32,32,.17)!important;
+}
+#mPeek #peekBox #casperPeekCard .peek-casper-player>.ava-xs.ring-black,
+#mPeek #peekBox .peek-hall-table-card .peek-hall-avatar.ring-black{
+ border:1.5px solid #2b2623!important;
+ box-shadow:0 0 0 1px #0a0909,0 0 0 2.5px #2b2623,0 0 11px 3px rgba(0,0,0,.75),0 0 16px 4px rgba(0,0,0,.92)!important;
+}
+</style>
+
 </body>
 </html>
 
