@@ -26436,3 +26436,116 @@ function setClubRulesTab(tab){
   display:inline-block!important;visibility:visible!important;opacity:1!important;
 }
 </style>
+
+
+<style id="galma-quick-hall-opponent-side-layout-v1">
+#peekBox .peek-regular-burgundy-card .table-players{
+ display:grid!important;
+ grid-template-columns:minmax(0,1fr) 18px minmax(0,1fr)!important;
+ align-items:center!important;
+ gap:4px!important;
+}
+#peekBox .peek-regular-burgundy-card .table-player{
+ display:flex!important;flex-direction:row!important;align-items:center!important;
+ justify-content:flex-start!important;gap:7px!important;
+ min-width:0!important;max-width:100%!important;
+}
+#peekBox .peek-regular-burgundy-card .table-player:last-child{
+ flex-direction:row!important;justify-content:flex-end!important;
+}
+#peekBox .peek-regular-burgundy-card .table-player>.ava-xs{
+ flex:0 0 54px!important;width:54px!important;height:54px!important;
+ min-width:54px!important;min-height:54px!important;
+}
+#peekBox .peek-regular-burgundy-card .peek-player-details{
+ display:flex!important;flex-direction:column!important;gap:3px!important;
+ min-width:0!important;max-width:calc(100% - 60px)!important;
+ text-align:left!important;align-items:flex-start!important;
+}
+#peekBox .peek-regular-burgundy-card .table-player:last-child .peek-player-details{
+ order:-1!important;text-align:right!important;align-items:flex-end!important;
+}
+#peekBox .peek-regular-burgundy-card .peek-player-details .table-nick{
+ display:block!important;max-width:100%!important;min-width:0!important;
+ white-space:normal!important;overflow-wrap:anywhere!important;
+ font-size:12px!important;line-height:1.15!important;
+}
+#peekBox .peek-regular-burgundy-card .peek-player-details .table-rating{
+ display:block!important;margin:0!important;font-size:12px!important;line-height:1.15!important;
+}
+#peekBox .peek-regular-burgundy-card .table-duel-mark{justify-self:center!important}
+@media(max-width:390px){
+ #peekBox .peek-regular-burgundy-card .table-player>.ava-xs{
+  flex-basis:48px!important;width:48px!important;height:48px!important;
+  min-width:48px!important;min-height:48px!important;
+ }
+ #peekBox .peek-regular-burgundy-card .table-player{gap:5px!important}
+ #peekBox .peek-regular-burgundy-card .peek-player-details{max-width:calc(100% - 52px)!important}
+ #peekBox .peek-regular-burgundy-card .peek-player-details .table-nick,
+ #peekBox .peek-regular-burgundy-card .peek-player-details .table-rating{font-size:11px!important}
+}
+</style>
+<script id="galma-quick-hall-opponent-side-layout-and-auto-close-v1">
+(function(){
+ 'use strict';
+ const modal=()=>document.getElementById('mPeek');
+ function arrangePlayers(){
+  const host=document.getElementById('peekBox');if(!host)return;
+  host.querySelectorAll('.peek-regular-burgundy-card .table-player').forEach(player=>{
+   if(player.querySelector('.ava-empty'))return;
+   const avatar=player.querySelector('.ava-xs');if(!avatar)return;
+   let details=player.querySelector(':scope > .peek-player-details');
+   if(!details){
+    details=document.createElement('span');details.className='peek-player-details';
+    const nick=player.querySelector(':scope > .table-nick');
+    const rating=player.querySelector(':scope > .table-rating');
+    if(nick)details.appendChild(nick);
+    if(rating)details.appendChild(rating);
+    player.appendChild(details);
+   }
+  });
+ }
+ let closeWatch=null;
+ function stopCloseWatch(){if(closeWatch){clearInterval(closeWatch);closeWatch=null;}}
+ function startCloseWatch(){
+  stopCloseWatch();
+  closeWatch=setInterval(()=>{
+   const el=modal();if(!el||el.classList.contains('hidden')){stopCloseWatch();return;}
+   const host=document.getElementById('peekBox');if(!host)return;
+   const cards=Array.from(host.querySelectorAll('.peek-regular-burgundy-card[data-galma-table-id]'));
+   if(!cards.length)return;
+   const allTables=Array.isArray(window.tbls)?window.tbls:[];
+   const closed=cards.some(card=>{
+    const id=String(card.getAttribute('data-galma-table-id')||'');
+    const table=allTables.find(t=>String(t.id)===id);
+    return !table||String(table.serverStatus||table.status||'active')==='closed';
+   });
+   if(closed){
+    stopCloseWatch();
+    if(typeof window.closeGambitHallPeek==='function')window.closeGambitHallPeek();
+    else{el.classList.add('hidden');el.style.setProperty('display','none','important');}
+   }
+  },700);
+ }
+ const oldOpen=window.openLabPeekHall;
+ if(typeof oldOpen==='function'){
+  window.openLabPeekHall=function(){
+   const result=oldOpen.apply(this,arguments);
+   arrangePlayers();
+   startCloseWatch();
+   return result;
+  };
+ }
+ const oldClose=window.closeGambitHallPeek;
+ window.closeGambitHallPeek=function(){
+  stopCloseWatch();
+  if(typeof oldClose==='function')return oldClose.apply(this,arguments);
+  const el=modal();if(el){el.classList.add('hidden');el.style.setProperty('display','none','important');}
+ };
+ document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible'&&modal()&&!modal().classList.contains('hidden')){
+   arrangePlayers();startCloseWatch();
+  }
+ });
+})();
+</script>
