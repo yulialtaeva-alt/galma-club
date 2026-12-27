@@ -19919,6 +19919,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       }
       if(typeof updateHdr==='function')updateHdr();
       refreshVisibleRatingText();
+      if(typeof window.galmaRefreshQuickPeekLeagueRings==='function')window.galmaRefreshQuickPeekLeagueRings();
     }catch(error){console.warn('Galma visible ratings refresh failed:',error);}
     finally{visibleRatingsRefreshBusy=false;}
   }
@@ -20017,6 +20018,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         // Apply actionable challenge/seat transitions from the realtime payload
         // immediately; the full hall refresh may be busy with roster/history work.
         if(row&&rowId){
+          if(row.status==='closed'&&String(previewTableId||'')===rowId){hide('mPrev');hide('mConv');hide('mPeek');hide('mCasperRoster');previewTableId=null;}
           const knownTable=tbls.find(t=>t&&t.serverBacked&&String(t.id)===rowId);
           const isFreshRevision=!knownTable||Number(row.revision||0)>=Number(knownTable.serverRevision||0);
           const uidNow=String(me&&me.id||'');
@@ -23302,6 +23304,16 @@ async function refreshRemoteProfiles(){
    pop('Не удалось отправить вызов',/no longer playing/i.test(msg)?'Игрок уже закончил партию с Каспером. Обнови список.':/already at another table/i.test(msg)?'Игрок уже находится за другим столом.':'Стол или приглашение уже изменились. Обнови список и попробуй ещё раз.',true);
   }
  };
+ window.galmaRefreshQuickPeekLeagueRings=function(){
+  const host=document.getElementById('peekBox');if(!host||!document.getElementById('mPeek')||document.getElementById('mPeek').classList.contains('hidden'))return;
+  host.querySelectorAll('.ava-xs[onclick]').forEach(avatar=>{
+   const onclick=avatar.getAttribute('onclick')||'',match=onclick.match(/(?:openPeekHallPlayerCard|openCard)\\(['\"]([^'\"]+)/);
+   if(!match)return;const player=findP(match[1]);if(!player)return;
+   avatar.classList.remove('ring-yellow','ring-cyan','ring-blue','ring-purple','ring-green','ring-red','ring-black','ring-joker');
+   const ring=publicRatingStyle(player,'total').c;if(ring)avatar.classList.add(...ring.split(/\\s+/).filter(Boolean));
+  });
+  renderPeek();
+ };
  function renderHallCard(){
   const grid=document.getElementById('tGrid');if(!grid||!me||!me.id||isGuest)return;
   let card=Array.from(grid.querySelectorAll('.t-card')).find(el=>(el.querySelector('.table-title')?.textContent||'').trim()==='Каспер');
@@ -25617,4 +25629,13 @@ function setClubRulesTab(tab){
 #peekBox #casperPeekCard .peek-casper-player>.ava-xs.ring-green{border:2.5px solid #135e32!important;box-shadow:0 0 9px rgba(19,94,50,.55)!important}
 #peekBox #casperPeekCard .peek-casper-player>.ava-xs.ring-red{border:2.5px solid #a82020!important;box-shadow:0 0 11px rgba(168,32,32,.6),0 0 0 1px #d4af37!important}
 #peekBox #casperPeekCard .peek-casper-player>.ava-xs.ring-yellow,#peekBox #casperPeekCard .peek-casper-player>.ava-xs.ring-cyan,#peekBox #casperPeekCard .peek-casper-player>.ava-xs.ring-blue,#peekBox #casperPeekCard .peek-casper-player>.ava-xs.ring-purple,#peekBox #casperPeekCard .peek-casper-player>.ava-xs.ring-green,#peekBox #casperPeekCard .peek-casper-player>.ava-xs.ring-red{box-sizing:border-box!important;border-radius:50%!important;overflow:visible!important}
+</style>
+
+<style id="galma-quick-hall-actual-league-rings-v2">
+#peekBox .ring-yellow{border:2.5px solid #d4af37!important;box-shadow:0 0 6px rgba(212,175,55,.35)!important}
+#peekBox .ring-cyan{border:2.5px solid #0e7c7b!important;box-shadow:0 0 8px rgba(14,124,123,.5)!important}
+#peekBox .ring-blue{border:2.5px solid #163a70!important;box-shadow:0 0 8px rgba(22,58,112,.55)!important}
+#peekBox .ring-purple{border:2.5px solid #8c5ba8!important;box-shadow:0 0 9px rgba(140,91,168,.5)!important}
+#peekBox .ring-green{border:2.5px solid #135e32!important;box-shadow:0 0 9px rgba(19,94,50,.55)!important}
+#peekBox .ring-red{border:2.5px solid #a82020!important;box-shadow:0 0 11px rgba(168,32,32,.6),0 0 0 1px #d4af37!important}
 </style>
