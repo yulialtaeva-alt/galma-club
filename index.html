@@ -19505,6 +19505,17 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const logoutButton = document.activeElement && document.activeElement.tagName === 'BUTTON' ? document.activeElement : null;
     const logoutButtonLabel = logoutButton ? logoutButton.textContent : '';
     if (logoutButton) { logoutButton.disabled = true; logoutButton.textContent = 'Выходим…'; }
+    // Guest cleanup must reach the server before its local Auth token is cleared.
+    if (isGuest) {
+      try {
+        try { stopGalmaLobbyChat(); } catch (error) { console.warn('Galma lobby stop failed:', error); }
+        try { stopGalmaPrivateMessages(); } catch (error) { console.warn('Galma private-message stop failed:', error); }
+        return await localLogout.apply(this, arguments);
+      } finally {
+        galmaLogoutRequestInFlight = false;
+        if (logoutButton && logoutButton.isConnected) { logoutButton.disabled = false; logoutButton.textContent = logoutButtonLabel; }
+      }
+    }
     try {
       try { stopGalmaLobbyChat(); } catch (error) { console.warn('Galma lobby stop failed:', error); }
       try { stopGalmaPrivateMessages(); } catch (error) { console.warn('Galma private-message stop failed:', error); }
