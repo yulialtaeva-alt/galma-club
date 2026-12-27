@@ -25710,6 +25710,55 @@ function setClubRulesTab(tab){
 #peekBox .t-card.lab-hall-card.peek-observatory-card .peek-observatory-viewer{display:inline-flex!important;align-items:center!important;gap:6px!important;color:#f1dfbd!important}
 @media(max-width:480px){#peekBox .t-card.lab-hall-card.peek-observatory-card{padding:12px 10px!important;min-height:142px!important}#peekBox .t-card.lab-hall-card.peek-observatory-card .table-player{gap:5px!important}#peekBox .t-card.lab-hall-card.peek-observatory-card .table-player .ava-xs{width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;flex-basis:36px!important}#peekBox .t-card.lab-hall-card.peek-observatory-card .table-player .table-nick{font-size:11px!important}}
 </style>
+<style id="galma-quick-observatory-card-parity-v1">
+#mPeek #peekBox .t-card.lab-hall-card.peek-observatory-card{
+ background:radial-gradient(ellipse at 18% 0,rgba(117,35,49,.24),transparent 58%),linear-gradient(145deg,#421a24,#291018 72%,#1b0d12)!important;
+ background-image:radial-gradient(ellipse at 18% 0,rgba(117,35,49,.24),transparent 58%),linear-gradient(145deg,#421a24,#291018 72%,#1b0d12)!important;
+ border:1px solid rgba(212,175,55,.38)!important;border-radius:12px!important;
+ box-shadow:0 7px 18px rgba(0,0,0,.42),inset 0 0 0 1px rgba(243,198,119,.08)!important;
+}
+#mPeek #peekBox .t-card.lab-hall-card.peek-observatory-card:before,
+#mPeek #peekBox .t-card.lab-hall-card.peek-observatory-card:after{display:none!important;content:none!important}
+#mPeek #peekBox .t-card.lab-hall-card.peek-observatory-card .table-player>.ava-xs{
+ position:relative!important;display:flex!important;align-items:center!important;justify-content:center!important;
+ box-sizing:border-box!important;border-radius:50%!important;overflow:visible!important;
+ background-clip:padding-box!important;outline:none!important;flex-shrink:0!important;
+}
+#mPeek #peekBox .t-card.lab-hall-card.peek-observatory-card .table-player>.ava-xs>img{
+ display:block!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;
+ border-radius:50%!important;object-fit:cover!important;clip-path:circle(50% at 50% 50%)!important;
+}
+#mPeek #peekBox .t-card.lab-hall-card.peek-observatory-card .table-player>.ava-xs.ring-yellow{border:1.5px solid #d4a64e!important;box-shadow:0 0 0 1px #16090d,0 0 0 2.5px #d4a64e,0 0 12px 4px rgba(229,189,119,.39),0 0 21px 7px rgba(196,152,68,.17)!important}
+#mPeek #peekBox .t-card.lab-hall-card.peek-observatory-card .table-player>.ava-xs.ring-cyan{border:1.5px solid #2296a1!important;box-shadow:0 0 0 1px #16090d,0 0 0 2.5px #2296a1,0 0 12px 4px rgba(32,150,162,.39),0 0 21px 7px rgba(22,114,124,.17)!important}
+#mPeek #peekBox .t-card.lab-hall-card.peek-observatory-card .table-player>.ava-xs.ring-blue{border:1.5px solid #163a70!important;box-shadow:0 0 0 1px #16090d,0 0 0 2.5px #163a70,0 0 12px 4px rgba(22,58,112,.39),0 0 21px 7px rgba(22,58,112,.17)!important}
+#mPeek #peekBox .t-card.lab-hall-card.peek-observatory-card .table-player>.ava-xs.ring-purple{border:1.5px solid #8c5ba8!important;box-shadow:0 0 0 1px #16090d,0 0 0 2.5px #8c5ba8,0 0 12px 4px rgba(140,91,168,.39),0 0 21px 7px rgba(140,91,168,.17)!important}
+#mPeek #peekBox .t-card.lab-hall-card.peek-observatory-card .table-player>.ava-xs.ring-green{border:1.5px solid #135e32!important;box-shadow:0 0 0 1px #16090d,0 0 0 2.5px #135e32,0 0 12px 4px rgba(19,94,50,.39),0 0 21px 7px rgba(19,94,50,.17)!important}
+#mPeek #peekBox .t-card.lab-hall-card.peek-observatory-card .table-player>.ava-xs.ring-red{border:1.5px solid #a82020!important;box-shadow:0 0 0 1px #16090d,0 0 0 2.5px #a82020,0 0 12px 4px rgba(168,32,32,.39),0 0 21px 7px rgba(168,32,32,.17)!important}
+#mPeek #peekBox .t-card.lab-hall-card.peek-observatory-card .table-player>.ava-xs.ring-black{border:1.5px solid #2b2623!important;box-shadow:0 0 0 1px #0a0909,0 0 0 2.5px #2b2623,0 0 11px 3px rgba(0,0,0,.75),0 0 16px 4px rgba(0,0,0,.92)!important}
+#mPeek #peekBox .t-card.lab-hall-card.peek-observatory-card .table-player>.ava-xs.ring-joker{border:1px solid #2b2623!important;box-shadow:0 0 0 1.2px #0a0909,0 0 0 2.2px #2b2623,0 0 14px 5px rgba(0,0,0,.82),0 0 24px 9px rgba(0,0,0,.92)!important}
+</style>
+<script id="galma-quick-observatory-card-parity-runtime-v1">
+(function(){
+ const previous=window.openLabPeekHall;
+ if(typeof previous!=='function')return;
+ window.openLabPeekHall=function(){
+  const result=previous.apply(this,arguments);
+  const box=document.getElementById('peekBox');
+  if(!box)return result;
+  box.querySelectorAll('.lab-hall-card[data-observatory-id]').forEach(card=>{
+   card.classList.add('peek-observatory-card','peek-regular-burgundy-card');
+   card.querySelector('.lab-card-frame-overlay')?.remove();
+   card.onclick=function(ev){
+    if(ev.target&&ev.target.closest&&ev.target.closest('.table-player .ava-xs,.table-player .table-nick,.lab-viewer-eye,button'))return;
+    ev.preventDefault();
+    if(typeof window.openLabCard==='function')window.openLabCard(card.dataset.observatoryId);
+   };
+  });
+  return result;
+ };
+})();
+</script>
+
 </body>
 </html>
 
