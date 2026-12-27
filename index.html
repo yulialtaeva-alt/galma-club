@@ -9114,6 +9114,23 @@ body:has(#mainWrap > #vAuth:not(.hidden)) #vGame{
   #mGazette .gazette-modal-copy{padding:10px 9px!important}
 }
 </style>
+
+<style id="galma-casper-quick-card-prive">
+#peekBox #casperPeekCard{
+ position:relative!important;isolation:isolate!important;overflow:hidden!important;
+ border:1px solid rgba(177,137,91,.58)!important;border-radius:14px!important;
+ background:radial-gradient(ellipse at 50% -18%,rgba(92,30,44,.34),transparent 65%),linear-gradient(155deg,#160b10 0%,#0b080a 56%,#1b0d12 100%)!important;
+ color:#e7d4b8!important;box-shadow:inset 0 1px 0 rgba(255,230,190,.045),inset 0 0 0 2px rgba(0,0,0,.42),0 8px 22px rgba(0,0,0,.58)!important;
+}
+#peekBox #casperPeekCard:before{content:"";position:absolute;inset:3px;z-index:0;pointer-events:none;border:1px solid rgba(190,151,105,.18);border-radius:11px}
+#peekBox #casperPeekCard>*{position:relative;z-index:1}
+#peekBox #casperPeekCard .peek-hall-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 2px 8px;border-bottom:1px solid rgba(190,151,105,.22);color:#e8d5b9}
+#peekBox #casperPeekCard .peek-hall-card-head span{white-space:nowrap;padding:4px 8px;border:1px solid rgba(190,151,105,.32);border-radius:20px;background:rgba(0,0,0,.34);color:#d7b982;font-size:10px;font-weight:700}
+#peekBox #casperPeekCard>div[style*="личная тренировочная партия"]{color:#a99583!important}
+#peekBox #casperPeekCard button{border:1px solid rgba(181,139,92,.58)!important;background:linear-gradient(145deg,#4a1b29,#241018 78%,#160b10)!important;color:#f0dfc5!important;box-shadow:inset 0 1px 0 rgba(255,225,185,.07)!important}
+#peekBox #casperPeekCard button.sec{background:linear-gradient(145deg,#20151a,#100b0e)!important;color:#d7c3a7!important}
+#peekBox #casperPeekCard #casperPeekRoster{border-top:1px solid rgba(190,151,105,.2);padding-top:7px}
+</style>
 </head>
 <body>
 <script id="galma-legacy-league-data-migration">
@@ -23224,7 +23241,7 @@ async function refreshRemoteProfiles(){
   const friend=Array.isArray(me&&me.contacts)&&me.contacts.some(id=>String(id)===String(p.id));
   const avatar=typeof avaH==='function'?avaH(p):'♟';
   const profile='<span class="ava-xs '+(typeof publicRatingStyle==='function'?publicRatingStyle(p,'total').c:'')+'" role="button" tabindex="0" onclick="event.stopPropagation();openCard(\''+esc(p.id)+'\')" style="cursor:pointer;width:56px;height:56px;min-width:56px;min-height:56px;flex:0 0 56px;font-size:30px">'+avatar+'</span><span role="button" tabindex="0" onclick="event.stopPropagation();openCard(\''+esc(p.id)+'\')" style="cursor:pointer;font-weight:700">'+esc(p.nick)+'</span>';
-  const invite=withInvite?'<button class="sec" type="button" style="padding:5px 10px;font-size:11px" onclick="galmaCasperSendInvite(\''+esc(p.id)+'\',this)">Вызов</button>':'';
+  const invite=withInvite&&String(p.id)!==String(me&&me.id)?'<button class="sec" type="button" style="padding:5px 10px;font-size:11px" onclick="galmaCasperSendInvite(\''+esc(p.id)+'\',this)">Вызов</button>':'';
   return '<div style="display:flex;align-items:center;gap:9px;padding:7px 2px;border-bottom:1px solid rgba(212,175,55,.13)">'+profile+(friend?'<img src="contact_icon.webp.webp" alt="Друг" title="В контактах" style="width:20px;height:20px;object-fit:contain">':'')+'<span style="flex:1"></span>'+invite+'</div>';
  }
  function rosterMarkup(withInvite){
@@ -23239,7 +23256,7 @@ async function refreshRemoteProfiles(){
  }
  window.galmaCasperShowHallRoster=async function(){
   ensureHallRosterModal();await loadRoster(true);
-  const host=document.getElementById('casperHallRoster');if(host)host.innerHTML=rosterMarkup(false);
+  const host=document.getElementById('casperHallRoster');if(host)host.innerHTML=rosterMarkup(canInviteFromCurrentTable());
   show('mCasperRoster');
  };
  function canInviteFromCurrentTable(){
@@ -23254,10 +23271,10 @@ async function refreshRemoteProfiles(){
   const bot=GALMA_HOME_BLOCKER_BOT,player=me&&me.id&&roster.some(p=>String(p.id)===String(me.id))?me:null;
   const person=p=>p?'<span class="peek-casper-player"><span class="ava-xs peek-hall-avatar '+(p===bot?'peek-casper-bot-avatar ring-blue':publicRatingStyle(p,'m3x4').c)+'" style="width:58px;height:58px;min-width:58px;min-height:58px;flex:0 0 58px;padding:0">'+avaH(p)+'</span><span class="peek-hall-player-copy"><b>'+esc(p.nick)+'</b><strong>'+(p===bot?'1800':displayRating(p))+'</strong></span></span>':'';
   const card=document.createElement('div');card.className='box';card.id='casperPeekCard';card.dataset.casperCard='1';card.style.padding='9px';
-  card.innerHTML='<div class="peek-hall-card-head"><b>Каспер · Клубный страж</b><span>Играют: '+roster.length+'</span></div>'+
+  card.innerHTML='<div class="peek-hall-card-head"><b>Каспер · Клубный страж</b><span>Играют сейчас · '+roster.length+'</span></div>'+
    '<div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:7px 0 9px">'+person(player)+'<span style="color:#c9ad7a">✦</span>'+person(bot)+'</div>'+
    '<div style="font-size:11px;line-height:1.55;color:#cbb99f;margin:0 0 8px">Формат 3×4 · личная тренировочная партия. Вы отображаетесь здесь только пока действительно играете с Каспером.</div>'+
-   '<div style="display:flex;gap:7px;flex-wrap:wrap"><button type="button" style="flex:1;min-width:115px;padding:7px" onclick="galmaCasperSeatFromPeek()">Сесть</button><button type="button" class="sec" style="flex:1;min-width:135px;padding:7px" onclick="galmaCasperTogglePeekRoster()">Кто играет</button></div>'+
+   '<div style="display:flex;gap:7px;flex-wrap:wrap"><button type="button" style="flex:1;min-width:115px;padding:7px" onclick="galmaCasperSeatFromPeek()">Сесть</button><button type="button" class="sec" style="flex:1;min-width:135px;padding:7px" onclick="galmaCasperTogglePeekRoster()">Кто играет · '+roster.length+'</button></div>'+
    '<div id="casperPeekRoster" class="hidden" style="margin-top:7px">'+rosterMarkup(invite)+'</div>';
   host.appendChild(card);
   if(keepRosterOpen){const list=document.getElementById('casperPeekRoster');if(list)list.classList.remove('hidden');const toggle=card.querySelector('button.sec');if(toggle)toggle.textContent='Скрыть список';}
@@ -23266,7 +23283,7 @@ async function refreshRemoteProfiles(){
   const box=document.getElementById('casperPeekRoster');if(!box)return;
   const opening=box.classList.contains('hidden');
   box.classList.toggle('hidden',!opening);
-  const btn=document.querySelector('#casperPeekCard button.sec');if(btn)btn.textContent=opening?'Скрыть список':'Кто играет';
+  const btn=document.querySelector('#casperPeekCard button.sec');if(btn)btn.textContent=opening?'Скрыть список':'Кто играет · '+roster.length;
  };
  window.galmaCasperSendInvite=async function(playerId,button){
   if(!canInviteFromCurrentTable())return pop('Вызов','Отправить приглашение можно только с обычного серверного стола, пока он ждёт соперника.',true);
