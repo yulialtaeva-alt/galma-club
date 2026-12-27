@@ -11127,7 +11127,7 @@ async function joinPreviewTable(newRole){
     // Each visitor has their own browser-local hall state. Reuse the original
     // Casper table ID so existing game state, resume checks and replay records
     // continue to work; the server presence roster is shared separately.
-    curT=lobby;hide('mPrev');return joinTable('player');
+    curT=lobby;return joinTable('player');
   }
   if(!lobby.serverBacked&&gameLive&&activeTableId&&String(activeTableId)!==String(lobby.id)&&role==='player')return pop('Партия ещё идёт','Сначала завершите текущую партию или выйдите из неё.',true);
   // Server-backed seats are validated atomically by galma_join_table.
@@ -26307,5 +26307,44 @@ function setClubRulesTab(tab){
 #mPeek #peekBox .ava-xs:not(:has(img)),
 #mPeek #peekBox .peek-hall-avatar:not(:has(img)){
  font-size:22px!important;line-height:1!important;
+}
+</style>
+<!-- GALMA QUICK PREVIEW FINAL AVATAR OVERRIDE V2 -->
+<style id="galma-quick-preview-final-avatar-override-v2">
+/* Only avatar medallions inside the hall quick-preview window. */
+#mPeek #peekBox .peek-regular-burgundy-card .table-player>.ava-xs,
+#mPeek #peekBox .gambit-quick-card .gambit-quick-participant>.ava-xs,
+#mPeek #peekBox .peek-observatory-card .table-player>.ava-xs,
+#mPeek #peekBox .lab-hall-card .table-player>.ava-xs,
+#mPeek #peekBox .peek-lab-card .peek-hall-avatar,
+#mPeek #peekBox #casperPeekCard .peek-casper-player>.ava-xs,
+#mPeek #peekBox #casperPeekCard .peek-casper-player>.peek-hall-avatar,
+#mPeek #peekBox .peek-hall-avatar {
+  box-sizing:border-box!important;
+  width:58px!important;height:58px!important;
+  min-width:58px!important;min-height:58px!important;
+  max-width:58px!important;max-height:58px!important;
+  flex:0 0 58px!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  padding:0!important;overflow:hidden!important;border-radius:50%!important;
+}
+#mPeek #peekBox .peek-regular-burgundy-card .table-player>.ava-xs img[alt="Аватар"],
+#mPeek #peekBox .gambit-quick-card .gambit-quick-participant>.ava-xs img[alt="Аватар"],
+#mPeek #peekBox .peek-observatory-card .table-player>.ava-xs img[alt="Аватар"],
+#mPeek #peekBox .lab-hall-card .table-player>.ava-xs img[alt="Аватар"],
+#mPeek #peekBox .peek-lab-card .peek-hall-avatar img[alt="Аватар"],
+#mPeek #peekBox #casperPeekCard .peek-casper-player>.ava-xs img[alt="Аватар"],
+#mPeek #peekBox #casperPeekCard .peek-casper-player>.peek-hall-avatar img[alt="Аватар"],
+#mPeek #peekBox .peek-hall-avatar img[alt="Аватар"] {
+  display:block!important;
+  width:86%!important;height:86%!important;
+  min-width:0!important;min-height:0!important;
+  max-width:86%!important;max-height:86%!important;
+  flex:0 0 86%!important;
+  object-fit:cover!important;object-position:center center!important;
+  border:0!important;border-radius:50%!important;padding:0!important;margin:0!important;
+  outline:0!important;box-shadow:none!important;
+  -webkit-clip-path:circle(50% at 50% 50%)!important;
+  clip-path:circle(50% at 50% 50%)!important;
 }
 </style>
