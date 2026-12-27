@@ -10846,7 +10846,7 @@ function drawHall(){
   $('tGrid').innerHTML=sorted.map((t,idx)=>{
     const p1=t.p1?findP(t.p1):null,p2=t.p2?findP(t.p2):null;
     const player=p=>p?`<div class="table-player" data-player-id="${escChat(p.id)}" aria-label="${escChat(p.nick)}"><div class="ava-xs ${publicRatingStyle(p,'total').c}">${avaH(p)}</div><div class="table-nick" title="${escChat(p.nick)}">${escChat(p.nick)}</div><div class="table-rating">${displayRating(p)}</div></div>`:`<div class="table-player"><div class="ava-empty">+</div></div>`;
-    const isMyContact=id=>Array.isArray(me&&me.contacts)&&me.contacts.some(cid=>String(cid)===String(id));const hasContactAtTable=[p1,p2].some(p=>p&&isMyContact(p.id))||(Array.isArray(t.sp)?t.sp:[]).some(id=>{const p=findP(id);return p&&!isCloakHiddenFromCurrentPlayer(p)&&isMyContact(id)});
+    const isMyContact=id=>Boolean(id!=null&&Array.isArray(me&&me.contacts)&&me.contacts.some(cid=>cid!=null&&String(cid).trim()===String(id).trim()));const hasContactAtTable=[p1,p2].some(p=>p&&isMyContact(p.id))||(Array.isArray(t.sp)?t.sp:[]).some(id=>{const p=findP(id);return p&&!isCloakHiddenFromCurrentPlayer(p)&&isMyContact(id)});
     const cardClasses=`t-card skin-${idx%2} rot-${idx%4}${hasContactAtTable?' has-contact-spectator':''}`;
     const rawTitle=String(t.n??'');
     const cardTitle=t.isBotPractice===true?'Каспер':(/стол/i.test(rawTitle)?rawTitle:`Стол ${rawTitle}`);
@@ -12118,16 +12118,22 @@ function openPeekHall(){
 }
 
 function ratingGate(table){const current=playerRating(me),required=Number(table.min)||0;if(current>=required)return false;pop('Доступ к столу ограничен',`Для этого стола нужен единый рейтинг ${required}. Ваш текущий рейтинг — ${current}.`,true);return true;}
-function switchPeekTable(id,newRole){
-  if(gameLive)return;
+async function switchPeekTable(id,newRole){
+  // A spectator may move between live tables; only a player in a live game
+  // must finish or explicitly leave that game before changing tables.
+  if(gameLive&&role==='player')return pop('Партия ещё идёт','Сначала завершите текущую партию или выйдите из неё.',true);
   const target=tbls.find(t=>String(t.id)===String(id));
   if(!target)return;
   if(curT&&String(target.id)===String(curT.id))return;
-  if(newRole==='player'&&target.p1&&target.p2)return pop('Стол занят','Свободного места сейчас нет.',true);if(newRole==='player'&&ratingGate(target))return;
+  if(newRole!=='player'&&newRole!=='spectator')return;
+  if(newRole==='player'&&target.p1&&target.p2)return pop('Стол занят','Свободного места сейчас нет.',true);
+  if(newRole==='player'&&ratingGate(target))return;
+  // quitT removes the current user from the old table (seat or spectator list),
+  // resets an abandoned waiting seat, and clears the old active session.
   hide('mPeek');
   if(curT)quitT();
   curT=target;
-  joinTable(newRole);
+  await joinTable(newRole);
 }
 function homes(m){
   const p1S=new Array(),p1T=new Array(),p2S=new Array(),p2T=new Array();
@@ -16702,7 +16708,7 @@ getStage();
        avatarNode.setAttribute('onkeydown',"if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();openPeekHallPlayerCard('"+id+"')}");
        avatarNode.style.cssText='width:58px;height:58px;min-width:58px;min-height:58px;flex:0 0 58px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;border-radius:50%;pointer-events:auto;position:relative;z-index:5;';
      }
-     const isFriend=Boolean(id&&Array.isArray(me.contacts)&&me.contacts.some(cid=>String(cid)===String(id)));
+     const isFriend=Boolean(id&&Array.isArray(me.contacts)&&me.contacts.some(cid=>cid!=null&&String(cid).trim()===String(id).trim()));
      card.className='box gambit-quick-card gold-gambit-hall-card';
      card.removeAttribute('style');
      card.innerHTML='';
@@ -25773,7 +25779,7 @@ function setClubRulesTab(tab){
        avatarNode.setAttribute('onclick',"event.preventDefault();event.stopPropagation();openPeekHallPlayerCard('"+safe(id)+"')");
        avatarNode.setAttribute('onkeydown',"if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();openPeekHallPlayerCard('"+safe(id)+"')}");
      }
-     const isFriend=Boolean(id&&Array.isArray(me.contacts)&&me.contacts.some(cid=>String(cid)===String(id)));
+     const isFriend=Boolean(id&&Array.isArray(me.contacts)&&me.contacts.some(cid=>cid!=null&&String(cid).trim()===String(id).trim()));
      const card=document.createElement('section');card.className='box peek-hall-table-card gambit-quick-card';
      const head=document.createElement('div');head.className='peek-hall-card-head';
      const title=document.createElement('b');title.className='gambit-quick-title';title.textContent='Гамбитный стол ✦';
@@ -25786,7 +25792,7 @@ function setClubRulesTab(tab){
      const name=document.createElement('b');name.className='gambit-quick-name';name.textContent=nick;
      const score=document.createElement('span');score.className='gambit-quick-rating';score.textContent=rating;
      details.append(name,score);row.appendChild(details);
-     if(isFriend){const mark=document.createElement('img');mark.src='contact_icon.webp.webp';mark.alt='Друг';mark.title='Друг';mark.style.cssText='width:22px;height:22px;object-fit:contain;flex:0 0 22px;margin-left:auto';row.appendChild(mark);}
+     if(isFriend){const mark=document.createElement('img');mark.src='contact_icon.webp.webp';mark.alt='Друг';mark.title='Друг';mark.className='gambit-quick-friend-mark';mark.style.cssText='width:22px;height:22px;min-width:22px;min-height:22px;object-fit:contain;flex:0 0 22px;margin-left:auto;display:inline-block;visibility:visible;opacity:1';row.appendChild(mark);}
      const actions=document.createElement('div');actions.className='peek-hall-actions';
      const more=document.createElement('button');more.type='button';more.className='sec peek-hall-action';more.textContent='О столе';
      more.setAttribute('onclick',"event.preventDefault();event.stopPropagation();openGambitCardInfo('"+safe(id)+"')");
@@ -26347,4 +26353,51 @@ function setClubRulesTab(tab){
   -webkit-clip-path:circle(50% at 50% 50%)!important;
   clip-path:circle(50% at 50% 50%)!important;
 }
+</style>
+
+
+<!-- GALMA QUICK HALL AVATAR + CONTACT + SPECTATOR SWITCH PATCH -->
+<style id="galma-quick-hall-avatar-contact-final-fix">
+/* One circular medallion: dark backing, full-bleed portrait, one clean outer league ring. */
+#mPeek #peekBox .peek-regular-burgundy-card .table-player>.ava-xs,
+#mPeek #peekBox .gambit-quick-card .gambit-quick-participant>.ava-xs,
+#mPeek #peekBox .peek-observatory-card .table-player>.ava-xs,
+#mPeek #peekBox .lab-hall-card .table-player>.ava-xs,
+#mPeek #peekBox .peek-lab-card .peek-hall-avatar,
+#mPeek #peekBox #casperPeekCard .peek-casper-player>.ava-xs,
+#mPeek #peekBox #casperPeekCard .peek-casper-player>.peek-hall-avatar,
+#mPeek #peekBox .peek-hall-avatar {
+  box-sizing:border-box!important;width:58px!important;height:58px!important;
+  min-width:58px!important;min-height:58px!important;max-width:58px!important;max-height:58px!important;
+  flex:0 0 58px!important;display:flex!important;align-items:center!important;justify-content:center!important;
+  padding:0!important;margin:0!important;overflow:hidden!important;border-radius:50%!important;
+  background:#080707!important;position:relative!important;isolation:isolate!important;
+}
+#mPeek #peekBox .peek-regular-burgundy-card .table-player>.ava-xs>img,
+#mPeek #peekBox .gambit-quick-card .gambit-quick-participant>.ava-xs>img,
+#mPeek #peekBox .peek-observatory-card .table-player>.ava-xs>img,
+#mPeek #peekBox .lab-hall-card .table-player>.ava-xs>img,
+#mPeek #peekBox .peek-lab-card .peek-hall-avatar>img,
+#mPeek #peekBox #casperPeekCard .peek-casper-player>.ava-xs>img,
+#mPeek #peekBox #casperPeekCard .peek-casper-player>.peek-hall-avatar>img,
+#mPeek #peekBox .peek-hall-avatar>img,
+#mPeek #peekBox img[alt="Аватар"] {
+  display:block!important;width:100%!important;height:100%!important;
+  min-width:100%!important;min-height:100%!important;max-width:100%!important;max-height:100%!important;
+  flex:0 0 100%!important;object-fit:contain!important;object-position:center center!important;
+  box-sizing:border-box!important;border:0!important;border-radius:50%!important;
+  padding:0!important;margin:0!important;outline:0!important;box-shadow:none!important;
+  -webkit-clip-path:circle(50% at 50% 50%)!important;clip-path:circle(50% at 50% 50%)!important;
+}
+/* The contact glyph is an actual visible image, not dependent on card pseudo-elements. */
+#mPeek #peekBox .peek-hall-player-copy img[alt="Друг"],
+#mPeek #peekBox .peek-hall-spectator img[alt="Друг"],
+#mPeek #peekBox .gambit-quick-friend-mark,
+#tabHall .t-card .table-contact-row img {
+  display:inline-block!important;width:22px!important;height:22px!important;
+  min-width:22px!important;min-height:22px!important;max-width:22px!important;max-height:22px!important;
+  object-fit:contain!important;visibility:visible!important;opacity:1!important;
+  flex:0 0 22px!important;position:relative!important;z-index:20!important;
+}
+#tabHall .t-card .table-contact-row{visibility:visible!important;opacity:1!important}
 </style>
