@@ -12102,7 +12102,8 @@ function ratingGate(table){const current=playerRating(me),required=Number(table.
 function switchPeekTable(id,newRole){
   if(gameLive)return;
   const target=tbls.find(t=>String(t.id)===String(id));
-  if(!target||target.id===curT.id)return;
+  if(!target)return;
+  if(curT&&String(target.id)===String(curT.id))return;
   if(newRole==='player'&&target.p1&&target.p2)return pop('Стол занят','Свободного места сейчас нет.',true);if(newRole==='player'&&ratingGate(target))return;
   hide('mPeek');
   if(curT)quitT();
@@ -15715,7 +15716,7 @@ window.addEventListener('galma-profile-ready',()=>setTimeout(restoreHomeBotAfter
      const tableKey=String(t.id).replace(/[^a-zA-Z0-9_-]/g,'');
      const actions=(canSit?'<button type="button" class="peek-hall-action" style="flex:1;min-width:115px;padding:7px" onclick="labPeekOpenRegular(&quot;'+tableKey+'&quot;,&quot;player&quot;)">Сесть</button>':'')+(canWatch?'<button type="button" class="sec peek-hall-action" style="flex:1;min-width:135px;padding:7px" onclick="labPeekOpenRegular(&quot;'+tableKey+'&quot;,&quot;spectator&quot;)">Смотреть</button>':'');
      const ratingHint='';
-     return '<section class="box peek-hall-table-card"><div class="peek-hall-card-head"><b>'+escChat(t.n)+'</b><span class="'+(live?'is-live':'')+'">'+(live?'Идёт партия':'Ожидание')+'</span></div><div class="peek-hall-players">'+playerLine(p1,g1)+playerLine(p2,g2)+'</div>'+(spectators.length?'<div class="peek-hall-spectators"><b><img class="galma-ui-icon" src="galma_eye.webp" alt=""> Зрители ('+spectators.length+')</b>'+specLine+'</div>':'')+'<div class="peek-hall-actions">'+actions+'</div>'+ratingHint+'</section>';
+     return '<section class="box peek-hall-card peek-hall-table-card"><div class="peek-hall-card-head"><b>'+escChat(t.n)+'</b><span class="'+(live?'is-live':'')+'">'+(live?'Идёт партия':'Ожидание')+'</span></div><div class="peek-hall-players">'+playerLine(p1,g1)+playerLine(p2,g2)+'</div>'+(spectators.length?'<div class="peek-hall-spectators"><b><img class="galma-ui-icon" src="galma_eye.webp" alt=""> Зрители ('+spectators.length+')</b>'+specLine+'</div>':'')+'<div class="peek-hall-actions">'+actions+'</div>'+ratingHint+'</section>';
    }).join('');
    const labRows=[...new Map(tables.filter(t=>!t.invisible&&! (t.serverRoomId&&labLeavingRoomIds.has(String(t.serverRoomId)))).map(t=>[String(t.serverRoomId||t.id),t])).values()];
    const labs=labRows.map(t=>{
@@ -24730,6 +24731,58 @@ function setClubRulesTab(tab){
 }
 </style>
 
+
+<script id="galma-quick-hall-live-refresh-and-actions-v1">
+(function(){
+ 'use strict';
+ function hallSignature(){
+  const regular=(typeof tbls!=='undefined'&&Array.isArray(tbls)?tbls:[]).filter(t=>!t.isBotPractice).map(t=>[
+   t.id,t.p1,t.p2,(t.sp||[]).join(','),t.locked,t.joinClosed,t.min,t.serverStatus
+  ]);
+  const observatory=(typeof tables!=='undefined'&&Array.isArray(tables)?tables:[]).filter(t=>!t.invisible).map(t=>[
+   t.id,t.serverRoomId,t.owner,t.ownerPresent,t.seat2,t.seat2Id,t.locked,t.joinClosed,
+   (Array.isArray(t.viewers)?t.viewers:[]).map(v=>v&&(v.id||v.nick)||'').join(',')
+  ]);
+  return JSON.stringify([regular,observatory]);
+ }
+ let lastSignature='';
+ function refreshIfChanged(){
+  const modal=document.getElementById('mPeek');
+  if(!modal||modal.classList.contains('hidden')||typeof window.openLabPeekHall!=='function')return;
+  const next=hallSignature();
+  if(next===lastSignature)return;
+  const box=document.getElementById('peekBox'),scroll=box?box.scrollTop:0;
+  lastSignature=next;
+  window.openLabPeekHall();
+  const updated=document.getElementById('peekBox');
+  if(updated)updated.scrollTop=scroll;
+ }
+ const previousOpen=window.openLabPeekHall;
+ if(typeof previousOpen==='function'){
+  window.openLabPeekHall=function(){
+   const result=previousOpen.apply(this,arguments);
+   lastSignature=hallSignature();
+   return result;
+  };
+ }
+ window.addEventListener('galma:hall-updated',refreshIfChanged);
+ setInterval(refreshIfChanged,1200);
+ const style=document.createElement('style');
+ style.id='galma-quick-hall-card-design-alias-v1';
+ style.textContent=
+  '#peekBox .peek-hall-table-card{position:relative!important;box-sizing:border-box!important;padding:10px 12px!important;margin:7px 0!important;border:0!important;border-radius:13px!important;overflow:hidden!important;background:radial-gradient(ellipse at 12% 0,rgba(130,42,55,.30),transparent 54%),linear-gradient(145deg,rgba(42,19,23,.98),rgba(12,8,10,.99))!important;box-shadow:0 5px 15px rgba(0,0,0,.4)!important;isolation:isolate!important}'+
+  '#peekBox .peek-hall-table-card:before{content:""!important;position:absolute!important;inset:1px!important;z-index:8!important;pointer-events:none!important;border:1px solid rgba(226,187,117,.82)!important;border-radius:inherit!important;box-shadow:inset 0 0 0 1px rgba(255,230,184,.22),inset 0 0 0 3px rgba(17,10,9,.58),0 0 7px rgba(226,187,117,.16)!important}'+
+  '#peekBox .peek-hall-table-card>*{position:relative!important;z-index:10!important}'+
+  '#peekBox .peek-hall-table-card .peek-hall-card-head{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;margin-bottom:8px!important;padding-bottom:7px!important;border-bottom:1px solid rgba(212,175,55,.2)!important}'+
+  '#peekBox .peek-hall-table-card .peek-hall-card-head>b{font-size:15px!important;color:#f0dfc2!important}'+
+  '#peekBox .peek-hall-table-card .peek-hall-card-head>span{font-size:11px!important;color:#d4bd96!important}'+
+  '#peekBox .peek-hall-table-card .peek-hall-card-head>span.is-live{color:#e6c27f!important}'+
+  '#peekBox .peek-hall-table-card .peek-hall-players{display:flex!important;align-items:center!important;justify-content:space-around!important;gap:12px!important}'+
+  '#peekBox .peek-hall-table-card .peek-hall-actions{display:flex!important;gap:7px!important;margin-top:8px!important}'+
+  '#peekBox .peek-hall-table-card .peek-hall-actions button{position:relative!important;z-index:12!important;pointer-events:auto!important;flex:1 1 110px!important;min-height:38px!important;border-radius:9px!important}';
+ document.head.appendChild(style);
+})();
+</script>
 </body>
 </html>
 
