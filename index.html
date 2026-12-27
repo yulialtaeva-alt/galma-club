@@ -23307,10 +23307,10 @@ async function refreshRemoteProfiles(){
  window.galmaRefreshQuickPeekLeagueRings=function(){
   const host=document.getElementById('peekBox');if(!host||!document.getElementById('mPeek')||document.getElementById('mPeek').classList.contains('hidden'))return;
   host.querySelectorAll('.ava-xs[onclick]').forEach(avatar=>{
-   const onclick=avatar.getAttribute('onclick')||'',match=onclick.match(/(?:openPeekHallPlayerCard|openCard)\\(['\"]([^'\"]+)/);
+   const onclick=avatar.getAttribute('onclick')||'',match=onclick.match(/(?:openPeekHallPlayerCard|openCard)\(['"]([^'"]+)/);
    if(!match)return;const player=findP(match[1]);if(!player)return;
    avatar.classList.remove('ring-yellow','ring-cyan','ring-blue','ring-purple','ring-green','ring-red','ring-black','ring-joker');
-   const ring=publicRatingStyle(player,'total').c;if(ring)avatar.classList.add(...ring.split(/\\s+/).filter(Boolean));
+   const ring=publicRatingStyle(player,'total').c;if(ring)avatar.classList.add(...ring.split(/\s+/).filter(Boolean));
   });
   renderPeek();
  };
