@@ -28516,11 +28516,29 @@ body.fs-mode #btnExitFS{position:fixed!important;left:auto!important;right:6px!i
 }
 </style>
 
-<style id="galma-computer-hall-chat-nav-schedule-polish-v2">
+<style id="galma-computer-hall-chat-nav-schedule-polish-v3">
 @media (min-width:1100px) and (orientation:landscape) and (pointer:fine){
- #tabHall>#galmaDesktopHallChatRow{order:2!important;display:flex!important;align-items:center!important;width:100%!important;min-height:54px!important;box-sizing:border-box!important;margin:5px 0 8px!important;padding:0!important}
- #galmaDesktopHallChatRow .ticker-chat{display:flex!important;align-items:center!important;justify-content:center!important;position:relative!important;width:100%!important;min-height:54px!important;flex:1 1 100%!important;box-sizing:border-box!important;margin:0!important;padding:7px 16px!important;border:1px solid rgba(226,187,117,.82)!important;border-radius:8px!important;background:linear-gradient(145deg,rgba(83,25,39,.96),rgba(28,8,15,.98))!important;box-shadow:inset 0 1px 0 rgba(255,230,184,.18),inset 0 0 0 2px rgba(0,0,0,.3),0 3px 9px rgba(0,0,0,.48)!important;color:#f5dfbd!important;font-size:17px!important;letter-spacing:.04em!important;cursor:pointer!important}
- #tabHall .hub-nav-grid{position:absolute!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;margin-left:0!important;width:min(920px,calc(100vw - 100px))!important;max-width:920px!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:10px!important;padding:7px 12px 9px!important;box-sizing:border-box!important;background:linear-gradient(180deg,rgba(5,10,22,.72),rgba(5,10,22,.22))!important;border-radius:0 0 12px 12px!important}
+ /* Общая полоса новостей и чата — сразу под рядом создания стола. */
+ #tabHall>.ticker{
+  order:2!important;display:flex!important;align-items:center!important;
+  width:100%!important;min-height:58px!important;box-sizing:border-box!important;
+  margin:6px 0 8px!important;padding:7px 12px!important;gap:12px!important;
+  border:1px solid rgba(226,187,117,.82)!important;border-radius:9px!important;
+  background:linear-gradient(145deg,rgba(83,25,39,.96),rgba(28,8,15,.98))!important;
+  box-shadow:inset 0 1px 0 rgba(255,230,184,.18),inset 0 0 0 2px rgba(0,0,0,.3),0 3px 9px rgba(0,0,0,.48)!important;
+ }
+ #tabHall>.ticker #tickTxt{flex:1 1 auto!important;min-width:0!important;max-width:none!important}
+ #tabHall>.ticker .ticker-chat{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  position:relative!important;flex:0 0 auto!important;width:auto!important;min-width:116px!important;
+  min-height:42px!important;margin:0!important;padding:6px 16px!important;
+  border:1px solid rgba(226,187,117,.82)!important;border-radius:7px!important;
+  background:rgba(7,12,22,.3)!important;color:#f5dfbd!important;
+  box-shadow:inset 0 1px 0 rgba(255,230,184,.15),0 2px 7px rgba(0,0,0,.35)!important;
+  font-size:16px!important;letter-spacing:.04em!important;cursor:pointer!important;
+ }
+ #tabHall>.ticker .ticker-chat-icon{width:27px!important;height:27px!important;object-fit:contain!important}
+ #tabHall .hub-nav-grid{position:absolute!important;left:0!important;right:0!important;transform:none!important;margin-left:auto!important;margin-right:auto!important;width:min(1100px,100%)!important;max-width:1100px!important;grid-template-columns:repeat(6,minmax(0,1fr))!important}
  #tabHall .hub-nav-grid button{min-width:0!important;min-height:88px!important;gap:4px!important;background:rgba(7,12,22,.12)!important}
  #tabHall .hub-nav-grid .hub-nav-schedule-btn{position:relative!important;left:auto!important;top:auto!important;width:100%!important;max-width:none!important;min-width:0!important;min-height:88px!important;height:auto!important;margin:0!important;padding:5px 4px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;box-sizing:border-box!important;white-space:normal!important;border:1px solid rgba(229,189,119,.78)!important;border-radius:4px!important;background:rgba(7,12,22,.18)!important;color:#f0d7aa!important;box-shadow:0 0 8px rgba(224,174,91,.42),inset 0 1px 0 rgba(255,230,184,.18)!important;font:11px 'GalmaSerif',Georgia,serif!important;line-height:1.15!important;letter-spacing:0!important;transform:none!important;filter:none!important;text-shadow:0 1px 3px #000!important}
  #tabHall .hub-nav-grid .hub-nav-schedule-btn:before{content:"◷"!important;display:block!important;font:36px/1 Georgia,serif!important;color:#e6c17f!important;text-shadow:0 0 7px rgba(231,190,112,.65),0 1px 3px #000!important}
@@ -28528,20 +28546,16 @@ body.fs-mode #btnExitFS{position:fixed!important;left:auto!important;right:6px!i
  #tabHall .hub-express-box>.hub-express-btn{display:none!important}
 }
 </style>
-<script id="galma-computer-hall-chat-nav-runtime-v2">
+<script id="galma-computer-hall-chat-nav-runtime-v3">
 (()=>{
  const media=window.matchMedia('(min-width:1100px) and (orientation:landscape) and (pointer:fine)');
  function arrange(){
-  const hall=document.getElementById('tabHall'),ticker=hall?.querySelector(':scope>.ticker'),actions=hall?.querySelector(':scope>.hall-actions'),nav=hall?.querySelector('.hall-bottom-hub .hub-nav-grid'),schedule=hall?.querySelector('.hub-express-box .hub-express-btn');
-  if(!hall||!ticker||!actions||!nav||!schedule)return;
-  let row=document.getElementById('galmaDesktopHallChatRow'),chat=ticker.querySelector('.ticker-chat')||row?.querySelector('.ticker-chat');
+  const hall=document.getElementById('tabHall'),nav=hall?.querySelector('.hall-bottom-hub .hub-nav-grid'),schedule=hall?.querySelector('.hub-express-box .hub-express-btn');
+  if(!hall||!nav||!schedule)return;
   if(!schedule.dataset.galmaHomeReady){schedule.dataset.galmaHomeReady='1';const marker=document.createComment('galma schedule original position');schedule.parentNode.insertBefore(marker,schedule);schedule._galmaHomeMarker=marker;}
   if(media.matches){
-   if(!row){row=document.createElement('div');row.id='galmaDesktopHallChatRow';actions.insertAdjacentElement('afterend',row);}
-   if(chat&&chat.parentElement!==row)row.appendChild(chat);
    if(schedule.parentElement!==nav){schedule.classList.remove('hub-express-btn');schedule.classList.add('hub-nav-schedule-btn');nav.appendChild(schedule);}
   }else{
-   if(row){const moved=row.querySelector('.ticker-chat');if(moved)ticker.appendChild(moved);row.remove();}
    const marker=schedule._galmaHomeMarker;
    if(marker?.parentNode&&schedule.parentNode!==marker.parentNode){schedule.classList.remove('hub-nav-schedule-btn');schedule.classList.add('hub-express-btn');marker.parentNode.insertBefore(schedule,marker.nextSibling);}
   }
