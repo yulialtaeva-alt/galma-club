@@ -26026,3 +26026,53 @@ function setClubRulesTab(tab){
   document.addEventListener('DOMContentLoaded',normalizeQuickPreview);
 })();
 </script>
+
+
+<style id="galma-quick-preview-avatar-and-observatory-background-correction-v2">
+/* The league medallion itself defines the circle; the portrait must fill its inner area. */
+#mPeek #peekBox .peek-regular-burgundy-card .table-player>.ava-xs>img,
+#mPeek #peekBox .gambit-quick-card .ava-xs>img,
+#mPeek #peekBox .lab-hall-card .table-player>.ava-xs>img,
+#mPeek #peekBox .peek-hall-avatar>img{
+  width:100%!important;height:100%!important;
+  min-width:100%!important;min-height:100%!important;
+  max-width:100%!important;max-height:100%!important;
+  object-fit:contain!important;object-position:center center!important;
+  border-radius:0!important;clip-path:none!important;
+}
+#mPeek #peekBox .lab-hall-card.peek-observatory-card{
+  background-color:#080d19!important;
+  background-image:linear-gradient(180deg,rgba(5,8,20,.20),rgba(5,7,16,.36)),url('./observatory_bg.webp')!important;
+  background-position:center center!important;background-size:cover!important;background-repeat:no-repeat!important;
+}
+</style>
+<script id="galma-quick-preview-avatar-and-observatory-background-runtime-v2">
+(function(){
+ const previous=window.openLabPeekHall;
+ if(typeof previous!=='function')return;
+ window.openLabPeekHall=function(){
+  const result=previous.apply(this,arguments);
+  const box=document.getElementById('peekBox');
+  if(!box)return result;
+  box.querySelectorAll('.lab-hall-card[data-observatory-id]').forEach(card=>{
+   card.classList.add('peek-observatory-card');
+   card.style.setProperty('background-color','#080d19','important');
+   card.style.setProperty('background-image',"linear-gradient(180deg,rgba(5,8,20,.20),rgba(5,7,16,.36)),url('./observatory_bg.webp')",'important');
+   card.style.setProperty('background-position','center center','important');
+   card.style.setProperty('background-size','cover','important');
+   card.style.setProperty('background-repeat','no-repeat','important');
+  });
+  box.querySelectorAll('.peek-regular-burgundy-card,.gambit-quick-card,.lab-hall-card').forEach(card=>{
+   const existing=card.querySelector('.peek-friend-corner');
+   const icon=card.querySelector('img[src*="contact_icon"]')||existing?.querySelector('img');
+   if(!icon){existing?.remove();return;}
+   const copy=icon.cloneNode(true);
+   copy.removeAttribute('class');copy.removeAttribute('style');copy.removeAttribute('onclick');copy.removeAttribute('role');
+   card.querySelectorAll('img[src*="contact_icon"]').forEach(el=>el.remove());
+   existing?.remove();
+   const corner=document.createElement('span');corner.className='peek-friend-corner';corner.appendChild(copy);card.appendChild(corner);
+  });
+  return result;
+ };
+})();
+</script>
