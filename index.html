@@ -13966,6 +13966,17 @@ function quitT(){
   else if(leaving.p1||leaving.p2){const st=ensureTableState(leaving);if(st.gameLive)st.waitDeadline=0;else if(!(Number(st.waitDeadline)>0))st.waitDeadline=Date.now()+300000;}
   activeTableId=null;waitOpponentDeadline=0;drawOfferPending=false;drawCooldown=null;fs=false;document.body.classList.remove('fs-mode');$('btnExitFS').classList.add('hidden');$('btnDraw').classList.add('hidden');$('btnDraw').disabled=true;if($('btnSurr'))$('btnSurr').classList.add('hidden');hide('gameTableSettings');if($('btnGameTableSettings'))$('btnGameTableSettings').setAttribute('aria-expanded','false');hide('vGame');$('mainWrap').classList.add('hall-wide');show('vClub');curT=null;role='spectator';normalizeTableIntegrity();clearRegularTableSession();drawHall();
 }
+window.galmaReleaseRegularTableForSwitch=function(){
+  const gameView=$('vGame');
+  if(!curT||!gameView||gameView.classList.contains('hidden'))return true;
+  if(gameLive&&role!=='spectator'){
+    pop('Партия ещё идёт','Сначала завершите текущую партию или выйдите из неё.',true);
+    return false;
+  }
+  quitT();
+  return true;
+};
+
 
 
 function isMidnightCameraAccount(){const nick=String(me&&me.nick||'').trim().toLocaleLowerCase('ru-RU');return ['тт','tt','полночный бред'].includes(nick);}
@@ -24805,30 +24816,14 @@ function setClubRulesTab(tab){
  const oldOpenPlayer=window.enterLabAsPlayer;
  if(typeof oldOpenPlayer==='function'){
   window.enterLabAsPlayer=async function(id){
-   const game=document.getElementById('vGame');
-   const inRegularTable=Boolean(window.curT&&game&&!game.classList.contains('hidden'));
-   if(inRegularTable){
-    if(window.gameLive&&window.role!=='spectator'){
-     if(typeof window.pop==='function')window.pop('Партия ещё идёт','Сначала завершите текущую партию или выйдите из неё.',true);
-     return;
-    }
-    if(typeof window.quitT==='function')window.quitT();
-   }
+   if(typeof window.galmaReleaseRegularTableForSwitch==='function'&&!window.galmaReleaseRegularTableForSwitch())return;
    return oldOpenPlayer.apply(this,arguments);
   };
  }
  const oldOpenSpectator=window.enterLabAsSpectator;
  if(typeof oldOpenSpectator==='function'){
   window.enterLabAsSpectator=async function(id){
-   const game=document.getElementById('vGame');
-   const inRegularTable=Boolean(window.curT&&game&&!game.classList.contains('hidden'));
-   if(inRegularTable){
-    if(window.gameLive&&window.role!=='spectator'){
-     if(typeof window.pop==='function')window.pop('Партия ещё идёт','Сначала завершите текущую партию или выйдите из неё.',true);
-     return;
-    }
-    if(typeof window.quitT==='function')window.quitT();
-   }
+   if(typeof window.galmaReleaseRegularTableForSwitch==='function'&&!window.galmaReleaseRegularTableForSwitch())return;
    return oldOpenSpectator.apply(this,arguments);
   };
  }
