@@ -25937,3 +25937,92 @@ function setClubRulesTab(tab){
 #mPeek #peekBox .peek-observatory-card .peek-card-top-right{display:flex!important;align-items:center!important;gap:6px!important}
 #mPeek #peekBox .peek-observatory-card .peek-card-status{display:inline-flex!important;align-items:center!important;min-height:25px!important;padding:3px 9px!important;border:1px solid rgba(191,164,215,.46)!important;border-radius:999px!important;background:rgba(8,6,6,.76)!important;color:#d7c8e8!important;font-size:10px!important;white-space:nowrap!important}
 </style>
+
+
+<style id="galma-quick-preview-avatar-fit-and-friend-corner-v1">
+/* Strictly limited to the quick hall preview. Keep the whole portrait inside its circular medallion. */
+#mPeek #peekBox .peek-regular-burgundy-card .table-player>.ava-xs,
+#mPeek #peekBox .gambit-quick-card .ava-xs,
+#mPeek #peekBox .lab-hall-card .table-player>.ava-xs,
+#mPeek #peekBox #casperPeekCard .peek-casper-player>.peek-hall-avatar,
+#mPeek #peekBox .peek-hall-avatar{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  box-sizing:border-box!important;border-radius:50%!important;overflow:hidden!important;
+}
+#mPeek #peekBox .peek-regular-burgundy-card .table-player>.ava-xs>img,
+#mPeek #peekBox .gambit-quick-card .ava-xs>img,
+#mPeek #peekBox .lab-hall-card .table-player>.ava-xs>img,
+#mPeek #peekBox #casperPeekCard .peek-casper-player>.peek-hall-avatar>img,
+#mPeek #peekBox .peek-hall-avatar>img{
+  display:block!important;width:86%!important;height:86%!important;
+  min-width:0!important;min-height:0!important;max-width:86%!important;max-height:86%!important;
+  object-fit:contain!important;object-position:center center!important;
+  border-radius:50%!important;clip-path:circle(50% at 50% 50%)!important;
+}
+/* One consistent friend marker in the lower-right corner of each quick-preview card. */
+#mPeek #peekBox .peek-regular-burgundy-card,
+#mPeek #peekBox .gambit-quick-card,
+#mPeek #peekBox .lab-hall-card{position:relative!important;padding-bottom:34px!important}
+#mPeek #peekBox .peek-friend-corner{
+  position:absolute!important;right:10px!important;bottom:8px!important;z-index:20!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  width:25px!important;height:25px!important;margin:0!important;padding:0!important;
+  object-fit:contain!important;filter:drop-shadow(0 1px 2px rgba(0,0,0,.8))!important;
+  pointer-events:none!important;
+}
+#mPeek #peekBox .peek-friend-corner img{
+  display:block!important;width:100%!important;height:100%!important;object-fit:contain!important;
+}
+#mPeek #peekBox .peek-regular-burgundy-card .peek-title-friend,
+#mPeek #peekBox .peek-regular-burgundy-card .peek-friend-over-star,
+#mPeek #peekBox .lab-hall-card .table-contact-row,
+#mPeek #peekBox .gambit-quick-card .gambit-quick-friend-mark{display:none!important}
+</style>
+<script id="galma-quick-preview-avatar-fit-and-friend-corner-runtime-v1">
+(function(){
+  function normalizeQuickPreview(){
+    const box=document.getElementById('peekBox');
+    if(!box)return;
+    const cards=box.querySelectorAll('.peek-regular-burgundy-card,.gambit-quick-card,.lab-hall-card');
+    cards.forEach(card=>{
+      let marker=null;
+      if(card.classList.contains('peek-regular-burgundy-card')){
+        marker=card.querySelector('.peek-title-friend,.peek-friend-over-star');
+      }else if(card.classList.contains('gambit-quick-card')){
+        marker=card.querySelector('.gambit-quick-friend-mark');
+      }else if(card.classList.contains('lab-hall-card')){
+        marker=card.querySelector('.table-contact-row img,.peek-title-friend');
+        if(!marker&&card.classList.contains('has-contact-spectator')){
+          marker=document.createElement('img');marker.src='contact_icon.webp.webp';marker.alt='Друг за столом';
+        }
+      }
+      card.querySelectorAll('.peek-friend-corner').forEach(el=>el.remove());
+      if(marker){
+        const corner=document.createElement('span');
+        corner.className='peek-friend-corner';
+        if(marker.tagName==='IMG'){
+          marker.removeAttribute('class');marker.removeAttribute('style');
+          marker.removeAttribute('role');marker.removeAttribute('onclick');
+          corner.appendChild(marker);
+        }else{
+          const img=marker.querySelector('img');
+          if(img){const copy=img.cloneNode(true);copy.removeAttribute('class');copy.removeAttribute('style');corner.appendChild(copy);}
+          else corner.textContent='✦';
+        }
+        card.appendChild(corner);
+      }
+      card.querySelectorAll('.peek-title-friend,.peek-friend-over-star,.table-contact-row,.gambit-quick-friend-mark').forEach(el=>el.remove());
+    });
+  }
+  const previous=window.openLabPeekHall;
+  if(typeof previous==='function'){
+    window.openLabPeekHall=function(){
+      const result=previous.apply(this,arguments);
+      normalizeQuickPreview();
+      requestAnimationFrame(normalizeQuickPreview);
+      return result;
+    };
+  }
+  document.addEventListener('DOMContentLoaded',normalizeQuickPreview);
+})();
+</script>
