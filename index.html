@@ -25209,6 +25209,48 @@ function setClubRulesTab(tab){
 
 
 
+
+<style id="galma-desktop-fullbleed-correction-v2">
+@media (min-width:1100px) and (orientation:landscape) and (pointer:fine){
+  /* The hall artwork belongs to the viewport, never to the narrowed content stage. */
+  html:has(body.in-hall),body.in-hall{background:#100904!important;background-image:none!important}
+  body.in-hall::before{
+    position:fixed!important;inset:0!important;left:0!important;right:0!important;
+    width:100vw!important;max-width:none!important;transform:none!important;
+    background:
+      linear-gradient(180deg,rgba(12,4,7,.72) 0%,rgba(12,4,7,.28) 42%,rgba(12,4,7,.5) 100%),
+      url('novogodniy-fon-dlya-zala-landscape.webp') center center/100% 100% no-repeat!important;
+  }
+  /* Both decorative metal rails span the actual screen, not the content column. */
+  #tabHall .hall-tables-divider,
+  #tabHall .hall-bottom-divider{
+    position:relative!important;left:50%!important;
+    width:100vw!important;max-width:none!important;
+    margin-left:-50vw!important;margin-right:0!important;
+    box-sizing:border-box!important;
+  }
+  #tabHall .hall-tables-divider img,
+  #tabHall .hall-bottom-divider img{
+    width:100vw!important;min-width:100vw!important;max-width:none!important;
+    margin:0!important;left:0!important;right:auto!important;
+  }
+  #tabHall .hall-tables-divider img{width:100vw!important;min-width:100vw!important}
+  /* Remove the cold blue translucent panel behind navigation; let the real sky show through. */
+  #tabHall .hub-nav-grid{
+    background:transparent!important;
+    box-shadow:none!important;
+  }
+  #tabHall .hub-nav-grid button{
+    background:transparent!important;
+    box-shadow:none!important;
+  }
+  #tabHall .hall-bottom-hub:before{
+    background:
+      linear-gradient(180deg,rgba(0,0,0,.18) 0%,rgba(0,0,0,.32) 48%,rgba(0,0,0,.52) 100%),
+      url('galma_night_sky.webp') center top/100% auto no-repeat!important;
+  }
+}
+</style>
 </body>
 </html>
 
