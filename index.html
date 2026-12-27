@@ -15716,7 +15716,12 @@ window.addEventListener('galma-profile-ready',()=>setTimeout(restoreHomeBotAfter
      const tableKey=String(t.id).replace(/[^a-zA-Z0-9_-]/g,'');
      const actions=(canSit?'<button type="button" class="peek-hall-action" style="flex:1;min-width:115px;padding:7px" onclick="labPeekOpenRegular(&quot;'+tableKey+'&quot;,&quot;player&quot;)">Сесть</button>':'')+(canWatch?'<button type="button" class="sec peek-hall-action" style="flex:1;min-width:135px;padding:7px" onclick="labPeekOpenRegular(&quot;'+tableKey+'&quot;,&quot;spectator&quot;)">Смотреть</button>':'');
      const ratingHint='';
-     return '<section class="box peek-hall-card peek-hall-table-card"><div class="peek-hall-card-head"><b>'+escChat(t.n)+'</b><span class="'+(live?'is-live':'')+'">'+(live?'Идёт партия':'Ожидание')+'</span></div><div class="peek-hall-players">'+playerLine(p1,g1)+playerLine(p2,g2)+'</div>'+(spectators.length?'<div class="peek-hall-spectators"><b><img class="galma-ui-icon" src="galma_eye.webp" alt=""> Зрители ('+spectators.length+')</b>'+specLine+'</div>':'')+'<div class="peek-hall-actions">'+actions+'</div>'+ratingHint+'</section>';
+     const visibleSpectatorCount=spectators.length;
+     const contacts=[p1,p2,...spectators];
+     const hasContact=contacts.some(p=>p&&Array.isArray(me.contacts)&&me.contacts.some(cid=>same(cid,p.id)));
+     const cardClasses='t-card skin-0 rot-0 peek-regular-burgundy-card'+(hasContact?' has-contact-spectator':'');
+     const hallPlayer=p=>p?'<div class="table-player" data-player-id="'+safeId(p)+'"><div class="ava-xs '+publicRatingStyle(p,'total').c+'" role="button" tabindex="0" onclick="event.stopPropagation();openPeekHallPlayerCard(&quot;'+safeId(p)+'&quot;)">'+avaH(p)+'</div><div class="table-nick" title="'+escChat(p.nick)+'" onclick="event.stopPropagation();openPeekHallPlayerCard(&quot;'+safeId(p)+'&quot;)">'+escChat(p.nick)+'</div><div class="table-rating">'+displayRating(p)+'</div></div>':'<div class="table-player"><div class="ava-empty">+</div></div>';
+     return '<div class="'+cardClasses+'" onclick="openPrev(&quot;'+tableKey+'&quot;)">'+(hasContact?'<div class="table-contact-row"><img src="contact_icon.webp.webp" alt="" aria-label="Друг в контактах"></div>':'')+'<div class="table-topline"><div class="table-title">'+escChat(t.n)+'</div>'+(visibleSpectatorCount?'<div class="eye" aria-label="Зрители"><img class="galma-ui-icon" src="galma_eye.webp" alt=""> '+visibleSpectatorCount+'</div>':'')+'</div><div class="table-players">'+hallPlayer(p1)+'<span class="table-duel-mark" aria-hidden="true">✦</span>'+hallPlayer(p2)+'</div></div>';
    }).join('');
    const labRows=[...new Map(tables.filter(t=>!t.invisible&&! (t.serverRoomId&&labLeavingRoomIds.has(String(t.serverRoomId)))).map(t=>[String(t.serverRoomId||t.id),t])).values()];
    const labs=labRows.map(t=>{
@@ -15735,7 +15740,7 @@ window.addEventListener('galma-profile-ready',()=>setTimeout(restoreHomeBotAfter
      const hasContact=[p1,p2,...viewers.map(v=>v&&(v.id?findP(v.id):findP(v.nick)))].some(p=>p&&Array.isArray(me.contacts)&&me.contacts.some(cid=>String(cid)===String(p.id)));
      const actions=(canJoin?'<button type="button" class="peek-hall-action" onclick="event.stopPropagation();enterLabAsPlayer(\''+esc(t.id)+'\')"><img class="galma-ui-icon" src="galma_club_chair.webp" alt=""> Сесть</button>':'')+(canWatch?'<button type="button" class="sec peek-hall-action" onclick="event.stopPropagation();enterLabAsSpectator(\''+esc(t.id)+'\')"><img class="galma-ui-icon" src="galma_eye.webp" alt=""> Смотреть</button>':'');
      const viewerLine=viewersCount?'<div class="peek-observatory-viewers">'+viewers.map(v=>{const p=v&&(v.id?findP(v.id):findP(v.nick));return p?'<span class="peek-observatory-viewer"><span class="ava-xs '+publicRatingStyle(p,'total').c+'">'+avaH(p)+'</span><span>'+escChat(p.nick)+'</span></span>':''}).join('')+'</div>':'';
-     return '<section class="t-card lab-hall-card peek-observatory-card" data-observatory-id="'+esc(t.id)+'" onclick="openLabPreview(\''+esc(t.id)+'\')">'+(hasContact?'<div class="table-contact-row"><img src="contact_icon.webp.webp" alt="Контакт за столом"></div>':'')+'<div class="table-topline"><div class="table-title"><img class="lab-hall-type-icon" src="IMG_2315.webp" alt="" aria-hidden="true">Обсерватория · '+modeName(t.mode)+'</div>'+marker+'</div><div class="table-players">'+playerOne+'<span class="table-duel-mark">✦</span>'+playerTwo+'</div>'+(viewersCount?'<div class="peek-observatory-meta"><div class="peek-observatory-meta-line">Зрители ('+viewersCount+')</div>'+viewerLine+'</div>':'')+'<div class="peek-hall-actions">'+actions+'</div></section>';
+     return '<section class="t-card lab-hall-card peek-observatory-card" data-observatory-id="'+esc(t.id)+'" onclick="openLabCard(\''+esc(t.id)+'\')">'+(hasContact?'<div class="table-contact-row"><img src="contact_icon.webp.webp" alt="Контакт за столом"></div>':'')+'<div class="table-topline"><div class="table-title"><img class="lab-hall-type-icon" src="IMG_2315.webp" alt="" aria-hidden="true">Обсерватория · '+modeName(t.mode)+'</div>'+marker+'</div><div class="table-players">'+playerOne+'<span class="table-duel-mark">✦</span>'+playerTwo+'</div>'+(viewersCount?'<div class="peek-observatory-meta"><div class="peek-observatory-meta-line">Зрители ('+viewersCount+')</div>'+viewerLine+'</div>':'')+'<div class="peek-hall-actions">'+actions+'</div></section>';
    }).join('');
    const gambits=window.galmaGoldGambitQuickPeekMarkup&&typeof window.galmaGoldGambitQuickPeekMarkup==='function'?window.galmaGoldGambitQuickPeekMarkup():'';
    $('peekBox').innerHTML=regular+gambits+labs;show('mPeek');
@@ -24781,6 +24786,63 @@ function setClubRulesTab(tab){
   '#peekBox .peek-hall-table-card .peek-hall-actions{display:flex!important;gap:7px!important;margin-top:8px!important}'+
   '#peekBox .peek-hall-table-card .peek-hall-actions button{position:relative!important;z-index:12!important;pointer-events:auto!important;flex:1 1 110px!important;min-height:38px!important;border-radius:9px!important}';
  document.head.appendChild(style);
+})();
+</script>
+
+<script id="galma-quick-hall-exact-card-parity-and-safe-switch-v2">
+(function(){
+ 'use strict';
+ const style=document.createElement('style');
+ style.id='galma-quick-hall-exact-card-parity-style-v2';
+ style.textContent=
+  '#peekBox .peek-regular-burgundy-card{background:radial-gradient(ellipse at 18% 0,rgba(117,35,49,.24),transparent 58%),linear-gradient(145deg,#421a24,#291018 72%,#1b0d12)!important;background-image:radial-gradient(ellipse at 18% 0,rgba(117,35,49,.24),transparent 58%),linear-gradient(145deg,#421a24,#291018 72%,#1b0d12)!important}'+
+  '#peekBox .peek-regular-burgundy-card:before{pointer-events:none!important}'+
+  '#peekBox .peek-regular-burgundy-card .table-players{display:flex!important;align-items:center!important;justify-content:space-around!important;gap:8px!important}'+
+  '#peekBox .peek-regular-burgundy-card .table-player{min-width:0!important;flex:1 1 0!important}'+
+  '#peekBox .peek-regular-burgundy-card .table-player .ava-xs{cursor:pointer!important}'+
+  '#peekBox .peek-regular-burgundy-card .table-nick{cursor:pointer!important}';
+ document.head.appendChild(style);
+ const oldOpenPlayer=window.enterLabAsPlayer;
+ if(typeof oldOpenPlayer==='function'){
+  window.enterLabAsPlayer=async function(id){
+   const game=document.getElementById('vGame');
+   const inRegularTable=Boolean(window.curT&&game&&!game.classList.contains('hidden'));
+   if(inRegularTable){
+    if(window.gameLive&&window.role!=='spectator'){
+     if(typeof window.pop==='function')window.pop('Партия ещё идёт','Сначала завершите текущую партию или выйдите из неё.',true);
+     return;
+    }
+    if(typeof window.quitT==='function')window.quitT();
+   }
+   return oldOpenPlayer.apply(this,arguments);
+  };
+ }
+ const oldOpenSpectator=window.enterLabAsSpectator;
+ if(typeof oldOpenSpectator==='function'){
+  window.enterLabAsSpectator=async function(id){
+   const game=document.getElementById('vGame');
+   const inRegularTable=Boolean(window.curT&&game&&!game.classList.contains('hidden'));
+   if(inRegularTable){
+    if(window.gameLive&&window.role!=='spectator'){
+     if(typeof window.pop==='function')window.pop('Партия ещё идёт','Сначала завершите текущую партию или выйдите из неё.',true);
+     return;
+    }
+    if(typeof window.quitT==='function')window.quitT();
+   }
+   return oldOpenSpectator.apply(this,arguments);
+  };
+ }
+ const oldRegular=window.labPeekOpenRegular;
+ if(typeof oldRegular==='function'){
+  window.labPeekOpenRegular=async function(id,roleChoice){
+   const lab=document.getElementById('vLab');
+   if(lab&&!lab.classList.contains('hidden')&&typeof window.labLeave==='function'){
+    await window.labLeave();
+   }
+   return oldRegular.apply(this,arguments);
+  };
+  window.labPeekOpenRegular.__galmaQuickSeatFix=true;
+ }
 })();
 </script>
 </body>
