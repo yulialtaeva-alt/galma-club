@@ -26401,3 +26401,59 @@ function setClubRulesTab(tab){
 }
 #tabHall .t-card .table-contact-row{visibility:visible!important;opacity:1!important}
 </style>
+
+
+<!-- Final quick-hall visual correction: preserve complete avatar artwork and keep contact markers visible. -->
+<style id="galma-quick-hall-final-visual-override-v3">
+/* The league ring stays on the outer avatar element. A black circular well backs the complete portrait. */
+#mPeek #peekBox .peek-regular-burgundy-card .table-player>.ava-xs,
+#mPeek #peekBox .gambit-quick-card .gambit-quick-participant>.ava-xs,
+#mPeek #peekBox .peek-observatory-card .table-player>.ava-xs,
+#mPeek #peekBox .lab-hall-card .table-player>.ava-xs,
+#mPeek #peekBox #casperPeekCard .peek-casper-player>.ava-xs,
+#mPeek #peekBox #casperPeekCard .peek-casper-player>.peek-hall-avatar,
+#mPeek #peekBox .peek-hall-avatar{
+  background:#080707!important;
+  border-radius:50%!important;
+  overflow:hidden!important;
+  box-sizing:border-box!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+}
+/* Do not crop ears, hats, or other artwork at the circle edge. */
+#mPeek #peekBox .peek-regular-burgundy-card .table-player>.ava-xs>img,
+#mPeek #peekBox .gambit-quick-card .gambit-quick-participant>.ava-xs>img,
+#mPeek #peekBox .peek-observatory-card .table-player>.ava-xs>img,
+#mPeek #peekBox .lab-hall-card .table-player>.ava-xs>img,
+#mPeek #peekBox #casperPeekCard .peek-casper-player>.ava-xs>img,
+#mPeek #peekBox #casperPeekCard .peek-casper-player>.peek-hall-avatar>img,
+#mPeek #peekBox .peek-hall-avatar>img{
+  display:block!important;
+  width:88%!important;height:88%!important;
+  min-width:0!important;min-height:0!important;
+  max-width:88%!important;max-height:88%!important;
+  object-fit:contain!important;object-position:center center!important;
+  border:0!important;border-radius:0!important;
+  padding:0!important;margin:0!important;
+  clip-path:none!important;
+  box-shadow:none!important;
+}
+/* The runtime moves contact images into this dedicated corner; never suppress that corner. */
+#mPeek #peekBox .peek-friend-corner{
+  display:flex!important;visibility:visible!important;opacity:1!important;
+  width:26px!important;height:26px!important;
+  align-items:center!important;justify-content:center!important;
+  position:absolute!important;right:9px!important;bottom:8px!important;
+  z-index:30!important;pointer-events:none!important;
+}
+#mPeek #peekBox .peek-friend-corner img{
+  display:block!important;visibility:visible!important;opacity:1!important;
+  width:100%!important;height:100%!important;
+  min-width:100%!important;min-height:100%!important;
+  object-fit:contain!important;
+}
+#mPeek #peekBox .gambit-quick-card .gambit-quick-friend-mark{
+  display:inline-block!important;visibility:visible!important;opacity:1!important;
+}
+</style>
