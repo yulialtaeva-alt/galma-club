@@ -27529,41 +27529,35 @@ function setClubRulesTab(tab){
 </style>
 
 <style id="galma-desktop-site-width-black-gutters-v1">
-/* Desktop: the whole application is one centered stage; black remains outside it. */
+/* Computer only: one centered width for every page, tab and regular table.
+   The seasonal hall background remains full-bleed behind the narrower content. */
 @media (min-width:1100px) and (orientation:landscape) and (pointer:fine){
-  html,body{
-    background:#000!important;
-    background-image:none!important;
-  }
-  body{
-    margin:0!important;
-    padding:0!important;
-    min-height:100dvh!important;
-  }
-  body::before{
-    background:#000!important;
-    background-image:none!important;
-  }
-  /* The hall keeps its own seasonal artwork, clipped to the narrowed stage. */
+  html,body{background:#000!important;background-image:none!important}
+  body{margin:0!important;padding:0!important;min-height:100dvh!important}
+  body::before{background:#000!important;background-image:none!important}
   body.in-hall::before{
-    left:50%!important;
-    right:auto!important;
-    width:calc(100% - clamp(120px, 12vw, 280px))!important;
-    max-width:1500px!important;
-    transform:translateX(-50%)!important;
-    background-color:#100904!important;
+    left:0!important;right:0!important;width:100vw!important;max-width:none!important;
+    transform:none!important;background-color:#100904!important;
   }
-  body:not(.fs-mode) #mainWrap.app-wrap.hall-wide{
+  /* Do not limit this to hall-wide: tabs and the ordinary table share this stage. */
+  #mainWrap.app-wrap{
     box-sizing:border-box!important;
-    width:calc(100% - clamp(120px, 12vw, 280px))!important;
-    max-width:1500px!important;
-    min-height:100dvh!important;
-    margin:0 auto!important;
-    padding-left:0!important;
-    padding-right:0!important;
-    background:transparent!important;
-    background-image:none!important;
+    width:calc(100% - clamp(160px,14vw,320px))!important;
+    max-width:1500px!important;min-height:100dvh!important;
+    margin:0 auto!important;padding-left:0!important;padding-right:0!important;
+    background:transparent!important;background-image:none!important;
   }
+  /* The real fullscreen table is fixed-positioned outside normal document flow. */
+  #vGame.fs-layout{
+    left:50%!important;right:auto!important;transform:translateX(-50%)!important;
+    width:calc(100vw - clamp(160px,14vw,320px))!important;
+    max-width:1500px!important;
+  }
+  body.fs-mode #btnExitFS{
+    left:50%!important;right:auto!important;transform:translateX(-50%)!important;
+  }
+  .modal-bg{padding-left:clamp(80px,7vw,160px)!important;padding-right:clamp(80px,7vw,160px)!important}
+  .modal-bg>.modal-win{max-width:min(1500px,100%)!important}
 }
 </style>
 
@@ -27609,6 +27603,173 @@ function setClubRulesTab(tab){
   if(media.addEventListener)media.addEventListener('change',placeGazetteButton);
   else if(media.addListener)media.addListener(placeGazetteButton);
   window.addEventListener('DOMContentLoaded',placeGazetteButton,{once:true});
+})();
+</script>
+
+
+
+
+<style id="galma-computer-only-global-layout-and-table-rework-v1">
+@media (min-width:1100px) and (orientation:landscape) and (pointer:fine){
+  /* Hall controls: one long create-table banner, with equal filter and gazette buttons on its right. */
+  #tabHall>.hall-actions{
+    display:flex!important;align-items:stretch!important;gap:10px!important;
+    width:100%!important;min-height:62px!important;box-sizing:border-box!important;
+  }
+  #tabHall>.hall-actions>button{
+    flex:1 1 auto!important;width:auto!important;min-width:0!important;max-width:none!important;
+    height:62px!important;min-height:62px!important;margin:0!important;
+  }
+  #tabHall>.hall-actions>#hallSortBar{
+    flex:0 0 132px!important;width:132px!important;min-width:132px!important;
+    display:flex!important;align-items:center!important;justify-content:space-between!important;
+    gap:8px!important;margin:0!important;min-height:62px!important;
+  }
+  #tabHall>.hall-actions>#hallSortBar #hallSortToggle,
+  #tabHall>.hall-actions>#hallSortBar #gazetteRestore{
+    flex:0 0 60px!important;width:60px!important;height:60px!important;
+    min-width:60px!important;min-height:60px!important;max-width:60px!important;
+    margin:0!important;border-radius:9px!important;box-sizing:border-box!important;
+  }
+  #tabHall>.hall-actions>#hallSortBar #hallSortToggle{font-size:28px!important}
+  #tabHall>.hall-actions>#hallSortBar #hallSortToggle svg{width:28px!important;height:28px!important}
+  #tabHall>.hall-actions>#hallSortBar #gazetteRestore img{
+    width:50px!important;height:50px!important;object-fit:contain!important;
+  }
+  #tabHall>.hall-actions>#hallSortBar #hallSortMenu{right:0!important;top:calc(100% + 5px)!important}
+
+  /* The hall chat strip sits ABOVE the gold divider, not below it. */
+  #tabHall>.ticker{order:6!important;width:100%!important;box-sizing:border-box!important;margin:8px 0 0!important}
+  #tabHall>.hall-tables-divider{order:7!important}
+  #tabHall>.hall-bottom-hub{order:8!important}
+
+  /* Darken the lower sky with a soft black veil while keeping the sky image full width. */
+  #tabHall .hall-bottom-hub:before{
+    background:
+      linear-gradient(180deg,rgba(0,0,0,.30) 0%,rgba(0,0,0,.42) 48%,rgba(0,0,0,.62) 100%),
+      url('galma_night_sky.webp') center top/100% auto no-repeat!important;
+  }
+
+  /* Profile portrait slightly lower and left; nickname and rating become easier to read. */
+  #vClub .hdr .user-corner{
+    right:24px!important;top:calc(50% + 9px)!important;
+    transform:translateY(-50%)!important;
+  }
+  #vClub .hdr .user-corner #hdrAva{
+    width:84px!important;height:84px!important;min-width:84px!important;min-height:84px!important;
+  }
+  #vClub .hdr .user-corner #hdrNick{
+    max-width:170px!important;font-size:19px!important;line-height:1.2!important;
+  }
+  #vClub .hdr .user-corner .hdr-rating{font-size:16px!important;line-height:1.2!important}
+
+  /* Club-colored range controls in the desktop menu. */
+  #sideMenu input[type="range"]{accent-color:#b9874c!important}
+  #sideMenu input[type="range"]::-webkit-slider-thumb{
+    background:#e5bd77!important;border:1px solid #6f4727!important;
+  }
+  #sideMenu input[type="range"]::-moz-range-thumb{
+    background:#e5bd77!important;border:1px solid #6f4727!important;
+  }
+
+  /* Ordinary table: opponent panels stacked at the left, move counter between them,
+     and the enlarged board occupies the wide right side of the play area. */
+  #vGame:not(.fs-layout){
+    grid-template-columns:minmax(0,1fr) minmax(320px,34%)!important;
+    min-width:0!important;
+  }
+  #vGame:not(.fs-layout) #landscapePlayers{
+    grid-column:1!important;grid-row:4/6!important;
+    display:grid!important;
+    grid-template-columns:minmax(175px,clamp(185px,17vw,235px)) minmax(0,1fr)!important;
+    grid-template-rows:minmax(0,1fr) auto minmax(0,1fr)!important;
+    gap:10px 14px!important;align-items:stretch!important;
+    min-width:0!important;min-height:0!important;width:100%!important;
+  }
+  #vGame:not(.fs-layout) #landscapePlayers .arena{display:contents!important}
+  #vGame:not(.fs-layout) #topStrip{
+    grid-column:1!important;grid-row:1!important;
+    display:flex!important;flex-direction:column!important;justify-content:center!important;
+    align-items:stretch!important;gap:8px!important;width:100%!important;
+    min-width:0!important;box-sizing:border-box!important;padding:10px!important;margin:0!important;
+  }
+  #vGame:not(.fs-layout) #botStrip{
+    grid-column:1!important;grid-row:3!important;
+    display:flex!important;flex-direction:column!important;justify-content:center!important;
+    align-items:stretch!important;gap:8px!important;width:100%!important;
+    min-width:0!important;box-sizing:border-box!important;padding:10px!important;margin:0!important;
+  }
+  #vGame:not(.fs-layout) #topStrip>div:first-child,
+  #vGame:not(.fs-layout) #botStrip>div:first-child{
+    display:flex!important;flex-direction:row!important;align-items:center!important;
+    justify-content:flex-start!important;gap:10px!important;width:100%!important;min-width:0!important;
+  }
+  #vGame:not(.fs-layout) #topStrip>div:first-child>div:last-child,
+  #vGame:not(.fs-layout) #botStrip>div:first-child>div:last-child{
+    display:flex!important;flex-direction:column!important;align-items:flex-start!important;
+    justify-content:center!important;text-align:left!important;min-width:0!important;
+  }
+  #vGame:not(.fs-layout) #topStrip .clock-panel,
+  #vGame:not(.fs-layout) #botStrip .clock-panel{
+    display:flex!important;flex-direction:column!important;gap:6px!important;
+    width:100%!important;min-width:0!important;text-align:left!important;font-size:12px!important;
+  }
+  #vGame:not(.fs-layout) #topStrip .clock-panel>div,
+  #vGame:not(.fs-layout) #botStrip .clock-panel>div{display:block!important;width:100%!important;white-space:nowrap!important}
+  #vGame:not(.fs-layout) #topStrip .bar-bg,
+  #vGame:not(.fs-layout) #botStrip .bar-bg{width:100%!important;max-width:none!important;height:5px!important;margin:3px 0 0!important}
+  #vGame:not(.fs-layout) .move-box{
+    grid-column:1!important;grid-row:2!important;align-self:center!important;justify-self:stretch!important;
+    width:100%!important;min-width:0!important;box-sizing:border-box!important;
+    display:flex!important;flex-direction:column!important;align-items:center!important;
+    justify-content:center!important;gap:4px!important;margin:0!important;padding:8px!important;
+  }
+  #vGame:not(.fs-layout) .move-count{width:100%!important;text-align:center!important}
+  #vGame:not(.fs-layout) .move-count>div:first-child{font-size:12px!important;letter-spacing:.08em!important}
+  #vGame:not(.fs-layout) #myMoveBig{font-size:36px!important;line-height:1!important;margin:5px 0!important}
+  #vGame:not(.fs-layout) #moveDrawHome{width:100%!important}
+  #vGame:not(.fs-layout) #boardWrap{
+    grid-column:2!important;grid-row:1/4!important;
+    justify-self:center!important;align-self:center!important;
+    width:min(100%,calc(100dvh - 155px))!important;
+    max-width:min(100%,760px)!important;height:auto!important;aspect-ratio:1!important;
+    flex:0 0 auto!important;min-width:0!important;
+  }
+
+  /* Larger table controls: hall, exit, conventions and sound. */
+  #vGame:not(.fs-layout) #btnPeek,
+  #vGame:not(.fs-layout) #gameTopBar button[onclick="requestTableExit()"],
+  #vGame:not(.fs-layout) #btnGameTableSettings{
+    min-height:46px!important;padding:8px 15px!important;font-size:15px!important;
+    line-height:1.15!important;border-radius:9px!important;
+  }
+  #vGame:not(.fs-layout) #btnSound{
+    width:48px!important;min-width:48px!important;height:46px!important;min-height:46px!important;
+    padding:7px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  }
+  #vGame:not(.fs-layout) #btnSound img{width:30px!important;height:30px!important}
+  body.fs-mode #btnExitFS{min-height:46px!important;padding:9px 22px!important;font-size:15px!important}
+}
+</style>
+<script id="galma-computer-only-hall-controls-runtime-v1">
+(()=>{
+  const media=window.matchMedia('(min-width:1100px) and (orientation:landscape) and (pointer:fine)');
+  function placeSortBar(){
+    const hall=document.getElementById('tabHall');
+    const actions=hall&&hall.querySelector(':scope > .hall-actions');
+    const sort=hall&&hall.querySelector(':scope > #hallSortBar');
+    const grid=hall&&hall.querySelector(':scope > #tGrid');
+    if(!hall||!actions||!sort||!grid)return;
+    if(media.matches){
+      if(sort.parentElement!==actions)actions.appendChild(sort);
+    }else if(sort.parentElement!==hall){
+      hall.insertBefore(sort,grid);
+    }
+  }
+  placeSortBar();
+  if(media.addEventListener)media.addEventListener('change',placeSortBar);
+  else if(media.addListener)media.addListener(placeSortBar);
+  window.addEventListener('DOMContentLoaded',placeSortBar,{once:true});
 })();
 </script>
 
