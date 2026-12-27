@@ -15708,17 +15708,25 @@ window.addEventListener('galma-profile-ready',()=>setTimeout(restoreHomeBotAfter
  window.enterLabAsPlayer=async function(id){let t=tables.find(x=>String(x.id)===String(id));if(!t||t.invisible)return;if((t.owner===me.nick&&t.ownerPresent!==false)||t.seat2===me.nick||(t.seat2Id&&t.seat2Id===me.id)){hide('mPeek');openLabTable(t.id);return}if(t.locked||t.joinClosed||t.seat2)return pop('Место недоступно','За этим лабораторным столом нет свободного места или подсадка закрыта.',true);await window.labLeaveForPeekSwitch(t.id);t=tables.find(x=>String(x.id)===String(id));if(!t||t.invisible||t.seat2||t.locked||t.joinClosed)return pop('Место уже занято','Не удалось занять место: состояние стола изменилось.',true);if(t.serverRoomId&&window.galmaSupabase){try{const {error:joinError}=await window.galmaSupabase.rpc('galma_observatory_join_public_room',{p_room_id:t.serverRoomId});if(joinError)throw joinError;const {error}=await window.galmaSupabase.rpc('galma_observatory_set_member_seat',{p_room_id:t.serverRoomId,p_seat_role:'player'});if(error)throw error}catch(error){console.warn('Observatory public seat entry failed:',error);return pop('Не удалось занять место','Сервер не подтвердил вход за стол. Обновите зал и попробуйте ещё раз.',true)}}t.seat2=me.nick;t.seat2Id=me.id;t.messages=Array.isArray(t.messages)?t.messages:[];t.messages.push({name:'Система',text:me.nick+' занял место за столом.'});save();hide('mPeek');hide('mLabPreview');openLabTable(t.id)};
  window.openPeekHallPlayerCard=function(id){if(typeof openCard==='function')openCard(id)};
  window.openLabPeekHall=function(){
-   const same=(a,b)=>a!=null&&b!=null&&String(a)===String(b);
-   const regular=tbls.filter(t=>!t.isBotPractice&&String(t.id)!==String(GALMA_HOME_BLOCKER_BOT.id)&&!t.goldGambit&&!t.isLeagueMatch&&!t.invisible).map((t,idx)=>{
-     const p1=t.p1?(t.p1==='me'?me:findP(t.p1)):null,p2=t.p2?(t.p2==='me'?me:findP(t.p2)):null;
+   const leagueCompare=(a,b)=>{const A=tableRank(a),B=tableRank(b),la=leagueForRating(A.avg).rank,lb=leagueForRating(B.avg).rank;return (hallLeagueSort==='low'?lb-la:la-lb)||B.avg-A.avg||B.best-A.best||a.id-b.id;};
+   const visibleTables=tbls.filter(t=>{
+     const occupied=(t.p1?1:0)+(t.p2?1:0),hasOneFree=occupied===1;
+     if(t.invisible||t.goldGambit||t.isLeagueMatch)return false;
+     if(t.isBotPractice===true&&String(t.id)!==String(GALMA_HOME_BLOCKER_BOT.id))return false;
+     if(hallFreeOnly&&!hasOneFree)return false;
+     if(hallTypeFilter!=='all'&&t.m!==hallTypeFilter)return false;
+     if(hallLeagueFilter!=='all'&&hallLeagueKey(tableRank(t).avg)!==hallLeagueFilter)return false;
+     return true;
+   });
+   const regular=visibleTables.sort(leagueCompare).map((t,idx)=>{
+     const p1=t.p1?findP(t.p1):null,p2=t.p2?findP(t.p2):null;
      const player=p=>p?'<div class="table-player" data-player-id="'+escChat(p.id)+'" aria-label="'+escChat(p.nick)+'"><div class="ava-xs '+publicRatingStyle(p,'total').c+'">'+avaH(p)+'</div><div class="table-nick" title="'+escChat(p.nick)+'">'+escChat(p.nick)+'</div><div class="table-rating">'+displayRating(p)+'</div></div>':'<div class="table-player"><div class="ava-empty">+</div></div>';
-     const visibleSpectators=(Array.isArray(t.sp)?t.sp:[]).filter(id=>{const p=id==='me'?me:findP(id);return p&&!isCloakHiddenFromCurrentPlayer(p)});
-     const contacts=[p1,p2,...visibleSpectators.map(id=>id==='me'?me:findP(id))];
-     const hasContact=contacts.some(p=>p&&Array.isArray(me&&me.contacts)&&me.contacts.some(cid=>same(cid,p.id)));
+     const isMyContact=id=>Array.isArray(me&&me.contacts)&&me.contacts.some(cid=>String(cid)===String(id));
+     const hasContactAtTable=[p1,p2].some(p=>p&&isMyContact(p.id))||(Array.isArray(t.sp)?t.sp:[]).some(id=>{const p=findP(id);return p&&!isCloakHiddenFromCurrentPlayer(p)&&isMyContact(id)});
+     const cardClasses='t-card skin-'+(idx%2)+' rot-'+(idx%4)+(hasContactAtTable?' has-contact-spectator':'')+' peek-regular-burgundy-card';
      const rawTitle=String(t.n??''),cardTitle=t.isBotPractice===true?'Каспер':(/стол/i.test(rawTitle)?rawTitle:'Стол '+rawTitle);
-     const cardClasses='t-card skin-'+(idx%2)+' rot-'+(idx%4)+(hasContact?' has-contact-spectator':'')+' peek-regular-burgundy-card';
-     const key=String(t.id).replace(/[^a-zA-Z0-9_-]/g,'');
-     return '<div class="'+cardClasses+'" onclick="openPrev(&quot;'+key+'&quot;)">'+(hasContact?'<div class="table-contact-row"><img src="contact_icon.webp.webp" alt="" aria-label="Друг в контактах"></div>':'')+'<div class="table-topline"><div class="table-title">'+escChat(cardTitle)+'</div>'+(visibleSpectators.length?'<div class="eye" aria-label="Зрители"><img class="galma-ui-icon" src="galma_eye.webp" alt=""> '+visibleSpectators.length+'</div>':'')+'</div><div class="table-players">'+player(p1)+'<span class="table-duel-mark" aria-hidden="true">✦</span>'+player(p2)+'</div></div>';
+     const visibleSpectatorCount=(Array.isArray(t.sp)?t.sp:[]).filter(id=>{const p=findP(id);return p&&!isCloakHiddenFromCurrentPlayer(p)}).length;
+     return '<div class="'+cardClasses+'" onclick="openPrev(\''+String(t.id)+'\')">'+(hasContactAtTable?'<div class="table-contact-row"><img src="contact_icon.webp.webp" alt="" aria-label="Друг в контактах"></div>':'')+'<div class="table-topline"><div class="table-title">'+escChat(cardTitle)+'</div>'+(visibleSpectatorCount?'<div class="eye" aria-label="Зрители">👁️ '+visibleSpectatorCount+'</div>':'')+'</div><div class="table-players">'+player(t.isBotPractice===true?null:p1)+'<span class="table-duel-mark" aria-hidden="true">✦</span>'+player(t.isBotPractice===true?GALMA_HOME_BLOCKER_BOT:p2)+'</div></div>';
    }).join('');
    const labs=window.galmaLab&&typeof window.galmaLab.cardMarkup==='function'?window.galmaLab.cardMarkup():'';
    const gambits=window.galmaGoldGambitQuickPeekMarkup&&typeof window.galmaGoldGambitQuickPeekMarkup==='function'?window.galmaGoldGambitQuickPeekMarkup():'';
