@@ -23250,7 +23250,7 @@ async function refreshRemoteProfiles(){
  }
  function ensureHallRosterModal(){
   if(document.getElementById('mCasperRoster'))return;
-  const modal=document.createElement('div');modal.id='mCasperRoster';modal.className='modal-bg hidden';modal.style.zIndex='1400';
+  const modal=document.createElement('div');modal.id='mCasperRoster';modal.className='modal-bg hidden';modal.style.zIndex='2147483010';
   modal.innerHTML='<div class="modal-win" style="height:auto;max-height:75vh"><div class="modal-head"><h3 style="margin:0">Кто играет с Каспером</h3><button class="close-x" type="button" onclick="hide(\'mCasperRoster\')">✕</button></div><div id="casperHallRoster" style="overflow:auto;max-height:60vh"></div></div>';
   document.body.appendChild(modal);
  }
@@ -23280,10 +23280,9 @@ async function refreshRemoteProfiles(){
   if(keepRosterOpen){const list=document.getElementById('casperPeekRoster');if(list)list.classList.remove('hidden');const toggle=card.querySelector('button.sec');if(toggle)toggle.textContent='Скрыть список';}
  }
  window.galmaCasperTogglePeekRoster=function(){
-  const box=document.getElementById('casperPeekRoster');if(!box)return;
-  const opening=box.classList.contains('hidden');
-  box.classList.toggle('hidden',!opening);
-  const btn=document.querySelector('#casperPeekCard button.sec');if(btn)btn.textContent=opening?'Скрыть список':'Кто играет · '+roster.length;
+  const modal=document.getElementById('mCasperRoster');
+  if(modal&&!modal.classList.contains('hidden')){hide('mCasperRoster');return;}
+  window.galmaCasperShowHallRoster();
  };
  window.galmaCasperSendInvite=async function(playerId,button){
   if(!canInviteFromCurrentTable())return pop('Вызов','Отправить приглашение можно только с обычного серверного стола, пока он ждёт соперника.',true);
@@ -23689,20 +23688,32 @@ async function refreshRemoteProfiles(){
 <script id="galma-quick-peek-raut-runtime">
 window.galmaCasperSeatFromPeek=async function(){
   const id=String(typeof BOT_ID!=='undefined'?BOT_ID:(window.GALMA_HOME_BLOCKER_BOT&&window.GALMA_HOME_BLOCKER_BOT.id)||'');
-  if(!id||typeof window.galmaStartCasperServerSession!=='function')return;
-  if(typeof gameLive!=='undefined'&&gameLive){if(typeof pop==='function')pop('Партия ещё идёт','Сначала завершите текущую партию, затем можно пересесть к Касперу.',true);return;}
-  if(typeof curT!=='undefined'&&curT&&String(curT.id)!==id&&typeof quitT==='function'&&(role==='player'||role==='spectator')){
-    try{await quitT();}catch(error){console.warn('Could not leave the previous table before Casper:',error);return;}
+  const button=document.querySelector('#casperPeekCard button[onclick*="galmaCasperSeatFromPeek"]');
+  if(!id||typeof window.galmaStartCasperServerSession!=='function'){
+    if(typeof pop==='function')pop('Каспер недоступен','Не удалось подготовить переход к партии.',true);
+    return;
   }
-  const button=document.querySelector('#casperPeekCard button');
-  if(button){button.disabled=true;button.textContent='Каспер открывает доску…';}
+  if(button){button.disabled=true;button.textContent='Пересаживаем…';}
   try{
+    const game=document.getElementById('vGame');
+    const actuallyAtTable=Boolean(game&&!game.classList.contains('hidden')&&curT&&(role==='player'||role==='spectator'));
+    if(actuallyAtTable&&String(curT.id)!==id){
+      if(gameLive&&role==='player'){
+        if(typeof pop==='function')pop('Партия ещё идёт','Сначала завершите текущую партию, затем можно пересесть к Касперу.',true);
+        return;
+      }
+      if(typeof quitT==='function')quitT();
+    }
     await window.galmaStartCasperServerSession();
-    const target=typeof curT!=='undefined'&&curT,game=document.getElementById('vGame');
-    if(target&&String(target.id)===id&&target.casperSessionId&&game&&!game.classList.contains('hidden')){
-      if(typeof hide==='function')hide('mPeek');
+    const target=typeof curT!=='undefined'?curT:null,view=document.getElementById('vGame');
+    if(target&&String(target.id)===id&&target.casperSessionId&&view&&!view.classList.contains('hidden')){
+      if(typeof hide==='function'){hide('mPeek');hide('mCasperRoster');}
       return;
     }
+    if(typeof pop==='function')pop('Не удалось пересесть к Касперу','Сервер пока не подтвердил начало партии. Обновите список и попробуйте ещё раз.',true);
+  }catch(error){
+    console.error('Quick hall Casper seating failed:',error);
+    if(typeof pop==='function')pop('Не удалось пересесть к Касперу','Переход не был подтверждён сервером. Попробуйте ещё раз чуть позже.',true);
   }finally{
     if(button&&button.isConnected){button.disabled=false;button.textContent='Сесть';}
   }
@@ -25584,3 +25595,23 @@ function setClubRulesTab(tab){
 </html>
 
 <style id="galma-quick-preview-player-profile-top-layer">#mCard{z-index:2147483010!important;position:fixed!important;inset:0!important}#mCard:not(.hidden){pointer-events:auto!important}#mCard .modal-win{position:relative!important;z-index:1!important}</style>
+
+<style id="galma-quick-hall-columns-roster-and-unified-league-rings-v1">
+#mCasperRoster{z-index:2147483010!important}
+#mCard{z-index:2147483030!important}
+#mCasperRoster .modal-win{position:relative!important;z-index:1!important}
+#mPeek #peekBox{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;align-content:start!important;align-items:start!important;gap:12px!important}
+#mPeek #peekBox>*{min-width:0!important;width:100%!important;max-width:100%!important;margin:0!important;box-sizing:border-box!important}
+@media(min-width:1200px){#mPeek #peekBox{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media(max-width:767px){#mPeek #peekBox{grid-template-columns:minmax(0,1fr)!important;gap:10px!important}}
+.ring-yellow,.ring-cyan,.ring-blue,.ring-purple,.ring-green,.ring-red{
+ border:0!important;border-radius:50%!important;outline:none!important;
+ box-shadow:0 0 0 1.4px #10090b,0 0 0 2.8px var(--galma-league-ring),0 0 0 4.1px #10090b,0 0 0 5.5px var(--galma-league-ring),0 0 0 6.8px #10090b,0 0 0 8.2px var(--galma-league-ring),0 0 13px 3px var(--galma-league-glow)!important;
+}
+.ring-yellow{--galma-league-ring:#d4af37;--galma-league-glow:rgba(212,175,55,.30)}
+.ring-cyan{--galma-league-ring:#249da5;--galma-league-glow:rgba(36,157,165,.32)}
+.ring-blue{--galma-league-ring:#477ac4;--galma-league-glow:rgba(71,122,196,.34)}
+.ring-purple{--galma-league-ring:#a477c7;--galma-league-glow:rgba(164,119,199,.34)}
+.ring-green{--galma-league-ring:#4b9b69;--galma-league-glow:rgba(75,155,105,.34)}
+.ring-red{--galma-league-ring:#c64b4b;--galma-league-glow:rgba(198,75,75,.36)}
+</style>
