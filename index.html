@@ -27983,16 +27983,23 @@ function setClubRulesTab(tab){
 <style id="galma-desktop-hall-width-frame-and-create-v5">
 @media (min-width:1100px) and (orientation:landscape) and (pointer:fine){
   /* The complete lower train/sky/rail composition breaks out of the narrowed page. */
+  /* Break out only the two actual scene wrappers from the narrowed content column. */
   #tabHall>.hall-tables-divider,
-  #tabHall>.hall-bottom-hub,
-  #tabHall .hub-express-box,
-  #tabHall .hub-express-box .hall-bottom-divider{
+  #tabHall>.hall-bottom-hub{
     position:relative!important;
     left:calc(50% - 50vw)!important;
     width:100vw!important;min-width:100vw!important;max-width:100vw!important;
     margin-left:0!important;margin-right:0!important;
     box-sizing:border-box!important;transform:none!important;
     overflow:visible!important;
+  }
+  /* These are children of the full-width lower scene: fill it, do not break out again. */
+  #tabHall>.hall-bottom-hub .hub-express-box,
+  #tabHall>.hall-bottom-hub .hall-bottom-divider{
+    position:relative!important;left:auto!important;
+    width:100%!important;min-width:0!important;max-width:100%!important;
+    margin-left:0!important;margin-right:0!important;
+    box-sizing:border-box!important;transform:none!important;
   }
   #tabHall>.hall-bottom-hub{
     display:flex!important;flex-direction:column!important;
@@ -28011,8 +28018,8 @@ function setClubRulesTab(tab){
     align-items:stretch!important;padding-left:0!important;padding-right:0!important;
   }
   #tabHall .hub-express-img{
-    display:block!important;width:100vw!important;min-width:100vw!important;
-    max-width:100vw!important;align-self:stretch!important;
+    display:block!important;width:100%!important;min-width:100%!important;
+    max-width:100%!important;align-self:stretch!important;
     object-fit:fill!important;margin-left:0!important;margin-right:0!important;
   }
   #tabHall .hub-express-box .hall-bottom-divider{
