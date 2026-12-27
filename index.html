@@ -15640,14 +15640,14 @@ window.addEventListener('galma-profile-ready',()=>setTimeout(restoreHomeBotAfter
   return Boolean(state&&me&&me.id&&(role==='owner'||role==='player'||String(state.ownerId||'')===String(me.id)||String(state.seat2Id||'')===String(me.id)));
  }
  function labKeepVisiblePlayerActive(){
-  if(document.visibilityState==='hidden'||!state||!state.serverRoomId||!labCurrentUserIsSeated())return;
+  const labScreen=$('vLab');if(document.visibilityState==='hidden'||!labScreen||labScreen.classList.contains('hidden')||!state||!state.serverRoomId||!labCurrentUserIsSeated())return;
   const id=state.id,roomId=state.serverRoomId,now=Date.now();
   state.lastActivityAt=now;
   labScheduleIdleTimers(id,now);
   labTouchServerActivity(roomId);
  }
  function labRegisterVisibleActivity(){
-  if(document.visibilityState==='hidden'||!state||!state.serverRoomId||!labCurrentUserIsSeated())return;
+  const labScreen=$('vLab');if(document.visibilityState==='hidden'||!labScreen||labScreen.classList.contains('hidden')||!state||!state.serverRoomId||!labCurrentUserIsSeated())return;
   labKeepVisiblePlayerActive();
  }
  ['pointerdown','touchstart','keydown','click','scroll'].forEach(type=>window.addEventListener(type,labRegisterVisibleActivity,{passive:true}));
