@@ -15719,7 +15719,7 @@ window.addEventListener('galma-profile-ready',()=>setTimeout(restoreHomeBotAfter
     const viewers=(Array.isArray(t.viewers)?t.viewers:[]).filter(v=>{const p=v&&(v.id?findP(v.id):findP(v.nick));return !p||!isCloakHiddenFromCurrentPlayer(p)}).length;
     const contacts=[p1,p2,...(t.viewers||[]).map(v=>v&&(v.id?findP(v.id):findP(v.nick))||v)];
     const hasContact=contacts.some(p=>p&&Array.isArray(me.contacts)&&me.contacts.some(cid=>String(cid)===String(p.id)));
-    return '<div class="t-card lab-hall-card skin-'+(idx%2)+' rot-'+(idx%4)+(hasContact?' has-contact-spectator':'')+'" data-observatory-id="'+esc(t.id)+'" onclick="openLabCard(\''+esc(t.id)+'\')"><div class="table-topline"><div class="table-title"><img class="lab-hall-type-icon" src="IMG_2315.webp" alt="" aria-hidden="true">Обсерватория · '+modeName(t.mode)+(hasContact?'<img class="peek-title-friend" src="contact_icon.webp.webp" alt="Друг за столом" title="Друг за столом">':'')+'</div><div class="peek-card-top-right"><span class="peek-card-status is-experimental">Экспериментальный</span>'+marker+'</div></div><div class="table-players">'+labHallPlayer(p1,t.owner,t.id)+'<span class="table-duel-mark">✦</span>'+labHallPlayer(p2,t.seat2,t.id)+'</div>'+(viewers?'<button type="button" class="eye lab-viewer-eye" aria-label="Зрители Обсерватории" onclick="event.stopPropagation();openLabPeekHall()"><span aria-hidden="true" style="font-size:16px;line-height:1;display:inline-block">👁️</span> '+viewers+'</button>':'')+'<img class="lab-card-frame-overlay" src="observatory_card_frame.webp?v=7" alt="" aria-hidden="true"></div>';
+    return '<div class="t-card lab-hall-card skin-'+(idx%2)+' rot-'+(idx%4)+(hasContact?' has-contact-spectator':'')+'" data-observatory-id="'+esc(t.id)+'" onclick="openLabCard(\''+esc(t.id)+'\')">'+(hasContact?'<div class="table-contact-row"><img src="contact_icon.webp.webp" alt="Контакт за столом"></div>':'')+'<div class="table-topline"><div class="table-title"><img class="lab-hall-type-icon" src="IMG_2315.webp" alt="" aria-hidden="true">Обсерватория · '+modeName(t.mode)+'</div>'+marker+'</div><div class="table-players">'+labHallPlayer(p1,t.owner,t.id)+'<span class="table-duel-mark">✦</span>'+labHallPlayer(p2,t.seat2,t.id)+'</div>'+(viewers?'<button type="button" class="eye lab-viewer-eye" aria-label="Зрители Обсерватории" onclick="event.stopPropagation();openLabPeekHall()"><span aria-hidden="true" style="font-size:16px;line-height:1;display:inline-block">👁️</span> '+viewers+'</button>':'')+'<img class="lab-card-frame-overlay" src="observatory_card_frame.webp?v=7" alt="" aria-hidden="true"></div>';
   }).join('');
 }
  window.labLeaveForPeekSwitch=async function(nextId){if(!state)return;const current=state;const next=String(nextId??'');if(String(current.id)===next||String(current.serverRoomId||'')===next||String(current.id||'').replace(/^obsroom_/,'')===next.replace(/^obsroom_/,''))return;return window.labLeave()};
@@ -15750,7 +15750,24 @@ window.addEventListener('galma-profile-ready',()=>setTimeout(restoreHomeBotAfter
    }).join('');
    const labs=window.galmaLab&&typeof window.galmaLab.cardMarkup==='function'?window.galmaLab.cardMarkup():'';
    const gambits=window.galmaGoldGambitQuickPeekMarkup&&typeof window.galmaGoldGambitQuickPeekMarkup==='function'?window.galmaGoldGambitQuickPeekMarkup():'';
-   $('peekBox').innerHTML=regular+gambits+labs;show('mPeek');
+   $('peekBox').innerHTML=regular+gambits+labs;
+   $('peekBox').querySelectorAll('.lab-hall-card[data-observatory-id]').forEach(card=>{
+     card.classList.add('peek-observatory-card');
+     card.querySelector('.lab-card-frame-overlay')?.remove();
+     const title=card.querySelector('.table-title');
+     if(title&&card.classList.contains('has-contact-spectator')&&!title.querySelector('.peek-title-friend')){
+       const mark=document.createElement('img');mark.className='peek-title-friend';mark.src='contact_icon.webp.webp';mark.alt='Друг за столом';mark.title='Друг за столом';title.appendChild(mark);
+     }
+     const topline=card.querySelector('.table-topline');
+     if(topline){
+       let right=topline.querySelector('.peek-card-top-right');
+       if(!right){right=document.createElement('div');right.className='peek-card-top-right';topline.appendChild(right);}
+       if(!right.querySelector('.peek-card-status')){
+         const status=document.createElement('span');status.className='peek-card-status is-experimental';status.textContent='Экспериментальный';right.prepend(status);
+       }
+     }
+   });
+   show('mPeek');
  };
  window.enterLabAsSpectator=async function(id){let t=tables.find(x=>String(x.id)===String(id));if(!t||t.invisible||t.locked)return;if((t.owner===me.nick&&t.ownerPresent!==false)||t.seat2===me.nick||(t.seat2Id&&t.seat2Id===me.id)){hide('mPeek');openLabTable(t.id);return}await window.labLeaveForPeekSwitch(t.id);t=tables.find(x=>String(x.id)===String(id));if(!t||t.invisible)return;if(t.serverRoomId&&window.galmaSupabase){try{const {error:joinError}=await window.galmaSupabase.rpc('galma_observatory_join_public_room',{p_room_id:t.serverRoomId});if(joinError)throw joinError;const {error}=await window.galmaSupabase.rpc('galma_observatory_set_member_seat',{p_room_id:t.serverRoomId,p_seat_role:'spectator'});if(error)throw error}catch(error){console.warn('Observatory spectator join failed',error);return pop('Не удалось войти зрителем',error.message||'Сервер не подтвердил подключение.',true)}}state=t;role='spectator';t.viewers=Array.isArray(t.viewers)?t.viewers:[];if(!t.viewers.some(v=>v&&(v.id===me.id||v.nick===me.nick)))t.viewers.push({id:me.id,nick:me.nick});saveCurrent();hide('mPeek');openLabTable(t.id)};
  // Only one seat transition may run at a time, even if a user taps twice quickly.
@@ -25904,4 +25921,19 @@ function setClubRulesTab(tab){
  width:84%!important;height:84%!important;max-width:84%!important;max-height:84%!important;
  object-fit:contain!important;object-position:center center!important;
 }
+</style>
+
+<style id="galma-quick-hall-preview-only-correction-v2">
+/* Only the quick hall preview is affected; the main hall remains untouched. */
+#mPeek #peekBox .peek-observatory-card{position:relative!important;isolation:isolate!important;overflow:hidden!important;background-color:#10101a!important;background-image:linear-gradient(180deg,rgba(5,8,20,.18),rgba(5,7,16,.38)),url('./observatory_bg.webp')!important;background-position:center center!important;background-size:cover!important;background-repeat:no-repeat!important;border:1px solid rgba(218,177,111,.72)!important;border-radius:13px!important;box-shadow:0 7px 18px rgba(0,0,0,.44),inset 0 0 0 1px rgba(255,230,184,.12)!important}
+#mPeek #peekBox .peek-observatory-card:before{content:""!important;display:block!important;position:absolute!important;inset:2px!important;z-index:8!important;pointer-events:none!important;border:1px solid rgba(239,205,147,.62)!important;border-radius:10px!important;box-shadow:inset 0 0 0 1px rgba(14,8,8,.72)!important;background:none!important}
+#mPeek #peekBox .peek-observatory-card:after{content:""!important;display:block!important;position:absolute!important;inset:0!important;z-index:7!important;pointer-events:none!important;border-radius:inherit!important;background:radial-gradient(circle at 8% 12%,rgba(255,231,185,.72) 0 1px,transparent 2px),radial-gradient(circle at 92% 16%,rgba(255,221,165,.62) 0 1px,transparent 2px),radial-gradient(circle at 82% 90%,rgba(255,227,181,.48) 0 1px,transparent 2px),radial-gradient(circle at 18% 91%,rgba(255,221,165,.38) 0 1px,transparent 2px)!important}
+#mPeek #peekBox .peek-observatory-card>*{position:relative!important;z-index:9!important}
+#mPeek #peekBox .peek-observatory-card .table-player>.ava-xs{width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;flex:0 0 42px!important;display:flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;border-radius:50%!important;overflow:hidden!important;padding:2px!important}
+#mPeek #peekBox .peek-observatory-card .table-player>.ava-xs>img{display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;object-position:center center!important;border-radius:50%!important;clip-path:circle(50% at 50% 50%)!important}
+#mPeek #peekBox .peek-observatory-card .table-player>.ava-xs>img[src*="03_fox_femme_fedora"]{width:84%!important;height:84%!important;max-width:84%!important;max-height:84%!important;object-fit:contain!important;object-position:center center!important}
+#mPeek #peekBox .peek-observatory-card .table-title{display:flex!important;align-items:center!important;gap:7px!important;min-width:0!important}
+#mPeek #peekBox .peek-observatory-card .peek-title-friend{width:26px!important;height:26px!important;min-width:26px!important;flex:0 0 26px!important;object-fit:contain!important}
+#mPeek #peekBox .peek-observatory-card .peek-card-top-right{display:flex!important;align-items:center!important;gap:6px!important}
+#mPeek #peekBox .peek-observatory-card .peek-card-status{display:inline-flex!important;align-items:center!important;min-height:25px!important;padding:3px 9px!important;border:1px solid rgba(191,164,215,.46)!important;border-radius:999px!important;background:rgba(8,6,6,.76)!important;color:#d7c8e8!important;font-size:10px!important;white-space:nowrap!important}
 </style>
