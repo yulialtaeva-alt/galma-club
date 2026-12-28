@@ -28769,9 +28769,10 @@ body:before{
   min-height:0!important;
 }
 #mTop #top20Podium>.top20-row:before{
+  /* Keep the original artwork ratio; fit by width so the crown's top edge stays visible. */
   background-position:center bottom!important;
   background-repeat:no-repeat!important;
-  background-size:auto 100%!important;
+  background-size:100% auto!important;
 }
 #mTop #top20List{
   position:absolute!important;
@@ -28795,9 +28796,26 @@ body:before{
   isolation:auto!important;
 }
 #mTop #top20List:before{content:none!important;display:none!important}
-#mTop #top20List .top20-row{background:transparent!important}
+#mTop #top20List .top20-row{
+  background:transparent!important;
+  flex:0 0 auto!important;
+  min-height:clamp(68px,8vh,80px)!important;
+  padding:6px 8px!important;
+}
+#mTop #top20List .top20-avatar{
+  width:clamp(48px,5.2vw,58px)!important;
+  height:clamp(48px,5.2vw,58px)!important;
+}
+#mTop #top20List .top20-rank{font-size:clamp(14px,1.35vw,17px)!important}
+#mTop #top20List .top20-player>b{font-size:clamp(12px,1.15vw,15px)!important}
+#mTop #top20List .top20-rating{font-size:clamp(15px,1.5vw,19px)!important}
 @media(max-width:600px){
   #mTop #top20List{padding:4px clamp(12px,3.2cqw,20px) 8px!important}
+  #mTop #top20List .top20-row{min-height:66px!important;padding:4px 5px!important}
+  #mTop #top20List .top20-avatar{width:46px!important;height:46px!important}
+  #mTop #top20List .top20-rank{font-size:14px!important}
+  #mTop #top20List .top20-player>b{font-size:12px!important}
+  #mTop #top20List .top20-rating{font-size:15px!important}
 }
 </style>
 </body>
