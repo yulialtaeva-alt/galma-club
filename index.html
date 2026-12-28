@@ -10564,12 +10564,10 @@ function toggleMenu(s){
 (function initSplash(){
   const img=new Image();
   const releaseAt=Date.parse('2026-12-30T20:00:00+03:00');
-  const earlyAccessNicks=['ари','ari','морти','morty','ворона','vorona','бублик','bublik','gros'];
-  const currentNick=String(me&&me.nick||'').trim().toLocaleLowerCase('ru-RU');
-  const hasEarlyAccess=earlyAccessNicks.includes(currentNick);
+  window.galmaEarlyAccessLink=new URLSearchParams(location.search).get('galma_preview')==='gprev_7Kp9mQ2vX8rL4sN6cT1aW5yH';
   let done=false;
   const splash=$('splashScreen');
-  const isBeforeOpening=()=>Date.now()<releaseAt&&!hasEarlyAccess;
+  const isBeforeOpening=()=>Date.now()<releaseAt&&!window.galmaEarlyAccessLink;
   if(isBeforeOpening()){
     const bar=$('splashBar');
     if(bar&&bar.parentElement)bar.parentElement.style.display='none';
@@ -10612,7 +10610,7 @@ const demoAchievementTitles=new Set(['Осенний Кубок','Кубок 3×
 if(me.ch&&typeof me.ch==='object')for(const k of ['total','m3x3','m3x4','tri'])if(Array.isArray(me.ch[k]))me.ch[k]=me.ch[k].filter(a=>!demoAchievementTitles.has(String(a?.t||'')));
 const demoMedalSeed={total:{a:1,b:2,c:1},m3x3:{a:1,b:1,c:0},m3x4:{a:0,b:1,c:1},tri:{a:0,b:0,c:0}};
 if(me.tr&&['total','m3x3','m3x4','tri'].every(k=>['a','b','c'].every(x=>Number(me.tr[k]?.[x]||0)===Number(demoMedalSeed[k][x]))))me.tr={total:{a:0,b:0,c:0},m3x3:{a:0,b:0,c:0},m3x4:{a:0,b:0,c:0},tri:{a:0,b:0,c:0}};
-if(me.nick){hide('vAuth');show('vClub');setTimeout(()=>{drawHall();if(profileReturnNotice)pop('С возвращением в клуб!','После перерыва ваш рейтинг возвращён к стартовым 50 очкам.',false);setTimeout(showNextLeagueReward,500);setTimeout(showMademWelcomeOnce,1200);},80)}
+if(me.nick&&!window.galmaEarlyAccessLink){hide('vAuth');show('vClub');setTimeout(()=>{drawHall();if(profileReturnNotice)pop('С возвращением в клуб!','После перерыва ваш рейтинг возвращён к стартовым 50 очкам.',false);setTimeout(showNextLeagueReward,500);setTimeout(showMademWelcomeOnce,1200);},80)}
 
 function doAuth(){
   const n=$('inNick').value.trim(),nm=$('inName').value.trim(),ps=$('inPass').value;
@@ -19113,6 +19111,16 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     }));
   };
   async function enterServerPlayer(player, waitForGiftGreetings=false) {
+    if(window.galmaEarlyAccessLink){
+      const allowed=['ари','ari','морти','morty','ворона','vorona','бублик','bublik','gros'];
+      const actual=String(player&&player.nick||'').trim().toLocaleLowerCase('ru-RU');
+      if(!allowed.includes(actual)){
+        try{await sb.auth.signOut({scope:'local'});}catch(signOutError){console.warn('Early-access session cleanup failed:',signOutError);}
+        hide('vClub');show('vAuth');
+        pop('Доступ до открытия','По этой ссылке клуб пока открыт только для приглашённых участников.',true);
+        return false;
+      }
+    }
     // Only a successfully resolved player entry (login/signup/guest) clears the logout guard.
     try { localStorage.removeItem('galma_explicit_logout_v1'); } catch (storageError) { console.warn('Galma logout marker could not be cleared:', storageError); }
     const previousProfileId=me&&me.id?String(me.id):null;
@@ -19237,6 +19245,12 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const password = $('inPass').value;
     if (!nickname) return pop('Ошибка','У каждого гостя должно быть имя. Как к вам обращаться?',true);
     if (!password) return pop('Ошибка','Введите пароль',true);
+    if(window.galmaEarlyAccessLink){
+      const allowed=['ари','ari','морти','morty','ворона','vorona','бублик','bublik','gros'];
+      const submitted=String(nickname||'').trim().toLocaleLowerCase('ru-RU');
+      if(authMode!=='log')return pop('Предварительное открытие','По специальной ссылке доступен только вход в существующий аккаунт.',true);
+      if(!allowed.includes(submitted))return pop('Доступ до открытия','До 30 декабря, 20:00 доступ открыт только приглашённым участникам.',true);
+    }
     if (authMode === 'reg' && password.length < 6) return pop('Пароль слишком короткий','Для регистрации пароль должен содержать не менее 6 символов.',true);
     if (galmaAuthRequestInFlight) return;
     // Unlock this exact media element during the submit tap, before auth awaits
