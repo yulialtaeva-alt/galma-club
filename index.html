@@ -10563,15 +10563,18 @@ function toggleMenu(s){
 
 (function initSplash(){
   const img=new Image();
-  const releaseAt=Date.parse('2026-12-30T00:00:00+03:00');
+  const releaseAt=Date.parse('2026-12-30T20:00:00+03:00');
+  const earlyAccessNicks=['ари','ari','морти','morty','ворона','vorona','бублик','bublik','gros'];
+  const currentNick=String(me&&me.nick||'').trim().toLocaleLowerCase('ru-RU');
+  const hasEarlyAccess=earlyAccessNicks.includes(currentNick);
   let done=false;
   const splash=$('splashScreen');
-  const isBeforeOpening=()=>Date.now()<releaseAt;
+  const isBeforeOpening=()=>Date.now()<releaseAt&&!hasEarlyAccess;
   if(isBeforeOpening()){
     const bar=$('splashBar');
     if(bar&&bar.parentElement)bar.parentElement.style.display='none';
     const caption=splash&&splash.querySelector('div[style*="Cormorant Garamond"]');
-    if(caption){caption.textContent='Открытие клуба — 30 декабря';caption.style.fontStyle='normal';caption.style.fontSize='clamp(20px,4vw,27px)';caption.style.letterSpacing='.5px';}
+    if(caption){caption.textContent='Открытие клуба — 30 декабря в 20:00';caption.style.fontStyle='normal';caption.style.fontSize='clamp(20px,4vw,27px)';caption.style.letterSpacing='.5px';}
     const main=$('mainWrap');
     if(main){main.inert=true;main.setAttribute('aria-hidden','true');}
   }
