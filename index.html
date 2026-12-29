@@ -28937,7 +28937,7 @@ body:before{
 
 
 <style id="galma-top20-podium-final-position-fix">
-/* Real vertical flow: avatar zone first, caption zone second. No overlapping layers. */
+/* Keep the three podium avatars square and fully visible; reserve separate vertical zones. */
 #mTop #top20Podium>.top20-row{
   position:relative!important;display:flex!important;flex-direction:column!important;
   align-items:stretch!important;justify-content:flex-start!important;
@@ -28948,21 +28948,31 @@ body:before{
   position:relative!important;order:1!important;flex:0 0 70%!important;
   min-width:0!important;min-height:0!important;width:100%!important;height:70%!important;
   display:flex!important;align-items:center!important;justify-content:center!important;
-  overflow:hidden!important;z-index:3!important;
+  overflow:visible!important;z-index:3!important;
 }
-#mTop #top20Podium .top20-avatar{
-  position:relative!important;left:auto!important;top:auto!important;right:auto!important;bottom:auto!important;
-  transform:none!important;width:auto!important;height:56%!important;max-height:56%!important;
-  max-width:90%!important;aspect-ratio:1/1!important;min-width:0!important;min-height:0!important;
-  margin:0!important;flex:0 0 auto!important;border:0!important;border-radius:50%!important;overflow:visible!important;
+#mTop #top20Podium .top20-avatar,
+#mTop #top20Podium>.top20-place-1 .top20-avatar,
+#mTop #top20Podium>.top20-place-2 .top20-avatar,
+#mTop #top20Podium>.top20-place-3 .top20-avatar{
+  position:relative!important;inset:auto!important;left:auto!important;top:auto!important;right:auto!important;bottom:auto!important;
+  transform:none!important;
+  width:clamp(44px,56%,76px)!important;height:clamp(44px,56%,76px)!important;
+  min-width:44px!important;min-height:44px!important;max-width:76px!important;max-height:76px!important;
+  aspect-ratio:1/1!important;box-sizing:border-box!important;
+  margin:0!important;flex:0 0 auto!important;
+  border:0!important;border-radius:50%!important;overflow:visible!important;
 }
-#mTop #top20Podium>.top20-place-1 .top20-avatar{height:56%!important;max-height:56%!important}
 #mTop #top20Podium .top20-avatar>img{
   display:block!important;width:100%!important;height:100%!important;
-  max-width:100%!important;max-height:100%!important;
-  object-fit:cover!important;object-position:center!important;border-radius:50%!important;
+  min-width:0!important;min-height:0!important;max-width:100%!important;max-height:100%!important;
+  aspect-ratio:1/1!important;object-fit:cover!important;object-position:center!important;border-radius:50%!important;
 }
-/* Painted place numbers stay in their existing position over the artwork. */
+/* Keep the decorative frame proportional and inside its reserved avatar zone. */
+#mTop #top20Podium .top20-avatar:after{
+  inset:-12%!important;pointer-events:none!important;background-position:center!important;
+  background-repeat:no-repeat!important;background-size:contain!important;
+}
+/* The painted podium numerals retain their original artwork positions. */
 #mTop #top20Podium .top20-rank{
   position:absolute!important;z-index:3!important;left:0!important;right:0!important;
   top:70%!important;bottom:auto!important;display:flex!important;
@@ -28976,8 +28986,7 @@ body:before{
   width:94%!important;height:28%!important;min-height:0!important;align-self:center!important;
   display:flex!important;flex-direction:column!important;align-items:center!important;
   justify-content:center!important;gap:clamp(3px,1.1cqw,7px)!important;
-  margin:0!important;padding:0!important;overflow:hidden!important;text-align:center!important;
-  z-index:4!important;
+  margin:0!important;padding:0!important;overflow:hidden!important;text-align:center!important;z-index:4!important;
 }
 #mTop #top20Podium .top20-caption .top20-player{
   position:relative!important;inset:auto!important;width:100%!important;height:auto!important;
@@ -28992,17 +29001,14 @@ body:before{
 }
 #mTop #top20Podium .top20-caption .top20-score{
   position:relative!important;inset:auto!important;width:100%!important;height:auto!important;
-  display:flex!important;flex:0 0 auto!important;align-items:center!important;
-  justify-content:center!important;gap:2cqw!important;margin:3.2cqw 0 0!important;padding:0!important;
+  display:flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:center!important;
+  gap:2cqw!important;margin:3.2cqw 0 0!important;padding:0!important;
 }
 #mTop #top20Podium .top20-score img{
-  display:block!important;width:clamp(11px,4.8cqw,19px)!important;
-  height:clamp(11px,4.8cqw,19px)!important;max-width:19px!important;max-height:19px!important;
-  object-fit:contain!important;
+  display:block!important;width:clamp(11px,4.8cqw,19px)!important;height:clamp(11px,4.8cqw,19px)!important;
+  max-width:19px!important;max-height:19px!important;object-fit:contain!important;
 }
-#mTop #top20Podium .top20-rating{
-  font:400 clamp(16px,6.5cqw,28px)/.9 Forum,Georgia,serif!important;
-}
+#mTop #top20Podium .top20-rating{font:400 clamp(16px,6.5cqw,28px)/.9 Forum,Georgia,serif!important}
 </style>
 </body>
 </html>
