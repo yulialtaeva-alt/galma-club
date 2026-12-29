@@ -10564,8 +10564,9 @@ function drawTop(){
     const player='<div class="top20-player"><b>'+escChat(p.nick)+'</b></div>';
     if(i<3){
       return '<div class="top-grid top20-row'+place+'">'+
-        '<div class="top20-rank">'+rank+'</div>'+avatar+player+
-        '<div class="top20-score"><img src="galma_star.webp" alt=""><b class="top20-rating">'+rV+'</b><img src="galma_star.webp" alt=""></div>'+
+        '<div class="top20-rank">'+rank+'</div>'+avatar+
+        '<div class="top20-caption">'+player+
+        '<div class="top20-score"><img src="galma_star.webp" alt=""><b class="top20-rating">'+rV+'</b><img src="galma_star.webp" alt=""></div></div>'+
       '</div>';
     }
     return '<div class="top-grid top20-row top20-list-row" role="button" tabindex="0" aria-label="Открыть профиль '+escChat(p.nick)+'" onclick="openCard(\''+p.id+'\')">'+
@@ -28936,14 +28937,14 @@ body:before{
 
 
 <style id="galma-top20-podium-final-position-fix">
-/* Top 3: anchor avatars to their original upper positions, then lift them by one third of their own height. Move all podium captions lower. */
+/* Keep podium ranks fixed; anchor the name-and-rating group inside each podium cell. */
 #mTop #top20Podium>.top20-row{
   position:relative!important;container-type:inline-size!important;
   box-sizing:border-box!important;overflow:visible!important;
 }
 #mTop #top20Podium .top20-avatar{
   position:absolute!important;z-index:2!important;left:50%!important;top:25%!important;
-  transform:translate(-50%,-33.333%)!important;width:48%!important;height:auto!important;
+  transform:translate(-50%,-10%)!important;width:48%!important;height:auto!important;
   aspect-ratio:1/1!important;min-width:0!important;margin:0!important;
   border:0!important;border-radius:50%!important;overflow:hidden!important;
 }
@@ -28955,6 +28956,7 @@ body:before{
   max-width:100%!important;max-height:100%!important;
   object-fit:cover!important;object-position:center!important;border-radius:50%!important;
 }
+/* Rank numerals stay at their previous coordinates. */
 #mTop #top20Podium .top20-rank{
   position:absolute!important;z-index:3!important;left:0!important;right:0!important;
   top:70%!important;bottom:auto!important;display:flex!important;
@@ -28962,29 +28964,37 @@ body:before{
   font:400 clamp(20px,8.2cqw,36px)/.78 Forum,Georgia,serif!important;
 }
 #mTop #top20Podium>.top20-place-1 .top20-rank{top:64%!important}
-#mTop #top20Podium .top20-player{
-  position:absolute!important;z-index:3!important;left:3%!important;right:3%!important;
-  top:82%!important;bottom:auto!important;width:auto!important;min-width:0!important;
+/* One caption box is positioned relative to the podium, not to the whole modal. */
+#mTop #top20Podium .top20-caption{
+  position:absolute!important;z-index:4!important;left:3%!important;right:3%!important;
+  bottom:4%!important;height:25%!important;min-height:0!important;
   display:flex!important;flex-direction:column!important;align-items:center!important;
-  justify-content:center!important;gap:0!important;margin:0!important;padding:0!important;text-align:center!important;
+  justify-content:center!important;gap:clamp(1px,.35cqw,4px)!important;
+  margin:0!important;padding:0!important;overflow:hidden!important;text-align:center!important;
+}
+#mTop #top20Podium .top20-caption .top20-player{
+  position:relative!important;inset:auto!important;width:100%!important;height:auto!important;
+  min-width:0!important;display:flex!important;flex:0 1 auto!important;
+  flex-direction:column!important;align-items:center!important;justify-content:center!important;
+  gap:0!important;margin:0!important;padding:0!important;text-align:center!important;
 }
 #mTop #top20Podium .top20-player>b{
   display:block!important;width:100%!important;max-width:100%!important;
   overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
-  font:400 clamp(10px,4.2cqw,19px)/.82 Forum,Georgia,serif!important;
+  font:400 clamp(10px,4.2cqw,19px)/.9 Forum,Georgia,serif!important;
 }
-#mTop #top20Podium .top20-score{
-  position:absolute!important;z-index:3!important;left:0!important;right:0!important;
-  top:93%!important;bottom:auto!important;display:flex!important;align-items:center!important;
+#mTop #top20Podium .top20-caption .top20-score{
+  position:relative!important;inset:auto!important;width:100%!important;height:auto!important;
+  display:flex!important;flex:0 0 auto!important;align-items:center!important;
   justify-content:center!important;gap:2cqw!important;margin:0!important;padding:0!important;
 }
 #mTop #top20Podium .top20-score img{
-  display:block!important;width:clamp(14px,6cqw,23px)!important;
-  height:clamp(14px,6cqw,23px)!important;max-width:23px!important;max-height:23px!important;
+  display:block!important;width:clamp(11px,4.8cqw,19px)!important;
+  height:clamp(11px,4.8cqw,19px)!important;max-width:19px!important;max-height:19px!important;
   object-fit:contain!important;
 }
 #mTop #top20Podium .top20-rating{
-  font:400 clamp(20px,8cqw,34px)/.82 Forum,Georgia,serif!important;
+  font:400 clamp(16px,6.5cqw,28px)/.9 Forum,Georgia,serif!important;
 }
 </style>
 </body>
