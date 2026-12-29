@@ -10576,6 +10576,27 @@ function drawTop(){
   $('top20Grid').innerHTML=rows.length
     ? '<div id="top20Podium">'+rows.slice(0,3).join('')+'</div><div id="top20List">'+rows.slice(3).join('')+'</div>'
     : '<div class="top20-empty">Рейтинг пока формируется.</div>';
+  // Fit each Top 3 nickname to its own available pedestal width; recalculate on resize.
+  window.fitGalmaTop20PodiumNames=function(){
+    const podium=$('top20Podium');if(!podium)return;
+    const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+    if(!ctx)return;
+    podium.querySelectorAll('.top20-player>b').forEach(el=>{
+      const mobile=window.matchMedia('(max-width:600px)').matches;
+      const base=mobile?17:21;
+      const family=getComputedStyle(el).fontFamily||'Forum,Georgia,serif';
+      ctx.font='400 '+base+'px '+family;
+      const measured=ctx.measureText(el.textContent||'').width;
+      const available=el.parentElement.clientWidth;
+      const fitted=measured>0?Math.min(base,base*available/measured):base;
+      el.style.setProperty('font-size',Math.max(6.5,fitted)+'px','important');
+    });
+  };
+  requestAnimationFrame(()=>window.fitGalmaTop20PodiumNames());
+  if(!window.__galmaTop20PodiumResizeBound){
+    window.addEventListener('resize',()=>requestAnimationFrame(()=>window.fitGalmaTop20PodiumNames()),{passive:true});
+    window.__galmaTop20PodiumResizeBound=true;
+  }
 }
 function openTop(){
   // Открываем рейтинг сразу: сетевые запросы не должны блокировать само окно.
@@ -28535,9 +28556,9 @@ body:before{
   background:transparent!important;
   box-shadow:none!important;
 }
-#mTop #top20Podium>.top20-place-1 .top20-avatar{top:15%!important;width:49%!important}
-#mTop #top20Podium>.top20-place-2 .top20-avatar{top:23%!important}
-#mTop #top20Podium>.top20-place-3 .top20-avatar{top:21%!important}
+#mTop #top20Podium>.top20-place-1 .top20-avatar{top:19%!important;width:49%!important}
+#mTop #top20Podium>.top20-place-2 .top20-avatar{top:27%!important}
+#mTop #top20Podium>.top20-place-3 .top20-avatar{top:25%!important}
 #mTop #top20Podium .top20-avatar:after{content:none!important;display:none!important}
 #mTop #top20Podium .top20-avatar>img{
   display:block!important;
@@ -28884,16 +28905,27 @@ body:before{
 }
 </style>
 
-<style id="galma-top20-podium-type-only-v5">
-/* Podium: retain the existing text anchors and block height; tighten line spacing only. */
-#mTop #top20Podium .top20-rank{font-size:clamp(15px,1.8vw,24px)!important;line-height:.82!important}
-#mTop #top20Podium .top20-player{gap:0!important}
-#mTop #top20Podium .top20-player>b{font-size:clamp(11px,1.5vw,19px)!important;line-height:.86!important}
-#mTop #top20Podium .top20-rating{font-size:clamp(13px,1.65vw,22px)!important;line-height:.86!important}
+<style id="galma-top20-podium-type-only-v6">
+/* Top 3 only: larger lettering within the existing pedestal height. */
+#mTop #top20Podium .top20-rank{
+  top:62%!important;font-size:clamp(17px,2vw,26px)!important;line-height:.9!important
+}
+#mTop #top20Podium .top20-player{
+  top:74%!important;gap:0!important;container-type:inline-size!important
+}
+#mTop #top20Podium .top20-player>b{
+  display:block!important;width:100%!important;max-width:100%!important;
+  overflow:visible!important;text-overflow:clip!important;white-space:nowrap!important;
+  font-size:clamp(12px,1.65vw,21px)!important;line-height:.95!important
+}
+#mTop #top20Podium .top20-rating{
+  font-size:clamp(15px,1.9vw,25px)!important;line-height:.95!important
+}
 @media(max-width:600px){
-  #mTop #top20Podium .top20-rank{font-size:clamp(15px,4.4vw,19px)!important;line-height:.82!important}
-  #mTop #top20Podium .top20-player>b{font-size:clamp(11px,3.3vw,15px)!important;line-height:.86!important}
-  #mTop #top20Podium .top20-rating{font-size:clamp(13px,3.8vw,17px)!important;line-height:.86!important}
+  #mTop #top20Podium .top20-rank{top:62%!important;font-size:clamp(16px,4.8vw,21px)!important;line-height:.9!important}
+  #mTop #top20Podium .top20-player{top:74%!important}
+  #mTop #top20Podium .top20-player>b{font-size:clamp(11px,3.7vw,17px)!important;line-height:.95!important}
+  #mTop #top20Podium .top20-rating{font-size:clamp(14px,4.2vw,19px)!important;line-height:.95!important}
 }
 </style>
 </style>
