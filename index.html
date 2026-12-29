@@ -28513,5 +28513,61 @@ body:before{
 }
 </style>
 
+
+<script id="galma-casper-observatory-switch-and-live-counter-v1">
+(function(){
+ 'use strict';
+ /* The Casper quick-hall seat action bypasses switchPeekTable/labPeekOpenRegular.
+    Close Observatory first, then start Casper; never leave its fixed screen above the game. */
+ const oldSeat=window.galmaCasperSeatFromPeek;
+ if(typeof oldSeat==='function'&&!oldSeat.__galmaObservatorySwitch){
+  const seat=async function(){
+   const lab=document.getElementById('vLab');
+   if(lab&&!lab.classList.contains('hidden')){
+    try{if(typeof window.labLeave==='function')await window.labLeave();}catch(error){console.warn('Observatory leave before Casper:',error);}
+    lab.classList.add('hidden');
+    lab.style.setProperty('display','none','important');
+    try{sessionStorage.setItem('galma_active_session',JSON.stringify({screen:'hall',tableId:null}));}catch(error){}
+   }
+   const result=await oldSeat.apply(this,arguments);
+   if(typeof window.galmaCasperRefreshRoster==='function'){
+    await new Promise(resolve=>setTimeout(resolve,250));
+    await window.galmaCasperRefreshRoster();
+   }
+   return result;
+  };
+  seat.__galmaObservatorySwitch=true;
+  window.galmaCasperSeatFromPeek=seat;
+ }
+ /* Refresh the shared count immediately after leaving a Casper game, not only on the 12s poll. */
+ const oldQuit=window.quitT;
+ if(typeof oldQuit==='function'&&!oldQuit.__galmaCasperCounterRefresh){
+  const quit=async function(){
+   const wasCasper=Boolean(window.curT&&window.curT.isBotPractice===true);
+   const result=await oldQuit.apply(this,arguments);
+   if(wasCasper&&typeof window.galmaCasperRefreshRoster==='function'){
+    await new Promise(resolve=>setTimeout(resolve,250));
+    await window.galmaCasperRefreshRoster();
+   }
+   return result;
+  };
+  quit.__galmaCasperCounterRefresh=true;
+  window.quitT=quit;
+ }
+ const oldEnd=window.endG;
+ if(typeof oldEnd==='function'&&!oldEnd.__galmaCasperCounterRefresh){
+  const end=function(){
+   const wasCasper=Boolean(window.curT&&window.curT.isBotPractice===true);
+   const result=oldEnd.apply(this,arguments);
+   if(wasCasper&&typeof window.galmaCasperRefreshRoster==='function'){
+    setTimeout(()=>void window.galmaCasperRefreshRoster(),250);
+   }
+   return result;
+  };
+  end.__galmaCasperCounterRefresh=true;
+  window.endG=end;
+ }
+})();
+</script>
 </body>
 </html>
