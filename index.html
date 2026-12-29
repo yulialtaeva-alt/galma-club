@@ -10584,7 +10584,7 @@ function drawTop(){
     if(!ctx)return;
     podium.querySelectorAll('.top20-player>b').forEach(el=>{
       const mobile=window.matchMedia('(max-width:600px)').matches;
-      const base=mobile?17:21;
+      const base=mobile?14:16;
       const family=getComputedStyle(el).fontFamily||'Forum,Georgia,serif';
       ctx.font='400 '+base+'px '+family;
       const measured=ctx.measureText(el.textContent||'').width;
@@ -28362,22 +28362,21 @@ body.fs-mode #btnExitFS{position:fixed!important;left:auto!important;right:6px!i
   position:absolute!important;z-index:1!important;left:50%!important;top:24.5%!important;
   transform:translateX(-50%)!important;display:flex!important;
   align-items:center!important;justify-content:center!important;
-  box-sizing:border-box!important;width:60.9%!important;height:auto!important;aspect-ratio:1 / 1!important;
-  min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;
+  box-sizing:border-box!important;width:clamp(42px,32cqw,72px)!important;height:clamp(42px,32cqw,72px)!important;
+  min-width:0!important;min-height:0!important;max-width:72px!important;max-height:72px!important;
   margin:0!important;padding:0!important;overflow:hidden!important;
   border:0!important;border-radius:50%!important;background:#050505!important;box-shadow:none!important;
 }
-/* Each portrait center is aligned to the actual opening in its own wreath artwork.
-   Cell-relative percentages keep the alignment proportional on every screen size/orientation. */
-#mTop #top20Podium>.top20-place-1 .top20-avatar{top:10.5%!important;width:55%!important}
-#mTop #top20Podium>.top20-place-3 .top20-avatar{top:22%!important;width:59.6%!important}
+/* The three portraits share one size rule; only their artwork-specific vertical anchors differ. */
+#mTop #top20Podium>.top20-place-1 .top20-avatar{top:10.5%!important}
+#mTop #top20Podium>.top20-place-3 .top20-avatar{top:22%!important}
 #mTop #top20Podium .top20-avatar:before,
 #mTop #top20Podium .top20-avatar:after{content:none!important;display:none!important}
 #mTop #top20Podium .top20-avatar img{
-  display:block!important;width:84%!important;height:84%!important;
-  min-width:0!important;min-height:0!important;max-width:84%!important;max-height:84%!important;
+  display:block!important;width:62%!important;height:62%!important;
+  min-width:0!important;min-height:0!important;max-width:62%!important;max-height:62%!important;
   margin:0!important;padding:0!important;object-fit:contain!important;object-position:center!important;
-  border:0!important;border-radius:50%!important;background:#050505!important;
+  border:0!important;border-radius:50%!important;background:transparent!important;
 }
 /* Rank above the artwork; name and score in their own caption layer above it. */
 #mTop #top20Podium .top20-rank{
@@ -28405,7 +28404,7 @@ body.fs-mode #btnExitFS{position:fixed!important;left:auto!important;right:6px!i
 #mTop #top20Podium .top20-player>b{
   display:block!important;width:100%!important;max-width:100%!important;
   overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
-  color:#ffe1ad!important;font:400 clamp(14px,3.6cqw,22px)/1.05 Forum,Georgia,serif!important;
+  color:#ffe1ad!important;font:400 clamp(10px,2.7cqw,16px)/1.05 Forum,Georgia,serif!important;
 }
 #mTop #top20Podium .top20-caption .top20-score{
   position:relative!important;inset:auto!important;width:100%!important;height:auto!important;
@@ -28459,10 +28458,7 @@ body.fs-mode #btnExitFS{position:fixed!important;left:auto!important;right:6px!i
 #mTop #top20List .top20-player>span{display:none!important}
 #mTop #top20List .top20-rating{justify-self:end!important;color:#ffe0a2!important;font:400 clamp(14px,1.8vw,21px) Forum,Georgia,serif!important;white-space:nowrap!important}
 
-/* Tablet: lower the second-place portrait further; its opening sits lower in the tablet composition. */
-@media(min-width:601px) and (max-width:1100px){
-  #mTop #top20Podium>.top20-place-2 .top20-avatar{top:32%!important}
-}
+/* No device-specific avatar overrides: all podium positions scale from their own cell. */
 /* Phone layout: one list column, but keep the same three-artwork geometry. */
 @media(max-width:600px){
   #mTop.modal-bg{padding:5px!important}
