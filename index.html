@@ -10503,9 +10503,12 @@ function drawTop(){
       const base=14;
       const family=getComputedStyle(el).fontFamily||'Forum,Georgia,serif';
       ctx.font='400 '+base+'px '+family;
-      const measured=ctx.measureText(el.textContent||'').width;
+      const nickname=(el.textContent||'').trim();
+      const measured=ctx.measureText(nickname).width;
       const available=el.parentElement.clientWidth;
-      const fitted=measured>0?Math.min(base,base*available/measured):base;
+      const nineCharWidth=nickname.length>9?ctx.measureText(nickname.slice(0,9)).width:available;
+      const allowed=Math.min(available,nineCharWidth);
+      const fitted=measured>0?Math.min(base,base*allowed/measured):base;
       el.style.setProperty('font-size',Math.max(6.5,fitted)+'px','important');
     });
   };
