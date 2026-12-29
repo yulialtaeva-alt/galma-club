@@ -10562,7 +10562,7 @@ function drawTop(){
     const rank=i<3?['I','II','III'][i]:String(i+1).padStart(2,'0');
     const label=i===0?'Лидер клуба':i===1?'Вице-лидер':i===2?'Третье место':'Участник рейтинга';
     const avatar='<div class="top20-avatar ava-md '+g+'" onclick="event.stopPropagation();openCard(\''+p.id+'\')" role="button" tabindex="0" aria-label="Открыть профиль '+escChat(p.nick)+'">'+avaH(p)+'</div>';
-    const player='<div class="top20-player"><b>'+escChat(p.nick)+'</b></div>';
+    const player='<div class="top20-player"><b>'+escChat(p.nick)+'</b>'+(i<3?'<span>'+label+'</span>':'')+'</div>';
     if(i<3){
       return '<div class="top-grid top20-row'+place+'">'+
         '<div class="top20-rank">'+rank+'</div>'+avatar+player+
@@ -28891,32 +28891,6 @@ body:before{
   margin:2px!important;
   object-fit:contain!important;object-position:center!important;
 }
-
-<style id="galma-top20-podium-readable-labels-v1">
-/* Larger podium place, nickname and rating; remove the redundant role captions. */
-#mTop #top20Podium .top20-rank{
-  font-size:clamp(16px,2.1vw,27px)!important;
-  line-height:.95!important;
-}
-#mTop #top20Podium .top20-player{
-  gap:0!important;
-  top:75%!important;
-}
-#mTop #top20Podium .top20-player>b{
-  font-size:clamp(12px,1.65vw,21px)!important;
-  line-height:.92!important;
-}
-#mTop #top20Podium .top20-player>span{display:none!important}
-#mTop #top20Podium .top20-score{top:88%!important}
-#mTop #top20Podium .top20-rating{
-  font-size:clamp(14px,1.8vw,24px)!important;
-  line-height:.92!important;
-}
-/* Lower the three avatar portraits slightly without changing their size. */
-#mTop #top20Podium>.top20-place-1 .top20-avatar{top:18%!important}
-#mTop #top20Podium>.top20-place-2 .top20-avatar{top:26%!important}
-#mTop #top20Podium>.top20-place-3 .top20-avatar{top:24%!important}
-</style>
 </style>
 </body>
 </html>
