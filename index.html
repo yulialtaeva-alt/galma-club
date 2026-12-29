@@ -10560,9 +10560,8 @@ function drawTop(){
   const rows=all.map((p,i)=>{
     const rV=playerRating(p),g=publicRatingStyle(p,'total').c,place=i<3?' top20-place-'+(i+1):'';
     const rank=i<3?['I','II','III'][i]:String(i+1).padStart(2,'0');
-    const label=i===0?'Лидер клуба':i===1?'Вице-лидер':i===2?'Третье место':'Участник рейтинга';
     const avatar='<div class="top20-avatar ava-md '+g+'" onclick="event.stopPropagation();openCard(\''+p.id+'\')" role="button" tabindex="0" aria-label="Открыть профиль '+escChat(p.nick)+'">'+avaH(p)+'</div>';
-    const player='<div class="top20-player"><b>'+escChat(p.nick)+'</b>'+(i<3?'<span>'+label+'</span>':'')+'</div>';
+    const player='<div class="top20-player"><b>'+escChat(p.nick)+'</b></div>';
     if(i<3){
       return '<div class="top-grid top20-row'+place+'">'+
         '<div class="top20-rank">'+rank+'</div>'+avatar+player+
@@ -28893,47 +28892,32 @@ body:before{
 }
 </style>
 
-<style id="galma-top20-three-league-rings-v3">
-/* Top 4–20: three concentric circular league rings; portrait remains circular. */
+<style id="galma-top20-card-identical-rings-and-podium-type-v4">
+/* Top 4–20: copy the same two thin rims and diffuse league glow used on player cards. */
 #mTop #top20List .top20-avatar{
-  position:relative!important;isolation:isolate!important;
-  box-sizing:border-box!important;border-radius:50%!important;
-  overflow:visible!important;background:#050505!important;
-  border:1.5px solid var(--top20-ring,#d4a64e)!important;
-  box-shadow:none!important;outline:0!important;
+  position:relative!important;display:flex!important;align-items:center!important;justify-content:center!important;
+  box-sizing:border-box!important;border-radius:50%!important;overflow:visible!important;
+  background-clip:padding-box!important;outline:none!important;
 }
-#mTop #top20List .top20-avatar::before,
-#mTop #top20List .top20-avatar::after{
-  content:""!important;display:block!important;position:absolute!important;
-  border-radius:50%!important;pointer-events:none!important;
-  box-sizing:border-box!important;
-}
-#mTop #top20List .top20-avatar::before{
-  inset:-5px!important;border:1px solid var(--top20-ring,#d4a64e)!important;
-  box-shadow:0 0 10px 3px var(--top20-glow,rgba(212,166,78,.35))!important;
-  z-index:0!important;
-}
-#mTop #top20List .top20-avatar::after{
-  inset:3px!important;border:1px solid var(--top20-ring,#d4a64e)!important;
-  z-index:3!important;
-}
+#mTop #top20List .top20-avatar.ring-yellow{border:1.5px solid #d4a64e!important;box-shadow:0 0 0 1px #16090d,0 0 0 2.5px #d4a64e,0 0 12px 4px rgba(229,189,119,.39),0 0 21px 7px rgba(196,152,68,.17)!important}
+#mTop #top20List .top20-avatar.ring-cyan{border:1.5px solid #2296a1!important;box-shadow:0 0 0 1px #16090d,0 0 0 2.5px #2296a1,0 0 12px 4px rgba(32,150,162,.39),0 0 21px 7px rgba(22,114,124,.17)!important}
+#mTop #top20List .top20-avatar.ring-blue{border:1.5px solid #163a70!important;box-shadow:0 0 0 1px #16090d,0 0 0 2.5px #163a70,0 0 12px 4px rgba(22,58,112,.39),0 0 21px 7px rgba(22,58,112,.17)!important}
+#mTop #top20List .top20-avatar.ring-purple{border:1.5px solid #8c5ba8!important;box-shadow:0 0 0 1px #16090d,0 0 0 2.5px #8c5ba8,0 0 12px 4px rgba(140,91,168,.39),0 0 21px 7px rgba(140,91,168,.17)!important}
+#mTop #top20List .top20-avatar.ring-green{border:1.5px solid #135e32!important;box-shadow:0 0 0 1px #16090d,0 0 0 2.5px #135e32,0 0 12px 4px rgba(19,94,50,.39),0 0 21px 7px rgba(19,94,50,.17)!important}
+#mTop #top20List .top20-avatar.ring-red{border:1.5px solid #a82020!important;box-shadow:0 0 0 1px #16090d,0 0 0 2.5px #a82020,0 0 12px 4px rgba(168,32,32,.39),0 0 21px 7px rgba(168,32,32,.17)!important}
 #mTop #top20List .top20-avatar>img{
-  display:block!important;position:relative!important;z-index:2!important;
-  width:calc(100% - 8px)!important;height:calc(100% - 8px)!important;
-  min-width:0!important;min-height:0!important;
-  max-width:calc(100% - 8px)!important;max-height:calc(100% - 8px)!important;
-  margin:4px!important;padding:0!important;box-sizing:border-box!important;
-  border:0!important;border-radius:50%!important;
-  clip-path:circle(50%)!important;
-  object-fit:contain!important;object-position:center!important;
-  background:transparent!important;
+  border-radius:50%!important;clip-path:circle(50%)!important;
 }
-#mTop #top20List .top20-avatar.ring-red{--top20-ring:#b52438;--top20-glow:rgba(185,30,52,.38)}
-#mTop #top20List .top20-avatar.ring-green{--top20-ring:#1e8758;--top20-glow:rgba(28,138,88,.38)}
-#mTop #top20List .top20-avatar.ring-purple{--top20-ring:#8a4aa8;--top20-glow:rgba(138,72,170,.36)}
-#mTop #top20List .top20-avatar.ring-blue{--top20-ring:#2b64b0;--top20-glow:rgba(40,100,180,.38)}
-#mTop #top20List .top20-avatar.ring-cyan{--top20-ring:#2296a1;--top20-glow:rgba(32,150,162,.38)}
-#mTop #top20List .top20-avatar.ring-yellow{--top20-ring:#d4a64e;--top20-glow:rgba(229,189,119,.38)}
+/* Podium: retain the existing text anchors and block height; tighten line spacing only. */
+#mTop #top20Podium .top20-rank{font-size:clamp(15px,1.8vw,24px)!important;line-height:.82!important}
+#mTop #top20Podium .top20-player{gap:0!important}
+#mTop #top20Podium .top20-player>b{font-size:clamp(11px,1.5vw,19px)!important;line-height:.86!important}
+#mTop #top20Podium .top20-rating{font-size:clamp(13px,1.65vw,22px)!important;line-height:.86!important}
+@media(max-width:600px){
+  #mTop #top20Podium .top20-rank{font-size:clamp(15px,4.4vw,19px)!important;line-height:.82!important}
+  #mTop #top20Podium .top20-player>b{font-size:clamp(11px,3.3vw,15px)!important;line-height:.86!important}
+  #mTop #top20Podium .top20-rating{font-size:clamp(13px,3.8vw,17px)!important;line-height:.86!important}
+}
 </style>
 
 </body>
