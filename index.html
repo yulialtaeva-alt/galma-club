@@ -18566,6 +18566,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     // detach playback from iPad Safari's short-lived user-activation window.
     primeGalmaLoginChime();
     galmaAuthRequestInFlight = true;
+    if (window.galmaAuthDiagnostics) window.galmaAuthDiagnostics.last = null;
     const authButton = $('btnAuthGo');
     const authButtonLabel = authButton ? authButton.textContent : '';
     if (authButton) { authButton.disabled = true; authButton.textContent = 'Входим…'; }
@@ -18734,7 +18735,18 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       const code=String(error && (error.code || error.status) || '').toLowerCase();
       const detail=String(error && error.message || '').toLowerCase();
       let message='Не удалось выполнить операцию. Попробуйте ещё раз.';
-      if (isNetworkUnavailable) { console.warn('Galma sign-in request could not be completed:',error); pop('Связь с клубом прервалась','Не удаётся установить устойчивое соединение с клубом через вашу текущую сеть. Попробуйте переподключиться или временно выбрать другую сеть. Если не получится, повторите попытку чуть позже. Мы продолжаем работать над стабильностью Гальмы. Спасибо за терпение!',true); return; }
+      if (isNetworkUnavailable) {
+        console.warn('Galma sign-in request could not be completed:',error);
+        const stageLabel = String(authStage || 'неизвестный этап');
+        const requestLabel = authDiagnostic
+          ? 'Запрос входа: ' + String(authDiagnostic.outcome || 'нет данных') +
+            (authDiagnostic.status ? ', HTTP ' + authDiagnostic.status : '') +
+            (Number.isFinite(authDiagnostic.durationMs) ? ', ' + Math.round(authDiagnostic.durationMs / 1000) + ' сек.' : '')
+          : 'Запрос входа: данные не получены';
+        const diagnosticMessage = 'Этап: ' + stageLabel + '. ' + requestLabel + '. Сообщи эту строку помощнику. Пароль и токены здесь не отображаются.';
+        pop('Связь с клубом прервалась',diagnosticMessage,true);
+        return;
+      }
       if (isInvalidCredentials) message='Неверный ник или пароль.';
       else if (/already registered|user already exists/.test(detail)) message='Этот аккаунт уже создан. Переключитесь на «Вход» и используйте тот же ник и пароль. Если регистрация оборвалась, игровой профиль восстановится автоматически.';
       else if (/duplicate key|unique constraint/.test(detail) || code==='23505') message='Такой ник уже занят другим участником клуба. Выберите другое имя.';
