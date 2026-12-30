@@ -29934,28 +29934,43 @@ body.in-hall>*{position:relative!important;z-index:1!important}
 
 
 <style id="galma-top20-scroll-and-stats-recovery-20261230">
-/* Give the Top-20 list a definite flex viewport so its contents can scroll. */
-#mTop>.modal-win.top20-window{
+/* Keep the original layout: the podium stays fixed, only places 4–20 scroll. */
+#mTop .top20-window{
  display:flex!important;flex-direction:column!important;
  height:min(94dvh,1000px)!important;max-height:calc(100dvh - 20px)!important;
  min-height:0!important;overflow:hidden!important;
 }
 #mTop #top20Grid{
  display:flex!important;flex:1 1 0!important;flex-direction:column!important;
- min-height:0!important;height:0!important;max-height:none!important;
- overflow-x:hidden!important;overflow-y:auto!important;
- -webkit-overflow-scrolling:touch!important;overscroll-behavior:contain!important;
- touch-action:pan-y!important;
+ min-height:0!important;height:auto!important;max-height:none!important;
+ overflow:hidden!important;
 }
-#mTop #top20Podium,#mTop #top20List{overflow:visible!important}
+#mTop #top20Podium{flex:0 0 auto!important;overflow:visible!important}
+#mTop #top20List{
+ display:grid!important;flex:1 1 0!important;min-height:0!important;height:0!important;
+ max-height:none!important;overflow-x:hidden!important;overflow-y:auto!important;
+ -webkit-overflow-scrolling:touch!important;overscroll-behavior:contain!important;
+ touch-action:pan-y!important;scrollbar-width:thin!important;
+}
 #mTop .top20-master-stats-btn{
  position:relative!important;z-index:20!important;display:inline-flex!important;
  align-items:center!important;justify-content:center!important;
  min-width:42px!important;min-height:42px!important;
  pointer-events:auto!important;touch-action:manipulation!important;cursor:pointer!important;
 }
-/* Dynamically-created statistics dialog is appended to body, outside the app root.
-   The hall background rule positions direct body children relatively; restore modal stacking. */
+/* Restore the compact medallions for places 4–20. */
+#mTop #top20List .top20-row.top20-list-row>.top20-avatar{
+ position:relative!important;left:auto!important;right:auto!important;top:auto!important;
+ grid-column:2!important;grid-row:1!important;
+ width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important;
+ max-width:48px!important;max-height:48px!important;
+ margin:0!important;padding:0!important;transform:none!important;translate:none!important;
+ align-self:center!important;justify-self:center!important;
+}
+#mTop #top20List .top20-row.top20-list-row>.top20-avatar img{
+ width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;
+ object-fit:contain!important;object-position:center!important;
+}
 #mTop20Stats{
  position:fixed!important;inset:0!important;z-index:2147483008!important;
 }
