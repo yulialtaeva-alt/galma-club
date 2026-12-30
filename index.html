@@ -29779,5 +29779,53 @@ body{background-attachment:fixed!important}
  };
 })();
 </script>
+<script id="galma-server-actions-single-flight-guards-20261230">
+(function(){
+ if(window.__galmaServerActionLocksInstalled)return;
+ window.__galmaServerActionLocksInstalled=true;
+ const locks=new Map();
+ function protect(name,resource,group){
+  const original=window[name];if(typeof original!=='function')return;
+  window[name]=function(){
+   const args=Array.from(arguments),key=String(resource(args)||'global'),lockKey=String(group||name)+':'+key;
+   const active=locks.get(lockKey);
+   if(active)return active.name===name?active.promise:Promise.resolve(false);
+   let promise;
+   promise=Promise.resolve().then(()=>original.apply(this,args)).finally(()=>{if(locks.get(lockKey)?.promise===promise)locks.delete(lockKey)});
+   locks.set(lockKey,{name,promise});return promise;
+  };
+ }
+ const room=()=>String(window.galmaLab?.roomId||window.galmaLab?.state?.serverRoomId||window.galmaLab?.state?.id||'no-room');
+ protect('galmaRautJoin',a=>'raut:'+String(a[0]||''),'raut');
+ protect('galmaRautOpen',a=>'raut:'+String(a[0]||'')+':'+String(a[1]||''),'raut-open');
+ protect('leagueActionClaim',a=>String(a[0])+':'+String(a[1]),'league-seat');
+ protect('leagueActionChallenge',a=>String(a[0])+':'+String(a[1]),'league-seat');
+ protect('galmaLeagueSendSlots',a=>String(a[0]),'league-challenge');
+ protect('galmaLeagueHolderConfirm',a=>String(a[0]),'league-challenge');
+ protect('galmaLeagueChooseSlot',a=>String(a[0]),'league-challenge');
+ protect('labInitial',()=>room(),'observatory-room-write');
+ protect('labClear',()=>room(),'observatory-room-write');
+ protect('labToggleLock',()=>room(),'observatory-room-write');
+ protect('labToggleSeatClosed',()=>room(),'observatory-room-write');
+ protect('labToggleStealth',()=>room(),'observatory-room-write');
+ protect('labLeave',()=>room(),'observatory-room-write');
+ protect('quitT',()=>String(curT?.serverId||curT?.id||'no-table'),'table-leave');
+ protect('answerMatchInvite',()=>String(curT?.serverId||curT?.id||'no-table'),'table-challenge-response');
+ protect('galmaCasperSubmitServerMove',()=>String(curT?.casperSessionId||'no-session'),'casper-session-write');
+ protect('galmaCasperFinishServerSession',()=>String(curT?.casperSessionId||'no-session'),'casper-session-write');
+ protect('galmaStartCasperServerSession',()=>String(me?.id||'no-user'),'casper-session-start');
+ /* Both entry buttons route through the same guarded start promise. */
+ const join=window.joinTable;
+ if(typeof join==='function')window.joinTable=function(role){
+  if(curT&&curT.isBotPractice===true&&role==='player')return window.galmaStartCasperServerSession();
+  return join.apply(this,arguments);
+ };
+ const sit=window.sitAtCurrentTable;
+ if(typeof sit==='function')window.sitAtCurrentTable=function(){
+  if(curT&&curT.isBotPractice===true)return window.galmaStartCasperServerSession();
+  return sit.apply(this,arguments);
+ };
+})();
+</script>
 </body>
 </html>
