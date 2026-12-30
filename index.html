@@ -22847,23 +22847,31 @@ async function refreshRemoteProfiles(){
 (function(){
  'use strict';
  const $=id=>document.getElementById(id);
+ const legacyShow=window.leagueShowConventions;
+ const legacyClose=window.leagueCloseConvention;
+ const legacyAccept=window.leagueAcceptConvention;
+ const legacyOpen=window.leagueOpenEventTable;
+ const legacyEvent=window.leagueEventTable;
+ const isLegacyId=id=>String(id??'').startsWith('lc_');
+ const SERVER_MODAL_ID='leagueConventionModalServer';
  const esc=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
  const fmt=s=>{const d=new Date(s);return Number.isNaN(d.getTime())?'—':d.toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});};
  function modal(c,spectator){
-   let el=$('leagueConventionModal');
-   if(!el){el=document.createElement('div');el.id='leagueConventionModal';el.className='modal-bg';el.style.zIndex='64000';document.body.appendChild(el);}
+   let el=$('leagueConventionModalServer');
+   if(!el){el=document.createElement('div');el.id=SERVER_MODAL_ID;el.className='modal-bg';el.style.zIndex='64000';document.body.appendChild(el);}
    const rank=c.rank==='high'?'Высшая лига':c.rank==='premier'?'Премьер-лига':'Суперлига';
    el.innerHTML='<div class="modal-win le-convention"><div class="le-overline">GALMA CLUB PRIVÉ · ЗАЩИТНЫЙ МАТЧ</div><h2>Матч за кресло</h2><p><b>'+esc(rank)+'</b> · '+esc(c.mode)+'</p><div class="le-rules">Рапид · 15 секунд на ход + 3 минуты раунда<br>Серия до '+esc(c.score_target)+' очков<br>Победа — 1 очко · ничья — 0,5<br>Результат, передача кресла и щит фиксируются сервером.</div><p class="le-small">'+(spectator?'Вы наблюдаете за матчем.':'Оба участника должны подтвердить правила, чтобы сервер запустил игру.')+'</p><button type="button" class="le-sit" '+(spectator?'onclick="leagueCloseConvention()"':'onclick="galmaLeagueAcceptServerConvention(\''+esc(c.id)+'\')"')+'>'+(spectator?'Понятно':'Я ознакомлен(а), принимаю правила')+'</button><button type="button" class="le-watch" onclick="leagueCloseConvention()">Закрыть</button></div>';
    el.classList.remove('hidden');el.style.display='flex';
  }
- window.leagueCloseConvention=function(){const el=$('leagueConventionModal');if(el){el.classList.add('hidden');el.style.display='none';}};
+ window.leagueCloseConvention=function(){const el=$('leagueConventionModalServer');if(el){el.classList.add('hidden');el.style.display='none';}if(typeof legacyClose==='function')legacyClose();};
  window.leagueShowConventions=async function(id){
+   if(isLegacyId(id)){if(typeof legacyShow==='function')return legacyShow(id);return;}
    const {data,error}=await sb.from('galma_league_challenges').select('*').eq('id',id).single();
    if(error)return pop('Матч за кресло',error.message,true);
    modal(data,String(me?.id)!==String(data.challenger_id)&&String(me?.id)!==String(data.holder_id));
  };
  window.galmaLeagueAcceptServerConvention=async function(id){
-   const button=$('leagueConventionModal')?.querySelector('.le-sit');if(button)button.disabled=true;
+   const button=$('leagueConventionModalServer')?.querySelector('.le-sit');if(button)button.disabled=true;
    try{
      const {data,error}=await sb.rpc('galma_league_accept_convention',{p_challenge_id:id});
      if(error)throw error;
@@ -22877,6 +22885,8 @@ async function refreshRemoteProfiles(){
    }catch(e){if(button)button.disabled=false;pop('Не удалось начать матч',e?.message||String(e),true);}
  };
  window.leagueAcceptConvention=window.galmaLeagueAcceptServerConvention;
+ window.leagueAcceptConvention=function(id){if(isLegacyId(id)){if(typeof legacyAccept==='function')return legacyAccept(id);return;}return window.galmaLeagueAcceptServerConvention(id);};
+
  window.leagueOpenEventTable=async function(id,roleChoice){
    try{
      const {data:c,error}=await sb.from('galma_league_challenges').select('*').eq('id',id).single();
@@ -22896,6 +22906,9 @@ async function refreshRemoteProfiles(){
    }catch(e){console.error('League server match open failed:',e);pop('Матч за кресло',e?.message||String(e),true);return false;}
  };
  window.leagueEventTable=window.leagueOpenEventTable;
+ const serverOpenEventTable=window.leagueOpenEventTable;
+ window.leagueOpenEventTable=function(id,roleChoice){if(isLegacyId(id)&&typeof legacyOpen==='function')return legacyOpen(id,roleChoice);return serverOpenEventTable.apply(this,arguments);};
+ window.leagueEventTable=function(id,roleChoice){if(isLegacyId(id)&&typeof legacyEvent==='function')return legacyEvent(id,roleChoice);return window.leagueOpenEventTable.apply(this,arguments);};
  window.leagueFinishChallengerWin=async function(){await window.galmaRefreshLeagueServer?.(true);};
  window.leagueFinishHolderDefence=async function(){await window.galmaRefreshLeagueServer?.(true);};
  window.galmaCheckLeagueTonus=function(){return;};
