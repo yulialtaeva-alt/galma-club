@@ -18698,7 +18698,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   };
   async function enterServerPlayer(player, waitForGiftGreetings=false) {
     if(window.galmaEarlyAccessLink){
-      const allowed=['ари','ari','морти','morty','mortyc137','ворона','vorona','бублик','bublik','gros'];
+      const allowed=['ари','ari','ворона','vorona','бублик','bublik','mortyc137','gros'];
       const actual=String(player&&player.nick||'').trim().toLocaleLowerCase('ru-RU');
       if(!allowed.includes(actual)){
         try{await sb.auth.signOut({scope:'local'});}catch(signOutError){console.warn('Early-access session cleanup failed:',signOutError);}
@@ -18832,7 +18832,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if (!nickname) return pop('Ошибка','У каждого гостя должно быть имя. Как к вам обращаться?',true);
     if (!password) return pop('Ошибка','Введите пароль',true);
     if(window.galmaEarlyAccessLink){
-      const allowed=['ари','ari','морти','morty','mortyc137','ворона','vorona','бублик','bublik','gros'];
+      const allowed=['ари','ari','ворона','vorona','бублик','bublik','mortyc137','gros'];
       const submitted=String(nickname||'').trim().toLocaleLowerCase('ru-RU');
       if(authMode!=='log')return pop('Предварительное открытие','По специальной ссылке доступен только вход в существующий аккаунт.',true);
       if(!allowed.includes(submitted))return pop('Доступ до открытия','До 30 декабря, 20:00 доступ открыт только приглашённым участникам.',true);
