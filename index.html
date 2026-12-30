@@ -9855,6 +9855,11 @@ function toggleMenu(s){
   let done=false;
   const splash=$('splashScreen');
   const isBeforeOpening=()=>Date.now()<releaseAt&&!window.galmaEarlyAccessLink;
+  if(window.galmaEarlyAccessLink){
+    const main=$('mainWrap');
+    if(main){main.inert=false;main.removeAttribute('aria-hidden');}
+    if(splash)splash.style.display='none';
+  }
   if(isBeforeOpening()){
     const bar=$('splashBar');
     if(bar&&bar.parentElement)bar.parentElement.style.display='none';
