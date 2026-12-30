@@ -10493,18 +10493,12 @@ window.openTop20HeadToHead=async function(playerId){
   if(!Array.isArray(data)||!data.length)throw new Error('Игрок больше не входит в текущую двадцатку или статистика пока недоступна.');
   const sum=data.reduce((a,r)=>({games:a.games+Number(r.games||0),wins:a.wins+Number(r.wins||0),losses:a.losses+Number(r.losses||0),draws:a.draws+Number(r.draws||0)}),{games:0,wins:0,losses:0,draws:0});
   const rows=data.map(r=>{
-   const games=Number(r.games)||0;
    const nick=escChat(r.opponent_nickname||'Игрок');
-   return '<div class="top20-stats-row" data-opponent-search="'+nick.toLowerCase()+'"><div class="top20-stats-opponent"><span class="top20-stats-rank">'+Number(r.opponent_rank)+'</span><b>'+nick+'</b><small>'+Number(r.opponent_rating||0)+' рейтинга</small></div><div class="top20-stats-result"><b>'+games+'</b><span>партий</span><em>П '+Number(r.wins||0)+' · Пор '+Number(r.losses||0)+' · Нич '+Number(r.draws||0)+'</em></div><div class="top20-stats-modes">3×3: '+Number(r.m3x3_games||0)+' · 3×4: '+Number(r.m3x4_games||0)+' · Треугольник: '+Number(r.tri_games||0)+'</div></div>';
+   const games=Number(r.games)||0,wins=Number(r.wins)||0,losses=Number(r.losses)||0,draws=Number(r.draws)||0;
+   return '<article class="top20-stats-row"><div class="top20-stats-player"><span class="top20-stats-rank">'+Number(r.opponent_rank)+'</span><div class="top20-stats-player-name"><b>'+nick+'</b><small>Рейтинг '+Number(r.opponent_rating||0)+'</small></div><div class="top20-stats-games"><b>'+games+'</b><span>партий</span></div></div><div class="top20-stats-outcomes"><span class="is-win"><b>'+wins+'</b> побед</span><span class="is-loss"><b>'+losses+'</b> поражений</span><span class="is-draw"><b>'+draws+'</b> ничьих</span></div><div class="top20-stats-modes"><span>3×3 <b>'+Number(r.m3x3_games||0)+'</b></span><span>3×4 <b>'+Number(r.m3x4_games||0)+'</b></span><span>Треугольник <b>'+Number(r.tri_games||0)+'</b></span></div></article>';
   }).join('');
-  body.innerHTML='<div class="top20-stats-summary"><div><b>'+sum.games+'</b><span>всего партий</span></div><div><b>'+sum.wins+'</b><span>побед</span></div><div><b>'+sum.losses+'</b><span>поражений</span></div><div><b>'+sum.draws+'</b><span>ничьих</span></div></div><p class="top20-stats-note">История встреч со всеми участниками текущего Топ-20.</p><label class="top20-stats-search-wrap"><span>Поиск соперника</span><input id="top20StatsSearch" type="search" autocomplete="off" placeholder="Начни вводить ник…"></label><div id="top20StatsRows">'+rows+'</div><div id="top20StatsNoMatches" class="top20-stats-empty" hidden>Совпадений не найдено.</div>';
-  const search=document.getElementById('top20StatsSearch');
-  search?.addEventListener('input',()=>{
-   const q=String(search.value||'').trim().toLowerCase();let shown=0;
-   body.querySelectorAll('#top20StatsRows .top20-stats-row').forEach(row=>{const match=!q||String(row.dataset.opponentSearch||'').includes(q);row.hidden=!match;if(match)shown++;});
-   const empty=document.getElementById('top20StatsNoMatches');if(empty)empty.hidden=shown!==0;
-  });
- }catch(error){
+  body.innerHTML='<div class="top20-stats-summary"><div><b>'+sum.games+'</b><span>всего партий</span></div><div><b>'+sum.wins+'</b><span>побед</span></div><div><b>'+sum.losses+'</b><span>поражений</span></div><div><b>'+sum.draws+'</b><span>ничьих</span></div></div><p class="top20-stats-note">Личные встречи с участниками Топ‑20 · все завершённые партии.</p><div class="top20-stats-list">'+(rows||'<div class="top20-stats-empty">Завершённых встреч пока нет.</div>')+'</div>';
+  }catch(error){
   console.warn('Top-20 head-to-head stats failed:',error);
   body.innerHTML='<div class="top20-stats-error">'+escChat(error&&error.message||'Не удалось загрузить статистику.')+'</div>';
  }
@@ -22817,7 +22811,7 @@ async function refreshRemoteProfiles(){
   const keepRosterOpen=Boolean(document.getElementById('casperPeekRoster')&&!document.getElementById('casperPeekRoster').classList.contains('hidden'));
   Array.from(host.children).forEach(el=>{const heading=el.querySelector('b')?.textContent?.trim()||'';const tableTitle=el.querySelector('.table-title')?.textContent?.trim()||'';const text=(el.innerText||el.textContent||'').trim();if(el.dataset.casperCard==='1'||tableTitle==='Каспер'||/^Каспер(?:\s|$|·|—)/i.test(heading)||(/^Каспер(?:\s|$|·|—)/i.test(text)&&el.querySelector('button')))el.remove();});
   const invite=canInviteFromCurrentTable();
-  const bot=GALMA_HOME_BLOCKER_BOT,player=me&&me.id&&roster.some(p=>String(p.id)===String(me.id))?me:null;
+  const bot=GALMA_HOME_BLOCKER_BOT,gameView=document.getElementById('vGame'),player=me&&me.id&&gameView&&!gameView.classList.contains('hidden')&&curT&&String(curT.id)==='galma_home_blocker_3x4'&&role==='player'&&roster.some(p=>String(p.id)===String(me.id))?me:null;
   const person=p=>p?'<span class="peek-casper-player"><span class="ava-xs peek-hall-avatar '+publicRatingStyle(p,'total').c+'" style="width:58px;height:58px;min-width:58px;min-height:58px;flex:0 0 58px;padding:0">'+avaH(p)+'</span><span class="peek-hall-player-copy"><b>'+esc(p.nick)+'</b><strong>'+(p===bot?'1800':displayRating(p))+'</strong></span></span>':'';
   const card=document.createElement('div');card.className='box';card.id='casperPeekCard';card.dataset.casperCard='1';card.style.padding='9px';
   card.style.position='relative';card.style.background='radial-gradient(ellipse at 50% 0%,rgba(83,40,35,.30),transparent 58%),linear-gradient(145deg,#090708 0%,#160b0d 48%,#080607 100%)';card.style.border='1px solid rgba(198,151,91,.38)';card.style.boxShadow='inset 0 0 24px rgba(0,0,0,.72),0 8px 20px rgba(0,0,0,.55)';card.innerHTML='<div class="peek-hall-card-head" style="padding-right:4px"><b>Каспер — я клубный страж</b><button type="button" class="sec casper-peek-actions-toggle" style="padding:5px 9px;font-size:11px;min-height:30px" onclick="event.stopPropagation();document.getElementById(\'casperPeekControls\')?.classList.toggle(\'hidden\')">Действия</button></div><div class="casper-peek-count" aria-label="Играют с Каспером: '+roster.length+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3.2 3.2 0 1 0 0-6.4A3.2 3.2 0 0 0 9 11Zm7.2-.5a2.7 2.7 0 1 0 0-5.4 2.7 2.7 0 0 0 0 5.4ZM2.8 19.2c.2-3.1 2.5-5.2 6.2-5.2s6 2.1 6.2 5.2v.6H2.8v-.6Zm13.3.6v-.7a6.1 6.1 0 0 0-1.6-3.9c.7-.5 1.6-.8 2.7-.8 2.5 0 4.1 1.6 4.3 4.2v1.2h-5.4Z" fill="currentColor"/></svg><b>'+roster.length+'</b></div>'+
@@ -23266,7 +23260,7 @@ window.galmaCasperSeatFromPeek=async function(){
     const started=await start();
     if(started!==true)return;
     const target=typeof curT!=='undefined'?curT:null,view=document.getElementById('vGame');
-    if(target&&String(target.id)===id&&target.casperSessionId&&view&&!view.classList.contains('hidden')){['mPeek','mCasperRoster'].forEach(mid=>{const modal=document.getElementById(mid);if(!modal)return;if(typeof hide==='function')hide(mid);modal.classList.add('hidden');modal.style.setProperty('display','none','important');});return;}
+    if(target&&String(target.id)===id&&target.casperSessionId&&view&&!view.classList.contains('hidden')){['mPeek','mCasperRoster','mLabPreview','mPrev'].forEach(mid=>{const modal=document.getElementById(mid);if(!modal)return;if(typeof hide==='function')hide(mid);modal.classList.add('hidden');modal.style.setProperty('display','none','important');});return;}
     if(typeof pop==='function')pop('Не удалось пересесть к Касперу','Сервер пока не подтвердил начало партии. Обновите список и попробуйте ещё раз.',true);
   }catch(error){console.error('Quick hall Casper seating failed:',error);if(typeof pop==='function')pop('Не удалось пересесть к Касперу','Переход не был подтверждён сервером. Попробуйте ещё раз чуть позже.',true);}
   finally{if(button&&button.isConnected){button.disabled=false;button.textContent='Сесть';}}
@@ -29102,5 +29096,51 @@ body:before{
 @media(max-width:600px){#mTop20Stats #top20StatsBody{padding:8px!important;}#mTop20Stats .top20-stats-summary{grid-template-columns:repeat(2,minmax(0,1fr))!important;}#mTop20Stats .top20-stats-row{grid-template-columns:minmax(0,1fr)!important;}#mTop20Stats .top20-stats-result{justify-content:flex-start!important;padding-left:29px!important;}#mTop20Stats .top20-stats-modes{padding-left:29px!important;}}
 </style>
 
+
+<style id="galma-casper-top20-final-polish-20261230">
+#mPeek #peekBox #casperPeekCard{cursor:default!important;pointer-events:auto!important;}
+#mPeek #peekBox #casperPeekCard .casper-peek-actions-toggle{display:inline-flex!important;align-items:center!important;justify-content:center!important;position:relative!important;z-index:15!important;min-height:30px!important;}
+#mPeek #peekBox #casperPeekCard #casperPeekControls.hidden,#mPeek #peekBox #casperPeekCard #casperPeekRoster.hidden{display:none!important;}
+#mPeek #peekBox #casperPeekCard #casperPeekControls:not(.hidden){display:flex!important;}
+#mPeek #peekBox #casperPeekCard #casperPeekRoster:not(.hidden){display:block!important;}
+#mTop #top20Podium>.top20-place-1 .top20-avatar{left:18%!important;top:8%!important;width:64%!important;height:44%!important;overflow:hidden!important;border-radius:50%!important;}
+#mTop #top20Podium>.top20-place-1 .top20-avatar>img{width:100%!important;height:100%!important;object-fit:cover!important;object-position:center 35%!important;}
+#mTop #top20Podium .top20-caption{left:3%!important;right:3%!important;top:70%!important;bottom:7%!important;height:auto!important;min-height:20%!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;text-align:center!important;overflow:visible!important;}
+#mTop #top20Podium .top20-caption .top20-player{position:relative!important;inset:auto!important;display:block!important;width:100%!important;margin:0!important;padding:0 2px!important;font-size:clamp(10px,2.1cqw,16px)!important;line-height:1.15!important;text-align:center!important;}
+#mTop #top20Podium .top20-caption .top20-player b{display:block!important;max-width:100%!important;overflow-wrap:anywhere!important;line-height:1.15!important;}
+#mTop #top20Podium .top20-caption .top20-score{position:relative!important;inset:auto!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:3px!important;width:100%!important;margin:2px 0 0!important;white-space:nowrap!important;}
+#mTop #top20Podium .top20-caption .top20-score .top20-rating{font-size:clamp(10px,2cqw,15px)!important;line-height:1!important;}
+#mTop #top20Podium .top20-caption .top20-score .top20-stats-btn{width:23px!important;height:23px!important;min-width:23px!important;min-height:23px!important;flex:0 0 23px!important;}
+#mTop #top20Podium .top20-caption .top20-score img{width:11px!important;height:11px!important;object-fit:contain!important;}
+#mTop20Stats .top20-stats-window{width:min(560px,calc(100vw - 22px))!important;max-height:88dvh!important;padding:12px!important;border:1px solid rgba(205,165,104,.52)!important;background:radial-gradient(ellipse at 50% 0%,rgba(103,45,50,.25),transparent 48%),linear-gradient(155deg,#211214,#0b0809 78%)!important;box-shadow:0 18px 55px rgba(0,0,0,.76),inset 0 0 28px rgba(130,85,52,.10)!important;}
+#mTop20Stats .top20-stats-window .modal-head{margin-bottom:5px!important;}
+#mTop20Stats #top20StatsBody{padding:7px 2px 10px!important;max-height:calc(88dvh - 62px)!important;overflow-y:auto!important;overscroll-behavior:contain!important;}
+#mTop20Stats .top20-stats-summary{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important;margin:5px 0 10px!important;}
+#mTop20Stats .top20-stats-summary>div{padding:8px 3px!important;border:1px solid rgba(205,165,104,.25)!important;border-radius:9px!important;background:linear-gradient(145deg,rgba(91,53,39,.40),rgba(25,15,14,.78))!important;}
+#mTop20Stats .top20-stats-summary b{font-size:clamp(16px,4vw,21px)!important;}
+#mTop20Stats .top20-stats-summary span{font-size:9px!important;line-height:1.2!important;}
+#mTop20Stats .top20-stats-note{margin:0 2px 9px!important;color:#cbb99f!important;font-size:10px!important;line-height:1.35!important;}
+#mTop20Stats .top20-stats-list{display:flex!important;flex-direction:column!important;gap:6px!important;}
+#mTop20Stats .top20-stats-row{display:flex!important;flex-direction:column!important;gap:6px!important;padding:9px 10px!important;border:1px solid rgba(205,165,104,.20)!important;border-radius:10px!important;background:linear-gradient(110deg,rgba(67,30,34,.44),rgba(18,12,13,.78))!important;}
+#mTop20Stats .top20-stats-player{display:flex!important;align-items:center!important;gap:8px!important;min-width:0!important;}
+#mTop20Stats .top20-stats-rank{width:25px!important;height:25px!important;flex:0 0 25px!important;border:1px solid rgba(205,165,104,.24)!important;background:rgba(191,147,83,.13)!important;font-size:11px!important;}
+#mTop20Stats .top20-stats-player-name{display:flex!important;flex:1!important;flex-direction:column!important;gap:2px!important;min-width:0!important;}
+#mTop20Stats .top20-stats-player-name>b{color:#f2dfc3!important;font:600 14px/1.15 Forum,Georgia,serif!important;overflow-wrap:anywhere!important;}
+#mTop20Stats .top20-stats-player-name>small{color:#bca78b!important;font-size:10px!important;}
+#mTop20Stats .top20-stats-games{display:flex!important;align-items:baseline!important;gap:4px!important;padding-left:8px!important;white-space:nowrap!important;}
+#mTop20Stats .top20-stats-games>b{color:#f2d39d!important;font-size:19px!important;}
+#mTop20Stats .top20-stats-games>span{color:#cbb99f!important;font-size:10px!important;}
+#mTop20Stats .top20-stats-outcomes{display:flex!important;flex-wrap:wrap!important;gap:5px!important;padding-left:33px!important;}
+#mTop20Stats .top20-stats-outcomes>span{padding:3px 7px!important;border:1px solid rgba(205,165,104,.15)!important;border-radius:20px!important;background:rgba(0,0,0,.22)!important;color:#d7c5aa!important;font-size:10px!important;white-space:nowrap!important;}
+#mTop20Stats .top20-stats-outcomes b{margin-right:2px!important;color:#f2dfc3!important;font-size:11px!important;}
+#mTop20Stats .top20-stats-outcomes .is-win b{color:#a9c99b!important;}
+#mTop20Stats .top20-stats-outcomes .is-loss b{color:#d99b91!important;}
+#mTop20Stats .top20-stats-outcomes .is-draw b{color:#e2c58c!important;}
+#mTop20Stats .top20-stats-modes{display:flex!important;flex-wrap:wrap!important;gap:5px!important;padding:0 0 0 33px!important;}
+#mTop20Stats .top20-stats-modes>span{display:inline-flex!important;align-items:center!important;gap:4px!important;padding:3px 6px!important;border-radius:5px!important;background:rgba(205,165,104,.08)!important;color:#bca78b!important;font-size:9px!important;}
+#mTop20Stats .top20-stats-modes b{color:#e9cf9f!important;font-size:10px!important;}
+#mTop20Stats .top20-stats-empty{padding:22px 8px!important;text-align:center!important;color:#cbb99f!important;font-size:12px!important;}
+@media(max-width:420px){#mTop20Stats .top20-stats-summary{gap:4px!important;}#mTop20Stats .top20-stats-summary>div{padding:7px 2px!important;}#mTop20Stats .top20-stats-summary span{font-size:8px!important;}#mTop20Stats .top20-stats-row{padding:8px!important;}#mTop20Stats .top20-stats-outcomes,#mTop20Stats .top20-stats-modes{padding-left:32px!important;}}
+</style>
 </body>
 </html>
