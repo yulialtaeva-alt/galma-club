@@ -9846,7 +9846,12 @@ function toggleMenu(s){
 (function initSplash(){
   const img=new Image();
   const releaseAt=Date.parse('2026-12-30T20:00:00+03:00');
-  window.galmaEarlyAccessLink=new URLSearchParams(location.search).get('galma_preview')==='gprev_7Kp9mQ2vX8rL4sN6cT1aW5yH';
+  window.galmaEarlyAccessLink=(()=>{
+    const token='gprev_7Kp9mQ2vX8rL4sN6cT1aW5yH';
+    const query=new URLSearchParams(location.search);
+    const fragment=new URLSearchParams((location.hash||'').replace(/^#/, '').replace(/^\?/, ''));
+    return query.get('galma_preview')===token||fragment.get('galma_preview')===token;
+  })();
   let done=false;
   const splash=$('splashScreen');
   const isBeforeOpening=()=>Date.now()<releaseAt&&!window.galmaEarlyAccessLink;
