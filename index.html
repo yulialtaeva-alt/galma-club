@@ -8721,6 +8721,10 @@ body:has(#mainWrap > #vAuth:not(.hidden)) #vGame{
     </div>
 
 
+
+
+    <!-- ВКЛАДКА 1: ИГРОВОЙ ЗАЛ -->
+    <div id="tabHall">
     <section class="hall-bottom-hub" aria-label="Навигация и Galma Express">
         <nav class="hub-nav-grid" aria-label="Разделы клуба">
           <button type="button" onclick="goTab('tour')">
@@ -8747,9 +8751,6 @@ body:has(#mainWrap > #vAuth:not(.hidden)) #vGame{
           <button type="button" class="hub-express-btn" onclick="show('mExpressSchedule')"><span class="hub-express-label-mobile">Расписание Express</span><span class="hub-express-label-desktop">Календарь</span></button>
         </section>
       </section>
-
-    <!-- ВКЛАДКА 1: ИГРОВОЙ ЗАЛ -->
-    <div id="tabHall">
       <div class="hall-actions"><button style="width:100%" onclick="openCreate()"><img src="icon_table.webp?v=2" alt="" class="hall-create-icon" onerror="this.style.display='none'"><span>+ Создать стол</span></button></div><div id="leagueHallMatch" class="hidden" aria-live="polite"></div>
       <div class="ticker" onclick="openLobbyChat()">
         <img src="horn.webp" alt="" class="ticker-horn" onerror="this.style.display='none'">
@@ -10170,13 +10171,21 @@ async function logoutAccount(){
   hide('mCard');hide('vClub');show('vAuth');setAuthMode('log');$('inNick').value=me.nick;
 }
 function goTab(t){
-  toggleMenu(false);new Array('tabHall','tabTour','tabChamp','tabAnnual','tabLounge').forEach(x=>hide(x));
-  new Array('navHall','navTour','navChamp','navLounge').forEach(x=>{const el=$(x);if(el)el.classList.remove('active')});
-  if(t==='hall'){show('tabHall');$('navHall').classList.add('active');drawHall()}
-  if(t==='tour'){show('tabTour');$('navTour').classList.add('active')}
-  if(t==='champ'){show('tabChamp');$('navChamp').classList.add('active')}
-  if(t==='annual'){show('tabAnnual');$('navTour').classList.add('active')}
-  if(t==='lounge'){show('tabLounge');$('navLounge')?.classList.add('active');if(isGuest){try{localStorage.setItem(lobbySeenStorageKey(),String(lMsgs.length))}catch(e){}}else if(window.galmaMarkLobbyRead)window.galmaMarkLobbyRead();updateLobbyUnreadBadge();drawLobbyMessages()}
+  const tabs={hall:'tabHall',tour:'tabTour',champ:'tabChamp',annual:'tabAnnual',lounge:'tabLounge'};
+  const navs={hall:'navHall',tour:'navTour',champ:'navChamp',annual:'navTour',lounge:'navLounge'};
+  const target=tabs[t];
+  if(!target||!$(target))return;
+  toggleMenu(false);
+  Object.values(tabs).forEach(id=>hide(id));
+  Object.values(navs).filter((id,i,a)=>a.indexOf(id)===i).forEach(id=>$(id)?.classList.remove('active'));
+  show(target);
+  $(navs[t])?.classList.add('active');
+  if(t==='hall')drawHall();
+  if(t==='lounge'){
+    if(isGuest){try{localStorage.setItem(lobbySeenStorageKey(),String(lMsgs.length))}catch(e){}}
+    else if(window.galmaMarkLobbyRead)window.galmaMarkLobbyRead();
+    updateLobbyUnreadBadge();drawLobbyMessages();
+  }
 }
 function hasPendingLeagueChallenge(){
  try{
