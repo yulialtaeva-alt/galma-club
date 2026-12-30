@@ -18959,6 +18959,12 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       if (error) throw error;
       const user = data && data.session && data.session.user;
       if (!user) return;
+      // Opening Galma with a previously saved Supabase session is a new device
+      // handoff too. Claim it before loading the profile or enabling table actions.
+      const { error: claimError } = await withGalmaTimeout(
+        sb.rpc('galma_claim_active_session'), 20000, 'подключение сохранённой сессии'
+      );
+      if (claimError) throw claimError;
       const player = await fetchOwnPlayer(user.id);
       await enterServerPlayer(player);
     } catch (error) {
