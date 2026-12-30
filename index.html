@@ -23029,9 +23029,9 @@ async function refreshRemoteProfiles(){
   const bot=GALMA_HOME_BLOCKER_BOT,gameView=document.getElementById('vGame'),player=me&&me.id&&gameView&&!gameView.classList.contains('hidden')&&curT&&String(curT.id)==='galma_home_blocker_3x4'&&role==='player'&&roster.some(p=>String(p.id)===String(me.id))?me:null;
   const person=p=>{if(!p)return '';const isBot=p===bot,html=avaH(p);const avatar='<span class="ava-xs peek-hall-avatar '+(isBot?'peek-casper-bot-avatar ':'')+publicRatingStyle(p,'total').c+'" style="width:58px;height:58px;min-width:58px;min-height:58px;flex:0 0 58px;padding:0">'+html+'</span>';return '<span class="peek-casper-player">'+avatar+'<span class="peek-hall-player-copy"><b>'+esc(p.nick)+'</b><strong>'+(isBot?'1800':displayRating(p))+'</strong></span></span>';};
   const card=document.createElement('div');card.className='box';card.id='casperPeekCard';card.dataset.casperCard='1';card.style.padding='9px';
-  card.style.position='relative';card.style.background='radial-gradient(ellipse at 50% 0%,rgba(83,40,35,.30),transparent 58%),linear-gradient(145deg,#090708 0%,#160b0d 48%,#080607 100%)';card.style.border='1px solid rgba(198,151,91,.38)';card.style.boxShadow='inset 0 0 24px rgba(0,0,0,.72),0 8px 20px rgba(0,0,0,.55)';card.innerHTML='<div class="peek-hall-card-head" style="padding-right:4px"><b>Каспер — я клубный страж</b></div><div class="casper-peek-count" aria-label="Играют с Каспером: '+roster.length+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3.2 3.2 0 1 0 0-6.4A3.2 3.2 0 0 0 9 11Zm7.2-.5a2.7 2.7 0 1 0 0-5.4 2.7 2.7 0 0 0 0 5.4ZM2.8 19.2c.2-3.1 2.5-5.2 6.2-5.2s6 2.1 6.2 5.2v.6H2.8v-.6Zm13.3.6v-.7a6.1 6.1 0 0 0-1.6-3.9c.7-.5 1.6-.8 2.7-.8 2.5 0 4.1 1.6 4.3 4.2v1.2h-5.4Z" fill="currentColor"/></svg><b>'+roster.length+'</b></div>'+
+  card.style.position='relative';card.style.background='radial-gradient(ellipse at 50% 0%,rgba(83,40,35,.30),transparent 58%),linear-gradient(145deg,#090708 0%,#160b0d 48%,#080607 100%)';card.style.border='1px solid rgba(198,151,91,.38)';card.style.boxShadow='inset 0 0 24px rgba(0,0,0,.72),0 8px 20px rgba(0,0,0,.55)';card.innerHTML='<div class="peek-hall-card-head" style="padding-right:4px"><b>Каспер — клубный страж</b><span class="casper-bot-badge">✦ БОТ · НЕ ИГРОК</span></div><div class="casper-peek-count" aria-label="Играют с Каспером: '+roster.length+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3.2 3.2 0 1 0 0-6.4A3.2 3.2 0 0 0 9 11Zm7.2-.5a2.7 2.7 0 1 0 0-5.4 2.7 2.7 0 0 0 0 5.4ZM2.8 19.2c.2-3.1 2.5-5.2 6.2-5.2s6 2.1 6.2 5.2v.6H2.8v-.6Zm13.3.6v-.7a6.1 6.1 0 0 0-1.6-3.9c.7-.5 1.6-.8 2.7-.8 2.5 0 4.1 1.6 4.3 4.2v1.2h-5.4Z" fill="currentColor"/></svg><b>'+roster.length+'</b></div>'+
    '<div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:7px 0 9px">'+person(player)+'<span style="color:#c9ad7a">✦</span>'+person(bot)+'</div>'+
-   '<div class="casper-peek-club-description" style="text-align:left;padding:8px 4px 10px;margin:0 0 8px;border-top:1px solid rgba(190,151,105,.22);color:#d8c5a8;font-size:12px;line-height:1.55">Формат 3/4. Я клубный призрак: появляюсь без стука, а шашки увожу вполне по-настоящему. Всегда готов сыграть партию!</div>'+
+   '<div class="casper-peek-club-description" style="text-align:left;padding:8px 4px 10px;margin:0 0 8px;border-top:1px solid rgba(190,151,105,.22);color:#d8c5a8;font-size:12px;line-height:1.55">Формат 3/4. Я клубный призрак: появляюсь без стука, а шашки увожу вполне по-настоящему. Всегда готов сыграть партию!<br><b class="casper-bot-joke">Гуру игры в уголки. Но это не точно.</b></div>'+
    '<div id="casperPeekControls" style="display:flex;gap:7px;flex-wrap:wrap;margin-top:7px"><button type="button" style="flex:1;min-width:115px;padding:7px" onclick="galmaCasperSeatFromPeek()">Сесть</button><button type="button" class="sec" style="flex:1;min-width:135px;padding:7px" onclick="galmaCasperTogglePeekRoster()">Кто играет · '+roster.length+'</button></div>'+
    '<div id="casperPeekRoster" class="hidden" style="margin-top:7px">'+rosterMarkup(invite)+'</div>';
   host.prepend(card);
@@ -29666,5 +29666,103 @@ body:before{
   }
 }
 </style>
-</body>
+
+<style id="galma-modal-scroll-and-top20-final-correction-20261230">
+/* Universal modal fallback: keep long windows inside the viewport and scroll their content. */
+html,body{overscroll-behavior-y:none!important}
+body{background-attachment:fixed!important}
+.modal-bg{overscroll-behavior:contain!important;touch-action:pan-y}
+.modal-bg>.modal-win{
+  max-height:calc(100dvh - 20px)!important;
+  overflow-y:auto!important;overflow-x:hidden!important;
+  -webkit-overflow-scrolling:touch!important;
+  overscroll-behavior:contain!important;
+}
+.modal-bg .modal-scroll,.modal-bg .log,.modal-bg [data-modal-scroll]{
+  overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;
+}
+/* The Top-20 comparison window has a fixed shell; only its actual result pane scrolls. */
+#mTop20Stats .top20-stats-window{display:flex!important;flex-direction:column!important;min-height:0!important;height:min(84dvh,760px)!important;max-height:calc(100dvh - 16px)!important;overflow:hidden!important}
+#mTop20Stats #top20StatsBody{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;min-height:0!important;overflow:hidden!important}
+#mTop20Stats .top20-stats-controls,#mTop20Stats .top20-stats-mode-tabs,#mTop20Stats .top20-stats-footnote{flex:0 0 auto!important}
+#mTop20Stats #top20PairResult.top20-stats-scroll{
+  display:block!important;flex:1 1 auto!important;min-height:0!important;height:0!important;
+  max-height:none!important;overflow-y:auto!important;overflow-x:hidden!important;
+  -webkit-overflow-scrolling:touch!important;overscroll-behavior:contain!important;
+  touch-action:pan-y!important;
+}
+/* Larger rating figures on the three podium medallions. */
+#mTop #top20Podium .top20-caption>.top20-score .top20-rating{
+  font-size:clamp(15px,2.8cqw,23px)!important;line-height:1!important;
+}
+/* Places 4–20: avatar medallion is absolutely anchored inside its own row. */
+#mTop #top20List .top20-row.top20-list-row{position:relative!important;overflow:hidden!important}
+#mTop #top20List .top20-row.top20-list-row>.top20-avatar{
+  position:absolute!important;left:48px!important;top:50%!important;
+  width:60px!important;height:60px!important;min-width:60px!important;min-height:60px!important;
+  max-width:60px!important;max-height:60px!important;
+  margin:0!important;transform:translateY(-50%)!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  z-index:2!important;box-sizing:border-box!important;
+}
+#mTop #top20List .top20-row.top20-list-row>.top20-avatar img{
+  position:relative!important;inset:auto!important;width:100%!important;height:100%!important;
+  min-width:0!important;min-height:0!important;max-width:100%!important;max-height:100%!important;
+  margin:0!important;transform:none!important;object-fit:contain!important;object-position:center!important;
+}
+#mTop #top20List .top20-row.top20-list-row>.top20-player{grid-column:3!important;min-width:0!important}
+@media(max-width:600px){
+ #mTop #top20List .top20-row.top20-list-row>.top20-avatar{left:36px!important;width:60px!important;height:60px!important;min-width:60px!important;min-height:60px!important}
+}
+/* Casper is a bot, not a player profile. */
+#peekBox #casperPeekCard .casper-bot-badge{
+ display:inline-flex!important;align-items:center!important;margin-left:9px!important;
+ padding:3px 7px!important;border:1px solid rgba(220,177,104,.55)!important;
+ border-radius:10px!important;color:#f0d4a0!important;background:rgba(68,31,28,.72)!important;
+ font:700 10px/1.2 Forum,Georgia,serif!important;vertical-align:middle!important;
+}
+#peekBox #casperPeekCard .casper-bot-joke{display:block!important;margin-top:5px!important;color:#f0d4a0!important;font-style:italic!important}
+/* Prevent background-page movement while any modal is open, while preserving
+   vertical scrolling inside a scrollable area of that same modal. */
+</style>
+<script id="galma-global-modal-background-lock-20261230">
+(function(){
+ if(window.__galmaGlobalModalBackgroundLock)return;
+ window.__galmaGlobalModalBackgroundLock=true;
+ var startY=0;
+ function activeModal(target){
+  var nodes=document.querySelectorAll('.modal-bg:not(.hidden)');
+  for(var i=nodes.length-1;i>=0;i--)if(nodes[i].contains(target))return nodes[i];
+  return nodes.length?nodes[nodes.length-1]:null;
+ }
+ function scrollArea(target,modal){
+  var el=target instanceof Element?target:null;
+  while(el&&el!==modal){
+   if(el.scrollHeight>el.clientHeight+1){
+    var cs=getComputedStyle(el),oy=cs.overflowY;
+    if(oy==='auto'||oy==='scroll')return el;
+   }
+   el=el.parentElement;
+  }
+  return null;
+ }
+ function blocked(target,delta){
+  var modal=activeModal(target);if(!modal)return false;
+  var area=scrollArea(target,modal);if(!area)return true;
+  if(delta>0)return area.scrollTop<=0;
+  if(delta<0)return area.scrollTop+area.clientHeight>=area.scrollHeight-1;
+  return false;
+ }
+ document.addEventListener('touchstart',function(e){if(e.touches&&e.touches.length===1)startY=e.touches[0].clientY;},{capture:true,passive:true});
+ document.addEventListener('touchmove',function(e){
+  if(!e.cancelable||!e.touches||e.touches.length!==1)return;
+  var delta=startY-e.touches[0].clientY;
+  if(blocked(e.target,delta))e.preventDefault();
+ },{capture:true,passive:false});
+ document.addEventListener('wheel',function(e){
+  if(blocked(e.target,e.deltaY))e.preventDefault();
+ },{capture:true,passive:false});
+})();
+</script>
+\n</body>
 </html>
