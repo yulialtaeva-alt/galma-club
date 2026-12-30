@@ -10472,6 +10472,36 @@ function openPrev(id){
   curT=previousTable;myCol=previousCol;
   show('mPrev');
 }
+window.openTop20HeadToHead=async function(playerId){
+ const player=findP(playerId)||((me&&String(me.id)===String(playerId))?me:null);
+ const modalId='mTop20Stats';
+ let modal=document.getElementById(modalId);
+ if(!modal){
+  modal=document.createElement('div');modal.id=modalId;modal.className='modal-bg hidden';modal.style.zIndex='2147483008';
+  modal.innerHTML='<div class="modal-win top20-stats-window"><div class="modal-head"><h3 id="top20StatsTitle">Статистика встреч</h3><button class="close-x" type="button" onclick="hide(\'mTop20Stats\')">✕</button></div><div id="top20StatsBody" style="overflow:auto;max-height:68vh"></div></div>';
+  document.body.appendChild(modal);
+ }
+ const title=document.getElementById('top20StatsTitle'),body=document.getElementById('top20StatsBody');
+ if(title)title.textContent='Статистика: '+(player&&player.nick||'игрок Топ-20');
+ if(body)body.innerHTML='<div class="top20-stats-loading">Загружаем серверную статистику…</div>';
+ show(modalId);
+ try{
+  const client=window.galmaSupabase||sb();
+  if(!client)throw new Error('Сервер статистики пока недоступен.');
+  const {data,error}=await client.rpc('galma_top20_head_to_head',{p_player_id:String(playerId)});
+  if(error)throw error;
+  if(!Array.isArray(data)||!data.length)throw new Error('Игрок больше не входит в текущую двадцатку или статистика пока недоступна.');
+  const sum=data.reduce((a,r)=>({games:a.games+Number(r.games||0),wins:a.wins+Number(r.wins||0),losses:a.losses+Number(r.losses||0),draws:a.draws+Number(r.draws||0)}),{games:0,wins:0,losses:0,draws:0});
+  const rows=data.map(r=>{
+   const games=Number(r.games)||0;
+   return '<div class="top20-stats-row"><div class="top20-stats-opponent"><span class="top20-stats-rank">'+Number(r.opponent_rank)+'</span><b>'+escChat(r.opponent_nickname||'Игрок')+'</b><small>'+Number(r.opponent_rating||0)+' рейтинга</small></div><div class="top20-stats-result"><b>'+games+'</b><span>партий</span><em>П '+Number(r.wins||0)+' · Пор '+Number(r.losses||0)+' · Нич '+Number(r.draws||0)+'</em></div><div class="top20-stats-modes">3×3: '+Number(r.m3x3_games||0)+' · 3×4: '+Number(r.m3x4_games||0)+' · Треугольник: '+Number(r.tri_games||0)+'</div></div>';
+  }).join('');
+  body.innerHTML='<div class="top20-stats-summary"><div><b>'+sum.games+'</b><span>всего партий</span></div><div><b>'+sum.wins+'</b><span>побед</span></div><div><b>'+sum.losses+'</b><span>поражений</span></div><div><b>'+sum.draws+'</b><span>ничьих</span></div></div><p class="top20-stats-note">Встречи с остальными участниками текущего Топ-20. Учтены все завершённые серверные партии, в том числе без изменения рейтинга.</p>'+rows;
+ }catch(error){
+  console.warn('Top-20 head-to-head stats failed:',error);
+  body.innerHTML='<div class="top20-stats-error">'+escChat(error&&error.message||'Не удалось загрузить статистику.')+'</div>';
+ }
+};
 function drawTop(){
   $('topSubTabs').innerHTML='';
   const all=(isGuest?bots:new Array(me,...bots)).filter(p=>!p.hide&&!p.excludeFromLeaderboard&&!isGalmaBotPlayer(p)&&(p===me||/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(String(p.id||'')))).sort((a,b)=>playerRating(b)-playerRating(a)).slice(0,20);
@@ -10479,17 +10509,18 @@ function drawTop(){
     const rV=playerRating(p),g=publicRatingStyle(p,'total').c,place=i<3?' top20-place-'+(i+1):'';
     const rank=i<3?['I','II','III'][i]:String(i+1).padStart(2,'0');
     const avatar='<div class="top20-avatar ava-md '+g+'" onclick="event.stopPropagation();openCard(\''+p.id+'\')" role="button" tabindex="0" aria-label="Открыть профиль '+escChat(p.nick)+'">'+avaH(p)+'</div>';
+    const statsButton='<button type="button" class="top20-stats-btn" onclick="event.stopPropagation();openTop20HeadToHead(\''+p.id+'\')">Статистика</button>';
     const player='<div class="top20-player"><b>'+escChat(p.nick)+'</b></div>';
     if(i<3){
       return '<div class="top-grid top20-row'+place+'">'+
         '<div class="top20-rank">'+rank+'</div>'+avatar+
         '<div class="top20-caption">'+player+
-        '<div class="top20-score"><img src="galma_star.webp" alt=""><b class="top20-rating">'+rV+'</b><img src="galma_star.webp" alt=""></div></div>'+
+        '<div class="top20-score"><img src="galma_star.webp" alt=""><b class="top20-rating">'+rV+'</b><img src="galma_star.webp" alt=""></div></div>'+statsButton+
       '</div>';
     }
     return '<div class="top-grid top20-row top20-list-row" role="button" tabindex="0" aria-label="Открыть профиль '+escChat(p.nick)+'" onclick="openCard(\''+p.id+'\')">'+
       '<div class="top20-rank">'+rank+'</div>'+avatar+player+
-      '<b class="top20-rating">'+rV+'</b>'+
+      '<b class="top20-rating">'+rV+'</b>'+statsButton+
     '</div>';
   });
   $('top20Grid').innerHTML=rows.length
@@ -28959,6 +28990,29 @@ body:before{
  }
 }
 #mPeek #peekBox #casperPeekCard .casper-peek-actions-toggle{flex:0 0 auto!important;white-space:nowrap!important}
+</style>
+
+<style id="galma-top20-head-to-head-statistics-v1">
+#mTop .top20-stats-btn{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-height:27px!important;padding:4px 9px!important;margin:4px 0 0!important;border:1px solid rgba(222,184,112,.58)!important;border-radius:8px!important;background:linear-gradient(145deg,rgba(67,34,25,.96),rgba(20,12,11,.98))!important;color:#f2d39d!important;font:11px Forum,Georgia,serif!important;cursor:pointer!important;white-space:nowrap!important;position:relative!important;z-index:8!important}
+#mTop #top20Podium>.top20-row>.top20-stats-btn{position:absolute!important;left:12%!important;right:12%!important;top:89%!important;width:76%!important;margin:0 auto!important;min-height:23px!important;padding:2px 5px!important;font-size:10px!important}
+#mTop #top20List .top20-stats-btn{margin-left:auto!important;align-self:center!important}
+#mTop20Stats .top20-stats-window{width:min(620px,calc(100vw - 28px))!important;max-width:620px!important;max-height:84vh!important;overflow:hidden!important}
+#mTop20Stats .top20-stats-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0 10px}
+#mTop20Stats .top20-stats-summary>div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:9px 4px;border:1px solid rgba(212,175,55,.24);border-radius:10px;background:rgba(60,32,25,.42);min-width:0}
+#mTop20Stats .top20-stats-summary b{font-size:20px;color:#f2d39d}
+#mTop20Stats .top20-stats-summary span{font-size:10px;color:#cbb99f;text-align:center}
+#mTop20Stats .top20-stats-note{font-size:11px;line-height:1.45;color:#cbb99f;margin:0 0 10px}
+#mTop20Stats .top20-stats-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;align-items:center;padding:9px 7px;border-top:1px solid rgba(212,175,55,.18)}
+#mTop20Stats .top20-stats-opponent{display:flex;align-items:center;gap:7px;min-width:0}
+#mTop20Stats .top20-stats-rank{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;flex:0 0 22px;border-radius:50%;background:rgba(191,147,83,.15);color:#e4c38c;font-size:10px}
+#mTop20Stats .top20-stats-opponent>b{font-size:13px;color:#f0dfc6;overflow-wrap:anywhere}
+#mTop20Stats .top20-stats-opponent>small{font-size:10px;color:#bca78b;white-space:nowrap}
+#mTop20Stats .top20-stats-result{display:flex;align-items:center;gap:5px;color:#d9c6a7;font-size:10px}
+#mTop20Stats .top20-stats-result>b{font-size:16px;color:#f2d39d}
+#mTop20Stats .top20-stats-result em{font-style:normal;color:#d9c6a7;white-space:nowrap}
+#mTop20Stats .top20-stats-modes{grid-column:1/-1;padding-left:29px;font-size:10px;color:#bca78b}
+#mTop20Stats .top20-stats-loading,#mTop20Stats .top20-stats-error{padding:24px 10px;text-align:center;color:#e5c98f;font-size:13px;line-height:1.5}
+@media(max-width:600px){#mTop #top20Podium>.top20-row>.top20-stats-btn{top:88%!important;min-height:21px!important;font-size:9px!important}#mTop20Stats .top20-stats-summary b{font-size:17px}#mTop20Stats .top20-stats-row{grid-template-columns:minmax(0,1fr);gap:4px}#mTop20Stats .top20-stats-result{padding-left:29px}#mTop20Stats .top20-stats-modes{padding-left:29px}}
 </style>
 </body>
 </html>
