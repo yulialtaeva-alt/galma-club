@@ -11,7 +11,11 @@
 
   function safeHide(id) {
     const el = byId(id);
-    if (el) el.classList.add('hidden');
+    if (!el) return;
+    el.classList.add('hidden');
+    // Inline important display prevents legacy ID-specific layout rules
+    // from making an inactive tab visible again.
+    el.style.setProperty('display', 'none', 'important');
   }
 
   function safeShow(id) {
@@ -20,8 +24,20 @@
       console.warn('[Galma navigation] Missing section:', id);
       return false;
     }
+    el.style.removeProperty('display');
     el.classList.remove('hidden');
+    if (el.classList.contains('modal-bg')) {
+      el.style.setProperty('position', 'fixed');
+      el.style.setProperty('inset', '0');
+      el.style.setProperty('display', 'flex', 'important');
+    }
     return true;
+  }
+
+  const CLUB_MODAL_IDS = ['mGazette', 'mLeagues', 'mChallenges', 'mExpressSchedule'];
+
+  function closeClubModals() {
+    CLUB_MODAL_IDS.forEach(safeHide);
   }
 
   function goTab(tab) {
@@ -77,11 +93,13 @@
     // Club information windows always open over the hall, never inside the
     // tournament page. The tournament page remains its own separate tab.
     if (section === 'tournaments') {
+      closeClubModals();
       goTab('tour');
       return;
     }
 
     goTab('hall');
+    closeClubModals();
 
     switch (section) {
       case 'leagues':
