@@ -10509,18 +10509,18 @@ function drawTop(){
     const rV=playerRating(p),g=publicRatingStyle(p,'total').c,place=i<3?' top20-place-'+(i+1):'';
     const rank=i<3?['I','II','III'][i]:String(i+1).padStart(2,'0');
     const avatar='<div class="top20-avatar ava-md '+g+'" onclick="event.stopPropagation();openCard(\''+p.id+'\')" role="button" tabindex="0" aria-label="Открыть профиль '+escChat(p.nick)+'">'+avaH(p)+'</div>';
-    const statsButton='<button type="button" class="top20-stats-btn" onclick="event.stopPropagation();openTop20HeadToHead(\''+p.id+'\')">Статистика</button>';
+    const statsButton='<button type="button" class="top20-stats-btn" aria-label="Статистика встреч" title="Статистика встреч" onclick="event.stopPropagation();openTop20HeadToHead(\\''+p.id+'\\')"><img src="galma_club_book.webp" alt=""></button>';
     const player='<div class="top20-player"><b>'+escChat(p.nick)+'</b></div>';
     if(i<3){
       return '<div class="top-grid top20-row'+place+'">'+
         '<div class="top20-rank">'+rank+'</div>'+avatar+
         '<div class="top20-caption">'+player+
-        '<div class="top20-score"><img src="galma_star.webp" alt=""><b class="top20-rating">'+rV+'</b><img src="galma_star.webp" alt=""></div></div>'+statsButton+
+        '<div class="top20-score">'+statsButton+'<img src="galma_star.webp" alt=""><b class="top20-rating">'+rV+'</b><img src="galma_star.webp" alt=""></div></div>'+
       '</div>';
     }
     return '<div class="top-grid top20-row top20-list-row" role="button" tabindex="0" aria-label="Открыть профиль '+escChat(p.nick)+'" onclick="openCard(\''+p.id+'\')">'+
-      '<div class="top20-rank">'+rank+'</div>'+avatar+player+
-      '<b class="top20-rating">'+rV+'</b>'+statsButton+
+      '<div class="top20-rank">'+rank+'</div>'+avatar+player+statsButton+
+      '<b class="top20-rating">'+rV+'</b>'+
     '</div>';
   });
   $('top20Grid').innerHTML=rows.length
@@ -29027,6 +29027,23 @@ body:before{
 #mPeek #peekBox #casperPeekCard .peek-casper-bot-player>.peek-hall-avatar{width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important;max-width:48px!important;max-height:48px!important;flex:0 0 48px!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow:hidden!important;border-radius:50%!important;padding:0!important;}
 #mPeek #peekBox #casperPeekCard .peek-casper-bot-player>.peek-hall-avatar img{position:static!important;display:block!important;width:76%!important;height:76%!important;min-width:0!important;min-height:0!important;max-width:76%!important;max-height:76%!important;object-fit:contain!important;object-position:center!important;border-radius:50%!important;transform:none!important;}
 #mPeek #peekBox #casperPeekCard .casper-peek-actions-toggle,#mPeek #peekBox #casperPeekCard #casperPeekControls,#mPeek #peekBox #casperPeekCard #casperPeekRoster{display:none!important}
+</style>
+
+<style id="galma-top20-book-statistics-and-first-podium-spacing-v1">
+#mTop .top20-stats-btn{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:27px!important;height:27px!important;min-width:27px!important;min-height:27px!important;padding:2px!important;margin:0 5px 0 0!important;border:0!important;background:transparent!important;box-shadow:none!important;border-radius:5px!important;vertical-align:middle!important;}
+#mTop .top20-stats-btn img{display:block!important;width:23px!important;height:23px!important;object-fit:contain!important;}
+#mTop #top20List .top20-row{grid-template-columns:28px 54px minmax(0,1fr) 27px auto!important;}
+#mTop #top20List .top20-stats-btn{grid-column:auto!important;justify-self:center!important;align-self:center!important;}
+#mTop #top20List .top20-rating{justify-self:start!important;white-space:nowrap!important;}
+#mTop #top20Podium .top20-caption .top20-score{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:clamp(3px,.7cqw,7px)!important;}
+#mTop #top20Podium .top20-caption .top20-score .top20-stats-btn{position:relative!important;inset:auto!important;flex:0 0 27px!important;margin:0 2px 0 0!important;}
+#mTop #top20Podium>.top20-place-1 .top20-rank{top:60%!important;line-height:1!important;}
+#mTop #top20Podium>.top20-place-1 .top20-caption .top20-player{top:70%!important;}
+#mTop #top20Podium>.top20-place-1 .top20-caption .top20-score{position:absolute!important;left:3%!important;right:3%!important;top:81%!important;width:auto!important;}
+#mTop #top20Podium>.top20-place-1 .top20-caption .top20-score .top20-rating{font-size:clamp(12px,2.9cqw,17px)!important;line-height:1!important;}
+#mTop #top20Podium>.top20-place-1 .top20-caption .top20-score .top20-stats-btn{position:relative!important;inset:auto!important;}
+#mTop #top20Podium>.top20-place-1 .top20-caption .top20-score img{width:12px!important;height:12px!important;}
+@media(max-width:420px){#mTop #top20List .top20-row{grid-template-columns:23px 48px minmax(0,1fr) 25px auto!important;gap:6px!important;}#mTop .top20-stats-btn{width:25px!important;height:25px!important;min-width:25px!important;min-height:25px!important;}#mTop .top20-stats-btn img{width:21px!important;height:21px!important;}}
 </style>
 </body>
 </html>
