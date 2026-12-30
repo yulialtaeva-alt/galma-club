@@ -8451,6 +8451,29 @@ body:has(#mainWrap > #vAuth:not(.hidden)) #vGame{
   <div style="position:relative;z-index:1;font-family:'Cormorant Garamond','Bodoni MT',Georgia,serif;font-size:18px;font-style:italic;font-weight:500;line-height:1.25;letter-spacing:.2px;text-align:center;color:#f3c677;text-shadow:0 1px 4px #000">Всё начинается с одного хода…</div>
 </div>
 
+<script>
+/* Independent splash controller: starts before the large application script. */
+(function(){
+ const releaseAt=Date.parse('2026-12-30T20:00:00+03:00');
+ const token='gprev_7Kp9mQ2vX8rL4sN6cT1aW5yH';
+ const query=new URLSearchParams(location.search);
+ const fragment=new URLSearchParams((location.hash||'').slice(1));
+ window.galmaEarlyAccessLink=query.get('galma_preview')===token||fragment.get('galma_preview')===token;
+ const splash=document.getElementById('splashScreen'),bar=document.getElementById('splashBar'),main=document.getElementById('mainWrap');
+ const caption=splash&&splash.querySelector('div[style*="Cormorant Garamond"]');
+ const beforeOpening=()=>Date.now()<releaseAt&&!window.galmaEarlyAccessLink;
+ if(beforeOpening()){
+  if(bar&&bar.parentElement)bar.parentElement.style.display='none';
+  if(caption){caption.textContent='Открытие клуба — 30 декабря в 20:00';caption.style.fontStyle='normal';caption.style.fontSize='clamp(20px,4vw,27px)';caption.style.letterSpacing='.5px';}
+  if(main){main.inert=true;main.setAttribute('aria-hidden','true');}
+ }
+ let done=false;
+ const finish=()=>{if(done||beforeOpening())return;done=true;if(bar)bar.style.width='100%';if(main){main.inert=false;main.removeAttribute('aria-hidden');}setTimeout(()=>{if(splash)splash.style.display='none';},2000);};
+ setTimeout(finish,3500);
+ if(beforeOpening())setTimeout(finish,Math.max(0,releaseAt-Date.now())+50);
+})();
+</script>
+
 <!-- БОКОВОЕ МЕНЮ СЛЕВА -->
 <div id="sideMenu" class="drawer hidden">
   <div class="drawer-head">
