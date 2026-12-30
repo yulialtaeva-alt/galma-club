@@ -8669,7 +8669,7 @@ body:has(#mainWrap > #vAuth:not(.hidden)) #vGame{
   <button class="nav-btn" id="navLounge" onclick="goTab('lounge')"><img class="galma-ui-icon" src="chat_icon.webp.webp" alt=""><span><b>Клубная гостиная</b><small>Общий чат и беседы</small></span></button>
   <div class="drawer-section-label">СОБЫТИЯ И ИСТОРИЯ</div>
   
-  <button class="nav-btn" id="navTour" onclick="goTab('tour')"><img class="galma-ui-icon" src="nav_tour.webp" alt=""><span><b>Турниры</b><small>Клубные состязания</small></span></button>
+  <button class="nav-btn" id="navTour" onclick="galmaOpenClubSection('tournaments')"><img class="galma-ui-icon" src="nav_tour.webp" alt=""><span><b>Турниры</b><small>Клубные состязания</small></span></button>
   <button class="nav-btn galma-champ-nav" id="navChamp" hidden style="display:none" aria-hidden="true" tabindex="-1" onclick="goTab('champ')"><img class="galma-ui-icon" src="galma_crown_red.webp" alt=""><span><b>Чемпионаты</b><small>Главное событие клуба</small></span></button>
   <button class="nav-btn" onclick="toggleMenu(false);openClubLegends()"><img class="galma-ui-icon" src="galma_star.webp" alt=""><span><b>История клуба</b><small>Люди, события и достижения</small></span></button>
   <button class="nav-btn" onclick="toggleMenu(false);openTop()"><img class="galma-ui-icon" src="nav_top.webp" alt=""><span><b>Топ-20</b><small>Рейтинг участников</small></span></button>
@@ -8766,16 +8766,16 @@ body:has(#mainWrap > #vAuth:not(.hidden)) #vGame{
           <button type="button" onclick="goTab('tour')">
             <img src="nav_tour.webp" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span class="hub-fb" style="display:none">🏆</span><span>Турниры</span>
           </button>
-          <button type="button" onclick="renderLeagueRules();show('mLeagues')">
+          <button type="button" onclick="galmaOpenClubSection('leagues')">
             <img src="nav_leagues.webp" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span class="hub-fb" style="display:none">👑</span><span>Лиги</span>
           </button>
-          <button type="button" onclick="openTop()">
+          <button type="button" onclick="galmaOpenClubSection('top')">
             <img src="nav_top.webp" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span class="hub-fb" style="display:none">📊</span><span>Рейтинг</span>
           </button>
-          <button type="button" onclick="openLeagueChallenges()">
+          <button type="button" onclick="galmaOpenClubSection('challenges')">
             <img src="nav_challenges.webp" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span class="hub-fb" style="display:none">⚔️</span><span>Вызовы</span>
           </button>
-          <button type="button" onclick="openGazetteReading()">
+          <button type="button" onclick="galmaOpenClubSection('news')">
             <img src="nav_news.webp" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span class="hub-fb" style="display:none">📰</span><span>Новости</span>
           </button>
         </nav>
@@ -8784,7 +8784,7 @@ body:has(#mainWrap > #vAuth:not(.hidden)) #vGame{
           <img src="galma_express.webp" alt="Galma Express" class="hub-express-img" onerror="this.style.display='none'">
           <div class="hall-bottom-divider" aria-hidden="true"><img src="divider_gold.webp" alt=""></div>
           <p class="hub-express-desc">Ближайший рейс — к следующему клубному турниру</p>
-          <button type="button" class="hub-express-btn" onclick="show('mExpressSchedule')"><span class="hub-express-label-mobile">Расписание Express</span><span class="hub-express-label-desktop">Календарь</span></button>
+          <button type="button" class="hub-express-btn" onclick="galmaOpenClubSection('calendar')"><span class="hub-express-label-mobile">Расписание Express</span><span class="hub-express-label-desktop">Календарь</span></button>
         </section>
       </section>
       
@@ -10182,15 +10182,7 @@ async function logoutAccount(){
   }
   hide('mCard');hide('vClub');show('vAuth');setAuthMode('log');$('inNick').value=me.nick;
 }
-function goTab(t){
-  toggleMenu(false);new Array('tabHall','tabTour','tabChamp','tabAnnual','tabLounge').forEach(x=>hide(x));
-  new Array('navHall','navTour','navChamp','navLounge').forEach(x=>{const el=$(x);if(el)el.classList.remove('active')});
-  if(t==='hall'){show('tabHall');$('navHall').classList.add('active');drawHall()}
-  if(t==='tour'){show('tabTour');$('navTour').classList.add('active')}
-  if(t==='champ'){show('tabChamp');$('navChamp').classList.add('active')}
-  if(t==='annual'){show('tabAnnual');$('navTour').classList.add('active')}
-  if(t==='lounge'){show('tabLounge');$('navLounge')?.classList.add('active');if(isGuest){try{localStorage.setItem(lobbySeenStorageKey(),String(lMsgs.length))}catch(e){}}else if(window.galmaMarkLobbyRead)window.galmaMarkLobbyRead();updateLobbyUnreadBadge();drawLobbyMessages()}
-}
+
 function hasPendingLeagueChallenge(){
  try{
   const a=JSON.parse(localStorage.getItem('galma_league_challenges_v1')||'[]'),mine=new Set([String(me.id||'me'),'me']);
@@ -30078,5 +30070,6 @@ html body #splashScreen>img{
 
 
 
+<script src="./galma-navigation.js"></script>
 </body>
 </html>
