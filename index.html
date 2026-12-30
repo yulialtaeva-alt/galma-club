@@ -30078,40 +30078,6 @@ html body #splashScreen>img{
 
 
 
-<!-- GALMA PERMANENT CLOSURE GUARD — remains locked until owner changes the code -->
-<script id="galma-permanent-closure-guard-20261230">
-(function(){
-  'use strict';
-  const splash=document.getElementById('splashScreen');
-  const main=document.getElementById('mainWrap');
-  if(!splash)return;
-  function enforceClosure(){
-    if(window.galmaEarlyAccessLink){
-      splash.classList.add('hidden');
-      splash.style.setProperty('display','none','important');
-      if(splash.getAttribute('aria-hidden')!=='true')splash.setAttribute('aria-hidden','true');
-      if(main){
-        if(main.inert)main.inert=false;
-        if(main.getAttribute('aria-hidden')!=='false')main.setAttribute('aria-hidden','false');
-      }
-      return;
-    }
-    splash.classList.remove('hidden');
-    if(splash.style.getPropertyValue('display')!=='flex'||splash.style.getPropertyPriority('display')!=='important')splash.style.setProperty('display','flex','important');
-    if(splash.getAttribute('aria-hidden')!=='false')splash.setAttribute('aria-hidden','false');
-    if(main){
-      if(!main.inert)main.inert=true;
-      if(main.getAttribute('aria-hidden')!=='true')main.setAttribute('aria-hidden','true');
-    }
-  }
-  enforceClosure();
-  new MutationObserver(enforceClosure).observe(splash,{attributes:true,attributeFilter:['class','style','aria-hidden']});
-  if(main)new MutationObserver(enforceClosure).observe(main,{attributes:true,attributeFilter:['inert','aria-hidden']});
-  window.addEventListener('pageshow',enforceClosure);
-  window.addEventListener('focus',enforceClosure);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)enforceClosure();});
-})();
-</script>
 
 </body>
 </html>
