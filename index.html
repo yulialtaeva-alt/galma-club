@@ -14593,7 +14593,7 @@ window.addEventListener('galma-profile-ready',()=>setTimeout(restoreHomeBotAfter
     }).join(''):(allItems.length?'<div class="gazette-archive-empty"><strong>В ЭТОТ ДЕНЬ ВЫПУСКОВ НЕТ</strong><p>Выберите другую дату или откройте все выпуски.</p></div>':'<div class="gazette-archive-empty"><div class="gazette-empty-ornament">✦</div><strong>ПЕРВЫЕ ПОЛОСЫ ЕЩЁ ВПЕРЕДИ</strong><p>Здесь будут храниться прежние выпуски Galma Gazette — с клубными новостями, турнирами и важными событиями.</p><span>АРХИВ ПОПОЛНИТСЯ ПОСЛЕ СЛЕДУЮЩЕЙ ПУБЛИКАЦИИ</span></div>');
     list.innerHTML=nav+content;
   }
-  window.openGazetteArchive=async function(){try{await refreshGazetteFromServer();}catch(e){if(typeof pop==='function')pop('Архив недоступен','Не удалось получить архив Gazette с сервера.',true);return;}const dates=[...new Set(readArchive().map(archiveDateKey).filter(Boolean))].sort();archiveSelectedDate=dates.at(-1)||'';renderArchive();show('mGazetteArchive');};
+  window.openGazetteArchive=function(){const open=()=>{const dates=[...new Set(readArchive().map(archiveDateKey).filter(Boolean))].sort();archiveSelectedDate=dates.at(-1)||'';renderArchive();show('mGazetteArchive');};try{open();}catch(e){console.error('Gazette archive local render failed:',e);show('mGazetteArchive');}Promise.resolve(refreshGazetteFromServer()).then(()=>{if(!document.getElementById('mGazetteArchive')?.classList.contains('hidden')){const dates=[...new Set(readArchive().map(archiveDateKey).filter(Boolean))].sort();archiveSelectedDate=dates.at(-1)||'';renderArchive();}}).catch(e=>{console.warn('Gazette archive server refresh failed:',e);});};
   window.closeGazetteReading=function(){
     if(archivedReading){const reading=document.getElementById('gazetteReadingContent');if(reading&&latestReadingMarkup!==null)reading.innerHTML=latestReadingMarkup;archivedReading=false;latestReadingMarkup=null;}
     hide('mGazette');
@@ -22811,11 +22811,15 @@ async function refreshRemoteProfiles(){
       (rows.length?rows.map(card).join(''):'<div class="lc-empty">Активных вызовов пока нет.</div>')+
       (history.length?'<section class="lc-history"><div class="lc-section-title">История вызовов</div>'+history.map(card).join('')+'</section>':'');
   }
-  window.openLeagueChallenges=async function(){
-    if(!await refresh(false))return;
-    const mine=state.challenges.filter(c=>active.includes(c.status));
-    await Promise.all(mine.map(c=>sb.rpc('galma_league_mark_viewed',{p_challenge_id:c.id})));
-    await refresh(true);$('mChallenges')?.classList.remove('hidden');renderChallenges();
+  window.openLeagueChallenges=function(){
+    $('mChallenges')?.classList.remove('hidden');renderChallenges();
+    Promise.resolve(refresh(false)).then(async ok=>{
+      if(!ok)return;
+      const mine=state.challenges.filter(c=>active.includes(c.status));
+      await Promise.all(mine.map(c=>sb.rpc('galma_league_mark_viewed',{p_challenge_id:c.id})));
+      await refresh(true);
+      if(!$('mChallenges')?.classList.contains('hidden'))renderChallenges();
+    }).catch(error=>console.warn('League challenges background refresh failed:',error));
   };
   window.galmaLeagueSendSlots=async function(id){
     const values=[0,1,2].map(i=>$('gsl_'+id+'_'+i)?.value||'');
