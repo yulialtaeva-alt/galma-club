@@ -8817,7 +8817,7 @@ body:has(#mainWrap > #vAuth:not(.hidden)) #vGame{
   </div>
 </div></div></div>
 <!-- МОДАЛЬНЫЕ ОКНА -->
-<div id="mTop" class="modal-bg hidden"><div class="modal-win top20-window"><div class="modal-head top20-head"><div><div class="top20-kicker">GALMA CLUB PRIVÉ</div><h3 style="margin:0"><img class="galma-ui-icon" src="nav_top.webp" alt=""> ТОП-20 КЛУБА</h3><div class="top20-subtitle">Двадцать сильнейших игроков клуба</div></div><button class="close-x" onclick="hide('mTop')" aria-label="Закрыть">✕</button></div><div class="sub-tabs" id="topSubTabs"></div><div id="top20Grid" class="modal-scroll"></div></div></div>
+<div id="mTop" class="modal-bg hidden"><div class="modal-win top20-window"><div class="modal-head top20-head"><div><div class="top20-kicker">GALMA CLUB PRIVÉ</div><h3 style="margin:0"><img class="galma-ui-icon" src="nav_top.webp" alt=""> ТОП-20 КЛУБА</h3><div class="top20-subtitle">Двадцать сильнейших игроков клуба</div></div><button class="close-x" onclick="hide('mTop')" aria-label="Закрыть">✕</button></div><div class="top20-head-actions"><button type="button" class="top20-master-stats-btn" onclick="openTop20HeadToHead()"><img src="galma_club_book.webp" alt=""><span>Летопись статистики</span></button></div><div class="sub-tabs" id="topSubTabs"></div><div id="top20Grid" class="modal-scroll"></div></div></div>
 
 <div id="mCreate" class="modal-bg hidden"><div class="modal-win" style="height:auto"><div class="modal-head"><h3 style="margin:0"><img class="galma-ui-icon" src="icon_table.webp" alt=""> Создать стол</h3><button class="close-x" onclick="hide('mCreate')">✕</button></div>
 <div class="galma-create-type"><label class="fld-lbl">Выберите тип стола</label><select id="crGameType" onchange="syncCreateGameType()" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none"><option value="match">Партия</option><option value="observatory">Обсерватория</option><option value="gambit">Золотой гамбит</option></select><div class="galma-table-type-grid"><button type="button" class="galma-table-type active" data-game-type="match" onclick="galmaChooseTableType('match')"><img src="./%D0%97%D0%BE%D0%BB%D0%BE%D1%82%D1%8B%D0%B5%20%D1%81%D0%B8%D0%BC%D0%B2%D0%BE%D0%BB%D1%8B%20%D0%BF%D0%B0%D1%80%D1%82%D0%BD%D0%B5%CC%88%D1%80%D1%81%D1%82%D0%B2%D0%B0%20%D0%B8%20%D0%B7%D0%B0%D0%BA%D0%BE%D0%BD%D0%B0-compressed-cropped.webp" alt=""><span>Партия</span></button><button type="button" class="galma-table-type" data-game-type="observatory" onclick="galmaChooseTableType('observatory')"><img src="./IMG_2315.webp" alt=""><span>Обсерватория</span></button><button type="button" class="galma-table-type" data-game-type="gambit" onclick="galmaChooseTableType('gambit')"><img src="./galma_star.webp" alt=""><span>Золотой гамбит</span></button></div><div id="crGambitIntro" class="hidden"><p>Индивидуальное испытание на рекорд. Белые шашки — неподвижные преграды, изумрудные — ваши.</p><button type="button" style="width:100%;margin-top:8px" onclick="startGoldGambit()">✦ Начать испытание</button></div><div id="crObservatoryIntro" class="hidden"><p>Свободный стол для расстановки, разбора позиций и записи ходов.</p><button type="button" style="width:100%;margin-top:10px" onclick="hide(&quot;mCreate&quot;);openLabCreate()">Создать стол в Обсерватории</button></div></div><label class="fld-lbl">Режим расстановки фишек</label>
@@ -10472,48 +10472,19 @@ function openPrev(id){
   curT=previousTable;myCol=previousCol;
   show('mPrev');
 }
-window.openTop20HeadToHead=async function(playerId){
- const player=findP(playerId)||((me&&String(me.id)===String(playerId))?me:null);
- const modalId='mTop20Stats';
- let modal=document.getElementById(modalId);
- if(!modal){
-  modal=document.createElement('div');modal.id=modalId;modal.className='modal-bg hidden';modal.style.zIndex='2147483008';
-  modal.innerHTML='<div class="modal-win top20-stats-window"><div class="modal-head"><h3 id="top20StatsTitle">Летопись встреч</h3><button class="close-x" type="button" onclick="hide(\'mTop20Stats\')">✕</button></div><div id="top20StatsBody"></div></div>';
-  document.body.appendChild(modal);
- }
- const title=document.getElementById('top20StatsTitle'),body=document.getElementById('top20StatsBody');
- const nick=player&&player.nick||'Игрок Топ-20';
- const ownRating=player?playerRating(player):0;
- if(title)title.textContent='Летопись встреч';
- if(body)body.innerHTML='<div class="top20-stats-masthead"><span>GALMA CLUB PRIVÉ</span><b>Личные встречи</b><small>'+escChat(nick)+' · хроника соперничества</small></div><div class="top20-stats-loading"><i></i><i></i><i></i><span>Открываем клубную летопись…</span></div>';
+window.openTop20HeadToHead=async function(){
+ const modalId='mTop20Stats';let modal=document.getElementById(modalId);
+ if(!modal){modal=document.createElement('div');modal.id=modalId;modal.className='modal-bg hidden';modal.style.zIndex='2147483008';modal.innerHTML='<div class="modal-win top20-stats-window"><div class="modal-head"><h3>Общая летопись встреч</h3><button class="close-x" type="button" onclick="hide(&quot;mTop20Stats&quot;)">✕</button></div><div id="top20StatsBody"></div></div>';document.body.appendChild(modal);}
+ const body=document.getElementById('top20StatsBody');
+ body.innerHTML='<div class="top20-stats-masthead"><span>GALMA CLUB PRIVÉ</span><b>Общая летопись</b><small>Выбери любых двух игроков клуба</small></div><div class="top20-stats-controls"><label>Первый игрок<select id="top20StatsPlayer1" onchange="loadTop20PairStats()"></select></label><span>VS</span><label>Второй игрок<select id="top20StatsPlayer2" onchange="loadTop20PairStats()"></select></label></div><div id="top20PairResult" class="top20-stats-scroll">Загружаем летопись…</div><div class="top20-stats-footnote">Все игроки клуба, включая тех, кто сейчас вне первой двадцатки.</div>';
  show(modalId);
- try{
-  const cache=window.__galmaTop20StatsCache||(window.__galmaTop20StatsCache=new Map());
-  const key=String(playerId),cached=cache.get(key);
-  let data;
-  if(cached&&Date.now()-cached.at<90000)data=cached.data;
-  else{
-   const client=window.galmaSupabase||sb();
-   if(!client)throw new Error('Сервер статистики пока недоступен.');
-   const result=await client.rpc('galma_top20_head_to_head',{p_player_id:key});
-   if(result.error)throw result.error;
-   data=result.data;
-   if(Array.isArray(data))cache.set(key,{at:Date.now(),data});
-  }
-  if(!Array.isArray(data)||!data.length){
-   body.innerHTML='<div class="top20-stats-masthead"><span>GALMA CLUB PRIVÉ</span><b>Личные встречи</b><small>'+escChat(nick)+'</small></div><div class="top20-stats-empty">Завершённых встреч с участниками Топ-20 пока нет.</div>';
-   return;
-  }
-  const rows=data.map(r=>{
-   const opponentRating=Number(r.opponent_rating)||0;
-   const status=opponentRating>ownRating?'<span class="top20-gap-badge is-above">Пока выше тебя</span>':opponentRating<ownRating?'<span class="top20-gap-badge is-below">Ты впереди</span>':'<span class="top20-gap-badge is-level">Наравне</span>';
-   return '<tr><td class="top20-table-player"><span class="top20-table-rank">'+Number(r.opponent_rank||0)+'</span><b>'+escChat(r.opponent_nickname||'Игрок')+'</b></td><td>'+Number(r.games||0)+'</td><td class="is-win">'+Number(r.wins||0)+'</td><td class="is-loss">'+Number(r.losses||0)+'</td><td class="is-draw">'+Number(r.draws||0)+'</td><td>'+status+'</td></tr>';
-  }).join('');
-  body.innerHTML='<div class="top20-stats-masthead"><span>GALMA CLUB PRIVÉ</span><b>Личные встречи</b><small>'+escChat(nick)+' · сравнение со всеми участниками Топ-20</small><div class="top20-stats-key"><span class="is-above">Выше по рейтингу</span><span class="is-below">Ты впереди</span><span class="is-level">Равный рейтинг</span></div></div><div class="top20-stats-scroll"><table class="top20-stats-table"><thead><tr><th>Соперник</th><th>Игры</th><th>Твои победы</th><th>Его победы</th><th>Ничьи</th><th>Сейчас</th></tr></thead><tbody>'+rows+'</tbody></table></div><div class="top20-stats-footnote">Сравнение по текущему общему рейтингу · данные обновляются вместе с Топ-20.</div>';
- }catch(error){
-  console.warn('Top-20 head-to-head stats failed:',error);
-  body.innerHTML='<div class="top20-stats-masthead"><span>GALMA CLUB PRIVÉ</span><b>Личные встречи</b><small>'+escChat(nick)+'</small></div><div class="top20-stats-error">'+escChat(error&&error.message||'Не удалось загрузить статистику.')+'</div>';
- }
+ try{const client=window.galmaSupabase||sb();const res=await client.rpc('galma_top20_stats_players');if(res.error)throw res.error;const players=Array.isArray(res.data)?res.data:[];const options=players.map(p=>'<option value="'+p.player_id+'">'+escChat(p.nickname||'Игрок')+' · '+Number(p.rating||0)+' · №'+Number(p.rank_position||0)+'</option>').join('');const p1=document.getElementById('top20StatsPlayer1'),p2=document.getElementById('top20StatsPlayer2');p1.innerHTML=options;p2.innerHTML=options;const first=players.find(p=>String(p.player_id)===String(me&&me.id))||players[0],second=players.find(p=>String(p.player_id)!==String(first.player_id))||players[1]||players[0];if(first){p1.value=first.player_id;p2.value=second.player_id;await loadTop20PairStats();}}
+ catch(error){const target=document.getElementById('top20PairResult');if(target)target.textContent=error.message;}
+};
+window.loadTop20PairStats=async function(){
+ const p1=document.getElementById('top20StatsPlayer1'),p2=document.getElementById('top20StatsPlayer2'),target=document.getElementById('top20PairResult');if(!p1||!p2||!target||!p1.value||!p2.value)return;if(p1.value===p2.value){target.textContent='Выбери двух разных игроков.';return;}
+ try{const res=await (window.galmaSupabase||sb()).rpc('galma_top20_pair_stats',{p_player1_id:p1.value,p_player2_id:p2.value});if(res.error)throw res.error;const r=res.data&&res.data[0];if(!r){target.textContent='Нет данных для этой пары.';return;}const n1=escChat(r.player1_nickname||'Игрок 1'),n2=escChat(r.player2_nickname||'Игрок 2');target.innerHTML='<div class="top20-pair-names"><div><small>№'+Number(r.player1_rank||0)+'</small><b>'+n1+'</b><span>'+Number(r.player1_rating||0)+' рейтинга</span></div><i>VS</i><div><small>№'+Number(r.player2_rank||0)+'</small><b>'+n2+'</b><span>'+Number(r.player2_rating||0)+' рейтинга</span></div></div><div class="top20-pair-totals"><div><b>'+Number(r.games||0)+'</b><span>встреч</span></div><div><b>'+Number(r.player1_wins||0)+'</b><span>побед '+n1+'</span></div><div><b>'+Number(r.player2_wins||0)+'</b><span>побед '+n2+'</span></div><div><b>'+Number(r.draws||0)+'</b><span>ничьих</span></div></div><div class="top20-mode-table"><div><span>Уголки 3×3</span><b>'+Number(r.m3x3_games||0)+'</b></div><div><span>Уголки 3×4</span><b>'+Number(r.m3x4_games||0)+'</b></div><div><span>Треугольник</span><b>'+Number(r.tri_games||0)+'</b></div></div>';}
+ catch(error){target.textContent=error.message;}
 };
 function drawTop(){
   $('topSubTabs').innerHTML='';
@@ -10522,7 +10493,7 @@ function drawTop(){
     const rV=playerRating(p),g=publicRatingStyle(p,'total').c,place=i<3?' top20-place-'+(i+1):'';
     const rank=i<3?['I','II','III'][i]:String(i+1).padStart(2,'0');
     const avatar='<div class="top20-avatar ava-md '+g+'" onclick="event.stopPropagation();openCard(\''+p.id+'\')" role="button" tabindex="0" aria-label="Открыть профиль '+escChat(p.nick)+'">'+avaH(p)+'</div>';
-    const statsButton='<button type="button" class="top20-stats-btn" aria-label="Статистика встреч" title="Статистика встреч" onclick="event.stopPropagation();openTop20HeadToHead(\''+p.id+'\' )"><img src="galma_club_book.webp" alt=""></button>';
+    const statsButton='';openTop20HeadToHead(\''+p.id+'\' )"><img src="galma_club_book.webp" alt=""></button>';
     const player='<div class="top20-player"><b>'+escChat(p.nick)+'</b></div>';
     if(i<3){
       return '<div class="top-grid top20-row'+place+'">'+
@@ -29252,5 +29223,14 @@ body:before{
 }
 </style>
 
+<style id="galma-top20-common-ledger-and-row-containment-20261230">
+#mTop .top20-head-actions{display:flex!important;justify-content:flex-end!important;margin:0 0 8px!important;}#mTop .top20-master-stats-btn{display:flex!important;align-items:center!important;gap:8px!important;padding:7px 14px!important;border:1px solid rgba(226,190,125,.72)!important;border-radius:10px!important;background:linear-gradient(145deg,#75434a,#321b20)!important;color:#f5dfb7!important;font:14px Forum,Georgia,serif!important;}#mTop .top20-master-stats-btn img{width:32px!important;height:32px!important;object-fit:contain!important;}
+#mTop #top20List .top20-row{align-items:center!important;min-height:82px!important;padding:8px 10px!important;overflow:hidden!important;}#mTop #top20List .top20-row>.top20-avatar{position:relative!important;top:0!important;align-self:center!important;justify-self:center!important;transform:none!important;margin:0!important;}#mTop #top20List .top20-row>.top20-avatar img{display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:cover!important;}
+@media(max-width:600px){#mTop .top20-master-stats-btn{padding:5px 9px!important;font-size:12px!important;}#mTop .top20-master-stats-btn img{width:27px!important;height:27px!important;}#mTop #top20List .top20-row{min-height:70px!important;padding:6px!important;}}
+#mTop #top20Podium>.top20-row .top20-rank{position:absolute!important;top:3%!important;left:0!important;right:0!important;z-index:4!important;height:auto!important;line-height:1!important;transform:none!important;}#mTop #top20Podium>.top20-row .top20-caption{top:auto!important;bottom:5%!important;display:flex!important;flex-direction:column!important;gap:4px!important;padding:0 3%!important;}#mTop #top20Podium>.top20-row .top20-score .top20-rating{font-size:clamp(20px,3.8cqw,32px)!important;line-height:1!important;}
+#mTop20Stats{padding:8px!important;}#mTop20Stats .top20-stats-window{display:flex!important;flex-direction:column!important;width:min(620px,calc(100vw - 16px))!important;height:min(84dvh,760px)!important;max-height:calc(100dvh - 16px)!important;min-height:0!important;padding:0!important;overflow:hidden!important;}#mTop20Stats #top20StatsBody{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;min-height:0!important;overflow:hidden!important;}#mTop20Stats .top20-stats-controls{flex:0 0 auto!important;display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)!important;align-items:end!important;gap:8px!important;padding:12px!important;}#mTop20Stats .top20-stats-controls label{display:block!important;min-width:0!important;color:#d7bd91!important;font:12px Forum,Georgia,serif!important;}#mTop20Stats .top20-stats-controls select{width:100%!important;min-width:0!important;margin:5px 0 0!important;font-size:12px!important;}#mTop20Stats .top20-stats-scroll{display:block!important;flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-y!important;padding:12px!important;}
+#mTop20Stats .top20-pair-names{display:grid!important;grid-template-columns:minmax(0,1fr) 25px minmax(0,1fr)!important;gap:6px!important;margin-bottom:12px!important;}#mTop20Stats .top20-pair-names>div,#mTop20Stats .top20-pair-totals>div{min-width:0!important;padding:10px 5px!important;text-align:center!important;border:1px solid rgba(212,175,55,.3)!important;border-radius:9px!important;background:rgba(70,35,35,.25)!important;}#mTop20Stats .top20-pair-names small,#mTop20Stats .top20-pair-names b,#mTop20Stats .top20-pair-names span,#mTop20Stats .top20-pair-totals b,#mTop20Stats .top20-pair-totals span{display:block!important;overflow-wrap:anywhere!important;}#mTop20Stats .top20-pair-names b{font:16px Forum,Georgia,serif!important;color:#f4dfbd!important;margin:5px 0!important;}#mTop20Stats .top20-pair-totals{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:5px!important;margin-bottom:12px!important;}#mTop20Stats .top20-pair-totals b{font:21px Forum,Georgia,serif!important;color:#f0d39f!important;}#mTop20Stats .top20-mode-table>div{display:flex!important;justify-content:space-between!important;padding:10px 12px!important;border-bottom:1px solid rgba(212,175,55,.15)!important;}#mTop20Stats .top20-stats-footnote{flex:0 0 auto!important;padding:8px!important;}
+@media(max-width:480px){#mTop20Stats .top20-stats-window{width:calc(100vw - 12px)!important;height:88dvh!important;max-height:calc(100dvh - 12px)!important;}#mTop20Stats .top20-stats-controls{gap:4px!important;padding:8px!important;}#mTop20Stats .top20-stats-controls select{font-size:11px!important;padding:7px 3px!important;}#mTop20Stats .top20-pair-totals b{font-size:18px!important;}}
+</style>
 </body>
 </html>
