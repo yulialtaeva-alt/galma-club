@@ -9,13 +9,13 @@
     return document.getElementById(id);
   }
 
+  // Use the application's original visibility helpers. They preserve the
+  // established layout and special handling for the main application views.
   function safeHide(id) {
     const el = byId(id);
     if (!el) return;
-    el.classList.add('hidden');
-    // Inline important display prevents legacy ID-specific layout rules
-    // from making an inactive tab visible again.
-    el.style.setProperty('display', 'none', 'important');
+    if (typeof hide === 'function') hide(id);
+    else el.classList.add('hidden');
   }
 
   function safeShow(id) {
@@ -24,13 +24,8 @@
       console.warn('[Galma navigation] Missing section:', id);
       return false;
     }
-    el.style.removeProperty('display');
-    el.classList.remove('hidden');
-    if (el.classList.contains('modal-bg')) {
-      el.style.setProperty('position', 'fixed');
-      el.style.setProperty('inset', '0');
-      el.style.setProperty('display', 'flex', 'important');
-    }
+    if (typeof show === 'function') show(id);
+    else el.classList.remove('hidden');
     return true;
   }
 
