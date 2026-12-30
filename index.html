@@ -8641,13 +8641,19 @@ body:has(#mainWrap > #vAuth:not(.hidden)) #vGame{
   </div>
 </div>
 <script>
-/* Maintenance screen stays in front on every device until a deliberate code change. */
+/* Personal early access: login remains restricted to the five invited accounts. */
 (function(){
- window.galmaEarlyAccessLink=false;
+ const params=new URLSearchParams(window.location.search);
+ window.galmaEarlyAccessLink=params.get('galma_access')==='1';
  const splash=document.getElementById('splashScreen');
  const main=document.getElementById('mainWrap');
- if(main){main.inert=true;main.setAttribute('aria-hidden','true');}
- if(splash){splash.style.display='flex';splash.setAttribute('aria-hidden','false');}
+ if(window.galmaEarlyAccessLink){
+  if(main){main.inert=false;main.setAttribute('aria-hidden','false');}
+  if(splash){splash.classList.add('hidden');splash.style.display='none';splash.setAttribute('aria-hidden','true');}
+ }else{
+  if(main){main.inert=true;main.setAttribute('aria-hidden','true');}
+  if(splash){splash.style.display='flex';splash.setAttribute('aria-hidden','false');}
+ }
 })();
 </script>
 
@@ -10051,9 +10057,13 @@ function toggleMenu(s){
 (function initSplash(){
   const splash=$('splashScreen');
   const main=$('mainWrap');
-  window.galmaEarlyAccessLink=false;
-  if(main){main.inert=true;main.setAttribute('aria-hidden','true');}
-  if(splash){splash.style.display='flex';splash.setAttribute('aria-hidden','false');}
+  if(window.galmaEarlyAccessLink){
+    if(main){main.inert=false;main.setAttribute('aria-hidden','false');}
+    if(splash){splash.classList.add('hidden');splash.style.display='none';splash.setAttribute('aria-hidden','true');}
+  }else{
+    if(main){main.inert=true;main.setAttribute('aria-hidden','true');}
+    if(splash){splash.style.display='flex';splash.setAttribute('aria-hidden','false');}
+  }
   const img=new Image();
   img.src='splash.webp';
 })();
@@ -30076,6 +30086,16 @@ html body #splashScreen>img{
   const main=document.getElementById('mainWrap');
   if(!splash)return;
   function enforceClosure(){
+    if(window.galmaEarlyAccessLink){
+      splash.classList.add('hidden');
+      splash.style.setProperty('display','none','important');
+      if(splash.getAttribute('aria-hidden')!=='true')splash.setAttribute('aria-hidden','true');
+      if(main){
+        if(main.inert)main.inert=false;
+        if(main.getAttribute('aria-hidden')!=='false')main.setAttribute('aria-hidden','false');
+      }
+      return;
+    }
     splash.classList.remove('hidden');
     if(splash.style.getPropertyValue('display')!=='flex'||splash.style.getPropertyPriority('display')!=='important')splash.style.setProperty('display','flex','important');
     if(splash.getAttribute('aria-hidden')!=='false')splash.setAttribute('aria-hidden','false');
