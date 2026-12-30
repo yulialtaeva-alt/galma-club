@@ -10516,7 +10516,7 @@ function drawTop(){
       return '<div class="top-grid top20-row'+place+'">'+
         '<div class="top20-rank">'+rank+'</div>'+avatar+
         '<div class="top20-caption">'+player+
-        '<div class="top20-score">'+statsButton+'<img src="galma_star.webp" alt=""><b class="top20-rating">'+rV+'</b><img src="galma_star.webp" alt=""></div></div>'+
+        '<div class="top20-score"><img src="galma_star.webp" alt=""><b class="top20-rating">'+rV+'</b><img src="galma_star.webp" alt=""></div>'+statsButton+'</div>'+
       '</div>';
     }
     return '<div class="top-grid top20-row top20-list-row" role="button" tabindex="0" aria-label="Открыть профиль '+escChat(p.nick)+'" onclick="openCard(\''+p.id+'\')">'+
@@ -15119,7 +15119,13 @@ window.addEventListener('galma-profile-ready',()=>setTimeout(restoreHomeBotAfter
  }
  function labHallPlayer(p,nick,tableId,mode){if(!p)return '<div class="table-player"><button type="button" class="ava-empty" aria-label="Открыть лабораторный стол" onclick="event.stopPropagation();openLabCard(\''+esc(tableId||'')+'\')">+</button></div>';const profile=(p.id&&typeof findP==='function'?(findP(p.id)||p):p);const rating=publicRatingStyle(profile,'total');const total=Number(profile?.rat?.total?.r);const modeRating=Number(profile?.rat?.[mode]?.r);const shownRating=Number.isFinite(total)&&total>0?Math.round(total):(Number.isFinite(modeRating)&&modeRating>0?Math.round(modeRating):displayRating(profile));return '<div class="table-player"><div class="ava-xs '+rating.c+'" onclick="event.stopPropagation();openCard(\''+esc(profile.id)+'\')" style="cursor:pointer">'+avaH(profile)+'</div><div class="table-nick" onclick="event.stopPropagation();openCard(\''+esc(profile.id)+'\')" style="cursor:pointer">'+esc(profile.nick||nick||'Игрок')+'</div><div class="table-rating">'+shownRating+'</div></div>'}
  function cardMarkup(){
-  const visible=tables.filter(t=>!t.invisible&&!(t.serverRoomId&&labLeavingRoomIds.has(String(t.serverRoomId)))).slice().sort((a,b)=>{
+  const seenObservatoryRooms=new Set();
+  const visible=tables.filter(t=>{
+    if(t.invisible||(t.serverRoomId&&labLeavingRoomIds.has(String(t.serverRoomId))))return false;
+    const roomKey=String(t.serverRoomId||t.id||'').replace(/^obsroom_/,'');
+    if(seenObservatoryRooms.has(roomKey))return false;
+    seenObservatoryRooms.add(roomKey);return true;
+  }).slice().sort((a,b)=>{
     const playerForTable=t=>{
       const bot=t.readyBot?findP(t.readyBot):null;
       const rawP1=t.ownerPresent===false?null:(t.ownerPlayer||bot||findP(t.ownerId)||bots.find(p=>p.nick===t.owner)||(t.owner===me.nick?me:null));
@@ -15150,7 +15156,7 @@ window.addEventListener('galma-profile-ready',()=>setTimeout(restoreHomeBotAfter
  window.openLabPeekHall=function(){
    const leagueCompare=(a,b)=>{const A=tableRank(a),B=tableRank(b),la=leagueForRating(A.avg).rank,lb=leagueForRating(B.avg).rank;return (hallLeagueSort==='low'?lb-la:la-lb)||B.avg-A.avg||B.best-A.best||a.id-b.id;};
    const quickHallSource=(me&&me.id)?tbls.filter(t=>t&&(t.serverBacked===true||t.isBotPractice===true)&&String(t.serverStatus||t.status||'active')!=='closed'):tbls.filter(t=>t&&!t.serverBacked&&String(t.status||'active')!=='closed');
-   const quickHallUnique=[...new Map(quickHallSource.map(t=>[String(t.id),t])).values()];
+   const quickHallUnique=[...new Map(quickHallSource.map(t=>[String(t.serverId||t.serverRoomId||t.id).replace(/^obsroom_/,''),t])).values()];
    const visibleTables=quickHallUnique.filter(t=>{
      const occupied=(t.p1?1:0)+(t.p2?1:0),hasOneFree=occupied===1;
      if(t.invisible||t.goldGambit||t.isLeagueMatch)return false;
@@ -22814,10 +22820,10 @@ async function refreshRemoteProfiles(){
   const bot=GALMA_HOME_BLOCKER_BOT,gameView=document.getElementById('vGame'),player=me&&me.id&&gameView&&!gameView.classList.contains('hidden')&&curT&&String(curT.id)==='galma_home_blocker_3x4'&&role==='player'&&roster.some(p=>String(p.id)===String(me.id))?me:null;
   const person=p=>p?'<span class="peek-casper-player"><span class="ava-xs peek-hall-avatar '+publicRatingStyle(p,'total').c+'" style="width:58px;height:58px;min-width:58px;min-height:58px;flex:0 0 58px;padding:0">'+avaH(p)+'</span><span class="peek-hall-player-copy"><b>'+esc(p.nick)+'</b><strong>'+(p===bot?'1800':displayRating(p))+'</strong></span></span>':'';
   const card=document.createElement('div');card.className='box';card.id='casperPeekCard';card.dataset.casperCard='1';card.style.padding='9px';
-  card.style.position='relative';card.style.background='radial-gradient(ellipse at 50% 0%,rgba(83,40,35,.30),transparent 58%),linear-gradient(145deg,#090708 0%,#160b0d 48%,#080607 100%)';card.style.border='1px solid rgba(198,151,91,.38)';card.style.boxShadow='inset 0 0 24px rgba(0,0,0,.72),0 8px 20px rgba(0,0,0,.55)';card.innerHTML='<div class="peek-hall-card-head" style="padding-right:4px"><b>Каспер — я клубный страж</b><button type="button" class="sec casper-peek-actions-toggle" style="padding:5px 9px;font-size:11px;min-height:30px" onclick="event.stopPropagation();document.getElementById(\'casperPeekControls\')?.classList.toggle(\'hidden\')">Действия</button></div><div class="casper-peek-count" aria-label="Играют с Каспером: '+roster.length+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3.2 3.2 0 1 0 0-6.4A3.2 3.2 0 0 0 9 11Zm7.2-.5a2.7 2.7 0 1 0 0-5.4 2.7 2.7 0 0 0 0 5.4ZM2.8 19.2c.2-3.1 2.5-5.2 6.2-5.2s6 2.1 6.2 5.2v.6H2.8v-.6Zm13.3.6v-.7a6.1 6.1 0 0 0-1.6-3.9c.7-.5 1.6-.8 2.7-.8 2.5 0 4.1 1.6 4.3 4.2v1.2h-5.4Z" fill="currentColor"/></svg><b>'+roster.length+'</b></div>'+
+  card.style.position='relative';card.style.background='radial-gradient(ellipse at 50% 0%,rgba(83,40,35,.30),transparent 58%),linear-gradient(145deg,#090708 0%,#160b0d 48%,#080607 100%)';card.style.border='1px solid rgba(198,151,91,.38)';card.style.boxShadow='inset 0 0 24px rgba(0,0,0,.72),0 8px 20px rgba(0,0,0,.55)';card.innerHTML='<div class="peek-hall-card-head" style="padding-right:4px"><b>Каспер — я клубный страж</b></div><div class="casper-peek-count" aria-label="Играют с Каспером: '+roster.length+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3.2 3.2 0 1 0 0-6.4A3.2 3.2 0 0 0 9 11Zm7.2-.5a2.7 2.7 0 1 0 0-5.4 2.7 2.7 0 0 0 0 5.4ZM2.8 19.2c.2-3.1 2.5-5.2 6.2-5.2s6 2.1 6.2 5.2v.6H2.8v-.6Zm13.3.6v-.7a6.1 6.1 0 0 0-1.6-3.9c.7-.5 1.6-.8 2.7-.8 2.5 0 4.1 1.6 4.3 4.2v1.2h-5.4Z" fill="currentColor"/></svg><b>'+roster.length+'</b></div>'+
    '<div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:7px 0 9px">'+person(player)+'<span style="color:#c9ad7a">✦</span>'+person(bot)+'</div>'+
    '<div class="casper-peek-club-description" style="text-align:left;padding:8px 4px 10px;margin:0 0 8px;border-top:1px solid rgba(190,151,105,.22);color:#d8c5a8;font-size:12px;line-height:1.55">Формат 3/4. Я клубный призрак: появляюсь без стука, а шашки увожу вполне по-настоящему. Всегда готов сыграть партию!</div>'+
-   '<div id="casperPeekControls" class="hidden" style="display:flex;gap:7px;flex-wrap:wrap;margin-top:7px"><button type="button" style="flex:1;min-width:115px;padding:7px" onclick="galmaCasperSeatFromPeek()">Сесть</button><button type="button" class="sec" style="flex:1;min-width:135px;padding:7px" onclick="galmaCasperTogglePeekRoster()">Кто играет · '+roster.length+'</button></div>'+
+   '<div id="casperPeekControls" style="display:flex;gap:7px;flex-wrap:wrap;margin-top:7px"><button type="button" style="flex:1;min-width:115px;padding:7px" onclick="galmaCasperSeatFromPeek()">Сесть</button><button type="button" class="sec" style="flex:1;min-width:135px;padding:7px" onclick="galmaCasperTogglePeekRoster()">Кто играет · '+roster.length+'</button></div>'+
    '<div id="casperPeekRoster" class="hidden" style="margin-top:7px">'+rosterMarkup(invite)+'</div>';
   host.prepend(card);
   if(keepRosterOpen){const list=document.getElementById('casperPeekRoster');if(list)list.classList.remove('hidden');const toggle=card.querySelector('button.sec');if(toggle)toggle.textContent='Скрыть список';}
@@ -28654,35 +28660,7 @@ body:before{
 }
 </style>
 
-<style id="galma-top20-first-place-aperture-final">
-/* Только первое место: точный размер аватара по отверстию золотого подиума 632x887. */
-#mTop #top20Podium>.top20-place-1 .top20-avatar{
-  left:25.32%!important;
-  top:12.85%!important;
-  width:50.95%!important;
-  height:36.08%!important;
-  min-width:0!important;min-height:0!important;
-  max-width:none!important;max-height:none!important;
-  margin:0!important;padding:0!important;
-  transform:none!important;
-  box-sizing:border-box!important;
-  overflow:hidden!important;
-  border-radius:50%!important;
-}
-#mTop #top20Podium>.top20-place-1 .top20-avatar>img{
-  display:block!important;
-  width:100%!important;height:100%!important;
-  min-width:100%!important;min-height:100%!important;
-  max-width:none!important;max-height:none!important;
-  object-fit:cover!important;
-  object-position:center!important;
-  border-radius:50%!important;
-  -webkit-clip-path:none!important;clip-path:none!important;
-}
-#mTop #top20Podium>.top20-place-1 .top20-rank{
-  top:58%!important;
-}
-</style>
+
 
 <style id="galma-quick-peek-observatory-casper-layout-repair-v2">
 /* Быстрый просмотр: карточки всегда идут отдельными строками, без наложения. */
@@ -28811,53 +28789,7 @@ body:before{
 }
 </style>
 
-<style id="galma-top20-first-place-spacing-and-aperture-v2">
-/* Первое место: три элемента подписи стоят с одинаковым вертикальным шагом. */
-#mTop #top20Podium>.top20-place-1 .top20-avatar{
-  position:absolute!important;
-  left:25.32%!important;top:12.85%!important;
-  width:50.95%!important;height:36.08%!important;
-  min-width:0!important;min-height:0!important;
-  max-width:none!important;max-height:none!important;
-  margin:0!important;padding:0!important;
-  transform:none!important;box-sizing:border-box!important;
-  overflow:hidden!important;border:0!important;border-radius:50%!important;
-}
-#mTop #top20Podium>.top20-place-1 .top20-avatar>img{
-  display:block!important;position:absolute!important;inset:0!important;
-  width:100%!important;height:100%!important;
-  min-width:0!important;min-height:0!important;
-  max-width:none!important;max-height:none!important;
-  margin:0!important;padding:0!important;
-  object-fit:cover!important;object-position:50% 50%!important;
-  transform:none!important;border:0!important;border-radius:50%!important;
-  clip-path:none!important;-webkit-clip-path:none!important;
-}
-/* Убираем раздельное центрирование подписи: интервалы задаются координатами. */
-#mTop #top20Podium>.top20-place-1 .top20-rank{
-  top:60%!important;left:0!important;right:0!important;
-  height:auto!important;line-height:1!important;
-}
-#mTop #top20Podium>.top20-place-1 .top20-caption{
-  display:contents!important;
-}
-#mTop #top20Podium>.top20-place-1 .top20-caption .top20-player{
-  position:absolute!important;left:3%!important;right:3%!important;
-  top:69%!important;width:auto!important;height:auto!important;
-  margin:0!important;padding:0!important;
-  display:flex!important;align-items:center!important;justify-content:center!important;
-}
-#mTop #top20Podium>.top20-place-1 .top20-caption .top20-player>b{
-  display:block!important;width:100%!important;margin:0!important;
-  line-height:1!important;text-align:center!important;
-}
-#mTop #top20Podium>.top20-place-1 .top20-caption .top20-score{
-  position:absolute!important;left:3%!important;right:3%!important;
-  top:79%!important;width:auto!important;height:auto!important;
-  display:flex!important;align-items:center!important;justify-content:center!important;
-  margin:0!important;padding:0!important;line-height:1!important;
-}
-</style>
+
 
 <style id="galma-casper-bot-avatar-real-shell-fit-v3">
 /* Каспер использует отдельную оболочку peek-casper-bot-avatar; задаём размер и самой оболочке, и изображению. */
@@ -28892,54 +28824,7 @@ body:before{
 }
 </style>
 
-<style id="galma-top20-first-place-caption-avatar-final-fix">
-/* Первое место: возвращаем отдельную видимую подпись на фасад пьедестала. */
-#mTop #top20Podium>.top20-place-1 .top20-caption{
-  position:absolute!important;z-index:5!important;
-  left:3%!important;right:3%!important;top:69%!important;bottom:7%!important;
-  width:auto!important;height:auto!important;min-height:0!important;
-  display:flex!important;flex-direction:column!important;
-  align-items:center!important;justify-content:center!important;
-  gap:clamp(3px,.9cqw,8px)!important;
-  margin:0!important;padding:0!important;overflow:visible!important;
-}
-#mTop #top20Podium>.top20-place-1 .top20-caption .top20-player,
-#mTop #top20Podium>.top20-place-1 .top20-caption .top20-score{
-  position:relative!important;inset:auto!important;
-  left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;
-  display:flex!important;flex:0 0 auto!important;
-  width:100%!important;height:auto!important;min-width:0!important;
-  align-items:center!important;justify-content:center!important;
-  margin:0!important;padding:0!important;
-}
-#mTop #top20Podium>.top20-place-1 .top20-caption .top20-player>b{
-  display:block!important;width:100%!important;max-width:100%!important;
-  overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
-  text-align:center!important;color:#ffe1ad!important;
-  font:400 clamp(10px,2.7cqw,16px)/1.05 Forum,Georgia,serif!important;
-}
-#mTop #top20Podium>.top20-place-1 .top20-caption .top20-score{
-  gap:clamp(3px,.7cqw,7px)!important;line-height:1!important;
-}
-#mTop #top20Podium>.top20-place-1 .top20-caption .top20-score .top20-rating{
-  display:inline-block!important;visibility:visible!important;opacity:1!important;
-  color:#ffe1ad!important;font:400 clamp(10px,2.5cqw,15px)/1 Forum,Georgia,serif!important;
-}
-#mTop #top20Podium>.top20-place-1 .top20-caption .top20-score img{
-  display:block!important;visibility:visible!important;opacity:1!important;
-}
-#mTop #top20Podium>.top20-place-1 .top20-avatar{
-  left:25.32%!important;top:12.85%!important;
-  width:50.95%!important;height:36.08%!important;
-  min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;
-  transform:none!important;overflow:hidden!important;
-}
-#mTop #top20Podium>.top20-place-1 .top20-avatar>img{
-  width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;
-  max-width:none!important;max-height:none!important;
-  object-fit:cover!important;object-position:center 35%!important;
-}
-</style>
+
 <style id="galma-quick-peek-compact-two-column-casper-v1">
 /* Быстрый просмотр: компактные карточки в две колонки на планшете и компьютере. */
 @media(min-width:601px){
@@ -29058,89 +28943,44 @@ body:before{
 #mPeek #peekBox .t-card.lab-hall-card.peek-observatory-card .table-player>.table-rating{grid-column:2!important;grid-row:2!important;align-self:start!important;width:100%!important;text-align:left!important;font-size:15px!important;}
 </style>
 
-<style id="galma-casper-and-top20-stability-correction-20261230">
-/* Каспер: прежняя карточка с отдельными действиями; сама карточка не открывает стол поверх Обсерватории. */
-#mPeek #peekBox #casperPeekCard{cursor:default!important;pointer-events:auto!important;}
-#mPeek #peekBox #casperPeekCard .peek-hall-card-head{padding-right:72px!important;}
-#mPeek #peekBox #casperPeekCard .peek-casper-player .peek-hall-avatar,
-#mPeek #peekBox #casperPeekCard .peek-casper-player>.ava-xs{width:58px!important;height:58px!important;min-width:58px!important;min-height:58px!important;max-width:58px!important;max-height:58px!important;flex:0 0 58px!important;}
+
+
+
+
+
+<style id="galma-clean-casper-observatory-top20-layout-20261230">
+/* Quick preview: one canonical card per Observatory room. */
+#mPeek #peekBox{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:10px!important;min-width:0!important;}
+#mPeek #peekBox>.lab-hall-card,#mPeek #peekBox>#casperPeekCard,#mPeek #peekBox>.peek-regular-burgundy-card,#mPeek #peekBox>.gambit-quick-card{position:relative!important;inset:auto!important;float:none!important;display:block!important;flex:0 0 auto!important;align-self:stretch!important;width:100%!important;max-width:100%!important;min-width:0!important;height:auto!important;min-height:0!important;margin:0!important;transform:none!important;box-sizing:border-box!important;}
+/* Casper: restore both actions permanently; the card itself is not a table-entry button. */
+#mPeek #peekBox #casperPeekCard{cursor:default!important;pointer-events:auto!important;grid-column:1/-1!important;}
+#mPeek #peekBox #casperPeekCard .peek-hall-card-head{display:flex!important;align-items:center!important;justify-content:flex-start!important;padding:0 0 6px!important;margin:0 0 7px!important;}
 #mPeek #peekBox #casperPeekCard .casper-peek-actions-toggle{display:none!important;}
-#mPeek #peekBox #casperPeekCard #casperPeekControls{display:flex!important;gap:7px!important;flex-wrap:wrap!important;margin-top:7px!important;}
-#mPeek #peekBox #casperPeekCard #casperPeekControls.hidden{display:none!important;}
+#mPeek #peekBox #casperPeekCard #casperPeekControls{display:flex!important;visibility:visible!important;opacity:1!important;gap:8px!important;flex-wrap:wrap!important;margin-top:8px!important;}
+#mPeek #peekBox #casperPeekCard #casperPeekControls button{display:inline-flex!important;visibility:visible!important;opacity:1!important;flex:1 1 135px!important;min-width:0!important;min-height:40px!important;align-items:center!important;justify-content:center!important;}
 #mPeek #peekBox #casperPeekCard #casperPeekRoster.hidden{display:none!important;}
-#mPeek #peekBox #casperPeekCard #casperPeekRoster:not(.hidden){display:block!important;}
-@media(min-width:601px){#mPeek #peekBox #casperPeekCard{grid-column:1/-1!important;}}
-/* Пьедесталы: убираем ошибочные вертикальные смещения, возвращаем имя и рейтинг в подпись. */
-#mTop #top20Podium .top20-caption{top:70%!important;bottom:8%!important;left:3%!important;right:3%!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:clamp(2px,.8cqw,7px)!important;}
-#mTop #top20Podium .top20-caption .top20-player{position:relative!important;inset:auto!important;top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;width:100%!important;margin:0!important;padding:0!important;}
-#mTop #top20Podium .top20-caption .top20-score{position:relative!important;inset:auto!important;top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;width:100%!important;margin:clamp(2px,.7cqw,6px) 0 0!important;display:flex!important;align-items:center!important;justify-content:center!important;flex-wrap:nowrap!important;}
-#mTop #top20Podium>.top20-place-1 .top20-rank{top:62%!important;}
-#mTop #top20Podium>.top20-place-1 .top20-avatar{left:21%!important;top:10%!important;width:58%!important;height:40%!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;overflow:hidden!important;}
-#mTop #top20Podium>.top20-place-1 .top20-avatar>img{display:block!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:100%!important;max-height:100%!important;object-fit:cover!important;object-position:center 35%!important;}
-/* Окно статистики: удобный поиск и спокойная клубная структура. */
-#mTop20Stats .top20-stats-window{width:min(620px,calc(100vw - 24px))!important;max-height:88vh!important;border:1px solid rgba(205,165,104,.45)!important;background:linear-gradient(155deg,#1a1010,#090708 78%)!important;box-shadow:0 18px 55px rgba(0,0,0,.72),inset 0 0 28px rgba(130,85,52,.10)!important;}
-#mTop20Stats #top20StatsBody{padding:10px 13px 14px!important;max-height:calc(88vh - 62px)!important;overscroll-behavior:contain!important;}
-#mTop20Stats .top20-stats-summary{gap:7px!important;margin:3px 0 12px!important;}
-#mTop20Stats .top20-stats-summary>div{padding:10px 4px!important;background:linear-gradient(145deg,rgba(91,53,39,.42),rgba(25,15,14,.75))!important;border-color:rgba(205,165,104,.24)!important;}
-#mTop20Stats .top20-stats-note{margin:0 0 12px!important;font-size:12px!important;}
-#mTop20Stats .top20-stats-search-wrap{display:flex!important;flex-direction:column!important;gap:5px!important;margin:0 0 10px!important;padding:10px!important;border:1px solid rgba(205,165,104,.28)!important;border-radius:10px!important;background:rgba(60,35,29,.28)!important;color:#e6c995!important;font-size:11px!important;}
-#mTop20Stats .top20-stats-search-wrap input{width:100%!important;min-height:40px!important;box-sizing:border-box!important;padding:9px 12px!important;border:1px solid rgba(205,165,104,.42)!important;border-radius:8px!important;outline:none!important;background:#100b0b!important;color:#f4e6d0!important;font:14px Forum,Georgia,serif!important;}
-#mTop20Stats .top20-stats-search-wrap input::placeholder{color:#a9957b!important;}
-#mTop20Stats .top20-stats-row{grid-template-columns:minmax(0,1fr) auto!important;gap:5px 10px!important;padding:11px 8px!important;border-top:1px solid rgba(205,165,104,.18)!important;}
-#mTop20Stats .top20-stats-row[hidden]{display:none!important;}
-#mTop20Stats .top20-stats-opponent{flex-wrap:wrap!important;}
-#mTop20Stats .top20-stats-opponent>b{font-size:14px!important;}
-#mTop20Stats .top20-stats-result{flex-wrap:wrap!important;justify-content:flex-end!important;}
-#mTop20Stats .top20-stats-modes{font-size:11px!important;}
-#mTop20Stats .top20-stats-empty{padding:20px 8px!important;text-align:center!important;color:#cbb99f!important;font-size:13px!important;}
-@media(max-width:600px){#mTop20Stats #top20StatsBody{padding:8px!important;}#mTop20Stats .top20-stats-summary{grid-template-columns:repeat(2,minmax(0,1fr))!important;}#mTop20Stats .top20-stats-row{grid-template-columns:minmax(0,1fr)!important;}#mTop20Stats .top20-stats-result{justify-content:flex-start!important;padding-left:29px!important;}#mTop20Stats .top20-stats-modes{padding-left:29px!important;}}
-</style>
-
-
-<style id="galma-casper-top20-final-polish-20261230">
-#mPeek #peekBox #casperPeekCard{cursor:default!important;pointer-events:auto!important;}
-#mPeek #peekBox #casperPeekCard .casper-peek-actions-toggle{display:inline-flex!important;align-items:center!important;justify-content:center!important;position:relative!important;z-index:15!important;min-height:30px!important;}
-#mPeek #peekBox #casperPeekCard #casperPeekControls.hidden,#mPeek #peekBox #casperPeekCard #casperPeekRoster.hidden{display:none!important;}
-#mPeek #peekBox #casperPeekCard #casperPeekControls:not(.hidden){display:flex!important;}
-#mPeek #peekBox #casperPeekCard #casperPeekRoster:not(.hidden){display:block!important;}
-#mTop #top20Podium>.top20-place-1 .top20-avatar{left:18%!important;top:8%!important;width:64%!important;height:44%!important;overflow:hidden!important;border-radius:50%!important;}
-#mTop #top20Podium>.top20-place-1 .top20-avatar>img{width:100%!important;height:100%!important;object-fit:cover!important;object-position:center 35%!important;}
-#mTop #top20Podium .top20-caption{left:3%!important;right:3%!important;top:70%!important;bottom:7%!important;height:auto!important;min-height:20%!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;text-align:center!important;overflow:visible!important;}
-#mTop #top20Podium .top20-caption .top20-player{position:relative!important;inset:auto!important;display:block!important;width:100%!important;margin:0!important;padding:0 2px!important;font-size:clamp(10px,2.1cqw,16px)!important;line-height:1.15!important;text-align:center!important;}
-#mTop #top20Podium .top20-caption .top20-player b{display:block!important;max-width:100%!important;overflow-wrap:anywhere!important;line-height:1.15!important;}
-#mTop #top20Podium .top20-caption .top20-score{position:relative!important;inset:auto!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:3px!important;width:100%!important;margin:2px 0 0!important;white-space:nowrap!important;}
-#mTop #top20Podium .top20-caption .top20-score .top20-rating{font-size:clamp(10px,2cqw,15px)!important;line-height:1!important;}
-#mTop #top20Podium .top20-caption .top20-score .top20-stats-btn{width:23px!important;height:23px!important;min-width:23px!important;min-height:23px!important;flex:0 0 23px!important;}
-#mTop #top20Podium .top20-caption .top20-score img{width:11px!important;height:11px!important;object-fit:contain!important;}
-#mTop20Stats .top20-stats-window{width:min(560px,calc(100vw - 22px))!important;max-height:88dvh!important;padding:12px!important;border:1px solid rgba(205,165,104,.52)!important;background:radial-gradient(ellipse at 50% 0%,rgba(103,45,50,.25),transparent 48%),linear-gradient(155deg,#211214,#0b0809 78%)!important;box-shadow:0 18px 55px rgba(0,0,0,.76),inset 0 0 28px rgba(130,85,52,.10)!important;}
-#mTop20Stats .top20-stats-window .modal-head{margin-bottom:5px!important;}
-#mTop20Stats #top20StatsBody{padding:7px 2px 10px!important;max-height:calc(88dvh - 62px)!important;overflow-y:auto!important;overscroll-behavior:contain!important;}
-#mTop20Stats .top20-stats-summary{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important;margin:5px 0 10px!important;}
-#mTop20Stats .top20-stats-summary>div{padding:8px 3px!important;border:1px solid rgba(205,165,104,.25)!important;border-radius:9px!important;background:linear-gradient(145deg,rgba(91,53,39,.40),rgba(25,15,14,.78))!important;}
-#mTop20Stats .top20-stats-summary b{font-size:clamp(16px,4vw,21px)!important;}
-#mTop20Stats .top20-stats-summary span{font-size:9px!important;line-height:1.2!important;}
-#mTop20Stats .top20-stats-note{margin:0 2px 9px!important;color:#cbb99f!important;font-size:10px!important;line-height:1.35!important;}
-#mTop20Stats .top20-stats-list{display:flex!important;flex-direction:column!important;gap:6px!important;}
-#mTop20Stats .top20-stats-row{display:flex!important;flex-direction:column!important;gap:6px!important;padding:9px 10px!important;border:1px solid rgba(205,165,104,.20)!important;border-radius:10px!important;background:linear-gradient(110deg,rgba(67,30,34,.44),rgba(18,12,13,.78))!important;}
-#mTop20Stats .top20-stats-player{display:flex!important;align-items:center!important;gap:8px!important;min-width:0!important;}
-#mTop20Stats .top20-stats-rank{width:25px!important;height:25px!important;flex:0 0 25px!important;border:1px solid rgba(205,165,104,.24)!important;background:rgba(191,147,83,.13)!important;font-size:11px!important;}
-#mTop20Stats .top20-stats-player-name{display:flex!important;flex:1!important;flex-direction:column!important;gap:2px!important;min-width:0!important;}
-#mTop20Stats .top20-stats-player-name>b{color:#f2dfc3!important;font:600 14px/1.15 Forum,Georgia,serif!important;overflow-wrap:anywhere!important;}
-#mTop20Stats .top20-stats-player-name>small{color:#bca78b!important;font-size:10px!important;}
-#mTop20Stats .top20-stats-games{display:flex!important;align-items:baseline!important;gap:4px!important;padding-left:8px!important;white-space:nowrap!important;}
-#mTop20Stats .top20-stats-games>b{color:#f2d39d!important;font-size:19px!important;}
-#mTop20Stats .top20-stats-games>span{color:#cbb99f!important;font-size:10px!important;}
-#mTop20Stats .top20-stats-outcomes{display:flex!important;flex-wrap:wrap!important;gap:5px!important;padding-left:33px!important;}
-#mTop20Stats .top20-stats-outcomes>span{padding:3px 7px!important;border:1px solid rgba(205,165,104,.15)!important;border-radius:20px!important;background:rgba(0,0,0,.22)!important;color:#d7c5aa!important;font-size:10px!important;white-space:nowrap!important;}
-#mTop20Stats .top20-stats-outcomes b{margin-right:2px!important;color:#f2dfc3!important;font-size:11px!important;}
-#mTop20Stats .top20-stats-outcomes .is-win b{color:#a9c99b!important;}
-#mTop20Stats .top20-stats-outcomes .is-loss b{color:#d99b91!important;}
-#mTop20Stats .top20-stats-outcomes .is-draw b{color:#e2c58c!important;}
-#mTop20Stats .top20-stats-modes{display:flex!important;flex-wrap:wrap!important;gap:5px!important;padding:0 0 0 33px!important;}
-#mTop20Stats .top20-stats-modes>span{display:inline-flex!important;align-items:center!important;gap:4px!important;padding:3px 6px!important;border-radius:5px!important;background:rgba(205,165,104,.08)!important;color:#bca78b!important;font-size:9px!important;}
-#mTop20Stats .top20-stats-modes b{color:#e9cf9f!important;font-size:10px!important;}
-#mTop20Stats .top20-stats-empty{padding:22px 8px!important;text-align:center!important;color:#cbb99f!important;font-size:12px!important;}
-@media(max-width:420px){#mTop20Stats .top20-stats-summary{gap:4px!important;}#mTop20Stats .top20-stats-summary>div{padding:7px 2px!important;}#mTop20Stats .top20-stats-summary span{font-size:8px!important;}#mTop20Stats .top20-stats-row{padding:8px!important;}#mTop20Stats .top20-stats-outcomes,#mTop20Stats .top20-stats-modes{padding-left:32px!important;}}
+#mPeek #peekBox #casperPeekCard .peek-casper-player>.peek-hall-avatar{position:relative!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;width:58px!important;height:58px!important;min-width:58px!important;min-height:58px!important;max-width:58px!important;max-height:58px!important;flex:0 0 58px!important;overflow:hidden!important;border-radius:50%!important;box-sizing:border-box!important;}
+#mPeek #peekBox #casperPeekCard .peek-casper-player>.peek-hall-avatar>img{position:absolute!important;left:16%!important;top:16%!important;width:68%!important;height:68%!important;min-width:0!important;min-height:0!important;max-width:68%!important;max-height:68%!important;margin:0!important;padding:0!important;object-fit:contain!important;object-position:center!important;transform:none!important;border:0!important;border-radius:50%!important;clip-path:none!important;-webkit-clip-path:none!important;}
+/* Observatory player row: fixed horizontal avatar + readable name/rating column. */
+#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-players{display:block!important;width:100%!important;min-width:0!important;min-height:76px!important;padding:7px 12px 7px 14px!important;box-sizing:border-box!important;}
+#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-player{display:grid!important;grid-template-columns:58px minmax(0,1fr)!important;grid-template-rows:minmax(20px,auto) minmax(18px,auto)!important;align-items:center!important;justify-items:start!important;gap:2px 10px!important;width:100%!important;min-width:0!important;margin:0!important;padding:3px 0!important;text-align:left!important;}
+#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-player>.ava-xs{grid-column:1!important;grid-row:1/3!important;width:58px!important;height:58px!important;min-width:58px!important;min-height:58px!important;max-width:58px!important;max-height:58px!important;flex:0 0 58px!important;overflow:visible!important;}
+#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-player>.table-nick{display:block!important;grid-column:2!important;grid-row:1!important;align-self:end!important;width:100%!important;min-width:0!important;text-align:left!important;overflow-wrap:anywhere!important;}
+#mPeek #peekBox .lab-hall-card.peek-observatory-card .table-player>.table-rating{display:block!important;grid-column:2!important;grid-row:2!important;align-self:start!important;width:100%!important;text-align:left!important;}
+/* Top 3: one layout for all podiums. Name, rating, then a large statistics button. */
+#mTop #top20Podium>.top20-row{position:relative!important;container-type:inline-size!important;overflow:visible!important;}
+#mTop #top20Podium .top20-rank{position:absolute!important;z-index:4!important;left:0!important;right:0!important;top:61%!important;bottom:auto!important;height:auto!important;display:flex!important;align-items:center!important;justify-content:center!important;margin:0!important;padding:0!important;line-height:1!important;}
+#mTop #top20Podium .top20-caption{position:absolute!important;z-index:6!important;left:3%!important;right:3%!important;top:68%!important;bottom:1%!important;width:auto!important;height:auto!important;min-height:0!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:clamp(2px,.45cqw,5px)!important;margin:0!important;padding:0!important;overflow:visible!important;text-align:center!important;}
+#mTop #top20Podium .top20-caption .top20-player{position:relative!important;inset:auto!important;display:flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:center!important;width:100%!important;height:auto!important;min-width:0!important;margin:0!important;padding:0 2px!important;}
+#mTop #top20Podium .top20-caption .top20-player>b{display:block!important;width:100%!important;max-width:100%!important;margin:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;text-align:center!important;font:400 clamp(8px,1.9cqw,13px)/1.08 Forum,Georgia,serif!important;color:#ffe1ad!important;}
+#mTop #top20Podium .top20-caption .top20-score{position:relative!important;inset:auto!important;display:flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:center!important;gap:clamp(2px,.5cqw,5px)!important;width:100%!important;height:auto!important;margin:0!important;padding:0!important;white-space:nowrap!important;line-height:1!important;}
+#mTop #top20Podium .top20-caption .top20-score>img{display:block!important;width:clamp(8px,1.5cqw,12px)!important;height:clamp(8px,1.5cqw,12px)!important;min-width:0!important;min-height:0!important;object-fit:contain!important;}
+#mTop #top20Podium .top20-caption .top20-score .top20-rating{display:inline-block!important;visibility:visible!important;opacity:1!important;color:#ffe0a2!important;font:400 clamp(10px,2.15cqw,17px)/1 Forum,Georgia,serif!important;text-shadow:0 1px 4px #160604!important;}
+#mTop #top20Podium .top20-caption>.top20-stats-btn{position:relative!important;inset:auto!important;display:inline-flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:center!important;width:clamp(29px,5.2cqw,42px)!important;height:clamp(29px,5.2cqw,42px)!important;min-width:clamp(29px,5.2cqw,42px)!important;min-height:clamp(29px,5.2cqw,42px)!important;margin:1px auto 0!important;padding:4px!important;border:1px solid rgba(231,190,119,.78)!important;border-radius:9px!important;background:linear-gradient(145deg,#633a2b,#1c1010)!important;box-shadow:0 2px 8px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,230,185,.18)!important;z-index:8!important;}
+#mTop #top20Podium .top20-caption>.top20-stats-btn>img{display:block!important;width:100%!important;height:100%!important;object-fit:contain!important;}
+#mTop #top20Podium>.top20-place-1 .top20-avatar{left:25.32%!important;top:12.85%!important;width:50.95%!important;height:36.08%!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;transform:none!important;overflow:hidden!important;border:0!important;border-radius:50%!important;box-sizing:border-box!important;}
+#mTop #top20Podium>.top20-place-1 .top20-avatar>img{position:static!important;display:block!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:100%!important;max-height:100%!important;margin:0!important;padding:0!important;object-fit:cover!important;object-position:center 35%!important;transform:none!important;border:0!important;border-radius:50%!important;clip-path:none!important;-webkit-clip-path:none!important;}
+@media(max-width:600px){#mTop #top20Podium .top20-caption{top:68%!important;gap:2px!important;}#mTop #top20Podium .top20-caption .top20-player>b{font-size:clamp(7px,2.2cqw,11px)!important;}#mTop #top20Podium .top20-caption>.top20-stats-btn{width:29px!important;height:29px!important;min-width:29px!important;min-height:29px!important;}}
 </style>
 </body>
 </html>
