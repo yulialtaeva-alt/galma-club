@@ -10508,16 +10508,24 @@ window.setTop20StatsView=function(view){
  document.querySelectorAll('#mTop20Stats .top20-stats-mode-tabs button').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
  const r=window.__galmaTop20PairCurrent,target=document.getElementById('top20PairResult');if(!r||!target)return;
  const n1=escChat(r.player1_nickname||'Игрок 1'),n2=escChat(r.player2_nickname||'Игрок 2');
- if(view==='total'){
-  target.innerHTML='<div class="top20-pair-names"><div><small>№'+Number(r.player1_rank||0)+'</small><b>'+n1+'</b><span>'+Number(r.player1_rating||0)+' рейтинга</span></div><i>VS</i><div><small>№'+Number(r.player2_rank||0)+'</small><b>'+n2+'</b><span>'+Number(r.player2_rating||0)+' рейтинга</span></div></div><div class="top20-pair-totals"><div><b>'+Number(r.games||0)+'</b><span>встреч</span></div><div><b>'+Number(r.player1_wins||0)+'</b><span>побед '+n1+'</span></div><div><b>'+Number(r.player2_wins||0)+'</b><span>побед '+n2+'</span></div><div><b>'+Number(r.draws||0)+'</b><span>ничьих</span></div></div>';
- }else{
-  const key=view+'_games',label=view==='m3x3'?'Уголки 3×3':view==='m3x4'?'Уголки 3×4':'Треугольник';
-  target.innerHTML='<div class="top20-mode-focus"><span>'+label+'</span><b>'+Number(r[key]||0)+'</b><small>завершённых встреч между выбранными игроками</small></div>';
- }
+ const mode=view==='total'?'':view+'_';
+ const label=view==='total'?'Все режимы':view==='m3x3'?'Уголки 3×3':view==='m3x4'?'Уголки 3×4':'Треугольник';
+ const games=Number(r[mode+'games']||0);
+ const w1=Number(view==='total'?r.player1_wins:r[mode+'player1_wins']||0);
+ const w2=Number(view==='total'?r.player2_wins:r[mode+'player2_wins']||0);
+ const d=Number(view==='total'?r.draws:r[mode+'draws']||0);
+ const l1=w2,l2=w1;
+ const c1=w1>w2?'is-better':w1<w2?'is-worse':'is-even';
+ const c2=w2>w1?'is-better':w2<w1?'is-worse':'is-even';
+ target.innerHTML='<div class="top20-pair-names"><div><small>№'+Number(r.player1_rank||0)+'</small><b>'+n1+'</b><span>'+Number(r.player1_rating||0)+' рейтинга</span></div><i>VS</i><div><small>№'+Number(r.player2_rank||0)+'</small><b>'+n2+'</b><span>'+Number(r.player2_rating||0)+' рейтинга</span></div></div>'+
+ '<div class="top20-mode-summary"><span>'+label+'</span><b>'+games+'</b><small>завершённых партий</small></div>'+
+ '<div class="top20-mode-score"><section class="'+c1+'"><b>'+n1+'</b><strong>'+w1+'</strong><span>побед</span><small>'+l1+' поражений</small></section>'+
+ '<section class="'+c2+'"><b>'+n2+'</b><strong>'+w2+'</strong><span>побед</span><small>'+l2+' поражений</small></section></div>'+
+ '<div class="top20-mode-draws"><b>'+d+'</b><span>ничьих</span></div>';
 };
 window.loadTop20PairStats=async function(){
  const p1=document.getElementById('top20StatsPlayer1'),p2=document.getElementById('top20StatsPlayer2'),target=document.getElementById('top20PairResult');if(!p1||!p2||!target||!p1.value||!p2.value)return;if(p1.value===p2.value){target.textContent='Выбери двух разных игроков.';return;}
- try{const res=await (window.galmaSupabase||sb()).rpc('galma_top20_pair_stats',{p_player1_id:p1.value,p_player2_id:p2.value});if(res.error)throw res.error;const r=res.data&&res.data[0];if(!r){target.textContent='Нет данных для этой пары.';return;}window.__galmaTop20PairCurrent=r;window.setTop20StatsView(document.querySelector('#mTop20Stats .top20-stats-mode-tabs button.active')?.dataset.view||'total');}
+ try{const res=await (window.galmaSupabase||sb()).rpc('galma_top20_pair_stats_v2',{p_player1_id:p1.value,p_player2_id:p2.value});if(res.error)throw res.error;const r=res.data&&res.data[0];if(!r){target.textContent='Нет данных для этой пары.';return;}window.__galmaTop20PairCurrent=r;window.setTop20StatsView(document.querySelector('#mTop20Stats .top20-stats-mode-tabs button.active')?.dataset.view||'total');}
  catch(error){target.textContent=error.message;}
 };
 function drawTop(){
@@ -29300,6 +29308,50 @@ body:before{
 #mTop20Stats .top20-mode-focus>b{font:36px Forum,Georgia,serif!important;color:#ffe0a2!important;}
 #mTop20Stats .top20-mode-focus>small{font:12px Forum,Georgia,serif!important;color:#cbb38e!important;}
 @media(max-width:480px){#mTop20Stats .top20-stats-mode-tabs{gap:4px!important;padding:7px 4px!important;}#mTop20Stats .top20-stats-mode-tabs button{padding:7px 9px!important;font-size:11px!important;}}
+</style>
+
+<style id="galma-top20-final-layout-and-mode-results-20261230">
+/* Podium place numerals sit on the pedestal face, not above the artwork. */
+#mTop #top20Podium>.top20-row .top20-rank{top:77%!important;z-index:8!important;}
+/* Restore the complete league medalion geometry for places 4–20. */
+#mTop #top20List .top20-row{
+ display:grid!important;grid-template-columns:30px 62px minmax(0,1fr) 38px 62px!important;
+ column-gap:8px!important;align-items:center!important;min-height:78px!important;
+ height:auto!important;padding:7px 10px!important;overflow:visible!important;
+}
+#mTop #top20List .top20-row>.top20-avatar{
+ position:relative!important;display:flex!important;align-items:center!important;justify-content:center!important;
+ grid-column:2!important;grid-row:1!important;width:60px!important;height:60px!important;
+ min-width:60px!important;min-height:60px!important;max-width:60px!important;max-height:60px!important;
+ margin:0!important;padding:0!important;overflow:visible!important;transform:none!important;box-sizing:border-box!important;
+}
+#mTop #top20List .top20-row>.top20-avatar:before,#mTop #top20List .top20-row>.top20-avatar:after{display:block!important;}
+#mTop #top20List .top20-row>.top20-avatar img{display:block!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;object-position:center!important;border-radius:50%!important;}
+#mTop #top20List .top20-row>.top20-rank{grid-column:1!important;grid-row:1!important;}
+#mTop #top20List .top20-row>.top20-player{grid-column:3!important;grid-row:1!important;min-width:0!important;width:100%!important;}
+#mTop #top20List .top20-row>.top20-rating{grid-column:5!important;grid-row:1!important;justify-self:end!important;margin-bottom:5px!important;}
+@media(max-width:600px){
+ #mTop #top20List .top20-row{grid-template-columns:26px 54px minmax(0,1fr) 0 52px!important;column-gap:5px!important;min-height:70px!important;padding:5px!important;}
+ #mTop #top20List .top20-row>.top20-avatar{width:52px!important;height:52px!important;min-width:52px!important;min-height:52px!important;max-width:52px!important;max-height:52px!important;}
+}
+/* Clear win/loss comparison in every statistics tab. */
+#mTop20Stats .top20-mode-summary{text-align:center;padding:8px 6px 12px;color:#d8c29e;}
+#mTop20Stats .top20-mode-summary>span,#mTop20Stats .top20-mode-summary>b,#mTop20Stats .top20-mode-summary>small{display:block;}
+#mTop20Stats .top20-mode-summary>span{font:17px Forum,Georgia,serif;color:#f0d39f;}
+#mTop20Stats .top20-mode-summary>b{font:30px Forum,Georgia,serif;color:#ffe0a2;margin:3px;}
+#mTop20Stats .top20-mode-summary>small{font:11px Forum,Georgia,serif;color:#bca783;}
+#mTop20Stats .top20-mode-score{display:grid;grid-template-columns:1fr 1fr;gap:9px;}
+#mTop20Stats .top20-mode-score section{min-width:0;text-align:center;padding:13px 7px;border:1px solid rgba(212,175,55,.28);border-radius:10px;background:rgba(50,28,27,.55);}
+#mTop20Stats .top20-mode-score section>b,#mTop20Stats .top20-mode-score section>strong,#mTop20Stats .top20-mode-score section>span,#mTop20Stats .top20-mode-score section>small{display:block;overflow-wrap:anywhere;}
+#mTop20Stats .top20-mode-score section>b{font:15px Forum,Georgia,serif;margin-bottom:8px;}
+#mTop20Stats .top20-mode-score section>strong{font:30px Forum,Georgia,serif;}
+#mTop20Stats .top20-mode-score section>span{font:12px Forum,Georgia,serif;}
+#mTop20Stats .top20-mode-score section>small{font:11px Forum,Georgia,serif;margin-top:7px;}
+#mTop20Stats .top20-mode-score .is-better{border-color:rgba(126,181,104,.65);background:rgba(50,105,54,.2);color:#c4e2b1;}
+#mTop20Stats .top20-mode-score .is-worse{border-color:rgba(190,94,85,.6);background:rgba(120,43,43,.2);color:#efb0a9;}
+#mTop20Stats .top20-mode-score .is-even{color:#e7d2aa;}
+#mTop20Stats .top20-mode-draws{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:12px;padding:10px;border-top:1px solid rgba(212,175,55,.18);color:#e6ce9e;font:13px Forum,Georgia,serif;}
+#mTop20Stats .top20-mode-draws>b{font-size:20px;}
 </style>
 </body>
 </html>
