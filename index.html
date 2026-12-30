@@ -11596,7 +11596,7 @@ function openPM(pid,nick){
   const cutoff=Date.now()-30*24*60*60*1000;const list=(Reflect.get(me.pm,pmPeerId)||new Array()).filter(m=>m&&Number.isFinite(Number(m.ts))&&Number(m.ts)>=cutoff);
   Reflect.set(me.pm,pmPeerId,list);saveM();
   $('pmRead').innerHTML=list.length?list.map(m=>{const raw=String(m.t||'');if(raw.startsWith('GALMA_RECORD:')){let rec=null;try{rec=JSON.parse(raw.slice(13))}catch(e){}return rec?'<div style="margin-bottom:8px;padding:9px;border:1px solid rgba(212,175,55,.3);border-radius:8px;background:rgba(12,9,7,.42)"><b style="color:#f3c677">🔭 '+escChat(m.s)+' отправил запись</b><div style="font-size:11px;color:#e6d5bd;margin:4px 0">'+escChat(rec.title||'Партия')+'</div><button class="sec" style="width:100%" onclick="openSharedGameRecord(\''+String(rec.id).replace(/[^a-zA-Z0-9_-]/g,'')+'\')">Открыть в Обсерватории ↗</button></div>':''}return '<div style="margin-bottom:6px"><b style="color:#f3c677">'+escChat(m.s)+':</b> '+largeChatEmoji(raw)+' <span style="font-size:10px;color:#8c7a6b">'+new Date(m.ts).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+'</span></div>'}).join(''):'<div style="color:#d1bfa7">Сообщений за последние 30 дней нет</div>'; $('pmRead').scrollTop=$('pmRead').scrollHeight;
-  const modal=$('mPM');if(modal)modal.style.zIndex='1360';
+  const modal=$('mPM');if(modal)modal.style.zIndex='4200';
   if($('pmEnvelopeWrap'))$('pmEnvelopeWrap').classList.add('hidden');
   show('mPM');
 }
@@ -14491,9 +14491,14 @@ window.addEventListener('galma-profile-ready',()=>setTimeout(restoreHomeBotAfter
     }).finally(()=>{gazetteHallRefreshPromise=null;});
   };
   window.galmaRefreshGazette=function(){return refreshGazetteFromServer(true).catch(error=>{console.warn('Gazette server refresh failed:',error);return null;});};
-  window.openGazetteReading=async function(){
-    try{await serverGazetteReady;await refreshGazetteFromServer(true);render();show('mGazette');}
-    catch(error){console.error('Galma Gazette reading refresh failed:',error);if(typeof pop==='function')pop('Газета пока недоступна','Не удалось получить последний выпуск с сервера. Старый текст не будет выдаваться за новый.',true);}
+  window.openGazetteReading=function(){
+    /* Окно чтения открывается сразу: сетевое обновление не должно блокировать интерфейс. */
+    try{render();show('mGazette');}catch(error){console.error('Galma Gazette local render failed:',error);show('mGazette');}
+    Promise.resolve(serverGazetteReady).then(()=>refreshGazetteFromServer(true)).then(()=>render()).catch(error=>{
+      console.error('Galma Gazette background refresh failed:',error);
+      const host=document.getElementById('gazetteReadingContent');
+      if(host&&!host.innerHTML.trim())host.innerHTML='<div style="padding:12px;color:#6b5140">Не удалось обновить выпуск. Попробуйте позже.</div>';
+    });
   };
   function setField(id,key){
     const el=document.getElementById(id);if(!el)return;
@@ -18588,7 +18593,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     pmPeerId=peer;
     const player=findP(peer);$('pmH').innerText='Чат: '+(player&&player.nick||nick||'Игрок');
     if(!quiet){
-      const modal=$('mPM');if(modal)modal.style.zIndex='1360';
+      const modal=$('mPM');if(modal)modal.style.zIndex='4200';
       if($('pmEnvelopeWrap'))$('pmEnvelopeWrap').classList.add('hidden');
       const log=$('pmRead');if(log)log.innerHTML='<div style="color:#d1bfa7;padding:12px;text-align:center">Загружаем переписку…</div>';
       show('mPM');
