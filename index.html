@@ -29932,5 +29932,62 @@ body.in-hall>*{position:relative!important;z-index:1!important}
 }
 </style>
 
+
+<style id="galma-top20-scroll-and-stats-recovery-20261230">
+/* Restore independent, native scrolling inside the Top-20 window on touch devices. */
+#mTop>.modal-win.top20-window{
+ display:flex!important;flex-direction:column!important;
+ max-height:calc(100dvh - 20px)!important;min-height:0!important;overflow:hidden!important;
+}
+#mTop #top20Grid{
+ display:block!important;flex:1 1 auto!important;min-height:0!important;
+ height:auto!important;max-height:calc(100dvh - 190px)!important;
+ overflow-x:hidden!important;overflow-y:auto!important;
+ -webkit-overflow-scrolling:touch!important;overscroll-behavior:contain!important;
+ touch-action:pan-y!important;
+}
+#mTop #top20Podium,#mTop #top20List{overflow:visible!important}
+#mTop .top20-master-stats-btn{
+ position:relative!important;z-index:20!important;display:inline-flex!important;
+ align-items:center!important;justify-content:center!important;
+ min-width:42px!important;min-height:42px!important;
+ pointer-events:auto!important;touch-action:manipulation!important;cursor:pointer!important;
+}
+#mTop20Stats .top20-stats-window{
+ display:flex!important;flex-direction:column!important;
+ max-height:calc(100dvh - 24px)!important;min-height:0!important;
+}
+#mTop20Stats #top20StatsBody{min-height:0!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-y!important}
+#mTop20Stats #top20PairResult{max-height:45dvh!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-y!important}
+</style>
+<script id="galma-top20-stats-single-flight-recovery-20261230">
+(function(){
+ if(window.__galmaTop20StatsRecoveryInstalled)return;
+ window.__galmaTop20StatsRecoveryInstalled=true;
+ var original=window.openTop20HeadToHead;
+ if(typeof original==='function'){
+  var pending=null;
+  window.openTop20HeadToHead=function(){
+   if(pending)return pending;
+   var button=document.querySelector('#mTop .top20-master-stats-btn');
+   if(button){button.disabled=true;button.setAttribute('aria-busy','true');}
+   pending=Promise.resolve().then(function(){return original.apply(this,arguments);}.bind(this)).catch(function(error){
+    console.error('Top-20 statistics opening failed:',error);
+    var target=document.getElementById('top20PairResult');
+    if(target)target.textContent='Не удалось открыть статистику: '+String(error&&error.message||error);
+   }).finally(function(){
+    pending=null;
+    if(button){button.disabled=false;button.removeAttribute('aria-busy');}
+   });
+   return pending;
+  };
+ }
+ /* The global modal scroll guard must recognize iOS scroll containers as well. */
+ document.addEventListener('touchmove',function(e){
+  var area=e.target&&e.target.closest&&e.target.closest('#mTop #top20Grid,#mTop20Stats #top20StatsBody,#mTop20Stats #top20PairResult');
+  if(area&&e.cancelable)e.stopImmediatePropagation();
+ },{capture:true,passive:true});
+})();
+</script>
 </body>
 </html>
