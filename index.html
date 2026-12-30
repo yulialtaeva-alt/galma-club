@@ -10511,11 +10511,11 @@ function drawTop(){
     const rank=i<3?['I','II','III'][i]:String(i+1).padStart(2,'0');
     const avatar='<div class="top20-avatar ava-md '+g+'" onclick="event.stopPropagation();openCard(\''+p.id+'\')" role="button" tabindex="0" aria-label="Открыть профиль '+escChat(p.nick)+'">'+avaH(p)+'</div>';
     const statsButton='<button type="button" class="top20-stats-btn" aria-label="Статистика встреч" title="Статистика встреч" onclick="event.stopPropagation();openTop20HeadToHead(\''+p.id+'\' )"><img src="galma_club_book.webp" alt=""></button>';
-    const player='<div class="top20-player"><b>'+escChat(p.nick)+'</b>'+statsButton+'</div>';
+    const player='<div class="top20-player"><b>'+escChat(p.nick)+'</b></div>';
     if(i<3){
       return '<div class="top-grid top20-row'+place+'">'+
         '<div class="top20-rank">'+rank+'</div>'+avatar+
-        '<div class="top20-caption">'+player+
+        '<div class="top20-caption"><div class="top20-player"><b>'+escChat(p.nick)+'</b>'+statsButton+'</div>'+
         '<div class="top20-score"><img src="galma_star.webp" alt=""><b class="top20-rating">'+rV+'</b><img src="galma_star.webp" alt=""></div></div>'+
       '</div>';
     }
@@ -22818,7 +22818,7 @@ async function refreshRemoteProfiles(){
   Array.from(host.children).forEach(el=>{const heading=el.querySelector('b')?.textContent?.trim()||'';const tableTitle=el.querySelector('.table-title')?.textContent?.trim()||'';const text=(el.innerText||el.textContent||'').trim();if(el.dataset.casperCard==='1'||tableTitle==='Каспер'||/^Каспер(?:\s|$|·|—)/i.test(heading)||(/^Каспер(?:\s|$|·|—)/i.test(text)&&el.querySelector('button')))el.remove();});
   const invite=canInviteFromCurrentTable();
   const bot=GALMA_HOME_BLOCKER_BOT,gameView=document.getElementById('vGame'),player=me&&me.id&&gameView&&!gameView.classList.contains('hidden')&&curT&&String(curT.id)==='galma_home_blocker_3x4'&&role==='player'&&roster.some(p=>String(p.id)===String(me.id))?me:null;
-  const person=p=>p?'<span class="peek-casper-player"><span class="ava-xs peek-hall-avatar '+publicRatingStyle(p,'total').c+'" style="width:58px;height:58px;min-width:58px;min-height:58px;flex:0 0 58px;padding:0">'+avaH(p)+'</span><span class="peek-hall-player-copy"><b>'+esc(p.nick)+'</b><strong>'+(p===bot?'1800':displayRating(p))+'</strong></span></span>':'';
+  const person=p=>{if(!p)return '';const isBot=p===bot,html=avaH(p),match=html.match(/<img[^>]+src=["']([^"']+)["']/i),src=match?match[1]:'';const avatar=isBot?'<span class="ava-xs peek-hall-avatar peek-casper-bot-avatar '+publicRatingStyle(p,'total').c+'" style="background-image:url(&quot;'+src.replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'&quot;)"></span>':'<span class="ava-xs peek-hall-avatar '+publicRatingStyle(p,'total').c+'" style="width:58px;height:58px;min-width:58px;min-height:58px;flex:0 0 58px;padding:0">'+html+'</span>';return '<span class="peek-casper-player">'+avatar+'<span class="peek-hall-player-copy"><b>'+esc(p.nick)+'</b><strong>'+(isBot?'1800':displayRating(p))+'</strong></span></span>';};
   const card=document.createElement('div');card.className='box';card.id='casperPeekCard';card.dataset.casperCard='1';card.style.padding='9px';
   card.style.position='relative';card.style.background='radial-gradient(ellipse at 50% 0%,rgba(83,40,35,.30),transparent 58%),linear-gradient(145deg,#090708 0%,#160b0d 48%,#080607 100%)';card.style.border='1px solid rgba(198,151,91,.38)';card.style.boxShadow='inset 0 0 24px rgba(0,0,0,.72),0 8px 20px rgba(0,0,0,.55)';card.innerHTML='<div class="peek-hall-card-head" style="padding-right:4px"><b>Каспер — я клубный страж</b></div><div class="casper-peek-count" aria-label="Играют с Каспером: '+roster.length+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3.2 3.2 0 1 0 0-6.4A3.2 3.2 0 0 0 9 11Zm7.2-.5a2.7 2.7 0 1 0 0-5.4 2.7 2.7 0 0 0 0 5.4ZM2.8 19.2c.2-3.1 2.5-5.2 6.2-5.2s6 2.1 6.2 5.2v.6H2.8v-.6Zm13.3.6v-.7a6.1 6.1 0 0 0-1.6-3.9c.7-.5 1.6-.8 2.7-.8 2.5 0 4.1 1.6 4.3 4.2v1.2h-5.4Z" fill="currentColor"/></svg><b>'+roster.length+'</b></div>'+
    '<div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:7px 0 9px">'+person(player)+'<span style="color:#c9ad7a">✦</span>'+person(bot)+'</div>'+
@@ -28971,6 +28971,32 @@ body:before{
  #mTop #top20Podium .top20-caption .top20-player>b{font-size:clamp(8px,2.3cqw,12px)!important;max-width:calc(100% - 32px)!important;}
  #mTop #top20Podium .top20-caption .top20-player>.top20-stats-btn{width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;}
 }
+</style>
+
+<style id="galma-top20-list-rating-and-book-fix-20261230">
+#mTop #top20List .top20-row{display:grid!important;grid-template-columns:30px 48px minmax(0,1fr) 34px auto!important;align-items:center!important;column-gap:8px!important;}
+#mTop #top20List .top20-row>.top20-rank{grid-column:1!important;grid-row:1!important;}
+#mTop #top20List .top20-row>.top20-avatar{grid-column:2!important;grid-row:1!important;}
+#mTop #top20List .top20-row>.top20-player{grid-column:3!important;grid-row:1!important;min-width:0!important;overflow:hidden!important;}
+#mTop #top20List .top20-row>.top20-stats-btn{grid-column:4!important;grid-row:1!important;justify-self:center!important;}
+#mTop #top20List .top20-row>.top20-rating{display:block!important;grid-column:5!important;grid-row:1!important;justify-self:end!important;visibility:visible!important;opacity:1!important;min-width:max-content!important;color:#ffe0a2!important;font:400 clamp(14px,1.8vw,21px) Forum,Georgia,serif!important;white-space:nowrap!important;}
+@media(max-width:600px){#mTop #top20List .top20-row{grid-template-columns:26px 42px minmax(0,1fr) 30px auto!important;column-gap:5px!important;}}
+</style>
+
+<style id="galma-casper-bot-avatar-background-clean-20261230">
+/* Единственный источник геометрии портрета Каспера в быстром просмотре. */
+#mPeek #peekBox #casperPeekCard .peek-casper-player>.peek-casper-bot-avatar{
+ display:block!important;position:relative!important;flex:0 0 58px!important;
+ width:58px!important;height:58px!important;min-width:58px!important;min-height:58px!important;
+ max-width:58px!important;max-height:58px!important;box-sizing:border-box!important;
+ margin:0!important;padding:0!important;overflow:hidden!important;border:0!important;
+ border-radius:50%!important;background-color:transparent!important;
+ background-position:center center!important;background-size:contain!important;background-repeat:no-repeat!important;
+ box-shadow:none!important;transform:none!important;
+}
+#mPeek #peekBox #casperPeekCard .peek-casper-player>.peek-casper-bot-avatar img{display:none!important;}
+@media(min-width:601px){#mPeek #peekBox #casperPeekCard .peek-casper-player>.peek-casper-bot-avatar{flex-basis:58px!important;width:58px!important;height:58px!important;}}
+@media(max-width:600px){#mPeek #peekBox #casperPeekCard .peek-casper-player>.peek-casper-bot-avatar{flex-basis:42px!important;width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;max-width:42px!important;max-height:42px!important;}}
 </style>
 </body>
 </html>
