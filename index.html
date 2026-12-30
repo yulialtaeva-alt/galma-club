@@ -29934,14 +29934,15 @@ body.in-hall>*{position:relative!important;z-index:1!important}
 
 
 <style id="galma-top20-scroll-and-stats-recovery-20261230">
-/* Restore independent, native scrolling inside the Top-20 window on touch devices. */
+/* Give the Top-20 list a definite flex viewport so its contents can scroll. */
 #mTop>.modal-win.top20-window{
  display:flex!important;flex-direction:column!important;
- max-height:calc(100dvh - 20px)!important;min-height:0!important;overflow:hidden!important;
+ height:min(94dvh,1000px)!important;max-height:calc(100dvh - 20px)!important;
+ min-height:0!important;overflow:hidden!important;
 }
 #mTop #top20Grid{
- display:block!important;flex:1 1 auto!important;min-height:0!important;
- height:auto!important;max-height:calc(100dvh - 190px)!important;
+ display:flex!important;flex:1 1 0!important;flex-direction:column!important;
+ min-height:0!important;height:0!important;max-height:none!important;
  overflow-x:hidden!important;overflow-y:auto!important;
  -webkit-overflow-scrolling:touch!important;overscroll-behavior:contain!important;
  touch-action:pan-y!important;
@@ -29952,6 +29953,11 @@ body.in-hall>*{position:relative!important;z-index:1!important}
  align-items:center!important;justify-content:center!important;
  min-width:42px!important;min-height:42px!important;
  pointer-events:auto!important;touch-action:manipulation!important;cursor:pointer!important;
+}
+/* Dynamically-created statistics dialog is appended to body, outside the app root.
+   The hall background rule positions direct body children relatively; restore modal stacking. */
+#mTop20Stats{
+ position:fixed!important;inset:0!important;z-index:2147483008!important;
 }
 #mTop20Stats .top20-stats-window{
  display:flex!important;flex-direction:column!important;
@@ -29982,11 +29988,6 @@ body.in-hall>*{position:relative!important;z-index:1!important}
    return pending;
   };
  }
- /* The global modal scroll guard must recognize iOS scroll containers as well. */
- document.addEventListener('touchmove',function(e){
-  var area=e.target&&e.target.closest&&e.target.closest('#mTop #top20Grid,#mTop20Stats #top20StatsBody,#mTop20Stats #top20PairResult');
-  if(area&&e.cancelable)e.stopImmediatePropagation();
- },{capture:true,passive:true});
 })();
 </script>
 </body>
