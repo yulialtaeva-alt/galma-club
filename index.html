@@ -29814,6 +29814,21 @@ body{background-attachment:fixed!important}
  protect('galmaCasperSubmitServerMove',()=>String(curT?.casperSessionId||'no-session'),'casper-session-write');
  protect('galmaCasperFinishServerSession',()=>String(curT?.casperSessionId||'no-session'),'casper-session-write');
  protect('galmaStartCasperServerSession',()=>String(me?.id||'no-user'),'casper-session-start');
+ /* Other user-facing server writes: suppress rapid duplicate submissions per record/user. */
+ protect('galmaSubmitMessageReport',a=>String(a[0]||'')+':'+String(a[1]||''),'message-report');
+ protect('issueClubGift',()=>String(cur?.id||cur?.nick||'no-player'),'club-gift');
+ protect('toggleInvisibilityCloak',()=>String(me?.id||'no-user'),'cloak-setting');
+ protect('deleteMySavedGame',a=>String(a[0]||''),'saved-record-delete');
+ protect('labChooseInviteFriend',a=>JSON.stringify(a.slice(0,2)),'observatory-invite');
+ protect('labSaveHallRecord',a=>String(a[0]?.id||a[0]?.matchId||room()),'observatory-record-save');
+ protect('labSaveRecord',()=>room(),'observatory-record-save');
+ protect('labSendChat',()=>room(),'observatory-chat-send');
+ protect('saveServerContacts',()=>String(me?.id||'no-user'),'contacts-save');
+ protect('galmaPrivateMessageAction',a=>String(a[0]?.id||a[0]||''),'private-message-action');
+ protect('setShortGameReviewStatus',a=>String(a[0]||''),'short-game-review');
+ protect('galmaSubmitClubSupportRequest',()=>String(me?.id||'no-user'),'club-support-send');
+ protect('galmaSetClubSupportStatus',a=>String(a[0]||''),'club-support-status');
+ protect('galmaSetAdminReportStatus',a=>String(a[0]||''),'message-report-status');
  /* Both entry buttons route through the same guarded start promise. */
  const join=window.joinTable;
  if(typeof join==='function')window.joinTable=function(role){
