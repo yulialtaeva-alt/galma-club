@@ -17632,6 +17632,27 @@ const galmaAuthStorage = {
     try { window.localStorage.removeItem(key); } catch (error) {}
   }
 };
+// Route Supabase HTTP requests through the Vercel proxy. Realtime uses its own
+// WebSocket transport and therefore continues to connect to the original Supabase host.
+const galmaSupabaseHttpFetch = async (input, init = {}) => {
+  const upstreamOrigin = new URL(GALMA_SUPABASE_CONFIG.url).origin;
+  const proxyBase = 'https://galma-api.vercel.app/api/proxy';
+  let proxiedInput = input;
+  if (typeof Request !== 'undefined' && input instanceof Request) {
+    const source = new URL(input.url);
+    if (source.origin === upstreamOrigin) {
+      const target = proxyBase + source.pathname + source.search;
+      proxiedInput = new Request(target, input);
+    }
+  } else {
+    const source = new URL(String(input), window.location.href);
+    if (source.origin === upstreamOrigin) {
+      proxiedInput = proxyBase + source.pathname + source.search;
+    }
+  }
+  return galmaAuthDiagnosticFetch(proxiedInput, init);
+};
+
 window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonKey && window.supabase)
   ? window.supabase.createClient(GALMA_SUPABASE_CONFIG.url, GALMA_SUPABASE_CONFIG.anonKey, {
       auth: {
@@ -17639,7 +17660,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         autoRefreshToken: true,
         storage: galmaAuthStorage
       },
-      global: { fetch: galmaAuthDiagnosticFetch }
+      global: { fetch: galmaSupabaseHttpFetch }
     })
   : null;
 
