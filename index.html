@@ -30239,20 +30239,21 @@ window.GalmaNavigationAPI = Object.freeze({
         tableBackground.addEventListener('error',resolve,{once:true});
       });
   let wasInHall=document.body.classList.contains('in-hall');
-  const finish=()=>{img.src='./hall.webp';img.style.opacity='1';};
+  let decodedReady=false,pendingSwitch=false;
+  const finish=()=>{img.src='./hall.webp';img.style.opacity='1';pendingSwitch=false;};
+  decoded.then(()=>{
+    decodedReady=true;
+    if(pendingSwitch)finish();
+  });
   new MutationObserver(()=>{
     const inHall=document.body.classList.contains('in-hall');
     const leavingHall=wasInHall&&!inHall;
     wasInHall=inHall;
     if(!leavingHall)return;
-    if(tableBackground.complete&&tableBackground.naturalWidth){
-      img.src='./hall.webp';
-      img.style.opacity='1';
-      return;
-    }
+    if(decodedReady){finish();return;}
     /* Hide the previous hall artwork before the decoded table image is painted. */
+    pendingSwitch=true;
     img.style.opacity='0';
-    decoded.then(finish);
   }).observe(document.body,{attributes:true,attributeFilter:['class']});
 })();
 </script>
