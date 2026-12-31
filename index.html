@@ -8606,13 +8606,13 @@ body:has(#mainWrap > #vAuth:not(.hidden)) #vGame{
   </div>
 </div>
 <script>
-/* Клуб открыт: временная заставка и режим приглашений отключены. */
+/* Лёгкая временная заставка: только экран сайта, без ограничений авторизации. */
 (function(){
  window.galmaEarlyAccessLink=false;
  const splash=document.getElementById('splashScreen');
  const main=document.getElementById('mainWrap');
- if(main){main.inert=false;main.setAttribute('aria-hidden','false');}
- if(splash){splash.classList.add('hidden');splash.style.display='none';splash.setAttribute('aria-hidden','true');}
+ if(main){main.inert=true;main.setAttribute('aria-hidden','true');}
+ if(splash){splash.classList.remove('hidden');splash.style.display='flex';splash.setAttribute('aria-hidden','false');}
 })();
 </script>
 
@@ -10019,8 +10019,8 @@ function toggleMenu(s){
   const splash=$('splashScreen');
   const main=$('mainWrap');
   window.galmaEarlyAccessLink=false;
-  if(main){main.inert=false;main.setAttribute('aria-hidden','false');}
-  if(splash){splash.classList.add('hidden');splash.style.display='none';splash.setAttribute('aria-hidden','true');}
+  if(main){main.inert=true;main.setAttribute('aria-hidden','true');}
+  if(splash){splash.classList.remove('hidden');splash.style.display='flex';splash.setAttribute('aria-hidden','false');}
 })();
 
 window.addEventListener('offline',()=>show('mOff'));
