@@ -8606,19 +8606,13 @@ body:has(#mainWrap > #vAuth:not(.hidden)) #vGame{
   </div>
 </div>
 <script>
-/* Personal early access: login remains restricted to the five invited accounts. */
+/* Клуб открыт: временная заставка и режим приглашений отключены. */
 (function(){
- const params=new URLSearchParams(window.location.search);
- window.galmaEarlyAccessLink=true; // временно скрываем заглушку, сохраняя вход только для пяти приглашённых аккаунтов
+ window.galmaEarlyAccessLink=false;
  const splash=document.getElementById('splashScreen');
  const main=document.getElementById('mainWrap');
- if(window.galmaEarlyAccessLink){
-  if(main){main.inert=false;main.setAttribute('aria-hidden','false');}
-  if(splash){splash.classList.add('hidden');splash.style.display='none';splash.setAttribute('aria-hidden','true');}
- }else{
-  if(main){main.inert=true;main.setAttribute('aria-hidden','true');}
-  if(splash){splash.style.display='flex';splash.setAttribute('aria-hidden','false');}
- }
+ if(main){main.inert=false;main.setAttribute('aria-hidden','false');}
+ if(splash){splash.classList.add('hidden');splash.style.display='none';splash.setAttribute('aria-hidden','true');}
 })();
 </script>
 
@@ -10024,15 +10018,9 @@ function toggleMenu(s){
 (function initSplash(){
   const splash=$('splashScreen');
   const main=$('mainWrap');
-  if(window.galmaEarlyAccessLink){
-    if(main){main.inert=false;main.setAttribute('aria-hidden','false');}
-    if(splash){splash.classList.add('hidden');splash.style.display='none';splash.setAttribute('aria-hidden','true');}
-  }else{
-    if(main){main.inert=true;main.setAttribute('aria-hidden','true');}
-    if(splash){splash.style.display='flex';splash.setAttribute('aria-hidden','false');}
-  }
-  const img=new Image();
-  img.src='splash.webp';
+  window.galmaEarlyAccessLink=false;
+  if(main){main.inert=false;main.setAttribute('aria-hidden','false');}
+  if(splash){splash.classList.add('hidden');splash.style.display='none';splash.setAttribute('aria-hidden','true');}
 })();
 
 window.addEventListener('offline',()=>show('mOff'));
@@ -10045,7 +10033,7 @@ function setAuthMode(m){
   $('inNick').placeholder='Ваш ник';
   $('regExtra').classList.toggle('hidden',m==='log');$('authPassHint').classList.toggle('hidden',m==='log');$('btnAuthGo').innerText=m==='reg'?'Стать своим':'Войти в клуб';
 }
-if(window.galmaEarlyAccessLink){setAuthMode('log');const registrationTab=$('authTabReg');if(registrationTab)registrationTab.style.display='none';}
+/* Регистрация и обычный вход доступны без режима приглашений. */
 function toggleAuthPassword(){
   const input=$('inPass'),button=$('authPassToggle'),visible=input.type==='password';
   input.type=visible?'text':'password';
@@ -18670,16 +18658,6 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     }));
   };
   async function enterServerPlayer(player, waitForGiftGreetings=false) {
-    if(window.galmaEarlyAccessLink){
-      const allowed=['ари','ari','ворона','vorona','бублик','bublik','mortyc137','gros'];
-      const actual=String(player&&player.nick||'').trim().toLocaleLowerCase('ru-RU');
-      if(!allowed.includes(actual)){
-        try{await sb.auth.signOut({scope:'local'});}catch(signOutError){console.warn('Early-access session cleanup failed:',signOutError);}
-        hide('vClub');show('vAuth');
-        pop('Доступ до открытия','По этой ссылке клуб пока открыт только для приглашённых участников.',true);
-        return false;
-      }
-    }
     // Only a successfully resolved player entry (login/signup/guest) clears the logout guard.
     try { localStorage.removeItem('galma_explicit_logout_v1'); } catch (storageError) { console.warn('Galma logout marker could not be cleared:', storageError); }
     const previousProfileId=me&&me.id?String(me.id):null;
@@ -18804,12 +18782,6 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const password = $('inPass').value;
     if (!nickname) return pop('Ошибка','У каждого гостя должно быть имя. Как к вам обращаться?',true);
     if (!password) return pop('Ошибка','Введите пароль',true);
-    if(window.galmaEarlyAccessLink){
-      const allowed=['ари','ari','ворона','vorona','бублик','bublik','mortyc137','gros'];
-      const submitted=String(nickname||'').trim().toLocaleLowerCase('ru-RU');
-      if(authMode!=='log')return pop('Предварительное открытие','По специальной ссылке доступен только вход в существующий аккаунт.',true);
-      if(!allowed.includes(submitted))return pop('Доступ до открытия','До 30 декабря, 20:00 доступ открыт только приглашённым участникам.',true);
-    }
     if (authMode === 'reg' && password.length < 6) return pop('Пароль слишком короткий','Для регистрации пароль должен содержать не менее 6 символов.',true);
     if (galmaAuthRequestInFlight) return;
     // Unlock this exact media element during the submit tap, before auth awaits
