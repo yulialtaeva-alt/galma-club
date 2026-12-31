@@ -1,0 +1,51 @@
+/* Galma hall background: single viewport-anchored owner.
+   Portrait and landscape artwork are fitted to one stable small-viewport box. */
+html:has(body.in-hall):has(#tabHall){
+  position:relative!important;
+  isolation:isolate!important;
+  background:#100904!important;
+  background-image:none!important;
+}
+html:has(body.in-hall):has(#tabHall)::before{
+  content:""!important;
+  display:block!important;
+  position:fixed!important;
+  inset:0!important;
+  width:100vw!important;
+  height:100svh!important;
+  margin:0!important;
+  z-index:0!important;
+  pointer-events:none!important;
+  background-color:#100904!important;
+  background-image:
+    linear-gradient(180deg,rgba(12,4,7,.72) 0%,rgba(12,4,7,.28) 42%,rgba(12,4,7,.5) 100%),
+    url("./novogodniy-fon-dlya-zala-portrait.webp")!important;
+  background-size:100% 100%,100% 100%!important;
+  background-position:center center,center center!important;
+  background-repeat:no-repeat,no-repeat!important;
+  background-attachment:scroll!important;
+  transform:none!important;
+  -webkit-transform:none!important;
+  will-change:auto!important;
+  backface-visibility:visible!important;
+  -webkit-backface-visibility:visible!important;
+}
+@media (orientation:landscape) and (min-width:768px){
+  html:has(body.in-hall):has(#tabHall)::before{
+    background-image:
+      linear-gradient(180deg,rgba(12,4,7,.72) 0%,rgba(12,4,7,.28) 42%,rgba(12,4,7,.5) 100%),
+      url("./novogodniy-fon-dlya-zala-landscape.webp")!important;
+  }
+}
+/* The body itself must not create a second competing backdrop. */
+html:has(body.in-hall):has(#tabHall) body.in-hall{
+  position:relative!important;
+  z-index:1!important;
+  background:transparent!important;
+  background-image:none!important;
+  overscroll-behavior-y:none!important;
+}
+html:has(body.in-hall):has(#tabHall) body.in-hall::before{
+  display:none!important;
+  content:none!important;
+}
