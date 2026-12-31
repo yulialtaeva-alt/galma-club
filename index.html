@@ -30042,5 +30042,213 @@ window.GalmaNavigationAPI = Object.freeze({
 }
 </style>
 
+
+<style id="galma-desktop-independent-layout-safety-v2">
+/* COMPUTER ONLY. Deliberately excluded from touch devices, tablets and phones. */
+@media (min-width:1100px) and (orientation:landscape) and (pointer:fine){
+  /* Ordinary table: player cards stacked on the left, large board in the middle,
+     chat in its own right-hand column. */
+  #vGame:not(.hidden):not(.fs-layout){
+    grid-template-columns:minmax(0,1fr) minmax(330px,clamp(330px,27vw,430px))!important;
+    grid-template-rows:auto auto auto minmax(0,1fr)!important;
+    gap:10px clamp(14px,1.5vw,22px)!important;
+    padding:16px clamp(20px,2vw,34px) 20px!important;
+    min-width:0!important;min-height:0!important;
+  }
+  #vGame:not(.fs-layout) #landscapePlayers{
+    grid-column:1!important;grid-row:4!important;
+    display:grid!important;
+    grid-template-columns:minmax(180px,clamp(190px,17vw,235px)) minmax(0,1fr)!important;
+    grid-template-rows:minmax(112px,1fr) minmax(112px,1fr) auto!important;
+    gap:12px clamp(14px,1.5vw,20px)!important;
+    align-items:stretch!important;align-content:stretch!important;
+    width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;
+    margin:0!important;
+  }
+  #vGame:not(.fs-layout) #landscapePlayers .arena{display:contents!important}
+  #vGame:not(.fs-layout) #topStrip{
+    grid-column:1!important;grid-row:1!important;
+  }
+  #vGame:not(.fs-layout) #botStrip{
+    grid-column:1!important;grid-row:2!important;
+  }
+  #vGame:not(.fs-layout) #topStrip,
+  #vGame:not(.fs-layout) #botStrip{
+    display:flex!important;flex-direction:column!important;
+    align-items:stretch!important;justify-content:center!important;
+    gap:9px!important;width:100%!important;min-width:0!important;
+    min-height:0!important;margin:0!important;padding:11px!important;
+    box-sizing:border-box!important;overflow:visible!important;
+    border:1px solid rgba(213,166,79,.56)!important;border-radius:11px!important;
+    background:linear-gradient(145deg,rgba(49,28,21,.94),rgba(15,9,9,.94))!important;
+    box-shadow:inset 0 1px 0 rgba(255,224,166,.12),0 4px 13px rgba(0,0,0,.28)!important;
+  }
+  #vGame:not(.fs-layout) #topStrip>div:first-child,
+  #vGame:not(.fs-layout) #botStrip>div:first-child{
+    display:flex!important;flex-direction:row!important;align-items:center!important;
+    justify-content:flex-start!important;gap:10px!important;width:100%!important;min-width:0!important;
+  }
+  #vGame:not(.fs-layout) #topStrip>div:first-child>div:last-child,
+  #vGame:not(.fs-layout) #botStrip>div:first-child>div:last-child{
+    display:flex!important;flex-direction:column!important;align-items:flex-start!important;
+    justify-content:center!important;gap:3px!important;min-width:0!important;
+  }
+  #vGame:not(.fs-layout) #topStrip .ava-xs,
+  #vGame:not(.fs-layout) #botStrip .ava-xs{
+    flex:0 0 72px!important;width:72px!important;height:72px!important;
+    min-width:72px!important;min-height:72px!important;
+  }
+  #vGame:not(.fs-layout) #topNick,
+  #vGame:not(.fs-layout) #botNick{
+    max-width:clamp(100px,10vw,165px)!important;font-size:17px!important;
+    line-height:1.15!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+  }
+  #vGame:not(.fs-layout) #topRating,#vGame:not(.fs-layout) #botRating,
+  #vGame:not(.fs-layout) #topRoleCol,#vGame:not(.fs-layout) #botRoleCol{
+    font-size:14px!important;line-height:1.25!important;
+  }
+  #vGame:not(.fs-layout) #topStrip .clock-panel,
+  #vGame:not(.fs-layout) #botStrip .clock-panel{
+    display:flex!important;flex-direction:column!important;gap:5px!important;
+    width:100%!important;text-align:left!important;font-size:12px!important;
+  }
+  #vGame:not(.fs-layout) #topStrip .clock-panel>div,
+  #vGame:not(.fs-layout) #botStrip .clock-panel>div{display:block!important;width:100%!important}
+  #vGame:not(.fs-layout) #topStrip .bar-bg,
+  #vGame:not(.fs-layout) #botStrip .bar-bg{width:100%!important;max-width:none!important;height:5px!important;margin:3px 0 0!important}
+  #vGame:not(.fs-layout) #landscapePlayers .move-box{
+    grid-column:1!important;grid-row:3!important;
+    display:flex!important;flex-direction:column!important;align-items:stretch!important;
+    justify-content:center!important;gap:8px!important;width:100%!important;
+    min-width:0!important;margin:0!important;padding:8px!important;box-sizing:border-box!important;
+    border:1px solid rgba(213,166,79,.42)!important;border-radius:10px!important;
+    background:rgba(12,7,9,.72)!important;
+  }
+  #vGame:not(.fs-layout) #landscapePlayers .move-count{
+    display:flex!important;align-items:center!important;justify-content:center!important;
+    gap:12px!important;width:100%!important;padding:5px!important;box-sizing:border-box!important;
+  }
+  #vGame:not(.fs-layout) #landscapePlayers .move-count>div:first-child{font-size:13px!important;white-space:nowrap!important}
+  #vGame:not(.fs-layout) #myMoveBig{font-size:30px!important;line-height:1!important;margin:0!important}
+  #vGame:not(.fs-layout) #moveDrawHome{
+    display:flex!important;flex-direction:column!important;align-items:stretch!important;
+    gap:6px!important;width:100%!important;min-width:0!important;
+  }
+  #vGame:not(.fs-layout) #landscapePlayers .move-box>button{
+    display:block!important;width:100%!important;min-height:42px!important;
+    margin:0!important;padding:8px 10px!important;font-size:14px!important;
+  }
+  #vGame:not(.fs-layout) #boardWrap{
+    grid-column:2!important;grid-row:1/4!important;
+    justify-self:center!important;align-self:center!important;
+    width:min(100%,calc(100dvh - 185px),780px)!important;
+    max-width:min(100%,calc(100dvh - 185px),780px)!important;
+    min-width:0!important;height:auto!important;aspect-ratio:1/1!important;
+    margin:0!important;box-sizing:border-box!important;
+  }
+  #vGame:not(.fs-layout) #gameChatBox{
+    grid-column:2!important;grid-row:4!important;
+    display:flex!important;flex-direction:column!important;
+    width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;
+    margin:0!important;padding:10px!important;box-sizing:border-box!important;
+  }
+  #vGame:not(.fs-layout) #tLog{flex:1 1 auto!important;height:auto!important;min-height:80px!important;max-height:none!important;overflow-y:auto!important}
+  #vGame:not(.fs-layout) #specListBox{max-height:135px!important;overflow-y:auto!important}
+  #vGame #gameChatBox .table-chat-avatar{width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important}
+  #vGame #specListBox .ava-xs{width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important}
+
+  /* Full-screen desktop: a separate roomy layout; touch fullscreen is untouched. */
+  #vGame.fs-layout{
+    grid-template-columns:minmax(220px,clamp(220px,19vw,285px)) minmax(0,1fr) 66px!important;
+    grid-template-rows:minmax(150px,20dvh) minmax(0,1fr)!important;
+    gap:14px!important;
+    padding:calc(18px + env(safe-area-inset-top)) 18px calc(48px + env(safe-area-inset-bottom))!important;
+  }
+  #vGame.fs-layout #topStrip{grid-column:1!important;grid-row:1!important;margin-top:14px!important}
+  #vGame.fs-layout #botStrip{grid-column:1!important;grid-row:2!important}
+  #vGame.fs-layout #topStrip,
+  #vGame.fs-layout #botStrip{
+    padding:14px!important;gap:12px!important;justify-content:center!important;
+    border-radius:12px!important;
+  }
+  #vGame.fs-layout #topStrip .ava-xs,
+  #vGame.fs-layout #botStrip .ava-xs{
+    flex:0 0 78px!important;width:78px!important;height:78px!important;
+    min-width:78px!important;min-height:78px!important;
+  }
+  #vGame.fs-layout #topNick,#vGame.fs-layout #botNick{font-size:clamp(16px,2vh,20px)!important}
+  #vGame.fs-layout #topRating,#vGame.fs-layout #botRating{font-size:15px!important}
+  #vGame.fs-layout .arena{display:contents!important}
+  #vGame.fs-layout .move-box{
+    grid-column:2!important;grid-row:1!important;
+    width:min(100%,820px)!important;justify-self:center!important;
+    align-self:center!important;padding:8px 16px!important;
+  }
+  #vGame.fs-layout .board-wrap{
+    grid-column:2!important;grid-row:2!important;
+    width:min(calc(100dvh - 210px),calc(100vw - 390px),820px)!important;
+    max-width:820px!important;max-height:100%!important;
+    justify-self:center!important;align-self:center!important;
+    margin:12px auto!important;padding:clamp(12px,1.5vmin,18px)!important;
+  }
+  body.fs-mode #btnExitFS{
+    right:14px!important;top:50%!important;left:auto!important;bottom:auto!important;
+    transform:translateY(-50%)!important;max-width:58px!important;
+  }
+
+  /* Compact, consistent desktop dialogs and their tab strips. */
+  .modal-bg:not(#mPeek):not(#mRes):not(#mGazette):not(#mTop):not(#mTop20Stats)
+    :not(#mCard):not(#mCreate):not(#mPrev):not(#mHelp):not(#mLabCreate):not(#mChallenges)>.modal-win,
+  .modal-bg:not(#mPeek):not(#mRes):not(#mGazette):not(#mTop):not(#mTop20Stats)
+    :not(#mCard):not(#mCreate):not(#mPrev):not(#mHelp):not(#mLabCreate):not(#mChallenges)>.modal-win{
+    width:min(650px,calc(100vw - 72px))!important;max-width:650px!important;
+    min-width:0!important;box-sizing:border-box!important;
+  }
+  #mPeek>.modal-win{width:min(1120px,calc(100vw - 72px))!important;max-width:1120px!important}
+  #mCard>.modal-win{width:min(550px,calc(100vw - 72px))!important;max-width:550px!important}
+  #mCreate>.modal-win{width:min(520px,calc(100vw - 72px))!important;max-width:520px!important}
+  #mPrev>.modal-win{width:min(480px,calc(100vw - 72px))!important;max-width:480px!important}
+  #mHelp>.modal-win{width:min(460px,calc(100vw - 72px))!important;max-width:460px!important}
+  #mLabCreate>.modal-win{width:min(450px,calc(100vw - 72px))!important;max-width:450px!important}
+  #mChallenges>.modal-win{width:min(500px,calc(100vw - 72px))!important;max-width:500px!important}
+  .modal-bg>.modal-win{min-width:0!important;box-sizing:border-box!important}
+  .modal-win .sub-tabs,.modal-win .modal-tabs,.modal-win .tab-row{
+    display:flex!important;flex-wrap:wrap!important;gap:6px!important;
+    max-width:100%!important;min-width:0!important;box-sizing:border-box!important;
+  }
+  .modal-win .sub-tabs>button,.modal-win .modal-tabs>button,.modal-win .tab-row>button{
+    flex:0 1 auto!important;min-width:0!important;padding:7px 11px!important;
+    font-size:13px!important;white-space:normal!important;
+  }
+}
+</style>
+<script id="galma-desktop-background-predecode-v1">
+(function(){
+  const desktop=window.matchMedia('(min-width:1100px) and (orientation:landscape) and (pointer:fine)');
+  if(!desktop.matches)return;
+  const img=document.getElementById('galma-fixed-bg-img');
+  if(!img)return;
+  const tableBackground=new Image();
+  tableBackground.decoding='async';
+  tableBackground.src='./hall.webp';
+  const decoded=typeof tableBackground.decode==='function'
+    ? tableBackground.decode().catch(()=>null)
+    : new Promise(resolve=>{
+        if(tableBackground.complete&&tableBackground.naturalWidth)return resolve();
+        tableBackground.addEventListener('load',resolve,{once:true});
+        tableBackground.addEventListener('error',resolve,{once:true});
+      });
+  let switching=false;
+  const finish=()=>{img.src='./hall.webp';img.style.opacity='1';switching=false;};
+  new MutationObserver(()=>{
+    if(document.body.classList.contains('in-hall'))return;
+    if(img.getAttribute('src')&&img.getAttribute('src').endsWith('/hall.webp'))return;
+    switching=true;
+    img.style.opacity='0';
+    decoded.then(finish);
+  }).observe(document.body,{attributes:true,attributeFilter:['class']});
+})();
+</script>
+
 </body>
 </html>
