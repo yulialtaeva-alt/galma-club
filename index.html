@@ -29913,5 +29913,134 @@ window.GalmaNavigationAPI = Object.freeze({
   #mTop #top20Podium,#mTop #top20List{min-height:0!important;overflow:visible!important}
 }
 </style>
+
+<style id="galma-desktop-ordinary-table-layout-and-type-v1">
+@media (min-width:1100px) and (orientation:landscape) and (pointer:fine){
+  /* Обычный стол использует тот же общий фон клуба, что и экран входа. */
+  #vGame:not(.hidden):not(.fs-layout){
+    background:linear-gradient(145deg,rgba(10,4,7,.24),rgba(8,4,6,.38))!important;
+  }
+
+  /* Слева: «Мои ходы» → оба игрока вертикально → «Весь экран».
+     Справа от этой колонки остаётся игровая доска. */
+  #vGame:not(.fs-layout) #landscapePlayers{
+    display:grid!important;
+    grid-template-columns:minmax(175px,clamp(185px,15vw,220px)) minmax(0,1fr)!important;
+    grid-template-rows:auto auto auto auto auto!important;
+    gap:9px 14px!important;
+    align-items:stretch!important;
+    align-content:stretch!important;
+    min-width:0!important;min-height:0!important;
+  }
+  #vGame:not(.fs-layout) #landscapePlayers .arena,
+  #vGame:not(.fs-layout) #landscapePlayers .move-box{
+    display:contents!important;
+  }
+  #vGame:not(.fs-layout) #landscapePlayers .move-count{
+    grid-column:1!important;grid-row:1!important;
+    display:flex!important;flex-direction:column!important;
+    align-items:center!important;justify-content:center!important;
+    width:100%!important;min-width:0!important;
+    padding:8px 6px!important;box-sizing:border-box!important;
+    border:1px solid rgba(213,166,79,.42)!important;border-radius:10px!important;
+    background:rgba(12,7,9,.72)!important;
+  }
+  #vGame:not(.fs-layout) #topStrip{
+    grid-column:1!important;grid-row:2!important;
+  }
+  #vGame:not(.fs-layout) #botStrip{
+    grid-column:1!important;grid-row:3!important;
+  }
+  #vGame:not(.fs-layout) #topStrip,
+  #vGame:not(.fs-layout) #botStrip{
+    display:flex!important;flex-direction:row!important;
+    align-items:center!important;justify-content:flex-start!important;
+    gap:9px!important;width:100%!important;min-width:0!important;
+    min-height:78px!important;margin:0!important;padding:9px!important;
+    box-sizing:border-box!important;overflow:hidden!important;
+    border:1px solid rgba(213,166,79,.58)!important;border-radius:10px!important;
+    background:linear-gradient(145deg,rgba(49,28,21,.94),rgba(15,9,9,.94))!important;
+    box-shadow:inset 0 1px 0 rgba(255,224,166,.12),0 4px 13px rgba(0,0,0,.28)!important;
+  }
+  #vGame:not(.fs-layout) #topStrip>div:first-child,
+  #vGame:not(.fs-layout) #botStrip>div:first-child{
+    display:flex!important;flex-direction:row!important;
+    align-items:center!important;justify-content:flex-start!important;
+    gap:8px!important;width:100%!important;min-width:0!important;flex:1 1 auto!important;
+  }
+  #vGame:not(.fs-layout) #topStrip>div:first-child>div:last-child,
+  #vGame:not(.fs-layout) #botStrip>div:first-child>div:last-child{
+    display:flex!important;flex-direction:column!important;
+    align-items:flex-start!important;justify-content:center!important;
+    gap:3px!important;text-align:left!important;min-width:0!important;
+  }
+  #vGame:not(.fs-layout) #topStrip .ava-xs,
+  #vGame:not(.fs-layout) #botStrip .ava-xs{
+    flex:0 0 54px!important;width:54px!important;height:54px!important;
+    min-width:54px!important;min-height:54px!important;
+  }
+  #vGame:not(.fs-layout) #topNick,
+  #vGame:not(.fs-layout) #botNick{
+    max-width:clamp(90px,9vw,150px)!important;
+    font-size:16px!important;line-height:1.15!important;
+    white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+  }
+  #vGame:not(.fs-layout) #topRating,
+  #vGame:not(.fs-layout) #botRating,
+  #vGame:not(.fs-layout) #topRoleCol,
+  #vGame:not(.fs-layout) #botRoleCol{font-size:13px!important;line-height:1.25!important}
+  #vGame:not(.fs-layout) #topStrip .clock-panel,
+  #vGame:not(.fs-layout) #botStrip .clock-panel{display:none!important}
+
+  #vGame:not(.fs-layout) #moveDrawHome{
+    grid-column:1!important;grid-row:4!important;
+    display:flex!important;flex-direction:column!important;
+    align-items:stretch!important;justify-content:center!important;
+    gap:6px!important;width:100%!important;min-width:0!important;
+  }
+  #vGame:not(.fs-layout) #landscapePlayers .move-box>button{
+    grid-column:1!important;grid-row:5!important;
+    display:block!important;width:100%!important;min-height:42px!important;
+    padding:8px 10px!important;font-size:14px!important;
+  }
+  #vGame:not(.fs-layout) #boardWrap{
+    grid-column:2!important;grid-row:1/6!important;
+    justify-self:center!important;align-self:center!important;
+    width:min(100%,calc(100dvh - 285px),690px)!important;
+    max-width:min(100%,calc(100dvh - 285px),690px)!important;
+    min-width:0!important;height:auto!important;aspect-ratio:1/1!important;
+    margin:0!important;box-sizing:border-box!important;
+  }
+
+  /* На компьютере делаем мелкие подписи и управляющие надписи читаемее.
+     Иконки, аватары и игровое поле не масштабируются. */
+  #mainWrap button,
+  #mainWrap input,
+  #mainWrap select,
+  #mainWrap textarea,
+  #mainWrap label,
+  #mainWrap .muted,
+  #mainWrap .hint,
+  #mainWrap .sub,
+  #mainWrap .meta,
+  #mainWrap .status,
+  #mainWrap .game-player-rating,
+  #mainWrap .ticker,
+  #mainWrap .t-card,
+  #mainWrap .hub-nav-grid button,
+  #mainWrap .hall-actions button,
+  #mainWrap .tab-btn,
+  #mainWrap .modal-win small,
+  #mainWrap .modal-win label,
+  #vGame button,
+  #vGame .game-player-rating,
+  #vGame .clock-panel{
+    font-size:max(14px,1em)!important;
+  }
+  #vGame:not(.fs-layout) #myMoveBig{font-size:30px!important}
+  #vGame:not(.fs-layout) .move-count>div:first-child{font-size:13px!important}
+}
+</style>
+
 </body>
 </html>
