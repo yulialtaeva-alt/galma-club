@@ -30258,5 +30258,45 @@ window.GalmaNavigationAPI = Object.freeze({
 })();
 </script>
 
+
+<style id="galma-top20-desktop-podium-centering-and-list-panel-v1">
+/* Desktop mouse-only repair: restore the flex column that keeps the podium centered
+   and gives the 4–20 list a real height for its continuous background panel. */
+@media (min-width:1100px) and (orientation:landscape) and (pointer:fine){
+  #mTop .top20-window{
+    display:flex!important;flex-direction:column!important;
+    align-items:stretch!important;min-width:0!important;
+  }
+  #mTop #top20Grid{
+    display:flex!important;flex:1 1 0!important;flex-direction:column!important;
+    align-items:stretch!important;justify-content:flex-start!important;
+    width:100%!important;height:auto!important;min-width:0!important;min-height:0!important;
+    max-height:none!important;overflow:hidden!important;box-sizing:border-box!important;
+  }
+  #mTop #top20Podium{
+    display:grid!important;flex:0 0 auto!important;align-self:center!important;
+    justify-self:center!important;place-self:center!important;
+    width:min(100%,92dvh)!important;max-width:100%!important;
+    margin-left:auto!important;margin-right:auto!important;
+    overflow:visible!important;
+  }
+  #mTop #top20List{
+    display:grid!important;flex:1 1 0!important;
+    width:100%!important;height:0!important;min-width:0!important;min-height:0!important;
+    align-content:start!important;overflow-y:auto!important;overflow-x:hidden!important;
+    position:relative!important;isolation:isolate!important;
+    box-sizing:border-box!important;
+  }
+  #mTop #top20List:before{
+    content:""!important;display:block!important;position:absolute!important;
+    z-index:-1!important;inset:0!important;pointer-events:none!important;
+    background:linear-gradient(180deg,rgba(55,10,15,.94),rgba(13,5,6,.98))!important;
+  }
+  #mTop #top20List>.top20-row{
+    width:100%!important;min-width:0!important;box-sizing:border-box!important;
+  }
+}
+</style>
+
 </body>
 </html>
