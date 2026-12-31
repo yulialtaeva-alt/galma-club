@@ -304,10 +304,8 @@ body{padding:calc(5px + env(safe-area-inset-top)) 6px calc(8px + env(safe-area-i
 </style>
 
 <!-- CSS SECTION 09: Фоновое изображение зала — настройки -->
-<style id="stage44-fullscreen-background-and-stronger-mist">
-/* Stage44: show the complete hall image across the viewport on desktop and mobile; avoid cover-cropping/zoom. */
-html,body{min-height:100%;}
-body{
+$1
+body:not(.in-hall){
   background-color:#100904!important;
   background-image:url('hall.webp')!important;
   background-repeat:no-repeat!important;
@@ -332,7 +330,7 @@ body{
 <!-- CSS SECTION 10: Финальные переопределения фона -->
 <style id="stage45-extra-strong-mist-final-overrides">
 /* Stage45: final overrides placed last so earlier visual redesign rules cannot undo them. */
-html,body{background-color:#100904!important;background-image:url('hall.webp')!important;background-repeat:no-repeat!important;background-position:center center!important;background-size:cover!important;background-attachment:fixed!important}
+html:not(:has(body.in-hall)),body:not(.in-hall){background-color:#100904!important;background-image:url('hall.webp')!important;background-repeat:no-repeat!important;background-position:center center!important;background-size:cover!important;background-attachment:fixed!important}
 .t-card:before{opacity:.62!important;background:var(--table-glow,rgba(210,170,100,.30))!important;mix-blend-mode:screen!important}
 .t-card:after{opacity:.48!important;filter:blur(9px)!important}
 
@@ -343,8 +341,8 @@ html,body{background-color:#100904!important;background-image:url('hall.webp')!i
 <style id="stage48-motion-gold-star-guest-mask">
 /* Stable hall backdrop: a dedicated fixed layer avoids repaint/scale jumps on iOS Safari. */
 html{background:#100904!important}
-body{position:relative!important;isolation:isolate!important;background-color:#100904!important;background-image:none!important;background-attachment:scroll!important}
-body::before{content:"";position:fixed;inset:-1px;z-index:-1;pointer-events:none;background:#100904 url('hall.webp') center center/cover no-repeat;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform}
+body:not(.in-hall){position:relative!important;isolation:isolate!important;background-color:#100904!important;background-image:none!important;background-attachment:scroll!important}
+body:not(.in-hall)::before{content:"";position:fixed;inset:-1px;z-index:-1;pointer-events:none;background:#100904 url('hall.webp') center center/cover no-repeat;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform}
 /* Calm, legible turquoise clocks and progress bars. */
 .clock-panel b{color:#63d7cf!important;text-shadow:0 0 7px rgba(66,210,202,.22)!important;font-variant-numeric:tabular-nums}
 .clock-panel .bar-fill{background:linear-gradient(90deg,#247f82,#62ded2)!important;box-shadow:0 0 6px rgba(68,210,201,.28)}
@@ -732,9 +730,6 @@ html,body{
 
 </style>
 <style id="galma-hall-clean-final">
-html:has(body.in-hall){background:#100904!important;background-image:none!important;}
-body.in-hall{background:transparent!important;background-image:none!important;position:relative;isolation:isolate;padding-bottom:0!important;}
-body.in-hall::before{display:block!important;content:""!important;position:fixed;inset:0;z-index:-1;pointer-events:none;background:#100904!important;}
 #vClub{background:transparent!important;position:relative;}
 
 
@@ -797,22 +792,6 @@ body.in-hall::before{display:block!important;content:""!important;position:fixed
 .t-card .contact-mark::before,.t-card .contact-mark::after{content:none!important;display:none!important}
 /* The seasonal hall artwork is assigned once in #galma-new-year-hall-backgrounds below. */
 
-/* iOS Safari: keep the hall backdrop at a stable small-viewport size while scrolling.
-   Avoid cover re-calculation when the browser chrome expands/collapses. */
-@media (max-width:767px){
-  body.in-hall::before{
-    position:fixed!important;
-    inset:0 auto auto 0!important;
-    width:100%!important;
-    height:100vh!important;
-    height:100svh!important;
-    background-size:100% 100%,100% 100%!important;
-    background-position:center top,center top!important;
-    background-attachment:scroll!important;
-    transform:none!important;
-    will-change:auto!important;
-  }
-}
 /* === GALMA HALL CLEAN FINAL — unified hall presentation and functional controls === */
 #logoFb{display:none!important}
 
@@ -2781,18 +2760,6 @@ body, #mainWrap {
     width:40px!important;height:40px!important;
     min-width:40px!important;min-height:40px!important;
     max-width:40px!important;max-height:40px!important;
-  }
-}
-</style>
-<style id="galma-phone-portrait-background-stability">
-/* iOS portrait: prevent the fixed hall backdrop from being promoted/transformed as a composited layer during scroll. */
-@media (max-width:767px) and (orientation:portrait){
-  body.in-hall::before{
-    transform:none!important;
-    -webkit-transform:none!important;
-    will-change:auto!important;
-    backface-visibility:visible!important;
-    -webkit-backface-visibility:visible!important;
   }
 }
 </style>
@@ -6613,24 +6580,6 @@ body > #gambitFinish .gambit-finish-close{display:block!important;min-width:132p
   #mGazetteEdit .gazette-editor-preview{padding:6px 8px!important}
   #mGazetteEdit .gazette-editor-preview .gazette-modern-layout{grid-template-columns:minmax(76px,27%) minmax(0,1fr)!important;gap:9px!important;min-height:66px!important;padding-right:27px!important}
   #mGazetteEdit .gazette-editor-preview .gazette-modern-photo{height:60px!important}
-}
-</style>
-
-<style id="galma-new-year-hall-backgrounds">
-/* New Year hall backgrounds: portrait by default, landscape on desktop and landscape tablets. */
-body.in-hall::before{
-  background-image:linear-gradient(180deg,rgba(12,4,7,.72) 0%,rgba(12,4,7,.28) 42%,rgba(12,4,7,.5) 100%),url('novogodniy-fon-dlya-zala-portrait.webp')!important;
-  background-size:100% 100%,cover!important;
-  background-position:center,center top!important;
-  background-repeat:no-repeat,no-repeat!important;
-}
-@media (orientation:landscape) and (min-width:768px){
-  body.in-hall::before{
-    background-image:linear-gradient(180deg,rgba(12,4,7,.72) 0%,rgba(12,4,7,.28) 42%,rgba(12,4,7,.5) 100%),url('novogodniy-fon-dlya-zala-landscape.webp')!important;
-    background-size:100% 100%,cover!important;
-    background-position:center,center center!important;
-    background-repeat:no-repeat,no-repeat!important;
-  }
 }
 </style>
 
@@ -24320,22 +24269,7 @@ function setClubRulesTab(tab){
 })();
 </script>
 
-<style id="galma-landscape-background-and-casper-count-fix">
-/* Keep the landscape hall artwork fitted to the viewport while the page scrolls. */
-@media (orientation:landscape) and (min-width:768px){
-  body.in-hall::before{
-    position:fixed!important;
-    inset:0!important;
-    width:100vw!important;
-    height:100dvh!important;
-    background-size:100% 100%,100% 100%!important;
-    background-position:center center,center center!important;
-    background-repeat:no-repeat,no-repeat!important;
-    background-attachment:scroll!important;
-    transform:none!important;
-    will-change:auto!important;
-  }
-}
+ <style id="galma-landscape-background-and-casper-count-fix">
 /* Casper's active-player counter stays compact and centered inside its table card. */
 #tabHall .t-card .casper-hall-meta,
 .t-card .casper-hall-meta{
@@ -27356,11 +27290,7 @@ function setClubRulesTab(tab){
 @media (min-width:1100px) and (orientation:landscape) and (pointer:fine){
   html,body{background:#000!important;background-image:none!important}
   body{margin:0!important;padding:0!important;min-height:100dvh!important}
-  body::before{background:#000!important;background-image:none!important}
-  body.in-hall::before{
-    left:0!important;right:0!important;width:100vw!important;max-width:none!important;
-    transform:none!important;background-color:#100904!important;
-  }
+  body:not(.in-hall)::before{background:#000!important;background-image:none!important}
   /* Do not limit this to hall-wide: tabs and the ordinary table share this stage. */
   #mainWrap.app-wrap{
     box-sizing:border-box!important;
