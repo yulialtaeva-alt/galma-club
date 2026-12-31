@@ -29893,5 +29893,25 @@ window.GalmaNavigationAPI = Object.freeze({
 })();
 </script>
 
+<style id="galma-top20-desktop-scroll-fix">
+/* Desktop: keep the Top-20 frame fixed and scroll the ranking inside it. */
+@media (min-width: 601px) and (pointer: fine){
+  #mTop .top20-window{
+    display:flex!important;flex-direction:column!important;
+    height:min(88vh,900px)!important;max-height:88vh!important;
+    min-height:0!important;overflow:hidden!important;
+  }
+  #mTop #top20Grid{
+    display:block!important;flex:1 1 0!important;
+    height:0!important;min-height:0!important;max-height:none!important;
+    overflow-y:scroll!important;overflow-x:hidden!important;
+    -webkit-overflow-scrolling:touch!important;
+    overscroll-behavior:contain!important;
+    scrollbar-width:thin!important;scrollbar-gutter:stable!important;
+    touch-action:pan-y!important;
+  }
+  #mTop #top20Podium,#mTop #top20List{min-height:0!important;overflow:visible!important}
+}
+</style>
 </body>
 </html>
