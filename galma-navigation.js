@@ -2,52 +2,38 @@
 (function () {
   'use strict';
 
+  const api = window.GalmaNavigationAPI;
+  if (!api) {
+    console.error('[Galma navigation] Public application API is unavailable.');
+    return;
+  }
+
   const TAB_IDS = ['tabHall', 'tabTour', 'tabChamp', 'tabAnnual', 'tabLounge'];
   const NAV_IDS = ['navHall', 'navTour', 'navChamp', 'navLounge'];
+  const CLUB_MODAL_IDS = ['mGazette', 'mLeagues', 'mChallenges', 'mExpressSchedule'];
 
   function byId(id) {
     return document.getElementById(id);
   }
 
-  // Use the application's original visibility helpers. They preserve the
-  // established layout and special handling for the main application views.
   function safeHide(id) {
-    const el = byId(id);
-    if (!el) return;
-    if (typeof hide === 'function') hide(id);
-    else el.classList.add('hidden');
+    if (byId(id)) api.hide(id);
   }
 
   function safeShow(id) {
-    const el = byId(id);
-    if (!el) {
+    if (!byId(id)) {
       console.warn('[Galma navigation] Missing section:', id);
       return false;
     }
-    if (typeof show === 'function') show(id);
-    else el.classList.remove('hidden');
+    api.show(id);
     return true;
   }
-
-  const CLUB_MODAL_IDS = ['mGazette', 'mLeagues', 'mChallenges', 'mExpressSchedule'];
 
   function closeClubModals() {
     CLUB_MODAL_IDS.forEach(safeHide);
   }
 
   function goTab(tab) {
-    if (!TAB_IDS.includes('tab' + tab.charAt(0).toUpperCase() + tab.slice(1))) {
-      console.warn('[Galma navigation] Unknown tab:', tab);
-      return;
-    }
-
-    if (typeof toggleMenu === 'function') toggleMenu(false);
-    TAB_IDS.forEach(safeHide);
-    NAV_IDS.forEach(function (id) {
-      const el = byId(id);
-      if (el) el.classList.remove('active');
-    });
-
     const targetId = {
       hall: 'tabHall',
       tour: 'tabTour',
@@ -55,6 +41,18 @@
       annual: 'tabAnnual',
       lounge: 'tabLounge'
     }[tab];
+
+    if (!targetId || !TAB_IDS.includes(targetId)) {
+      console.warn('[Galma navigation] Unknown tab:', tab);
+      return;
+    }
+
+    api.toggleMenu(false);
+    TAB_IDS.forEach(safeHide);
+    NAV_IDS.forEach(function (id) {
+      const el = byId(id);
+      if (el) el.classList.remove('active');
+    });
 
     if (!safeShow(targetId)) return;
 
@@ -68,25 +66,19 @@
     const nav = navId && byId(navId);
     if (nav) nav.classList.add('active');
 
-    if (tab === 'hall' && typeof drawHall === 'function') drawHall();
+    if (tab === 'hall') api.drawHall();
     if (tab === 'lounge') {
       try {
-        if (typeof isGuest !== 'undefined' && isGuest) {
-          localStorage.setItem(lobbySeenStorageKey(), String(lMsgs.length));
-        } else if (window.galmaMarkLobbyRead) {
-          window.galmaMarkLobbyRead();
-        }
+        api.markLobbyRead();
       } catch (error) {
         console.warn('[Galma navigation] Could not mark lounge messages as read:', error);
       }
-      if (typeof updateLobbyUnreadBadge === 'function') updateLobbyUnreadBadge();
-      if (typeof drawLobbyMessages === 'function') drawLobbyMessages();
+      api.updateLobbyUnreadBadge();
+      api.drawLobbyMessages();
     }
   }
 
   function openClubSection(section) {
-    // Club information windows always open over the hall, never inside the
-    // tournament page. The tournament page remains its own separate tab.
     if (section === 'tournaments') {
       closeClubModals();
       goTab('tour');
@@ -98,20 +90,17 @@
 
     switch (section) {
       case 'leagues':
-        if (typeof renderLeagueRules === 'function') renderLeagueRules();
+        api.renderLeagueRules();
         safeShow('mLeagues');
         break;
       case 'top':
-        if (typeof openTop === 'function') openTop();
-        else safeShow('mTop');
+        api.openTop();
         break;
       case 'challenges':
-        if (typeof window.openLeagueChallenges === 'function') window.openLeagueChallenges();
-        else safeShow('mChallenges');
+        api.openChallenges();
         break;
       case 'news':
-        if (typeof window.openGazetteReading === 'function') window.openGazetteReading();
-        else safeShow('mGazette');
+        api.openGazette();
         break;
       case 'calendar':
         safeShow('mExpressSchedule');
