@@ -8606,13 +8606,36 @@ body:has(#mainWrap > #vAuth:not(.hidden)) #vGame{
   </div>
 </div>
 <script>
-/* Лёгкая временная заставка: только экран сайта, без ограничений авторизации. */
+/* Временная заглушка с локальным пропуском для одного браузера. */
 (function(){
- window.galmaEarlyAccessLink=false;
- const splash=document.getElementById('splashScreen');
- const main=document.getElementById('mainWrap');
- if(main){main.inert=true;main.setAttribute('aria-hidden','true');}
- if(splash){splash.classList.remove('hidden');splash.style.display='flex';splash.setAttribute('aria-hidden','false');}
+ var splash=document.getElementById('splashScreen');
+ var key='galma_pc_pass_v1';
+ var activation='BX3CXIvdTC3pzkpVSz6O94RP9xfqfKy2aICiwmwOe6n2o3gB';
+ var allowed=false;
+ try{
+   var query=window.location.search||'';
+   var match=query.match(/[?&]galma_pc_activate=([^&]*)/);
+   if(match&&decodeURIComponent(match[1])===activation){
+     localStorage.setItem(key,'activated');
+     allowed=true;
+     if(window.history&&window.history.replaceState){
+       window.history.replaceState(null,document.title,window.location.pathname+window.location.hash);
+     }
+   }else{
+     allowed=localStorage.getItem(key)==='activated';
+   }
+ }catch(e){allowed=false;}
+ window.galmaEarlyAccessLink=allowed;
+ if(splash){
+   if(allowed){
+     splash.style.display='none';
+     splash.setAttribute('aria-hidden','true');
+   }else{
+     splash.classList.remove('hidden');
+     splash.style.display='flex';
+     splash.setAttribute('aria-hidden','false');
+   }
+ }
 })();
 </script>
 
