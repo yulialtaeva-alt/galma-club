@@ -306,14 +306,7 @@ body{padding:calc(5px + env(safe-area-inset-top)) 6px calc(8px + env(safe-area-i
 <!-- CSS SECTION 09: Фоновое изображение зала — настройки -->
 <style id="stage44-fullscreen-background-and-stronger-mist">
 /* Hall artwork fallback is retained only outside the hall view. */
-body:not(.in-hall){
-  background-color:#100904!important;
-  background-image:url('hall.webp')!important;
-  background-repeat:no-repeat!important;
-  background-position:center center!important;
-  background-size:cover!important;
-  background-attachment:fixed!important;
-}
+/* Hall backdrop is rendered only by the dedicated body::before layer. */
 
 .t-card:before{
   opacity:.46!important;
@@ -331,7 +324,7 @@ body:not(.in-hall){
 <!-- CSS SECTION 10: Финальные переопределения фона -->
 <style id="stage45-extra-strong-mist-final-overrides">
 /* Stage45: final overrides placed last so earlier visual redesign rules cannot undo them. */
-html:not(:has(body.in-hall)),body:not(.in-hall){background-color:#100904!important;background-image:url('hall.webp')!important;background-repeat:no-repeat!important;background-position:center center!important;background-size:cover!important;background-attachment:fixed!important}
+html{background-color:#100904!important}body{background-color:transparent!important;background-image:none!important;background-attachment:scroll!important}
 .t-card:before{opacity:.62!important;background:var(--table-glow,rgba(210,170,100,.30))!important;mix-blend-mode:screen!important}
 .t-card:after{opacity:.48!important;filter:blur(9px)!important}
 
@@ -343,7 +336,7 @@ html:not(:has(body.in-hall)),body:not(.in-hall){background-color:#100904!importa
 /* Stable hall backdrop: a dedicated fixed layer avoids repaint/scale jumps on iOS Safari. */
 html{background:#100904!important}
 body:not(.in-hall){position:relative!important;isolation:isolate!important;background-color:#100904!important;background-image:none!important;background-attachment:scroll!important}
-body:not(.in-hall)::before{content:"";position:fixed;inset:-1px;z-index:-1;pointer-events:none;background:#100904 url('hall.webp') center center/cover no-repeat;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform}
+/* The site backdrop is supplied by galma-hall-background.css. */
 /* Calm, legible turquoise clocks and progress bars. */
 .clock-panel b{color:#63d7cf!important;text-shadow:0 0 7px rgba(66,210,202,.22)!important;font-variant-numeric:tabular-nums}
 .clock-panel .bar-fill{background:linear-gradient(90deg,#247f82,#62ded2)!important;box-shadow:0 0 6px rgba(68,210,201,.28)}
@@ -27284,9 +27277,8 @@ function setClubRulesTab(tab){
 /* Computer only: one centered width for every page, tab and regular table.
    The seasonal hall background remains full-bleed behind the narrower content. */
 @media (min-width:1100px) and (orientation:landscape) and (pointer:fine){
-  html,body{background:#000!important;background-image:none!important}
+  html{background:#000!important}body{background:transparent!important;background-image:none!important}
   body{margin:0!important;padding:0!important;min-height:100dvh!important}
-  body:not(.in-hall)::before{background:#000!important;background-image:none!important}
   /* Do not limit this to hall-wide: tabs and the ordinary table share this stage. */
   #mainWrap.app-wrap{
     box-sizing:border-box!important;
@@ -28598,11 +28590,7 @@ body.fs-mode #btnExitFS{position:fixed!important;left:auto!important;right:6px!i
 /* Preserve the existing Hall background fix; this change is Top-20-only otherwise. */
 html{background:#100904!important}
 body:not(.in-hall){position:relative!important;isolation:isolate!important;background-color:transparent!important;background-image:none!important;background-attachment:scroll!important}
-body:not(.in-hall):before{
-  content:""!important;position:fixed!important;inset:0!important;z-index:-1!important;pointer-events:none!important;
-  background:#100904 url("hall.webp") center center/cover no-repeat!important;
-  transform:none!important;will-change:auto!important;backface-visibility:visible!important;
-}
+/* The site backdrop is supplied by galma-hall-background.css. */
 </style>
 
 
@@ -29569,7 +29557,6 @@ body:not(.in-hall):before{
 <style id="galma-modal-scroll-and-top20-final-correction-20261230">
 /* Universal modal fallback: keep long windows inside the viewport and scroll their content. */
 html,body{overscroll-behavior-y:none!important}
-body:not(.in-hall){background-attachment:fixed!important}
 .modal-bg{overscroll-behavior:contain!important;touch-action:pan-y}
 .modal-bg>.modal-win{
   max-height:calc(100dvh - 20px)!important;
