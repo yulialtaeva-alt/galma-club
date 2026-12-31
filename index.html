@@ -8565,54 +8565,6 @@ body:has(#mainWrap > #vAuth:not(.hidden)) #vGame{
   new MutationObserver(updateBgImage).observe(document.body,{attributes:true,attributeFilter:['class']});
 })();
 </script>
-<script id="galma-bg-diagnostic">
-(function(){
-  try{
-    if(new URLSearchParams(location.search).get('galma_bg_debug')!=='1')return;
-    const panel=document.createElement('pre');
-    panel.id='galma-bg-diagnostic-panel';
-    panel.style.cssText='position:fixed;top:5px;left:5px;z-index:2147483646;max-width:calc(100vw - 10px);max-height:42vh;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;padding:8px;background:rgba(0,0,0,.88);color:#fff;font:11px/1.35 monospace;border:1px solid #d5b36a;border-radius:5px;pointer-events:none;';
-    panel.textContent='Сбор размеров фона…';
-    document.body.appendChild(panel);
-    const round=n=>Number.isFinite(n)?Math.round(n*10)/10:'—';
-    let queued=false;
-    function update(){
-      queued=false;
-      const bg=document.getElementById('galma-fixed-bg');
-      const img=document.getElementById('galma-fixed-bg-img');
-      const vv=window.visualViewport;
-      const br=bg?bg.getBoundingClientRect():null;
-      const ir=img?img.getBoundingClientRect():null;
-      const cs=bg?getComputedStyle(bg):null;
-      const is=img?getComputedStyle(img):null;
-      panel.textContent=[
-        'GALMA BG DEBUG — только диагностика',
-        'scrollY: '+round(window.scrollY)+' | dpr: '+window.devicePixelRatio,
-        'inner: '+window.innerWidth+' × '+window.innerHeight,
-        'client: '+document.documentElement.clientWidth+' × '+document.documentElement.clientHeight,
-        'screen: '+window.screen.width+' × '+window.screen.height,
-        'visualViewport: '+(vv?round(vv.width)+' × '+round(vv.height)+'; offset '+round(vv.offsetLeft)+','+round(vv.offsetTop)+'; scale '+round(vv.scale):'нет'),
-        'BG rect: '+(br?round(br.width)+' × '+round(br.height)+'; top '+round(br.top)+'; bottom '+round(br.bottom):'не найден'),
-        'BG CSS: '+(cs?'position '+cs.position+'; height '+cs.height+'; transform '+cs.transform:'—'),
-        'BG inline height: '+(bg?bg.style.height:'—'),
-        'IMG rect: '+(ir?round(ir.width)+' × '+round(ir.height)+'; top '+round(ir.top):'не найден'),
-        'IMG natural: '+(img?img.naturalWidth+' × '+img.naturalHeight:'—'),
-        'IMG CSS: '+(is?'object-fit '+is.objectFit+'; height '+is.height:'—'),
-        'time: '+new Date().toLocaleTimeString()
-      ].join('\n');
-    }
-    function schedule(){if(queued)return;queued=true;requestAnimationFrame(update);}
-    window.addEventListener('scroll',schedule,{passive:true});
-    window.addEventListener('resize',schedule,{passive:true});
-    if(window.visualViewport){
-      window.visualViewport.addEventListener('resize',schedule,{passive:true});
-      window.visualViewport.addEventListener('scroll',schedule,{passive:true});
-    }
-    window.addEventListener('orientationchange',()=>setTimeout(schedule,250),{passive:true});
-    update();
-  }catch(e){console.warn('Galma background diagnostic unavailable:',e);}
-})();
-</script>
 <script id="galma-legacy-league-data-migration">
 (function(){
   try{
