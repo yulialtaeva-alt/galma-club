@@ -2,9 +2,15 @@
  if(window.__galmaGlobalModalBackgroundLockV2)return;
  window.__galmaGlobalModalBackgroundLockV2=true;
  var startY=0;
+ /*
+  * Public DOM contract: any visible .modal-bg or .chat-overlay is a
+  * scroll-lock boundary. The module deliberately does not keep a list of
+  * individual Galma window IDs or call application functions.
+  */
+ var MODAL_SELECTOR='.modal-bg:not(.hidden),.chat-overlay:not(.hidden),body.galma-hq-open #mAdminPanel,body.galma-gambit-open #vClub.galma-gambit-open';
  function activeModal(target){
   if(!(target instanceof Element))return null;
-  var nodes=document.querySelectorAll('.modal-bg:not(.hidden),#mZebraWelcome,#mMademWelcome,#mMidnightWelcome,#mGrosWelcome,#mRybaPilaWelcome,#mCloakGiftWelcome,#galmaFirstRegistrationSalute,.chat-overlay:not(.hidden),body.galma-hq-open #mAdminPanel,body.galma-gambit-open #vClub.galma-gambit-open');
+  var nodes=document.querySelectorAll(MODAL_SELECTOR);
   for(var i=nodes.length-1;i>=0;i--)if(nodes[i].contains(target))return nodes[i];
   return null;
  }
