@@ -30025,6 +30025,35 @@ html body #splashScreen>img{
 
 
 
+<script id="galma-navigation-public-api-v1">
+/* Public boundary for the isolated navigation module.
+   Keep application state and implementation details inside the main app. */
+window.GalmaNavigationAPI = Object.freeze({
+  show: function(id){ return show(id); },
+  hide: function(id){ return hide(id); },
+  toggleMenu: function(open){ return toggleMenu(open); },
+  drawHall: function(){ return window.drawHall(); },
+  renderLeagueRules: function(){ return renderLeagueRules(); },
+  openTop: function(){ return openTop(); },
+  updateLobbyUnreadBadge: function(){ return updateLobbyUnreadBadge(); },
+  drawLobbyMessages: function(){ return drawLobbyMessages(); },
+  markLobbyRead: function(){
+    if (isGuest) {
+      localStorage.setItem(lobbySeenStorageKey(), String(lMsgs.length));
+    } else if (window.galmaMarkLobbyRead) {
+      window.galmaMarkLobbyRead();
+    }
+  },
+  openChallenges: function(){
+    if (typeof window.openLeagueChallenges === 'function') return window.openLeagueChallenges();
+    return show('mChallenges');
+  },
+  openGazette: function(){
+    if (typeof window.openGazetteReading === 'function') return window.openGazetteReading();
+    return show('mGazette');
+  }
+});
+</script>
 <script src="./galma-navigation.js?v=bdeb0b8-nav7"></script>
 </body>
 </html>
