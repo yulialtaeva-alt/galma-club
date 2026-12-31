@@ -24908,16 +24908,7 @@ function setClubRulesTab(tab){
 
 <style id="galma-desktop-fullbleed-correction-v2">
 @media (min-width:1100px) and (orientation:landscape) and (pointer:fine){
-  /* The hall artwork belongs to the viewport, never to the narrowed content stage. */
-  html:has(body.in-hall),body.in-hall{background:#100904!important;background-image:none!important}
-  body.in-hall::before{
-    position:fixed!important;inset:0!important;left:0!important;right:0!important;
-    width:100vw!important;max-width:none!important;transform:none!important;
-    background:
-      linear-gradient(180deg,rgba(12,4,7,.72) 0%,rgba(12,4,7,.28) 42%,rgba(12,4,7,.5) 100%),
-      url('novogodniy-fon-dlya-zala-landscape.webp') center center/100% 100% no-repeat!important;
-  }
-  /* Both decorative metal rails span the actual screen, not the content column. */
+/* Both decorative metal rails span the actual screen, not the content column. */
   #tabHall .hall-tables-divider,
   #tabHall .hall-bottom-divider{
     position:relative!important;left:50%!important;
@@ -27666,18 +27657,7 @@ function setClubRulesTab(tab){
 </style>
 <style id="galma-desktop-final-cascade-repair-v3">
 @media (min-width:1100px) and (orientation:landscape) and (pointer:fine){
-  html:has(#tabHall),html:has(#tabHall) body{background:#100904!important;background-image:none!important}
-  html:has(#tabHall) body.in-hall::before,
-  html:has(#tabHall) body::before{
-    content:""!important;display:block!important;position:fixed!important;
-    inset:0!important;left:0!important;right:0!important;
-    width:100vw!important;height:100vh!important;max-width:none!important;
-    transform:none!important;pointer-events:none!important;z-index:-1!important;
-    background:
-      linear-gradient(180deg,rgba(12,4,7,.72) 0%,rgba(12,4,7,.28) 42%,rgba(12,4,7,.5) 100%),
-      url('novogodniy-fon-dlya-zala-landscape.webp') center center/100% 100% no-repeat!important;
-  }
-  /* Break the gold rail out of the narrowed content column. */
+/* Break the gold rail out of the narrowed content column. */
   #tabHall>.hall-tables-divider{
     position:relative!important;left:50%!important;
     width:100vw!important;max-width:none!important;
@@ -27712,22 +27692,7 @@ function setClubRulesTab(tab){
 
 <style id="galma-desktop-hall-width-and-texture-final-v4">
 @media (min-width:1100px) and (orientation:landscape) and (pointer:fine){
-  /* Keep the hall scene above the page canvas, but behind every hall element. */
-  html:has(body.in-hall){background:#100904!important;background-image:none!important}
-  body.in-hall{
-    background:transparent!important;background-image:none!important;
-    position:relative!important;isolation:isolate!important;
-  }
-  body.in-hall::before{
-    content:""!important;display:block!important;position:fixed!important;
-    inset:0!important;left:0!important;right:0!important;
-    width:100vw!important;height:100vh!important;max-width:none!important;
-    transform:none!important;z-index:-1!important;pointer-events:none!important;
-    background:
-      linear-gradient(180deg,rgba(12,4,7,.72) 0%,rgba(12,4,7,.28) 42%,rgba(12,4,7,.5) 100%),
-      url('novogodniy-fon-dlya-zala-landscape.webp') center center/100% 100% no-repeat!important;
-  }
-  body.in-hall #vClub, body.in-hall #tabHall{background:transparent!important}
+body.in-hall #vClub, body.in-hall #tabHall{background:transparent!important}
 
   /* Both gold rails break out of the narrowed site column. */
   #tabHall .hall-tables-divider,
@@ -28706,8 +28671,8 @@ body.fs-mode #btnExitFS{position:fixed!important;left:auto!important;right:6px!i
 }
 /* Preserve the existing Hall background fix; this change is Top-20-only otherwise. */
 html{background:#100904!important}
-body{position:relative!important;isolation:isolate!important;background-color:transparent!important;background-image:none!important;background-attachment:scroll!important}
-body:before{
+body:not(.in-hall){position:relative!important;isolation:isolate!important;background-color:transparent!important;background-image:none!important;background-attachment:scroll!important}
+body:not(.in-hall):before{
   content:""!important;position:fixed!important;inset:0!important;z-index:-1!important;pointer-events:none!important;
   background:#100904 url("hall.webp") center center/cover no-repeat!important;
   transform:none!important;will-change:auto!important;backface-visibility:visible!important;
@@ -29678,7 +29643,7 @@ body:before{
 <style id="galma-modal-scroll-and-top20-final-correction-20261230">
 /* Universal modal fallback: keep long windows inside the viewport and scroll their content. */
 html,body{overscroll-behavior-y:none!important}
-body{background-attachment:fixed!important}
+body:not(.in-hall){background-attachment:fixed!important}
 .modal-bg{overscroll-behavior:contain!important;touch-action:pan-y}
 .modal-bg>.modal-win{
   max-height:calc(100dvh - 20px)!important;
@@ -29817,27 +29782,6 @@ body{background-attachment:fixed!important}
  };
 })();
 </script>
-<style id="galma-hall-viewport-background-anchor-20261230">
-/* Anchor the seasonal hall artwork to the root viewport, not the scrolling body. */
-html:has(body.in-hall){position:relative!important;isolation:isolate!important;background:#100904!important;background-image:none!important;overscroll-behavior-y:none!important}
-html:has(body.in-hall)::before{
- content:""!important;display:block!important;position:fixed!important;inset:0!important;
- width:100vw!important;height:100vh!important;height:100dvh!important;z-index:0!important;pointer-events:none!important;
- background-image:linear-gradient(180deg,rgba(12,4,7,.72) 0%,rgba(12,4,7,.28) 42%,rgba(12,4,7,.5) 100%),url('novogodniy-fon-dlya-zala-portrait.webp')!important;
- background-size:100% 100%,cover!important;background-position:center,center top!important;
- background-repeat:no-repeat,no-repeat!important;background-attachment:scroll!important;
- transform:none!important;-webkit-transform:none!important;will-change:auto!important;backface-visibility:visible!important;
-}
-@media(orientation:landscape) and (min-width:768px){
- html:has(body.in-hall)::before{
-  background-image:linear-gradient(180deg,rgba(12,4,7,.72) 0%,rgba(12,4,7,.28) 42%,rgba(12,4,7,.5) 100%),url('novogodniy-fon-dlya-zala-landscape.webp')!important;
-  background-position:center,center center!important;
- }
-}
-body.in-hall{position:relative!important;z-index:1!important;background:transparent!important;background-image:none!important;overscroll-behavior-y:none!important}
-body.in-hall::before{display:none!important;content:none!important}
-</style>
-
 <style id="galma-all-devices-top20-and-ios-hall-final-20261230">
 /* TOP-20 places 4–20: keep each medallion in its own grid column.
    Do not absolutely position it over the nickname column. */
@@ -29874,30 +29818,6 @@ body.in-hall::before{display:none!important;content:none!important}
 /* Stronger selector than the older podium typography rule; applies on every device. */
 #mTop #top20Podium>.top20-row>.top20-caption>.top20-score .top20-rating{
  font-size:clamp(15px,3cqw,24px)!important;line-height:1!important;
-}
-/* iOS Safari: use a sticky viewport-height artwork layer instead of a fixed
-   pseudo-element on html, which can drift during touch scrolling. */
-html:has(body.in-hall)::before{display:none!important;content:none!important}
-body.in-hall{
- position:relative!important;isolation:isolate!important;
- background:transparent!important;background-image:none!important;
-}
-body.in-hall::before{
- content:""!important;display:block!important;position:fixed!important;
- inset:0!important;left:0!important;top:0!important;right:0!important;bottom:0!important;
- width:100vw!important;height:100svh!important;min-height:100svh!important;
- margin:0!important;z-index:0!important;pointer-events:none!important;
- background-image:linear-gradient(180deg,rgba(12,4,7,.72) 0%,rgba(12,4,7,.28) 42%,rgba(12,4,7,.5) 100%),url('novogodniy-fon-dlya-zala-portrait.webp')!important;
- background-size:100% 100%,cover!important;background-position:center,center top!important;
- background-repeat:no-repeat,no-repeat!important;background-attachment:scroll!important;
- transform:none!important;-webkit-transform:none!important;will-change:auto!important;
-}
-body.in-hall>:not(.modal-bg):not(.pm-envelope-wrap){position:relative!important;z-index:1!important}
-@media(orientation:landscape) and (min-width:768px){
- body.in-hall::before{
-  background-image:linear-gradient(180deg,rgba(12,4,7,.72) 0%,rgba(12,4,7,.28) 42%,rgba(12,4,7,.5) 100%),url('novogodniy-fon-dlya-zala-landscape.webp')!important;
-  background-position:center,center center!important;background-size:100% 100%,cover!important;
- }
 }
 </style>
 
@@ -29974,30 +29894,6 @@ body.in-hall>:not(.modal-bg):not(.pm-envelope-wrap){position:relative!important;
  }
 })();
 </script>
-
-<style id="galma-final-hall-backdrop-lock-v1">
-/* One final owner for the hall artwork: no cover-cropping or composited scale transforms. */
-body.in-hall::before{
-  position:sticky!important;
-  top:0!important;
-  bottom:auto!important;
-  left:0!important;
-  right:0!important;
-  width:100vw!important;
-  height:100svh!important;
-  min-height:100svh!important;
-  margin-bottom:-100svh!important;
-  transform:none!important;
-  -webkit-transform:none!important;
-  will-change:auto!important;
-  backface-visibility:visible!important;
-  -webkit-backface-visibility:visible!important;
-  background-size:100% 100%,cover!important;
-  background-position:center center,center center!important;
-  background-repeat:no-repeat,no-repeat!important;
-  background-attachment:scroll!important;
-}
-</style>
 
 <!-- GALMA HOTFIX: keep the opening splash as a full-viewport blocking layer -->
 <style id="galma-splash-viewport-lock">
