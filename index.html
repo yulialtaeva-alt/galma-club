@@ -334,7 +334,7 @@ html{background-color:transparent!important}body{background-color:transparent!im
 <style id="stage48-motion-gold-star-guest-mask">
 /* Stable hall backdrop: a dedicated fixed layer avoids repaint/scale jumps on iOS Safari. */
 html{background:transparent!important}
-body:not(.in-hall){position:relative!important;isolation:isolate!important;background-color:transparent!important;background-image:none!important;background-attachment:scroll!important}
+body:not(.in-hall){background-color:transparent!important;background-image:none!important;background-attachment:scroll!important}
 /* The site backdrop is supplied by galma-hall-background.css. */
 /* Calm, legible turquoise clocks and progress bars. */
 .clock-panel b{color:#63d7cf!important;text-shadow:0 0 7px rgba(66,210,202,.22)!important;font-variant-numeric:tabular-nums}
@@ -8538,7 +8538,33 @@ body:has(#mainWrap > #vAuth:not(.hidden)) #vGame{
 <link rel="stylesheet" href="./galma-hall-background.css?v=2">
 </head>
 <body>
-<div id="galma-fixed-bg" aria-hidden="true"></div>
+<div id="galma-fixed-bg" aria-hidden="true"><img id="galma-fixed-bg-img" alt=""></div>
+<script id="galma-fixed-bg-lock">
+(function(){
+  const bg=document.getElementById('galma-fixed-bg');
+  const img=document.getElementById('galma-fixed-bg-img');
+  if(!bg||!img)return;
+  const lockBgHeight=()=>{
+    bg.style.height=Math.max(window.screen.height,window.innerHeight)+'px';
+  };
+  const updateBgImage=()=>{
+    const inHall=document.body.classList.contains('in-hall');
+    const isLandscape=window.matchMedia('(orientation: landscape) and (min-width: 768px)').matches;
+    img.src=inHall
+      ? (isLandscape?'./novogodniy-fon-dlya-zala-landscape.webp':'./novogodniy-fon-dlya-zala-portrait.webp')
+      : './hall.webp';
+  };
+  lockBgHeight();
+  updateBgImage();
+  window.addEventListener('orientationchange',()=>{
+    setTimeout(()=>{
+      lockBgHeight();
+      updateBgImage();
+    },200);
+  });
+  new MutationObserver(updateBgImage).observe(document.body,{attributes:true,attributeFilter:['class']});
+})();
+</script>
 <script id="galma-legacy-league-data-migration">
 (function(){
   try{
@@ -28589,7 +28615,7 @@ body.fs-mode #btnExitFS{position:fixed!important;left:auto!important;right:6px!i
 }
 /* Preserve the existing Hall background fix; this change is Top-20-only otherwise. */
 html{background:transparent!important}
-body:not(.in-hall){position:relative!important;isolation:isolate!important;background-color:transparent!important;background-image:none!important;background-attachment:scroll!important}
+body:not(.in-hall){background-color:transparent!important;background-image:none!important;background-attachment:scroll!important}
 /* The site backdrop is supplied by galma-hall-background.css. */
 </style>
 
