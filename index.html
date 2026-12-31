@@ -29861,5 +29861,37 @@ window.GalmaNavigationAPI = Object.freeze({
 });
 </script>
 <script src="./galma-navigation.js?v=bdeb0b8-nav7"></script>
+<script id="galma-auth-button-rebind-v1">
+/* Auth controls use explicit listeners instead of inline onclick attributes.
+   This keeps login, registration and guest entry working when inline handlers
+   are restricted by the browser or hosting security policy. */
+(function(){
+  'use strict';
+  function bind(selector, action){
+    const button=document.querySelector(selector);
+    if(!button)return;
+    button.removeAttribute('onclick');
+    button.type='button';
+    button.addEventListener('click',function(event){
+      event.preventDefault();
+      try{
+        const result=action();
+        if(result&&typeof result.catch==='function'){
+          result.catch(error=>console.error('[Galma auth] Button action failed:',error));
+        }
+      }catch(error){
+        console.error('[Galma auth] Button action failed:',error);
+      }
+    });
+  }
+  bind('#authTabReg',()=>setAuthMode('reg'));
+  bind('#authTabLog',()=>setAuthMode('log'));
+  bind('#btnAuthGo',()=>doAuth());
+  bind('#vAuth > button.sec',()=>showGuestRules());
+  bind('#mGuestRules button[onclick="enterGuest()"]',()=>enterGuest());
+  bind('#mGuestRules button.guest-register-btn',()=>{hide('mGuestRules');setAuthMode('reg');});
+})();
+</script>
+
 </body>
 </html>
