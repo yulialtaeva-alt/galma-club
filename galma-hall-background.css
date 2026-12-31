@@ -1,4 +1,4 @@
-/* Galma hall background: body-owned fixed layer for iOS Safari stability. */
+/* Experimental iOS hall background: fixed to the root viewport, not the scrolling body. */
 html:has(body.in-hall):has(#tabHall){
   position:relative!important;
   isolation:isolate!important;
@@ -6,8 +6,19 @@ html:has(body.in-hall):has(#tabHall){
   background-image:none!important;
 }
 html:has(body.in-hall):has(#tabHall)::before{
-  content:none!important;
-  display:none!important;
+  content:""!important;
+  display:block!important;
+  position:fixed!important;
+  inset:0!important;
+  z-index:0!important;
+  pointer-events:none!important;
+  background-color:#100904!important;
+  background-image:
+    linear-gradient(180deg,rgba(12,4,7,.72) 0%,rgba(12,4,7,.28) 42%,rgba(12,4,7,.5) 100%),
+    url("./novogodniy-fon-dlya-zala-portrait.webp")!important;
+  background-size:100% 100%,cover!important;
+  background-position:center center,center center!important;
+  background-repeat:no-repeat,no-repeat!important;
 }
 html:has(body.in-hall):has(#tabHall) body.in-hall{
   position:relative!important;
@@ -18,31 +29,11 @@ html:has(body.in-hall):has(#tabHall) body.in-hall{
   overscroll-behavior-y:none!important;
 }
 html:has(body.in-hall):has(#tabHall) body.in-hall::before{
-  content:""!important;
-  display:block!important;
-  position:fixed!important;
-  inset:0!important;
-  width:100vw!important;
-  height:100lvh!important;
-  margin:0!important;
-  z-index:-1!important;
-  pointer-events:none!important;
-  background-color:#100904!important;
-  background-image:
-    linear-gradient(180deg,rgba(12,4,7,.72) 0%,rgba(12,4,7,.28) 42%,rgba(12,4,7,.5) 100%),
-    url("./novogodniy-fon-dlya-zala-portrait.webp")!important;
-  background-size:100% 100%,cover!important;
-  background-position:center center,center center!important;
-  background-repeat:no-repeat,no-repeat!important;
-  background-attachment:scroll!important;
-  transform:none!important;
-  -webkit-transform:none!important;
-  will-change:auto!important;
-  backface-visibility:visible!important;
-  -webkit-backface-visibility:visible!important;
+  content:none!important;
+  display:none!important;
 }
 @media (orientation:landscape) and (min-width:768px){
-  html:has(body.in-hall):has(#tabHall) body.in-hall::before{
+  html:has(body.in-hall):has(#tabHall)::before{
     background-image:
       linear-gradient(180deg,rgba(12,4,7,.72) 0%,rgba(12,4,7,.28) 42%,rgba(12,4,7,.5) 100%),
       url("./novogodniy-fon-dlya-zala-landscape.webp")!important;
