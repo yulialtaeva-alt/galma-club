@@ -8545,9 +8545,7 @@ body:has(#mainWrap > #vAuth:not(.hidden)) #vGame{
   const img=document.getElementById('galma-fixed-bg-img');
   if(!bg||!img)return;
   const lockBgHeight=()=>{
-    const screenHeight=Number(window.screen.height);
-    const lockedHeight=screenHeight>0?screenHeight:window.innerHeight;
-    bg.style.setProperty('--galma-bg-lock-height',lockedHeight+'px');
+    bg.style.height=Math.max(window.screen.height,window.innerHeight)+'px';
   };
   const updateBgImage=()=>{
     const inHall=document.body.classList.contains('in-hall');
@@ -8597,7 +8595,6 @@ body:has(#mainWrap > #vAuth:not(.hidden)) #vGame{
         'BG rect: '+(br?round(br.width)+' × '+round(br.height)+'; top '+round(br.top)+'; bottom '+round(br.bottom):'не найден'),
         'BG CSS: '+(cs?'position '+cs.position+'; height '+cs.height+'; transform '+cs.transform:'—'),
         'BG inline height: '+(bg?bg.style.height:'—'),
-        'BG locked var: '+(bg?getComputedStyle(bg).getPropertyValue('--galma-bg-lock-height').trim():'—'),
         'IMG rect: '+(ir?round(ir.width)+' × '+round(ir.height)+'; top '+round(ir.top):'не найден'),
         'IMG natural: '+(img?img.naturalWidth+' × '+img.naturalHeight:'—'),
         'IMG CSS: '+(is?'object-fit '+is.objectFit+'; height '+is.height:'—'),
