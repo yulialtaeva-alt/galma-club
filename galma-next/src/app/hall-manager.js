@@ -21,6 +21,7 @@ export class HallManager{
   #selectedTable=null;
   #activeTableId=null;
   #profileLoads=new Set();
+  #ratingLoads=new Set();
   #pendingRealtimeEvents=[];
 
   constructor(sessions){
@@ -112,24 +113,39 @@ export class HallManager{
   }
 
   async #hydrate(ids){
-    const unique=[...new Set((ids||[])
-      .filter(id=>id!==null&&id!==undefined&&id!=="").map(String)
-      .filter(id=>id!==String(this.#user?.id)&&!this.#store.getPlayer(id)&&!this.#profileLoads.has(id)))];
+    const unique=[...new Set((ids||[]).filter(id=>id!==null&&id!==undefined&&id!=="").map(String))];
     if(!unique.length)return;
-    unique.forEach(id=>this.#profileLoads.add(id));
+    const ownId=String(this.#user?.id||"");
+    const profileIds=unique.filter(id=>id!==ownId&&!this.#store.getPlayer(id)?.profileLoaded&&!this.#profileLoads.has(id));
+    const ratingIds=unique.filter(id=>!this.#store.getPlayer(id)?.ratingLoaded&&!this.#ratingLoads.has(id));
+    if(!profileIds.length&&!ratingIds.length)return;
+    profileIds.forEach(id=>this.#profileLoads.add(id));ratingIds.forEach(id=>this.#ratingLoads.add(id));
     try{
-      const{data,error}=await this.#sessions.client.from("profiles")
-        .select("id,nickname,display_name,avatar_type,avatar_value").in("id",unique);
-      if(error)throw error;
-      this.#store.upsertPlayers(data||[]);
-    }catch(error){console.warn("Galma table player profile lookup failed:",error)}
-    finally{unique.forEach(id=>this.#profileLoads.delete(id))}
+      const[profilesResult,ratingsResult]=await Promise.all([
+        profileIds.length?this.#sessions.client.from("profiles").select("id,nickname,display_name,avatar_type,avatar_value").in("id",profileIds):Promise.resolve({data:[],error:null}),
+        ratingIds.length?this.#sessions.client.from("ratings").select("player_id,rating").eq("mode","total").in("player_id",ratingIds):Promise.resolve({data:[],error:null})
+      ]);
+      if(profilesResult.error)throw profilesResult.error;if(ratingsResult.error)throw ratingsResult.error;
+      const profiles=new Map((profilesResult.data||[]).map(row=>[String(row.id),row]));
+      const ratings=new Map((ratingsResult.data||[]).map(row=>[String(row.player_id),Number(row.rating)||50]));
+      const updates=[];
+      for(const id of unique){
+        const old=this.#store.getPlayer(id)||{id,nickname:id===ownId?"Вы":"Игрок"};
+        const profile=profiles.get(id)||{};
+        if(profileIds.includes(id))profile.profileLoaded=true;
+        if(ratingIds.includes(id))profile.ratingLoaded=true;
+        if(ratings.has(id))profile.rating=ratings.get(id);
+        else if(ratingIds.includes(id))profile.rating=Number(old.rating)||50;
+        updates.push({...old,...profile,id});
+      }
+      this.#store.upsertPlayers(updates);
+    }catch(error){console.warn("Galma table player hydration failed:",error)}
+    finally{profileIds.forEach(id=>this.#profileLoads.delete(id));ratingIds.forEach(id=>this.#ratingLoads.delete(id))}
   }
 
   #player(id){
     if(!id)return null;
-    if(String(id)===String(this.#user?.id))return{id:this.#user.id,nickname:"Вы"};
-    return this.#store.getPlayer(id)||{id,nickname:"Игрок"};
+    return this.#store.getPlayer(id)||(String(id)===String(this.#user?.id)?{id:this.#user.id,nickname:"Вы",rating:50}:{id,nickname:"Игрок",rating:50});
   }
 
   #avatar(player){
@@ -137,7 +153,8 @@ export class HallManager{
     const content=player.avatar_value
       ?'<img src="../'+escapeHtml(player.avatar_value)+'" alt="">'
       :escapeHtml((player.nickname||"И").slice(0,1).toUpperCase());
-    return'<span class="hall-avatar">'+content+"</span>";
+    const rating=Number(player.rating)||50;const league=rating>=750?"league-first":rating>=450?"league-second":"league-third";
+    return'<span class="hall-avatar '+league+'">'+content+"</span>";
   }
 
   #render(){
@@ -150,7 +167,7 @@ export class HallManager{
       const card=document.createElement("article");card.className="hall-table-card";
       card.innerHTML='<header><b>'+escapeHtml(row.title||"Стол")+'</b><span>'+escapeHtml(modeLabel(row.mode))+'</span></header>'+
         '<div class="hall-table-card__players">'+players.map((player,index)=>
-          '<div class="hall-player">'+this.#avatar(player)+'<b>'+escapeHtml(player?.nickname||player?.display_name||"Место свободно")+'</b><small>'+(index?"Чёрные":"Белые")+'</small></div>'
+          '<div class="hall-player">'+this.#avatar(player)+'<b>'+escapeHtml(player?.nickname||player?.display_name||"Место свободно")+'</b>'+(player?'<strong class="hall-player__rating">'+(Number(player.rating)||50)+'</strong>':"")+'<small>'+(index?"Чёрные":"Белые")+'</small></div>'
         ).join("")+'</div><footer><span>◉ '+(row.spectators||[]).length+' зрителей</span><button class="button button--small" type="button" data-action="preview" data-id="'+escapeHtml(row.id)+'">Посмотреть</button></footer>';
       grid.append(card);
     }
