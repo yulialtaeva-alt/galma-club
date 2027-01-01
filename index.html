@@ -8592,6 +8592,28 @@ body:has(#mainWrap > #vAuth:not(.hidden)) #vGame{
   }catch(e){console.warn('League data migration skipped:',e);}
 })();
 </script>
+<!-- ЛЁГКАЯ ЗАГЛУШКА ДО ОТКРЫТИЯ КЛУБА -->
+<div id="splashScreen" role="status" aria-live="polite" style="position:fixed;inset:0;z-index:2147483647;pointer-events:auto;touch-action:none;user-select:none;background:#0e0906;display:none;flex-direction:column;justify-content:flex-end;align-items:center;padding:calc(24px + env(safe-area-inset-bottom)) 22px max(42px,env(safe-area-inset-bottom));overflow:hidden">
+  <img src="splash.webp" alt="" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;pointer-events:none">
+  <div style="position:absolute;inset:45% 0 0;background:linear-gradient(180deg,transparent 0%,rgba(8,4,2,.72) 34%,rgba(8,4,2,.96) 100%);pointer-events:none"></div>
+  <div style="position:relative;z-index:1;width:min(100%,560px);padding:22px 20px 18px;text-align:center;background:linear-gradient(145deg,rgba(28,16,13,.91),rgba(10,7,6,.94));border:1px solid rgba(212,175,55,.55);border-radius:16px;box-shadow:0 12px 38px rgba(0,0,0,.48),inset 0 0 0 1px rgba(255,226,164,.07)">
+    <div style="font:11px/1.5 Georgia,serif;letter-spacing:.22em;color:#c9a66a;margin-bottom:13px">GALMA CLUB PRIVÉ</div>
+    <div style="width:34px;height:1px;margin:0 auto 14px;background:linear-gradient(90deg,transparent,#d4af37,transparent)"></div>
+    <h1 style="margin:0 0 12px;font:500 clamp(25px,5.5vw,38px)/1.18 Georgia,'Times New Roman',serif;color:#f3d49a;text-shadow:0 2px 10px #000">Открытие клуба откладывается</h1>
+    <p style="margin:0 auto 10px;max-width:440px;font:16px/1.55 Georgia,'Times New Roman',serif;color:#eadbc5">У нас возникли временные проблемы со связью.</p>
+    <p style="margin:0;font:italic 15px/1.55 Georgia,'Times New Roman',serif;color:#cbb99f">Спасибо за понимание и поддержку.</p>
+    <div style="width:34px;height:1px;margin:17px auto 0;background:linear-gradient(90deg,transparent,#d4af37,transparent)"></div>
+  </div>
+</div>
+<script>
+(function(){
+  const params=new URLSearchParams(window.location.search);
+  window.galmaEarlyAccessLink=params.get('galma_access')==='1';
+  const splash=document.getElementById('splashScreen');
+  if(splash){splash.style.display=window.galmaEarlyAccessLink?'none':'flex';splash.setAttribute('aria-hidden',window.galmaEarlyAccessLink?'true':'false');}
+})();
+</script>
+
 <!-- БОКОВОЕ МЕНЮ СЛЕВА -->
 <div id="sideMenu" class="drawer hidden">
   <div class="drawer-head">
@@ -9482,7 +9504,8 @@ function normalizeLobbyMessage(m){
  const imageData=/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(rawImage)&&rawImage.length<=420000?rawImage:null;
  const metadata=m.metadata&&typeof m.metadata==='object'?m.metadata:{};
  const candidateUrl=String(m.imageUrl||metadata.imageUrl||rawImage||'');
- const imageUrl=/^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/galma-midnight-notes\/[a-zA-Z0-9/_-]+\.jpg(?:\?[^"'<> ]*)?$/i.test(candidateUrl)?candidateUrl:null;
+ const proxyCandidate=candidateUrl.replace(/^https:\/\/xglxikkyjmbtyctybvfq\.supabase\.co\/storage\/v1\/object\/public\//i,'https://galma-api.vercel.app/api/proxy/storage/v1/object/public/');
+ const imageUrl=/^https:\/\/(?:[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/|galma-api\.vercel\.app\/api\/proxy\/storage\/v1\/object\/public\/)galma-midnight-notes\/[a-zA-Z0-9/_-]+\.jpg(?:\?[^"'<> ]*)?$/i.test(proxyCandidate)?proxyCandidate:null;
  return {messageId,channel:'lobby',authorId,authorName,text,createdAt,expiresAt:null,mentions:Array.isArray(m.mentions)?m.mentions.map(String):[],kind:String(m.kind||'message'),replyToId:m.replyToId?String(m.replyToId):null,reactions:m.reactions&&typeof m.reactions==='object'?m.reactions:{},pinnedAt:Number(m.pinnedAt)||null,metadata,...(imageData?{img:imageData}:imageUrl?{img:imageUrl}:{}),id:authorId,s:authorName,t:text,ts:createdAt};
 }
 function loadLobbyMessages(){
@@ -9992,8 +10015,13 @@ function toggleMenu(s){
 })();
 
 (function initSplash(){
-  // Заглушка снята; обычный экран авторизации доступен всем посетителям.
-  window.galmaEarlyAccessLink=true;
+  const splash=$('splashScreen');
+  const main=$('mainWrap');
+  const open=window.galmaEarlyAccessLink===true;
+  if(main){main.inert=!open;main.setAttribute('aria-hidden',open?'false':'true');}
+  if(splash){splash.classList.toggle('hidden',open);splash.style.display=open?'none':'flex';splash.setAttribute('aria-hidden',open?'true':'false');}
+  if(open){setAuthMode('log');const registrationTab=$('authTabReg');if(registrationTab)registrationTab.style.display='none';}
+  const img=new Image();img.src='splash.webp';
 })();
 
 window.addEventListener('offline',()=>show('mOff'));
@@ -18634,6 +18662,21 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     }));
   };
   async function enterServerPlayer(player, waitForGiftGreetings=false) {
+    if(window.galmaEarlyAccessLink){
+      const allowedIds=new Set([
+        'a8f60528-510a-46cf-8d90-14aaa3c3ecce',
+        '219db643-6be7-4682-b20d-9c923a423d50',
+        '69f297a8-dbc1-4faf-a00b-c5faf66739c8',
+        '10e67b1a-1610-425d-b9ae-b70ae920cc9c',
+        '793edfa4-6b4f-43e1-9dda-4f18b0be8397'
+      ]);
+      if(!allowedIds.has(String(player&&player.id||''))){
+        try{await sb.auth.signOut({scope:'local'});}catch(signOutError){console.warn('Early-access session cleanup failed:',signOutError);}
+        hide('vClub');hide('vGame');show('vAuth');setAuthMode('log');
+        pop('Доступ до открытия','По этой ссылке клуб пока открыт только для пяти приглашённых участников.',true);
+        return false;
+      }
+    }
     // Only a successfully resolved player entry (login/signup/guest) clears the logout guard.
     try { localStorage.removeItem('galma_explicit_logout_v1'); } catch (storageError) { console.warn('Galma logout marker could not be cleared:', storageError); }
     const previousProfileId=me&&me.id?String(me.id):null;
@@ -18758,6 +18801,12 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const password = $('inPass').value;
     if (!nickname) return pop('Ошибка','У каждого гостя должно быть имя. Как к вам обращаться?',true);
     if (!password) return pop('Ошибка','Введите пароль',true);
+    if(window.galmaEarlyAccessLink){
+      const allowedNicks=new Set(['ари','ari','ворона','vorona','бублик','bublik','gros','mortyc137']);
+      const submitted=String(nickname||'').trim().toLocaleLowerCase('ru-RU');
+      if(authMode!=='log')return pop('Предварительное открытие','По специальной ссылке доступен только вход в существующий аккаунт.',true);
+      if(!allowedNicks.has(submitted))return pop('Доступ до открытия','До открытия клуба доступ разрешён только пяти приглашённым участникам.',true);
+    }
     if (authMode === 'reg' && password.length < 6) return pop('Пароль слишком короткий','Для регистрации пароль должен содержать не менее 6 символов.',true);
     if (galmaAuthRequestInFlight) return;
     // Unlock this exact media element during the submit tap, before auth awaits
@@ -19479,8 +19528,12 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if(sessionWatchTimer){clearInterval(sessionWatchTimer);sessionWatchTimer=null;}
     const oldUid=String(activeUid||me&&me.id||'');
     try{await sb.auth.signOut({scope:'local'});}catch(signOutError){console.warn('Galma local sign-out failed:',signOutError);}
+    if(curT){try{closeGalmaTableRealtime();}catch(e){}try{stopOpponentWait();stopPostGameClock();stopMatchReplyClock();}catch(e){}}
+    resetTableFullscreen();clearRegularTableSession();
+    curT=null;activeTableId=null;role='spectator';gameLive=false;moveBusy=false;
+    tbls=tbls.filter(t=>!t.serverBacked);
     activeUid=null;me=null;cur=null;isGuest=false;
-    if(typeof hide==='function'){hide('vClub');hide('vGame');hide('vLab');hide('mCard');hide('mPeek');hide('mPrev');}
+    if(typeof hide==='function'){hide('vClub');hide('vGame');hide('vLab');hide('mCard');hide('mPeek');hide('mPrev');hide('mRes');hide('mMatchReply');}
     if(typeof show==='function')show('vAuth');
     if(typeof setAuthMode==='function')setAuthMode('log');
     // A newer window/device owns this profile now; close this one silently.
@@ -19496,7 +19549,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       if(data===true){sessionFalseChecks=0;return;}
       // Only an explicit false is a session conflict. Empty/unknown responses are not proof.
       if(data!==false)return;
-      if(++sessionFalseChecks<5)return;
+      if(++sessionFalseChecks<2)return;
       // Safari can resume with a stale access token after a long device lock.
       // Refresh auth and confirm the server-side session claim before signing out.
       const refreshed=await sb.auth.refreshSession();
@@ -20342,6 +20395,14 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       closeGalmaTableRealtime();curT=null;activeTableId=null;gameLive=false;
       hide('vGame');$('mainWrap').classList.add('hall-wide');show('vClub');
       return;
+    }
+    // Keep a genuinely seated player on the board when routine hall polling
+    // or a delayed realtime event repaints the authoritative table snapshot.
+    if(stillSeated&&role==='player'){
+      hide('vClub');
+      $('mainWrap').classList.remove('hall-wide');
+      goTab('hall');
+      show('vGame');
     }
     if(wasStatus==='challenge'&&row.status==='waiting'&&stillMember){
       enterServerTable(row,stillSeated?'player':'spectator');
