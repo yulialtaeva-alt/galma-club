@@ -20375,7 +20375,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const previewRow=(rows||[]).find(x=>String(x.id)===String(previewTableId||'')||(previewTable&&String(x.id)===String(previewTable.serverId||'')));
     if(previewTableId&&previewRow&&previewRow.status==='closed'){hide('mPrev');hide('mConv');hide('mPeek');hide('mCasperRoster');previewTableId=null;}
     if(!curT||!curT.serverBacked)return;
-    const row=(rows||[]).find(x=>String(x.id)===String(curT.id));
+    const row=(rows||[]).find(x=>String(x.id)===String(curT.id)||String(x.id)===String(curT.serverId||''));
     if(!row)return;
     // Do not process status/seat actions from an older poll or delayed Realtime event.
     if(Number(row.revision||0)<Number(curT.serverRevision||0))return;
@@ -20472,7 +20472,16 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     }
   }
   window.galmaHandleTableRealtimeRow=async function(row){
-    if(!row||!curT||!curT.serverBacked||String(curT.id)!==String(row.id))return;
+    if(!row||!curT||!curT.serverBacked||
+       (String(curT.id)!==String(row.id)&&String(curT.serverId||'')!==String(row.id)))return;
+    const uid=String(me&&me.id||'');
+    const seated=uid&&(String(row.player1_id||'')===uid||String(row.player2_id||'')===uid);
+    // If the server confirms this account is seated but the local view is still
+    // the hall (or a spectator view), restore the actual player board immediately.
+    if(seated&&row.status==='playing'&&$('vGame').classList.contains('hidden')){
+      enterServerTable(row,'player');
+      return;
+    }
     // Acceptance/decline/cancellation must move this device out of the
     // invitation overlay immediately, not merely repaint the hall card/avatar.
     if(matchInvitePending&&row.status!=='challenge'){
