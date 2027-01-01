@@ -50,6 +50,7 @@ export class HallManager{
     });
     await this.#touchPresence();
     await this.refresh("enter");
+    if(!this.#active)return;
     this.#refreshTimer=setInterval(()=>{if(this.#active&&!document.hidden)void this.refresh("safety")},28000);
     this.#presenceTimer=setInterval(()=>{if(this.#active&&!document.hidden)void this.#touchPresence()},60000);
   }
