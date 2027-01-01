@@ -11745,6 +11745,9 @@ async function sitAtCurrentTable(){
     myCol=target.p1?2:1;if(myCol===1)target.p1='me';else target.p2='me';
   }
   target.sp=(target.sp||[]).filter(x=>x!=='me');role='player';vSide=target.isBotPractice===true?1:myCol;activeTableId=target.id;
+  /* A spectator taking a seat must switch from the hall view to the game view,
+     just like the normal joinTable path. */
+  hide('vClub');$('mainWrap').classList.remove('hall-wide');goTab('hall');show('vGame');applyBoardTheme();
   if(target.p1&&target.p2){st.waitDeadline=0;waitOpponentDeadline=0;st.board=boardForTable(target);st.turn=1;st.m1=0;st.m2=0;st.tms={t1:target.tSec,r1:target.rSec,t2:target.tSec,r2:target.rSec};}
   else{st.waitDeadline=Date.now()+300000;waitOpponentDeadline=st.waitDeadline;st.gameLive=false;}
   loadTableState(target);if(target.p1&&target.p2&&wasWaiting){st.waitDeadline=priorWaitDeadline;waitOpponentDeadline=priorWaitDeadline;}drawBoard();updRole();
@@ -30476,6 +30479,17 @@ window.GalmaNavigationAPI = Object.freeze({
     pointer-events:none!important;
     background:rgba(211,164,101,.36)!important;
   }
+}
+</style>
+
+<style id="galma-match-invite-modal-above-board-20270101">
+/* Keep the match invitation above every board/layout stacking context. */
+#mMatchReply{
+  position:fixed!important;inset:0!important;
+  z-index:2147483646!important;
+}
+#mMatchReply>.modal-win{
+  position:relative!important;z-index:2147483647!important;
 }
 </style>
 </body>
