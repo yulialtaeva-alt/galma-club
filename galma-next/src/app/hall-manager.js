@@ -41,6 +41,7 @@ export class HallManager{
     const client=this.#sessions.client,session=this.#sessions.session;
     if(!client||!session?.user?.id)return;
     this.#active=true;this.#user=session.user;
+    if(this.#activeTableId){const seated=this.#store.tables.find(row=>String(row.id)===this.#activeTableId);if(seated)this.#openTable(seated,"Вы вернулись к своему столу.")}
     this.#realtime=new RealtimeManager(client);
     this.#realtime.subscribeTables((event,payload)=>{
       this.#pendingRealtimeEvents.push({event,payload});
@@ -78,6 +79,7 @@ export class HallManager{
       this.#pendingRealtimeEvents.splice(0,eventCursor+arrivedDuringRead.length);
       await this.#loadOnlineRoster();
       await this.#hydrate((data||[]).flatMap(row=>[row.player1_id,row.player2_id,...(row.spectators||[])]));
+      if(!this.#activeTableId){const uid=String(this.#user?.id||"");const seated=this.#store.tables.find(row=>String(row.player1_id||"")===uid||String(row.player2_id||"")===uid);if(seated)this.#openTable(seated,"Сервер восстановил вашу посадку за столом.")}
       const status=$("#hall-status");if(status)status.textContent="Зал обновлён";
       console.info("Galma Next hall sync",{reason,tables:(data||[]).length,players:this.#store.players.length});
     }catch(error){
