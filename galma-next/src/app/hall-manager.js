@@ -78,7 +78,7 @@ export class HallManager{
       arrivedDuringRead.forEach(({event,payload})=>this.#store.applyRealtime(event,payload));
       this.#pendingRealtimeEvents.splice(0,eventCursor+arrivedDuringRead.length);
       await this.#loadOnlineRoster();
-      await this.#hydrate((data||[]).flatMap(row=>[row.player1_id,row.player2_id,...(row.spectators||[])]));
+      await this.#hydrate(this.#store.tables.flatMap(row=>[row.player1_id,row.player2_id,...(row.spectators||[])]));
       if(!this.#activeTableId){const uid=String(this.#user?.id||"");const seated=this.#store.tables.find(row=>String(row.player1_id||"")===uid||String(row.player2_id||"")===uid);if(seated)this.#openTable(seated,"Сервер восстановил вашу посадку за столом.")}
       const status=$("#hall-status");if(status)status.textContent="Зал обновлён";
       console.info("Galma Next hall sync",{reason,tables:(data||[]).length,players:this.#store.players.length});
