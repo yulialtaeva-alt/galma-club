@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="./css/shell.css">
   <link rel="stylesheet" href="./css/background.css">
   <link rel="stylesheet" href="./css/components.css">
+  <link rel="stylesheet" href="./css/hall.css">
   <script defer src="./src/vendor/supabase.min.js"></script>
   <script type="module" src="./src/app/bootstrap.js"></script>
 </head>
@@ -131,12 +132,41 @@
     </nav>
 
     <main class="club-main">
-      <section class="panel panel--intro" id="section-view" aria-live="polite">
-        <p class="club-kicker">GALMA CLUB PRIVÉ</p>
-        <h1 class="club-title">Наш клуб. Наш ход.</h1>
-        <p class="club-subtitle">Авторизация прошла успешно. Следующий этап — перенос клубных разделов.</p>
+      <section id="section-view" class="section-view" aria-live="polite">
+        <div id="hall-content">
+          <section class="hall-welcome panel panel--quiet">
+            <div><p class="club-kicker">GALMA CLUB PRIVÉ</p><h1 class="club-title">Игровой зал</h1><p class="club-subtitle">Открытые столы и участники за ними.</p></div>
+            <div class="hall-summary"><span><b id="hall-count">0</b><small>столов</small></span><span><b id="players-online">0</b><small>игроков</small></span></div>
+          </section>
+          <div class="hall-actions"><button class="button button--primary button--wide" type="button" data-action="create">＋ Создать стол</button></div>
+          <p id="hall-status" class="hall-status" role="status" aria-live="polite">Подключаем зал…</p>
+          <div id="hall-tables" class="hall-tables-grid" aria-live="polite"></div>
+        </div>
+        <section id="table-screen" class="table-screen panel" hidden>
+          <p class="club-kicker">GALMA CLUB PRIVÉ · СТОЛ</p><h1 id="table-screen-title" class="club-title">Игровой стол</h1>
+          <p id="table-screen-message" class="club-subtitle"></p><p class="table-screen-id">ID стола: <code id="table-screen-id"></code></p>
+          <div class="table-screen-placeholder">Игровая доска подключается следующим этапом.</div>
+          <button class="button button--primary button--wide" type="button" data-action="leave">Встать / Выйти из-за стола</button>
+        </section>
       </section>
     </main>
+    <dialog id="mCreate" class="overlay overlay--wide" aria-labelledby="create-title">
+      <div class="overlay__close-row"><button class="icon-button" type="button" data-overlay-close aria-label="Закрыть">×</button></div>
+      <div class="overlay__content">
+        <p class="club-kicker">GALMA CLUB PRIVÉ</p><h2 id="create-title">Создать стол</h2>
+        <form id="create-table-form" class="create-table-form">
+          <label>Режим расстановки<select id="create-mode" class="control"><option value="m3x3">Квадрат 3×3</option><option value="m3x4" selected>Прямоугольник 3×4</option><option value="tri">Треугольник</option></select></label>
+          <label>Контроль времени<select id="create-time" class="control"><option value="5|1">Молния · 5с + 1м</option><option value="10|2" selected>Блиц · 10с + 2м</option><option value="15|3">Рапид · 15с + 3м</option><option value="20|5">Классика · 20с + 5м</option></select></label>
+          <label>Стартовый цвет<select id="create-color" class="control"><option value="1">Белые · Перламутр</option><option value="2">Чёрные · Изумруд</option></select></label>
+          <label>Правило покидания дома<select id="create-home" class="control"><option value="30">До 30-го хода</option><option value="40" selected>До 40-го хода</option></select></label>
+          <button class="button button--primary button--wide" type="submit">Создать стол</button>
+        </form>
+      </div>
+    </dialog>
+    <dialog id="table-preview" class="overlay" aria-labelledby="preview-title">
+      <div class="overlay__close-row"><button class="icon-button" type="button" data-overlay-close aria-label="Закрыть">×</button></div>
+      <div class="overlay__content"><p class="club-kicker">GALMA CLUB PRIVÉ</p><h2 id="preview-title">Стол</h2><p id="preview-description" class="club-subtitle"></p><button id="preview-join" class="button button--primary button--wide" type="button" data-action="join">Сесть</button></div>
+    </dialog>
     <footer class="club-footer">GALMA CLUB PRIVÉ · Традиции · Игра · Уважение</footer>
   </div>
 </body>
