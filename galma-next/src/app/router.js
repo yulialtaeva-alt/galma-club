@@ -1,2 +1,80 @@
-const pages={hall:["Главный зал","Новый зал будет подключён отдельным этапом. Старый клуб продолжает работать."],tournaments:["Турниры","Раздел в подготовке."],leagues:["Лиги","Раздел в подготовке."],rating:["Рейтинг","Раздел в подготовке."],challenges:["Вызовы","Раздел в подготовке."],gazette:["Новости и Газета","Раздел в подготовке."],observatory:["Обсерватория","Раздел в подготовке."],gambit:["Гамбит","Раздел в подготовке."]};
-export function initRouter(){const nav=document.querySelector("#section-nav"),view=document.querySelector("#section-view");function render(){const key=location.hash.slice(1)||"hall";const [title,description]=pages[key]||pages.hall;nav.querySelectorAll("[data-route]").forEach(a=>a.classList.toggle("is-active",a.dataset.route===key));const box=document.createElement("div");box.className="hall-placeholder";const eyebrow=document.createElement("span");eyebrow.className="eyebrow";eyebrow.textContent=key==="hall"?"ГЛАВНЫЙ ЗАЛ":"РАЗДЕЛ КЛУБА";const h=document.createElement("h2");h.textContent=title;const p=document.createElement("p");p.textContent=description;box.append(eyebrow,h,p);if(key!=="hall"){const badge=document.createElement("span");badge.className="status-pill";badge.textContent="Раздел в подготовке";box.append(badge)}view.replaceChildren(box)}window.addEventListener("hashchange",render);render()}
+const pages={
+  hall:["Главный зал","Игровой зал будет подключён отдельным этапом. Здесь сохраняется место для привычной ленты игровых столов."],
+  observatory:["Обсерватория","Разбор позиций и записи партий будут перенесены отдельным этапом."],
+  lounge:["Клубная гостиная","Общий чат и беседы будут подключены отдельным этапом."],
+  tournaments:["Турниры","Клубные состязания будут перенесены отдельным этапом."],
+  championships:["Чемпионаты","Раздел доступен после отдельного подключения."],
+  history:["История клуба","Люди, события и достижения будут перенесены отдельным этапом."],
+  rating:["Топ-20","Рейтинг участников будет перенесён отдельным этапом."],
+  rules:["Правила клуба","Форматы и регламент будут перенесены отдельным этапом."],
+  support:["Поддержка клуба","Вопросы и помощь будут подключены отдельным этапом."],
+  headquarters:["Штаб клуба","Административный раздел."]
+};
+
+export function initRouter(){
+  const drawer=document.querySelector("#sideMenu");
+  const backdrop=document.querySelector("#drawer-backdrop");
+  const openButton=document.querySelector("#menu-open");
+  const closeButton=document.querySelector("#menu-close");
+  const view=document.querySelector("#section-view");
+  if(!drawer||!backdrop||!openButton||!closeButton||!view)return;
+
+  let returnFocus=null;
+  function setMenuOpen(open){
+    drawer.hidden=!open;
+    backdrop.hidden=!open;
+    drawer.setAttribute("aria-hidden",String(!open));
+    openButton.setAttribute("aria-expanded",String(open));
+    document.body.classList.toggle("nav-open",open);
+    if(open){
+      returnFocus=document.activeElement;
+      closeButton.focus();
+    }else if(returnFocus instanceof HTMLElement){
+      returnFocus.focus();
+    }
+  }
+
+  function render(){
+    const requested=location.hash.slice(1)||"hall";
+    const key=Object.hasOwn(pages,requested)?requested:"hall";
+    const [title,description]=pages[key];
+    drawer.querySelectorAll("[data-route]").forEach(link=>{
+      const active=link.dataset.route===key;
+      link.classList.toggle("active",active);
+      if(active)link.setAttribute("aria-current","page");
+      else link.removeAttribute("aria-current");
+    });
+    const box=document.createElement("div");
+    box.className="hall-placeholder";
+    const eyebrow=document.createElement("span");
+    eyebrow.className="eyebrow";
+    eyebrow.textContent=key==="hall"?"ГЛАВНЫЙ ЗАЛ":"РАЗДЕЛ КЛУБА";
+    const heading=document.createElement("h1");
+    heading.textContent=title;
+    const paragraph=document.createElement("p");
+    paragraph.textContent=description;
+    box.append(eyebrow,heading,paragraph);
+    if(key!=="hall"){
+      const badge=document.createElement("span");
+      badge.className="status-pill";
+      badge.textContent="Перенос раздела";
+      box.append(badge);
+    }
+    view.replaceChildren(box);
+  }
+
+  openButton.addEventListener("click",()=>setMenuOpen(true));
+  closeButton.addEventListener("click",()=>setMenuOpen(false));
+  backdrop.addEventListener("click",()=>setMenuOpen(false));
+  drawer.addEventListener("click",event=>{
+    const link=event.target.closest("[data-route]");
+    if(!link)return;
+    setMenuOpen(false);
+    if(link.hash===location.hash)render();
+  });
+  document.addEventListener("keydown",event=>{
+    if(event.key==="Escape"&&!drawer.hidden)setMenuOpen(false);
+  });
+  window.addEventListener("hashchange",render);
+  render();
+}
