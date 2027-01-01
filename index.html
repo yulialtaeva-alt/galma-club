@@ -19490,7 +19490,6 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       // is hidden, even if curT still points at that server table.
       if(!curT||!curT.serverBacked||$('vGame').classList.contains('hidden')){
         const activeRows=serverRows.filter(t=>
-          !locallyExitedServerTables.has(String(t.id))&&
           (t.p1==='me'||t.p2==='me'||(t.sp||[]).includes('me'))
         );
         const priority={playing:0,challenge:1,postgame:2,waiting:3};
@@ -19498,7 +19497,12 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         const active=activeRows[0];
         if(active){
           const row=syncedRows.find(x=>String(x.id)===String(active.serverId));
-          if(row)enterServerTable(row,(active.p1==='me'||active.p2==='me')?'player':'spectator');
+          if(row){
+            // A fresh authoritative row still seats this account. Clear a stale
+            // local-exit guard so a hidden board can be restored after challenge acceptance.
+            if(active.p1==='me'||active.p2==='me')locallyExitedServerTables.delete(String(active.serverId));
+            enterServerTable(row,(active.p1==='me'||active.p2==='me')?'player':'spectator');
+          }
         }else if(curT&&curT.serverBacked){
           // The server has closed the expired post-game table. Dismiss its unconfirmed
           // result window and stop waiting for a confirmation that can no longer arrive.
