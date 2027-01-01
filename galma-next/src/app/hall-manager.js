@@ -54,7 +54,7 @@ export class HallManager{
     await this.refresh("enter");
     if(!this.#active)return;
     this.#refreshTimer=setInterval(()=>{if(this.#active&&!document.hidden)void this.refresh("safety")},28000);
-    this.#presenceTimer=setInterval(()=>{if(this.#active&&!document.hidden)void this.#touchPresence()},60000);
+    this.#presenceTimer=setInterval(()=>{if(this.#active&&!document.hidden){void this.#touchPresence();void this.#loadOnlineRoster()}},60000);
   }
 
   deactivate(){
@@ -78,7 +78,7 @@ export class HallManager{
       this.#store.replaceTables(data||[]);
       arrivedDuringRead.forEach(({event,payload})=>this.#store.applyRealtime(event,payload));
       this.#pendingRealtimeEvents.splice(0,eventCursor+arrivedDuringRead.length);
-      await this.#loadOnlineRoster();
+      if(reason!=="safety")await this.#loadOnlineRoster();
       await this.#hydrate(this.#store.tables.flatMap(row=>[row.player1_id,row.player2_id,...(row.spectators||[])]));
       if(!this.#activeTableId){const uid=String(this.#user?.id||"");const seated=this.#store.tables.find(row=>String(row.player1_id||"")===uid||String(row.player2_id||"")===uid);if(seated)this.#openTable(seated,"Сервер восстановил вашу посадку за столом.")}
       const status=$("#hall-status");if(status)status.textContent="Зал обновлён";
