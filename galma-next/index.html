@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#18090d">
+  <title>GALMA Club Privé — новая архитектура</title>
+  <link rel="preload" as="image" href="../hall.webp">
+  <link rel="preload" as="image" href="../novogodniy-fon-dlya-zala-landscape.webp" media="(orientation: landscape)">
+  <link rel="preload" as="image" href="../novogodniy-fon-dlya-zala-portrait.webp" media="(orientation: portrait)">
+  <link rel="stylesheet" href="./css/tokens.css">
+  <link rel="stylesheet" href="./css/layout.css">
+  <link rel="stylesheet" href="./css/overlay.css">
+  <link rel="stylesheet" href="./css/responsive.css">
+  <script defer src="./src/vendor/supabase.min.js"></script>
+  <script type="module" src="./src/app/bootstrap.js"></script>
+</head>
+<body>
+  <div class="club-shell">
+    <header class="club-header">
+      <a class="brand" href="#hall" aria-label="GALMA Club Privé">
+        <img src="../logo.webp" alt="" class="brand__logo">
+        <span><strong>GALMA</strong><small>CLUB PRIVÉ</small></span>
+      </a>
+      <div class="header-status" id="session-status" role="status">Подключение не выполнено</div>
+      <button class="button button--quiet" id="auth-open" type="button">Войти</button>
+    </header>
+    <main class="club-main">
+      <section class="welcome-panel" aria-labelledby="welcome-title">
+        <p class="eyebrow">GALMA CLUB PRIVÉ</p>
+        <h1 id="welcome-title">Наш клуб. Наш ход.</h1>
+        <p>Тихое место для красивой игры, общения и клубных историй.</p>
+      </section>
+      <nav class="section-nav" aria-label="Разделы клуба" id="section-nav">
+        <a href="#hall" data-route="hall" class="is-active">Зал</a>
+        <a href="#tournaments" data-route="tournaments">Турниры</a>
+        <a href="#leagues" data-route="leagues">Лиги</a>
+        <a href="#rating" data-route="rating">Рейтинг</a>
+        <a href="#challenges" data-route="challenges">Вызовы</a>
+        <a href="#gazette" data-route="gazette">Новости / Газета</a>
+        <a href="#observatory" data-route="observatory">Обсерватория</a>
+        <a href="#gambit" data-route="gambit">Гамбит</a>
+      </nav>
+      <section class="section-view" id="section-view" aria-live="polite">
+        <div class="hall-placeholder">
+          <span class="eyebrow">ГЛАВНЫЙ ЗАЛ</span>
+          <h2>Добро пожаловать домой</h2>
+          <p>Новая версия клуба готовится. Старый зал продолжает работать отдельно.</p>
+          <span class="status-pill">Каркас этапа 1</span>
+        </div>
+      </section>
+    </main>
+    <footer class="club-footer"><span>GALMA CLUB PRIVÉ</span><span>Традиции · Игра · Уважение</span></footer>
+  </div>
+  <dialog class="overlay" id="auth-dialog" aria-labelledby="auth-title">
+    <form method="dialog" class="overlay__close-row"><button class="icon-button" aria-label="Закрыть" value="cancel">×</button></form>
+    <div class="overlay__content">
+      <p class="eyebrow">ВОЗВРАЩЕНИЕ В КЛУБ</p>
+      <h2 id="auth-title">Вход в Galma</h2>
+      <form id="login-form" class="auth-form">
+        <label>Электронная почта<input name="email" type="email" autocomplete="username" required></label>
+        <label>Пароль<input name="password" type="password" autocomplete="current-password" required></label>
+        <button class="button" type="submit">Войти</button>
+      </form>
+      <button class="button button--quiet button--wide" id="guest-login" type="button">Продолжить как гость</button>
+      <p class="form-message" id="auth-message" role="status"></p>
+    </div>
+  </dialog>
+</body>
+</html>
