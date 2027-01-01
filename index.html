@@ -18046,7 +18046,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   function startGalmaPresenceHeartbeat() {
     if (galmaPresenceHeartbeatTimer) return;
     touchGalmaPresence();
-    galmaPresenceHeartbeatTimer = setInterval(touchGalmaPresence, 30000);
+    galmaPresenceHeartbeatTimer = setInterval(touchGalmaPresence, 60000);
   }
   window.galmaTouchPresenceNow = touchGalmaPresence;
   window.galmaResetPresenceHeartbeat = () => { galmaPresenceHeartbeatBusy = false; };
@@ -18060,7 +18060,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   // to the tab. Table Realtime alone does not refresh the profiles roster.
   setInterval(() => {
     if (me && me.id && !isGuest && !document.hidden) loadRegisteredPlayers();
-  }, 12000);
+  }, 30000);
   window.addEventListener('focus', () => {
     if (me && me.id && !isGuest) loadRegisteredPlayers();
   });
