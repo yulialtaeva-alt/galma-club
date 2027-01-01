@@ -19530,7 +19530,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if(me&&String(me.id)===uid){refreshServerHall();return;}
     if(attempt<40)setTimeout(()=>waitForPlayer(uid,attempt+1),250);
   }
-  let sessionWatchTimer=null,sessionKickout=false,sessionWatchStartedAt=0,sessionFalseChecks=0;
+  let sessionWatchTimer=null,sessionKickout=false,sessionWatchStartedAt=0,sessionFalseChecks=0,galmaTabConflictHandled=false;
   // One active Galma tab per account in this browser. Supabase session_id
   // already arbitrates separate devices; this marker also covers tabs sharing one auth token.
     async function closeGalmaForSecondLogin(){
@@ -19718,6 +19718,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if(activeUid===uid&&channel){ensureHallPolling();return;}
     if(channel){sb.removeChannel(channel);channel=null;}
     activeUid=uid;
+    galmaTabConflictHandled=false;sessionKickout=false;sessionFalseChecks=0;
     const hallChannel=sb.channel('galma-server-hall-'+uid);
     channel=hallChannel;
     hallChannel.on('postgres_changes',{event:'*',schema:'public',table:'galma_tables'},payload=>{
