@@ -69,11 +69,30 @@ export function initRouter(){
   drawer.addEventListener("click",event=>{
     const link=event.target.closest("[data-route]");
     if(!link)return;
+    event.preventDefault();
+    const destination=link.getAttribute("href");
     setMenuOpen(false);
-    if(link.hash===location.hash)render();
+    if(destination===location.hash)render();
+    else location.hash=destination;
   });
   document.addEventListener("keydown",event=>{
-    if(event.key==="Escape"&&!drawer.hidden)setMenuOpen(false);
+    if(drawer.hidden)return;
+    if(event.key==="Escape"){
+      event.preventDefault();
+      setMenuOpen(false);
+      return;
+    }
+    if(event.key!=="Tab")return;
+    const focusable=[...drawer.querySelectorAll('a[href]:not([hidden]),button:not([disabled]):not([hidden])')];
+    if(!focusable.length)return;
+    const first=focusable[0],last=focusable[focusable.length-1];
+    if(event.shiftKey&&document.activeElement===first){
+      event.preventDefault();
+      last.focus();
+    }else if(!event.shiftKey&&document.activeElement===last){
+      event.preventDefault();
+      first.focus();
+    }
   });
   window.addEventListener("hashchange",render);
   render();
