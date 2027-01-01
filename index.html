@@ -20405,8 +20405,15 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       hide('vGame');$('mainWrap').classList.add('hall-wide');show('vClub');
       return;
     }
+    // A confirmed first-seat challenge becomes a live game on the server.
+    // Open the board immediately for the seated initiator as well as the accepter;
+    // otherwise the initiator can remain stranded in the hall after acceptance.
+    if(wasStatus==='challenge'&&row.status==='playing'&&stillSeated){
+      enterServerTable(row,'player');
+      return;
+    }
     // Keep a genuinely seated player on the board when routine hall polling
-    // or a delayed realtime event repaints the authoritative table snapshot.
+    // or a delayed Realtime event repaints the authoritative table snapshot.
     if(stillSeated&&role==='player'){
       hide('vClub');
       $('mainWrap').classList.remove('hall-wide');
@@ -20473,6 +20480,13 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       return;
     }
     if(role==='spectator'&&!row.player1_id&&!row.player2_id){syncServerActive([row]);return;}
+    // The silent initiator has no reply modal (and therefore no pending-invite
+    // flag). Route the challenge -> playing transition through the authoritative
+    // state handler so it opens the board instead of only queuing move history.
+    if(curT.serverStatus==='challenge'&&row.status==='playing'){
+      syncServerActive([row]);
+      return;
+    }
     if(['playing','postgame'].includes(String(row.status))&&row.state&&row.state.match_id){
       // Wait briefly for the matching move INSERT, then animate from that
       // realtime payload instead of painting the final board before history loads.
