@@ -19212,12 +19212,29 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       if (error) throw error;
       const user = data && data.session && data.session.user;
       if (!user) return;
-      // Opening Galma with a previously saved Supabase session is a new device
-      // handoff too. Claim it before loading the profile or enabling table actions.
-      const { error: claimError } = await withGalmaTimeout(
-        sb.rpc('galma_claim_active_session'), 20000, 'подключение сохранённой сессии'
-      );
-      if (claimError) throw claimError;
+      // A reload on the same device must restore the existing session, not
+      // claim it as a new device and steal the profile back from a newer login.
+      // Only a genuinely new sign-in claims the active session in the login flow.
+      if (user.is_anonymous === true) {
+        // Guest profiles use their profile UUID as the active-session marker.
+        const { error: guestClaimError } = await withGalmaTimeout(
+          sb.rpc('galma_claim_active_session'), 20000, 'восстановление гостевой сессии'
+        );
+        if (guestClaimError) throw guestClaimError;
+      } else {
+        const { data: sessionIsActive, error: sessionCheckError } = await withGalmaTimeout(
+          sb.rpc('galma_check_active_session'), 20000, 'проверка сохранённой сессии'
+        );
+        if (sessionCheckError) throw sessionCheckError;
+        if (sessionIsActive !== true) {
+          // Another device has already claimed this profile. Do not silently
+          // take it back during a page reload; return to the login screen.
+          try { await sb.auth.signOut({ scope: 'local' }); } catch (signOutError) {
+            console.warn('Galma replaced session cleanup failed:', signOutError);
+          }
+          return;
+        }
+      }
       const player = await fetchOwnPlayer(user.id);
       await enterServerPlayer(player);
     } catch (error) {
