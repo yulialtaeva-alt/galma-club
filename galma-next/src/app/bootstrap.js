@@ -14,4 +14,4 @@ submit.addEventListener("click",async()=>{if(busy)return;const nick=$("inNick").
 $("guest-open").addEventListener("click",()=>{$("mGuestRules").hidden=false});
 $("guest-register").addEventListener("click",()=>{$("mGuestRules").hidden=true;setMode("reg")});
 guestAccept.addEventListener("click",async()=>{if(busy)return;clearError();setBusy(true,"Открываем гостевой доступ…");try{const result=await sessions.signInAsGuest();$("mGuestRules").hidden=true;entered(result,true)}catch(error){$("mGuestRules").hidden=true;showError(error,"гостевой вход")}finally{setBusy(false)}});
-setMode("reg");
+setMode("reg");setBusy(true,"Проверяем сессию…");(async()=>{try{const session=await sessions.restoreSession();if(session)entered({session},session.user?.is_anonymous===true)}catch(error){showError(error,"восстановление сохранённой сессии")}finally{setBusy(false)}})();
