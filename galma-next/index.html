@@ -57,13 +57,24 @@
     <div class="overlay__content">
       <p class="eyebrow">ВОЗВРАЩЕНИЕ В КЛУБ</p>
       <h2 id="auth-title">Вход в Galma</h2>
+      <div class="auth-tabs" role="tablist" aria-label="Режим авторизации">
+        <button class="auth-tab is-active" id="auth-register-tab" type="button" role="tab" aria-selected="true">Регистрация</button>
+        <button class="auth-tab" id="auth-login-tab" type="button" role="tab" aria-selected="false">Вход</button>
+      </div>
       <form id="login-form" class="auth-form">
-        <label>Электронная почта<input name="email" type="email" autocomplete="username" required></label>
-        <label>Пароль<input name="password" type="password" autocomplete="current-password" required></label>
-        <button class="button" type="submit">Войти</button>
+        <label for="auth-nickname" id="nickname-label">Какой ваш ник войдёт в историю клуба?</label>
+        <input id="auth-nickname" name="nickname" type="text" maxlength="12" autocomplete="username" placeholder="Ваш никнейм" required>
+        <div id="registration-extra">
+          <label for="auth-display-name">Ваше имя (необязательно)</label>
+          <input id="auth-display-name" name="displayName" type="text" autocomplete="name" placeholder="Ваше имя">
+        </div>
+        <label for="auth-password">Пароль *</label>
+        <input id="auth-password" name="password" type="password" autocomplete="current-password" placeholder="Введите пароль" required>
+        <p class="auth-hint" id="auth-hint">Для регистрации пароль должен содержать не менее 6 символов.</p>
+        <button class="button button--wide" id="auth-submit" type="submit">Стать своим</button>
       </form>
-      <button class="button button--quiet button--wide" id="guest-login" type="button">Продолжить как гость</button>
-      <p class="form-message" id="auth-message" role="status"></p>
+      <button class="button button--quiet button--wide guest-button" id="guest-login" type="button">Войти инкогнито</button>
+      <p class="form-message" id="auth-message" role="status" aria-live="polite"></p>
     </div>
   </dialog>
 </body>
