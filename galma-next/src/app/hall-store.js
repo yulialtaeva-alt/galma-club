@@ -8,7 +8,7 @@ export class HallStore extends EventTarget{
   replaceTables(rows){this.#tables.clear();for(const row of rows||[])if(row?.id&&row.status!=="closed")this.#tables.set(String(row.id),row);this.#emit("tables")}
   applyRealtime(event,payload){const row=event==="DELETE"?payload?.old:payload?.new;if(!row?.id)return;const id=String(row.id);if(event==="DELETE"||row.status==="closed")this.#tables.delete(id);else this.#tables.set(id,row);this.#emit("tables",{event,id})}
   upsertTable(row){if(!row?.id)return;const id=String(row.id);if(row.status==="closed")this.#tables.delete(id);else this.#tables.set(id,row);this.#emit("tables",{id})}
-  removeTable(id){this.#tables.delete(String(id));this.#rebuildTablePlayers();this.#emit("tables",{id:String(id)})}
+  removeTable(id){this.#tables.delete(String(id));this.#emit("tables",{id:String(id)})}
   replacePlayers(list){this.#players.clear();for(const player of list||[])if(player?.id){const id=String(player.id);if(!this.#players.has(id))this.#players.set(id,{...player,id})}this.#emit("players")}
   #emit(kind,detail={}){this.dispatchEvent(new CustomEvent("change",{detail:{kind,...detail}}))}
 }
