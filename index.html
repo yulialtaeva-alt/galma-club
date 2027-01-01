@@ -17606,22 +17606,26 @@ const galmaAuthStorage = {
     if (Object.prototype.hasOwnProperty.call(galmaAuthMemoryStorage, key)) return galmaAuthMemoryStorage[key];
     try {
       const value = window.localStorage.getItem(key);
-      if (value !== null) galmaAuthMemoryStorage[key] = value;
-      return value;
-    } catch (error) {
-      return null;
-    }
+      if (value !== null) { galmaAuthMemoryStorage[key] = value; return value; }
+    } catch (error) {}
+    try {
+      const fallback = window.sessionStorage.getItem(key);
+      if (fallback !== null) { galmaAuthMemoryStorage[key] = fallback; return fallback; }
+    } catch (error) {}
+    return null;
   },
   setItem(key, value) {
     const text = String(value);
     galmaAuthMemoryStorage[key] = text;
-    try { window.localStorage.setItem(key, text); } catch (error) {
-      console.warn('Galma auth session could not be persisted by this browser; keeping it for this tab:', error);
-    }
+    let persisted=false;
+    try { window.localStorage.setItem(key, text); persisted=true; } catch (error) {}
+    try { window.sessionStorage.setItem(key, text); persisted=true; } catch (error) {}
+    if(!persisted)console.warn('Galma auth session could not be persisted by this browser; keeping it for this tab.');
   },
   removeItem(key) {
     delete galmaAuthMemoryStorage[key];
     try { window.localStorage.removeItem(key); } catch (error) {}
+    try { window.sessionStorage.removeItem(key); } catch (error) {}
   }
 };
 // Route Supabase HTTP requests through the Vercel proxy. Realtime uses its own
@@ -19198,7 +19202,10 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
 
   };
 
+  let restoreServerSessionInFlight=false;
   async function restoreServerSession() {
+    if(restoreServerSessionInFlight)return;
+    restoreServerSessionInFlight=true;
     try {
       // Respect an explicit logout even if iOS/Supabase still exposes a cached session.
       try { if (localStorage.getItem('galma_explicit_logout_v1') === '1') return; } catch (storageError) { console.warn('Galma logout marker could not be read:', storageError); }
@@ -19232,9 +19239,13 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         return;
       }
       console.warn('Galma account restore needs sign-in:',reason);
+    } finally {
+      restoreServerSessionInFlight=false;
     }
   }
   restoreServerSession();
+  window.addEventListener('online',()=>{if(!me)restoreServerSession();});
+  window.addEventListener('pageshow',()=>{if(!me)restoreServerSession();});
 })();
 </script>
 
@@ -19550,15 +19561,13 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       // Only an explicit false is a session conflict. Empty/unknown responses are not proof.
       if(data!==false)return;
       if(++sessionFalseChecks<2)return;
-      // Safari can resume with a stale access token after a long device lock.
-      // Refresh auth and confirm the server-side session claim before signing out.
-      const refreshed=await sb.auth.refreshSession();
-      if(refreshed&&refreshed.error){console.warn('Galma session refresh deferred:',refreshed.error);return;}
+      // Two explicit server-side false results mean another device has claimed
+      // this profile. Do not refresh the old token here: a failed refresh used
+      // to leave the superseded device looking online but unable to act.
       const confirmation=await sb.rpc('galma_check_active_session');
       if(confirmation.error){console.warn('Galma active-session confirmation deferred:',confirmation.error);return;}
       if(confirmation.data===true){sessionFalseChecks=0;return;}
       if(confirmation.data!==false)return;
-      // A newer login has claimed this account on another device.
       await closeGalmaForSecondLogin();
     }catch(error){console.warn('Galma active-session check failed:',error);}
   }
