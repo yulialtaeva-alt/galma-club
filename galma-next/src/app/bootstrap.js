@@ -1,91 +1,17 @@
 import{SessionCoordinator}from "../auth/session-coordinator.js";
-import{initRouter}from "./router.js";
-import{OverlayManager}from "./overlay-manager.js";
-
-const sessions=new SessionCoordinator();
-window.galmaNext=Object.freeze({sessions,overlays:OverlayManager});
-initRouter();
-
-const status=document.querySelector("#session-status");
-const dialog=document.querySelector("#auth-dialog");
-const message=document.querySelector("#auth-message");
-const authForm=document.querySelector("#login-form");
-const nickname=document.querySelector("#auth-nickname");
-const displayName=document.querySelector("#auth-display-name");
-const password=document.querySelector("#auth-password");
-const submit=document.querySelector("#auth-submit");
-const registerTab=document.querySelector("#auth-register-tab");
-const loginTab=document.querySelector("#auth-login-tab");
-const registrationExtra=document.querySelector("#registration-extra");
-const nicknameLabel=document.querySelector("#nickname-label");
-const hint=document.querySelector("#auth-hint");
-let authMode="reg",authBusy=false;
-
-function setAuthMode(mode){
- authMode=mode;
- const registering=mode==="reg";
- registerTab.classList.toggle("is-active",registering);
- loginTab.classList.toggle("is-active",!registering);
- registerTab.setAttribute("aria-selected",String(registering));
- loginTab.setAttribute("aria-selected",String(!registering));
- registrationExtra.hidden=!registering;
- displayName.required=false;
- nicknameLabel.textContent=registering?"Какой ваш ник войдёт в историю клуба?":"Ваш ник";
- nickname.placeholder=registering?"Ваш никнейм":"Ваш ник";
- password.autocomplete=registering?"new-password":"current-password";
- hint.hidden=!registering;
- submit.textContent=registering?"Стать своим":"Войти в клуб";
- message.textContent="";
-}
-function setBusy(value,label){
- authBusy=value;submit.disabled=value;
- document.querySelector("#guest-login").disabled=value;
- submit.textContent=value?label:(authMode==="reg"?"Стать своим":"Войти в клуб");
-}
-function showError(error,stage){
- message.textContent=error?.userMessage||friendlyMessage(error,stage);
- console.error("Galma Next auth:",stage,error);
-}
-function friendlyMessage(error,stage){
- const detail=String(error?.message||"").toLowerCase();
- if(detail.startsWith("galma_timeout:"))return "Сервер не завершил операцию вовремя. Проверьте связь и попробуйте ещё раз.";
- if(detail.includes("anonymous")||detail.includes("disabled"))return "Гостевой доступ сейчас не включён на сервере клуба. Сообщи об этом администратору.";
- if(/invalid login credentials|invalid_credentials|invalid password/.test(detail))return "Неверный ник или пароль.";
- if(/already registered|user already exists/.test(detail))return "Этот аккаунт уже создан. Переключитесь на «Вход».";
- if(/duplicate key|unique constraint/.test(detail)||error?.code==="23505")return "Такой ник уже занят. Выберите другое имя.";
- if(/password.*(weak|short|least)|at least 6 characters/.test(detail))return "Пароль слишком короткий. Нужно не менее 6 символов.";
- if(/row-level security|permission denied|not allowed/.test(detail))return "Сервер отклонил сохранение профиля. Проверьте настройки доступа.";
- if(/fetch failed|failed to fetch|network|load failed|timeout/.test(detail))return "Не удалось связаться с сервером клуба. Проверьте интернет и попробуйте ещё раз.";
- return "Не удалось выполнить "+stage+". "+(error?.message||"Попробуйте ещё раз.");
-}
-document.querySelector("#auth-open").addEventListener("click",()=>{setAuthMode("log");OverlayManager.open(dialog)});
-dialog.addEventListener("close",()=>OverlayManager.sync());
-registerTab.addEventListener("click",()=>setAuthMode("reg"));
-loginTab.addEventListener("click",()=>setAuthMode("log"));
-authForm.addEventListener("submit",async event=>{
- event.preventDefault();if(authBusy)return;
- const nick=nickname.value.trim(),pass=password.value,name=displayName.value.trim();
- if(!nick){message.textContent="Введите ваш ник.";nickname.focus();return;}
- if(!pass){message.textContent="Введите пароль.";password.focus();return;}
- if(authMode==="reg"&&pass.length<6){message.textContent="Для регистрации пароль должен содержать не менее 6 символов.";password.focus();return;}
- if(authMode==="reg"&&nick.length>12){message.textContent="Ник должен содержать не более 12 символов.";nickname.focus();return;}
- setBusy(true,authMode==="reg"?"Создаём аккаунт…":"Входим…");
- try{
-  if(authMode==="reg")await sessions.signUp(nick,name,pass);
-  else await sessions.signIn(nick,pass);
-  message.textContent="Вход выполнен.";
-  OverlayManager.close(dialog);
- }catch(error){showError(error,authMode==="reg"?"регистрацию":"вход");}
- finally{setBusy(false);}
-});
-document.querySelector("#guest-login").addEventListener("click",async()=>{
- if(authBusy)return;
- setBusy(true,"Открываем гостевой доступ…");
- try{await sessions.signInAsGuest();message.textContent="Гостевой вход выполнен.";OverlayManager.close(dialog);}
- catch(error){showError(error,"гостевой вход");}
- finally{setBusy(false);}
-});
-sessions.addEventListener("ready",event=>{status.textContent=event.detail.session?(event.detail.session.user?.is_anonymous?"Гостевая сессия восстановлена":"Сессия восстановлена"):"Подключение не выполнено";});
-sessions.addEventListener("sessionchange",event=>{const session=event.detail.session;status.textContent=session?(session.user?.is_anonymous?"Вы вошли инкогнито":"Вы вошли в клуб"):"Вы вышли из клуба";});
-setAuthMode("reg");
-sessions.initialize().catch(error=>{status.textContent="Сервис входа временно недоступен";console.error("Galma Next auth initialization failed",error)});
+const sessions=new SessionCoordinator();window.galmaNext=Object.freeze({sessions});
+const $=id=>document.getElementById(id),message=$("auth-message"),submit=$("btnAuthGo"),guestAccept=$("guest-accept");
+let mode="reg",busy=false;
+function clearError(){message.hidden=true;message.textContent="";if(window.galmaAuthDiagnostics)window.galmaAuthDiagnostics.lastHttpError=null}
+function setMode(next){mode=next;const reg=mode==="reg";$("authTabReg").classList.toggle("active",reg);$("authTabLog").classList.toggle("active",!reg);$("authNickLabel").textContent=reg?"Какой ваш ник войдёт в историю клуба?":"Ваш ник";$("regExtra").hidden=!reg;$("authPassHint").hidden=!reg;$("inPass").autocomplete=reg?"new-password":"current-password";submit.textContent=reg?"Стать своим":"Войти в клуб";clearError()}
+function setBusy(value,label){busy=value;submit.disabled=value;$("guest-open").disabled=value;guestAccept.disabled=value;submit.textContent=value?label:(mode==="reg"?"Стать своим":"Войти в клуб")}
+function diagnostics(error,stage){const d=window.galmaAuthDiagnostics||{},h=d.lastHttpError,lines=["Этап: "+stage];if(error?.code)lines.push("Код: "+error.code);if(error?.status||error?.statusCode)lines.push("HTTP: "+(error.status||error.statusCode));if(error?.message)lines.push("Сообщение: "+error.message);if(error?.details)lines.push("Детали: "+error.details);if(error?.hint)lines.push("Подсказка: "+error.hint);if(h){lines.push("Последний HTTP-ответ: "+h.method+" "+h.path+" · "+h.status+" · "+h.durationMs+" мс");if(h.body)lines.push("Ответ сервера: "+h.body)}else if(d.last?.outcome==="network_error")lines.push("Сеть: "+d.last.outcome+" · "+(d.last.errorName||"ошибка")+" · "+d.last.durationMs+" мс");return lines.join("\n")}
+function showError(error,stage){message.textContent="Не удалось выполнить "+stage+".\n"+diagnostics(error,stage);message.hidden=false;console.error("Galma Next auth failure",stage,error,window.galmaAuthDiagnostics)}
+function entered(result,guest=false){$("auth-screen").hidden=true;$("club-shell").hidden=false;$("session-status").textContent=guest?"Вы вошли инкогнито":"Вы вошли в клуб";const session=result?.session||result?.data?.session;if(session)console.info("Galma Next session established",{userId:session.user?.id,isAnonymous:session.user?.is_anonymous})}
+$("authTabReg").addEventListener("click",()=>setMode("reg"));$("authTabLog").addEventListener("click",()=>setMode("log"));
+$("authPassToggle").addEventListener("click",()=>{const input=$("inPass"),visible=input.type==="password";input.type=visible?"text":"password";$("authPassToggle").innerHTML=visible?"🙈":'<img src="../galma_eye.webp" alt="">';$("authPassToggle").setAttribute("aria-label",visible?"Скрыть пароль":"Показать пароль")});
+submit.addEventListener("click",async()=>{if(busy)return;const nick=$("inNick").value.trim(),pass=$("inPass").value,name=$("inName").value.trim();if(!nick){message.textContent="Введите ваш ник.";message.hidden=false;return}if(!pass){message.textContent="Введите пароль.";message.hidden=false;return}if(mode==="reg"&&pass.length<6){message.textContent="Для регистрации пароль должен содержать не менее 6 символов.";message.hidden=false;return}if(mode==="reg"&&["ари","ari","морти","morty"].includes(nick.toLocaleLowerCase("ru-RU"))){message.textContent="Ники Ари и Морти принадлежат администрации клуба и недоступны для регистрации.";message.hidden=false;return}clearError();setBusy(true,mode==="reg"?"Создаём аккаунт…":"Входим…");try{const result=mode==="reg"?await sessions.signUp(nick,name,pass):await sessions.signIn(nick,pass);if(mode==="reg"&&!result.session){message.textContent="Аккаунт и профиль созданы, но Supabase не выдал сессию. Если включено подтверждение email, подтвердите адрес и затем войдите.";message.hidden=false;return}entered(result)}catch(error){showError(error,mode==="reg"?"регистрация":"вход")}finally{setBusy(false)}});
+$("guest-open").addEventListener("click",()=>{$("mGuestRules").hidden=false});
+$("guest-register").addEventListener("click",()=>{$("mGuestRules").hidden=true;setMode("reg")});
+guestAccept.addEventListener("click",async()=>{if(busy)return;clearError();setBusy(true,"Открываем гостевой доступ…");try{const result=await sessions.signInAsGuest();$("mGuestRules").hidden=true;entered(result,true)}catch(error){$("mGuestRules").hidden=true;showError(error,"гостевой вход")}finally{setBusy(false)}});
+setMode("reg");
