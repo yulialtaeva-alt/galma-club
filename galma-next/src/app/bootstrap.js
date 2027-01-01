@@ -1,0 +1,8 @@
+import{SessionCoordinator}from "../auth/session-coordinator.js";import{initRouter}from "./router.js";import{OverlayManager}from "./overlay-manager.js";
+const sessions=new SessionCoordinator();window.galmaNext=Object.freeze({sessions,overlays:OverlayManager});initRouter();
+const status=document.querySelector("#session-status"),dialog=document.querySelector("#auth-dialog"),message=document.querySelector("#auth-message");
+document.querySelector("#auth-open").addEventListener("click",()=>OverlayManager.open(dialog));dialog.addEventListener("close",()=>OverlayManager.sync());
+sessions.addEventListener("ready",event=>{status.textContent=event.detail.session?"Сессия восстановлена":"Не авторизованы"});sessions.addEventListener("sessionchange",event=>{status.textContent=event.detail.session?"Вы вошли в клуб":"Вы вышли из клуба"});
+document.querySelector("#login-form").addEventListener("submit",async event=>{event.preventDefault();message.textContent="Проверяем вход…";const data=new FormData(event.currentTarget);try{await sessions.signIn(String(data.get("email")),String(data.get("password")));OverlayManager.close(dialog)}catch(error){message.textContent=error.message||"Не удалось войти. Попробуйте ещё раз."}});
+document.querySelector("#guest-login").addEventListener("click",async()=>{message.textContent="Создаём гостевую сессию…";try{await sessions.signInAsGuest();OverlayManager.close(dialog)}catch(error){message.textContent=error.message||"Гостевой вход пока недоступен."}});
+sessions.initialize().catch(error=>{status.textContent="Сервис входа временно недоступен";console.error("Galma Next auth initialization failed",error)});
