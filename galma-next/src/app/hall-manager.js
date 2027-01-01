@@ -21,6 +21,7 @@ export class HallManager{
   #selectedTable=null;
   #activeTableId=null;
   #profileLoads=new Set();
+  #pendingRealtimeEvents=[];
 
   constructor(sessions){
     this.#sessions=sessions;
@@ -42,6 +43,7 @@ export class HallManager{
     this.#active=true;this.#user=session.user;
     this.#realtime=new RealtimeManager(client);
     this.#realtime.subscribeTables((event,payload)=>{
+      this.#pendingRealtimeEvents.push({event,payload});
       this.#store.applyRealtime(event,payload);
       const row=event==="DELETE"?payload.old:payload.new;
       if(row)this.#hydrate([row.player1_id,row.player2_id,...(row.spectators||[])]);
@@ -64,11 +66,15 @@ export class HallManager{
   async refresh(reason="manual"){
     if(!this.#active||this.#loading||document.hidden)return;
     this.#loading=true;
+    const eventCursor=this.#pendingRealtimeEvents.length;
     try{
       const{data,error}=await this.#sessions.client.from("galma_tables")
         .select(TABLE_COLUMNS).neq("status","closed").order("created_at",{ascending:false});
       if(error)throw error;
+      const arrivedDuringRead=this.#pendingRealtimeEvents.slice(eventCursor);
       this.#store.replaceTables(data||[]);
+      arrivedDuringRead.forEach(({event,payload})=>this.#store.applyRealtime(event,payload));
+      this.#pendingRealtimeEvents.splice(0,eventCursor+arrivedDuringRead.length);
       await this.#loadOnlineRoster();
       await this.#hydrate((data||[]).flatMap(row=>[row.player1_id,row.player2_id,...(row.spectators||[])]));
       const status=$("#hall-status");if(status)status.textContent="Зал обновлён";
