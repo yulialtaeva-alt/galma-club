@@ -17,3 +17,8 @@ body.has-open-overlay{overflow:hidden;overscroll-behavior:none}
 .button:disabled{opacity:.55;cursor:wait}
 .form-message{min-height:1.4em;margin:12px 0 0;color:var(--gold);font-size:.9rem;line-height:1.5}
 [hidden]{display:none!important}
+/* Dialog overlays use the six-level Galma z-index scale. */
+dialog.overlay{z-index:var(--z-overlay);position:fixed;inset:50% auto auto 50%;transform:translate(-50%,-50%);margin:0;max-width:min(440px,calc(100vw - 28px));max-height:min(88dvh,760px);overflow:auto}
+dialog.overlay--wide{width:min(520px,calc(100vw - 28px))}
+dialog.overlay::backdrop{z-index:var(--z-overlay-backdrop)}
+dialog.overlay[open]{animation:overlay-in .16s ease-out}
