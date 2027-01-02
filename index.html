@@ -12171,7 +12171,7 @@ function initMoveAudio(){
       audioCtx=new AudioContextClass();moveAudioBuffer=null;moveAudioLoadPromise=null;audioWarmupDone=false;
       const created=audioCtx;
       created.addEventListener('statechange',()=>{
-        if(created===audioCtx&&created.state==='running')flushPendingGalmaUiSounds(created);
+        if(created===audioCtx&&created.state==='running'){flushPendingGalmaUiSounds(created);flushPendingGalmaMoveSounds(created);}
       });
     }
     catch(e){return Promise.resolve(null);}
