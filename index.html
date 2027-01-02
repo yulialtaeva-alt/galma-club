@@ -2920,6 +2920,19 @@ body, #mainWrap {
 #mAdminPanel .galma-admin-panel-grid button{border:1px solid rgba(242,207,143,.45);border-radius:10px;background:linear-gradient(145deg,#684526,#281711);color:#f5dfb5;box-shadow:inset 0 1px rgba(255,230,190,.18),0 3px 8px #0007;font:14px Georgia,serif;min-height:48px}
 #mAdminPanel .modal-head,#mAdminGambit .modal-head{border-bottom:1px solid rgba(211,166,91,.3)}
 </style>
+<style id="galma-private-toast-notifications">
+.galma-private-toast{position:fixed;z-index:2147483040;top:calc(14px + env(safe-area-inset-top));right:18px;width:min(370px,calc(100vw - 36px));min-height:76px;display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid rgba(116,83,48,.34);border-radius:13px;background:linear-gradient(145deg,#fffdf7,#eee5d6);color:#33271d;text-align:left;box-shadow:0 9px 32px rgba(0,0,0,.38);opacity:0;transform:translateY(-14px);pointer-events:none;transition:opacity .22s ease,transform .22s ease;cursor:pointer}
+.galma-private-toast.visible{opacity:1;transform:translateY(0);pointer-events:auto}
+.galma-private-toast-icon{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:50%;background:#f4e7d0;border:1px solid #c8a36b}
+.galma-private-toast-icon img{width:25px;height:25px;object-fit:contain}
+.galma-private-toast-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.galma-private-toast-copy b{font-size:13px;color:#4b271d}
+.galma-private-toast-name{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.galma-private-toast-copy small{font-size:11px;color:#766657}
+.galma-private-toast-close{align-self:flex-start;font-size:19px;line-height:18px;color:#806e5c}
+@media(max-width:767px){.galma-private-toast{display:none!important}}
+@media(prefers-reduced-motion:reduce){.galma-private-toast{transition:none}}
+</style>
 <style id="galma-private-chat-float">
 .pm-floating{position:fixed!important;inset:auto 10px calc(12px + env(safe-area-inset-bottom)) auto!important;width:min(360px,calc(100vw - 20px))!important;height:min(470px,72dvh)!important;max-width:none!important;padding:0!important;background:transparent!important;border:0!important;display:flex!important;align-items:stretch!important;justify-content:stretch!important;pointer-events:none!important;z-index:2147483031!important}
 .pm-floating.hidden{display:none!important}
@@ -8667,7 +8680,7 @@ body:has(#mainWrap > #vAuth:not(.hidden)) #vGame{
       </div>
       <img class="hdr-wordmark" src="galma_name.webp?v=2" alt="Гальма">
       <div class="user-corner" onclick="handleCornerClick()">
-        <div id="mailBadge" class="mail-dot hidden" aria-label="Непрочитанные личные сообщения"><img class="galma-ui-icon" src="galma_envelope.webp" alt=""></div><div id="challengeBadge" class="mail-dot hidden" aria-label="Активный вызов" style="left:-6px;right:auto;background:#4a0e17;border:1px solid #f3c677;color:#f3c677">⚔️</div>
+        <div id="mailBadge" class="mail-dot hidden" role="button" tabindex="0" aria-label="Открыть непрочитанные личные сообщения" onclick="event.stopPropagation();openLatestUnreadPrivateMessage()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();openLatestUnreadPrivateMessage()}"><img class="galma-ui-icon" src="galma_envelope.webp" alt=""></div><div id="challengeBadge" class="mail-dot hidden" role="button" tabindex="0" aria-label="Открыть активный вызов" onclick="event.stopPropagation();if(typeof window.openLeagueChallenges==='function')window.openLeagueChallenges();else show('mChallenges')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();if(typeof window.openLeagueChallenges==='function')window.openLeagueChallenges();else show('mChallenges')}" style="left:-6px;right:auto;background:#4a0e17;border:1px solid #f3c677;color:#f3c677">⚔️</div>
         <div id="hdrAva" class="ava-sm ring-yellow">👑</div>
         <span id="hdrNick" style="font-size:10px;color:#f3c677;margin-top:2px;font-weight:700"></span>
         <span id="hdrRating" class="hdr-rating"><img class="galma-ui-icon" src="galma_star.webp" alt=""> 0</span>
@@ -10147,10 +10160,28 @@ function updateHdr(){
   const g=publicRatingStyle(me,'total');$('hdrAva').className='ava-sm '+g.c;$('hdrAva').innerHTML=avaH(me);const headerAvatarImage=$('hdrAva').querySelector('img');if(headerAvatarImage){headerAvatarImage.loading='eager';headerAvatarImage.fetchPriority='high';headerAvatarImage.decoding='async';}$('hdrAva').onclick=()=>openCard('me');$('hdrAva').style.cursor='pointer';$('hdrNick').innerText=me.nick;$('hdrRating').innerHTML='<img class="galma-ui-icon" src="galma_star.webp" alt=""> '+me.rat.total.r;
   if(window.galmaRefreshPrivateUnreadBadge)window.galmaRefreshPrivateUnreadBadge();else $('mailBadge').classList.toggle('hidden',!me.unread);updateChallengeCornerBadge();
 }
-function handleCornerClick(){
-  if(hasPendingLeagueChallenge()){if(typeof window.openLeagueChallenges==='function')window.openLeagueChallenges();else show('mChallenges');}
-  else if(me.unread){me.unread=0;saveM();openPM('morty','Морти')}
-  else{openCard('me')}
+function handleCornerClick(){openCard('me')}
+async function openLatestUnreadPrivateMessage(){
+  const pending=window._galmaPendingPM;
+  if(me&&me.id&&!isGuest&&window.galmaSupabase){
+    try{
+      const {data,error}=await sb().from('galma_private_messages')
+        .select('sender_id,created_at').eq('recipient_id',String(me.id)).is('read_at',null)
+        .order('created_at',{ascending:false}).limit(1).maybeSingle();
+      if(!error&&data&&data.sender_id){
+        const peer=findP(String(data.sender_id));
+        window._galmaPendingPM={id:String(data.sender_id),nick:peer&&peer.nick||pending?.nick||'Игрок'};
+      }
+    }catch(error){console.warn('Latest unread private message lookup failed:',error);}
+  }
+  const target=window._galmaPendingPM;
+  if(target&&target.id){window._galmaPendingPM=null;hidePrivateMessageToast();openPM(target.id,target.nick);return;}
+  if(pmPeerId){openPM(pmPeerId,$('pmH').innerText.replace('Чат: ',''));return;}
+  pop('Личные сообщения','Новых сообщений пока нет.');
+}
+function hidePrivateMessageToast(){
+  const toast=document.getElementById('galmaPrivateToast');
+  if(toast){toast.classList.remove('visible');setTimeout(()=>toast.remove(),220);}
 }
 function tableMaxRat(t){
   const p1=t.p1?findP(t.p1):null,p2=t.p2?findP(t.p2):null;
@@ -11581,7 +11612,26 @@ function pmEnvelopeUp(e){if(pmEnvDrag&&e.pointerId===pmEnvDrag.id){if(pmEnvMoved
 function initPMEnvelope(){const w=$('pmEnvelopeWrap');if(!w)return;try{const p=JSON.parse(localStorage.getItem('galma_pm_envelope_pos')||'null');if(p&&p.left&&p.top){w.style.left=p.left;w.style.top=p.top;w.style.right='auto';w.style.bottom='auto';}}catch(e){}w.addEventListener('pointerdown',pmEnvelopeDown);w.addEventListener('pointermove',pmEnvelopeMove);w.addEventListener('pointerup',pmEnvelopeUp);w.addEventListener('pointercancel',pmEnvelopeUp);const b=$('pmEnvelope');if(b)b.addEventListener('click',e=>{if(pmEnvMoved){e.preventDefault();e.stopPropagation();}});}
 initPMEnvelope();
 function renderPersonalChats(){if(me&&me.id&&!isGuest&&window.galmaLoadPrivateChatList){const host=$('personalChatsList');if(host)host.innerHTML='<div class="box" style="font-size:12px;color:#cdbb9f">Загружаем личные переписки…</div>';window.galmaLoadPrivateChatList();return;}prunePrivateMessages();const host=$('personalChatsList');if(!host)return;const chats=me&&me.pm&&typeof me.pm==='object'?Object.keys(me.pm):[];const rows=chats.map(id=>{const arr=Array.isArray(me.pm[id])?me.pm[id]:[];const last=arr[arr.length-1];const p=findP(id);return {id,nick:p?p.nick:(last&&last.s!==me.nick?last.s:'Игрок'),last,arr};}).filter(x=>x.arr.length).sort((a,b)=>(Number(b.last.ts)||0)-(Number(a.last.ts)||0));host.innerHTML=rows.length?rows.map(x=>{const player=findP(x.id),avatar=player?avaH(player):'◉';return '<button type="button" class="sec pm-profile-row" data-peer="'+String(x.id).replace(/[^a-zA-Z0-9_-]/g,'')+'"><span class="pm-chat-identity"><span class="pm-chat-avatar">'+avatar+'</span><span class="pm-chat-copy"><b>'+escChat(x.nick)+'</b><small>'+escChat(String(x.last.t||'').slice(0,90))+'</small></span></span><span>›</span></button>';}).join(''):'<div class="box" style="font-size:12px;color:#cdbb9f">Личные переписки появятся здесь после первого сообщения игроку.</div>';host.querySelectorAll('[data-peer]').forEach(b=>b.addEventListener('click',()=>{const id=b.getAttribute('data-peer');const p=findP(id);openPM(id,p?p.nick:'Игрок');}));}
-window.notifyPrivateMessage=function(peerId,nick){if(!peerId)return;window._galmaPendingPM={id:String(peerId),nick:nick||findP(peerId)?.nick||'Игрок'};const env=$('pmEnvelopeWrap');if(env)env.classList.remove('hidden');};
+let galmaPrivateToastTimer=null;
+window.notifyPrivateMessage=function(peerId,nick){
+ if(!peerId)return;
+ const peerName=nick||findP(peerId)?.nick||'Игрок';
+ window._galmaPendingPM={id:String(peerId),nick:peerName};
+ const env=$('pmEnvelopeWrap');if(env)env.classList.remove('hidden');
+ if(innerWidth<768)return;
+ let toast=document.getElementById('galmaPrivateToast');
+ if(!toast){
+  toast=document.createElement('button');toast.id='galmaPrivateToast';toast.type='button';toast.className='galma-private-toast';
+  toast.setAttribute('aria-live','polite');toast.setAttribute('aria-label','Открыть новое личное сообщение');
+  toast.innerHTML='<span class="galma-private-toast-icon"><img src="galma_envelope.webp" alt=""></span><span class="galma-private-toast-copy"><b>Личное сообщение</b><span class="galma-private-toast-name"></span><small>Нажмите, чтобы открыть переписку</small></span><span class="galma-private-toast-close" aria-hidden="true">×</span>';
+  toast.addEventListener('click',event=>{event.stopPropagation();hidePrivateMessageToast();openLatestUnreadPrivateMessage();});
+  document.body.appendChild(toast);
+ }
+ toast.querySelector('.galma-private-toast-name').textContent=peerName;
+ requestAnimationFrame(()=>toast.classList.add('visible'));
+ if(galmaPrivateToastTimer)clearTimeout(galmaPrivateToastTimer);
+ galmaPrivateToastTimer=setTimeout(()=>{hidePrivateMessageToast();galmaPrivateToastTimer=null;},7500);
+};
 
 async function refreshPeekHallOwnRating(){
   const client=window.galmaSupabase;
