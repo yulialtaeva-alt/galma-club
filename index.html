@@ -30621,5 +30621,29 @@ window.GalmaNavigationAPI = Object.freeze({
   z-index:2300!important;
 }
 </style>
+
+<style id="galma-board-frame-layer-fix-20270102">
+/* Board frame is a dedicated top overlay: above the grid, below interactive dialogs. */
+#boardWrap.th-classic::after,
+#boardWrap.th-madem::after,
+#boardWrap.th-glam::after{
+  content:""!important;
+  display:block!important;
+  position:absolute!important;
+  inset:0!important;
+  z-index:20!important;
+  pointer-events:none!important;
+  background-position:center!important;
+  background-size:100% 100%!important;
+  background-repeat:no-repeat!important;
+}
+#boardWrap.th-classic::after,
+#boardWrap.th-madem::after{
+  background-image:url('./board-frame-classic.webp')!important;
+}
+#boardWrap.th-glam::after{
+  background-image:url('./board-frame.webp')!important;
+}
+</style>
 </body>
 </html>
