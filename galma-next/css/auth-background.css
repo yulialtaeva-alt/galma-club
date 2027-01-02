@@ -1,4 +1,7 @@
-/* Authentication background is independent of the club hall. */
+/* Auth is a self-contained viewport. Page scrolling must never reveal the club hall. */
+body:not(.is-club){height:100%;overflow:hidden!important;overscroll-behavior:none}
+body:not(.is-club) .club-shell{display:none!important}
+body:not(.is-club) .galma-hall-background{display:none!important}
 .galma-auth-background{position:fixed;inset:0;width:100%;height:100vh;height:100svh;overflow:hidden;pointer-events:none;background:#100904;z-index:0;display:block}
 .galma-auth-background img{display:block;width:100%;height:100%;max-width:none;object-fit:cover;object-position:center center}
-body.is-club .galma-auth-background{display:none}
+body.is-club .galma-auth-background{display:none!important}
