@@ -23162,7 +23162,7 @@ async function refreshRemoteProfiles(){
  'use strict';
  const BOT_ID='galma_home_blocker_3x4';
  const sb=()=>window.galmaSupabase;
- let roster=[],rosterAt=0,presenceActive=false,presenceBusy=false,presenceDesired=null,promptTimer=null,rosterBusy=false,rosterRefreshQueued=false,invitePollBusy=false,casperRealtimeChannel=null,casperRealtimeUid=null,casperRealtimeReconnectTimer=null,casperPresencePaintTimer=null;
+ let roster=[],rosterAt=0,outgoingInvite=null,presenceActive=false,presenceBusy=false,presenceDesired=null,promptTimer=null,rosterBusy=false,rosterRefreshQueued=false,invitePollBusy=false,casperRealtimeChannel=null,casperRealtimeUid=null,casperRealtimeReconnectTimer=null,casperPresencePaintTimer=null;
  const ignoredInviteIds=new Set();
  window.galmaCasperIncomingInvite=null;
  const esc=v=>typeof escChat==='function'?escChat(String(v??'')):String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -23198,6 +23198,8 @@ async function refreshRemoteProfiles(){
     if(Array.isArray(bots)){const known=bots.find(x=>String(x.id)===player.id);if(known)Object.assign(known,player);else bots.push(player);}
     return {...player,startedAt:row.started_at,lastSeenAt:row.last_seen_at};
    });
+   const {data:pendingInvites,error:pendingError}=await client.from('galma_bot_table_invites').select('id,table_id,invitee_id,expires_at').eq('inviter_id',me.id).eq('status','pending').gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}).limit(1);
+   if(!pendingError)outgoingInvite=(pendingInvites||[])[0]||null;else console.warn('Casper outgoing invite refresh failed:',pendingError);
    rosterAt=Date.now();
   }catch(error){console.warn('Casper roster refresh failed:',error);}
   finally{rosterBusy=false;if(rosterRefreshQueued){rosterRefreshQueued=false;setTimeout(()=>void refreshRosterAndPaint(true),120);}}
@@ -23207,7 +23209,7 @@ async function refreshRemoteProfiles(){
   const friend=Array.isArray(me&&me.contacts)&&me.contacts.some(id=>String(id)===String(p.id));
   const avatar=typeof avaH==='function'?avaH(p):'♟';
   const profile='<span class="ava-xs '+(typeof publicRatingStyle==='function'?publicRatingStyle(p,'total').c:'')+'" role="button" tabindex="0" onclick="event.stopPropagation();openCard(\''+esc(p.id)+'\')" style="cursor:pointer;width:56px;height:56px;min-width:56px;min-height:56px;flex:0 0 56px;font-size:30px">'+avatar+'</span><span role="button" tabindex="0" onclick="event.stopPropagation();openCard(\''+esc(p.id)+'\')" style="cursor:pointer;font-weight:700">'+esc(p.nick)+'</span>';
-  const invite=withInvite&&String(p.id)!==String(me&&me.id)?'<button class="sec" type="button" style="padding:5px 10px;font-size:11px" onclick="galmaCasperSendInvite(\''+esc(p.id)+'\',this)">Вызов</button>':'';
+  const invite=withInvite&&String(p.id)!==String(me&&me.id)?(outgoingInvite?'<button class="sec" type="button" disabled title="Сначала дождись ответа или истечения приглашения" style="padding:5px 10px;font-size:11px;opacity:.65">Ожидаем ответ</button>':'<button class="sec" type="button" style="padding:5px 10px;font-size:11px" onclick="galmaCasperSendInvite(\\''+esc(p.id)+'\\',this)">Вызов</button>'):'';
   return '<div style="display:flex;align-items:center;gap:9px;padding:7px 2px;border-bottom:1px solid rgba(212,175,55,.13)">'+profile+(friend?'<img src="contact_icon.webp.webp" alt="Друг" title="В контактах" style="width:20px;height:20px;object-fit:contain">':'')+'<span style="flex:1"></span>'+invite+'</div>';
  }
  function rosterMarkup(withInvite){
@@ -23226,8 +23228,8 @@ async function refreshRemoteProfiles(){
   show('mCasperRoster');
  };
  function canInviteFromCurrentTable(){
-  return Boolean(curT&&curT.serverBacked&&curT.serverStatus==='waiting'&&!curT.isBotPractice&&!curT.isLeagueMatch&&!curT.isRautMatch&&
-   (curT.p1==='me'||curT.p2==='me')&&!(curT.p1&&curT.p2)&&me&&me.id&&!isGuest);
+  return Boolean(curT&&curT.serverBacked&&curT.serverStatus==='waiting'&&role==='player'&&!curT.isBotPractice&&!curT.isLeagueMatch&&!curT.isRautMatch&&
+   ((curT.p1==='me'&&!curT.p2)||(curT.p2==='me'&&!curT.p1))&&me&&me.id&&!isGuest);
  }
  function renderPeek(){
   const host=document.getElementById('peekBox');if(!host)return;
@@ -23254,15 +23256,17 @@ async function refreshRemoteProfiles(){
   if(!canInviteFromCurrentTable())return pop('Вызов','Отправить приглашение можно только с обычного серверного стола, пока он ждёт соперника.',true);
   if(button){button.disabled=true;button.textContent='Отправляем…';}
   try{
+   if(outgoingInvite&&Date.parse(outgoingInvite.expires_at)>Date.now())throw new Error('You already have a pending invitation');
    const {data,error}=await sb().rpc('galma_casper_send_table_invite',{p_table_id:curT.serverId,p_invitee_id:String(playerId)});
    if(error)throw error;
-   if(button){button.textContent='Отправлено';button.classList.add('sec');}
-   pop('Вызов отправлен','Приглашение отправлено игроку. Ты остаёшься за своим столом и можешь продолжать ждать.',false);
+   outgoingInvite=data||{id:'pending',invitee_id:String(playerId),expires_at:new Date(Date.now()+20000).toISOString()};
+   if(button){button.textContent='Ожидаем ответ';button.disabled=true;button.classList.add('sec');}
+   pop('Вызов отправлен','Новый вызов можно будет отправить после ответа игрока или истечения 20 секунд.',false);
   }catch(error){
    console.warn('Casper table invite failed:',error);
    if(button){button.disabled=false;button.textContent='Вызов';}
    const msg=String(error&&error.message||'');
-   pop('Не удалось отправить вызов',/no longer playing/i.test(msg)?'Игрок уже закончил партию с Каспером. Обнови список.':/already at another table/i.test(msg)?'Игрок уже находится за другим столом.':'Стол или приглашение уже изменились. Обнови список и попробуй ещё раз.',true);
+   pop('Не удалось отправить вызов',/pending invitation/i.test(msg)?'У тебя уже есть активный вызов. Дождись ответа, отказа или истечения 20 секунд.':/no longer playing/i.test(msg)?'Игрок уже закончил партию с Каспером. Обнови список.':/already at another table/i.test(msg)?'Игрок уже находится за другим столом.':'Стол или приглашение уже изменились. Обнови список и попробуй ещё раз.',true);
   }
  };
  window.galmaRefreshQuickPeekLeagueRings=function(){
@@ -23291,7 +23295,7 @@ async function refreshRemoteProfiles(){
   renderHallCard();
   if(document.getElementById('mPeek')&&!document.getElementById('mPeek').classList.contains('hidden'))renderPeek();
   if(document.getElementById('mCasperRoster')&&!document.getElementById('mCasperRoster').classList.contains('hidden')){
-   const host=document.getElementById('casperHallRoster');if(host)host.innerHTML=rosterMarkup(false);
+   const host=document.getElementById('casperHallRoster');if(host)host.innerHTML=rosterMarkup(canInviteFromCurrentTable());
   }
  }
  window.galmaCasperRefreshRoster=()=>refreshRosterAndPaint(true);
