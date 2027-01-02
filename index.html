@@ -19973,18 +19973,43 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       path:Array.isArray(move.path)?move.path:[],revision:Number(move.revision)||0};
   }
   async function fallbackRealtimeTableMove(tableId){
-    const row=pendingRealtimeTableRows.get(String(tableId));
+    const id=String(tableId),row=pendingRealtimeTableRows.get(id);
     if(!row)return;
-    const oldTimer=realtimeMoveFallbackTimers.get(String(tableId));
+    const oldTimer=realtimeMoveFallbackTimers.get(id);
     if(oldTimer)clearTimeout(oldTimer);
-    realtimeMoveFallbackTimers.delete(String(tableId));
+    realtimeMoveFallbackTimers.delete(id);
     try{
-      const enriched=await withServerMoveHistory(row);
-      if(!curT||!curT.serverBacked||String(curT.id)!==String(tableId))return;
-      if(enriched&&Array.isArray(enriched.state?.move_history))syncServerActive([enriched]);
-      else syncServerActive([row]);
-    }catch(error){console.warn('Galma realtime move fallback failed:',error);syncServerActive([row]);}
-    pendingRealtimeTableRows.delete(String(tableId));
+      if(!curT||!curT.serverBacked||String(curT.id)!==id)return;
+      const state=row.state||{},matchId=String(state.match_id||''),expected=Number(state.move_count)||0;
+      const current=String(curT.state?.matchId||'')===matchId&&Array.isArray(curT.state?.moveHistory)
+        ?curT.state.moveHistory:[];
+      if(!matchId||expected<=current.length){syncServerActive([row]);return;}
+      const {data,error}=await sb.from('galma_table_moves')
+        .select('seq,actor_id,side,from_row,from_col,to_row,to_col,path,revision')
+        .eq('table_id',row.id).eq('match_id',matchId)
+        .gt('seq',current.length).lte('seq',expected).order('seq',{ascending:true});
+      if(error)throw error;
+      const missing=(data||[]).map(move=>({
+        seq:Number(move.seq)||0,actor_id:String(move.actor_id||''),side:Number(move.side)||0,
+        from:`${move.from_row},${move.from_col}`,to:`${move.to_row},${move.to_col}`,
+        path:Array.isArray(move.path)?move.path:[],revision:Number(move.revision)||0
+      }));
+      const complete=missing.length===expected-current.length&&
+        missing.every((move,index)=>move.seq===current.length+index+1);
+      if(!curT||!curT.serverBacked||String(curT.id)!==id)return;
+      if(complete){
+        const enriched={...row,state:{...state,move_history:[...current,...missing]}};
+        syncServerActive([enriched]);
+      }else{
+        // If the journal is incomplete, still reconcile the authoritative table row.
+        syncServerActive([row]);
+      }
+    }catch(error){
+      console.warn('Galma realtime move fallback failed:',error);
+      if(curT&&curT.serverBacked&&String(curT.id)===id)syncServerActive([row]);
+    }finally{
+      pendingRealtimeTableRows.delete(id);
+    }
   }
   function applyBufferedRealtimeTableMove(row,move){
     if(!row||!move||!curT||!curT.serverBacked||String(curT.id)!==String(row.id))return false;
