@@ -20574,6 +20574,14 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       $('mainWrap').classList.remove('hall-wide');
       goTab('hall');
       show('vGame');
+    }else if(stillMember&&!stillSeated&&role==='spectator'){
+      // A server-confirmed spectator must remain on the table screen too.
+      // Without this branch, a successful spectator RPC can be followed by
+      // a hall poll that leaves the user visually stranded in the hall.
+      hide('vClub');
+      $('mainWrap').classList.remove('hall-wide');
+      goTab('hall');
+      show('vGame');
     }
     if(wasStatus==='challenge'&&row.status==='waiting'&&stillMember){
       enterServerTable(row,stillSeated?'player':'spectator');
