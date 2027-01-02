@@ -20870,6 +20870,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         withServerMoveHistory(data).then(enriched=>{
           if(Number(enriched.revision||0)!==Number(data.revision||0))return;
           if(pendingServerRow&&Number(enriched.revision||0)>=Number(pendingServerRow.revision||0))pendingServerRow=enriched;
+          else if(curT&&curT.serverBacked&&String(curT.serverId||curT.id)===String(data.id)&&Number(curT.serverRevision||0)===Number(data.revision||0))applyServerState(enriched,true);
         }).catch(error=>console.warn('Galma move history sync failed:',error));
       }catch(error){
         console.error('Galma server move failed:',error);
