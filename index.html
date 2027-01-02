@@ -10608,10 +10608,15 @@ async function joinPreviewTable(newRole){
     // continue to work; the server presence roster is shared separately.
     curT=lobby;return joinTable('player');
   }
-  if(!lobby.serverBacked&&gameLive&&activeTableId&&String(activeTableId)!==String(lobby.id)&&role==='player')return pop('Партия ещё идёт','Сначала завершите текущую партию или выйдите из неё.',true);
-  // Server-backed seats are validated atomically by galma_join_table.
-  // Do not preflight with a separate SELECT: a transient read/RLS/network failure
-  // must not block the authoritative join RPC from deciding whether a seat is free.
+  // Shared server tables must use the authoritative join RPC. The local
+  // joinTable path only changes this browser's copy and can leave a spectator
+  // listed on the server while their screen remains in the hall.
+  if(lobby.serverBacked){
+    curT=lobby;
+    hide('mPrev');
+    return window.joinTable(newRole);
+  }
+  if(gameLive&&activeTableId&&String(activeTableId)!==String(lobby.id)&&role==='player')return pop('Партия ещё идёт','Сначала завершите текущую партию или выйдите из неё.',true);
   const target=lobby;
   curT=target;hide('mPrev');return joinTable(newRole);
 }
