@@ -167,8 +167,9 @@ export class HallManager{
       const card=document.createElement("article");card.className="hall-table-card";
       card.innerHTML='<header><b>'+escapeHtml(row.title||"Стол")+'</b><span>'+escapeHtml(modeLabel(row.mode))+'</span></header>'+
         '<div class="hall-table-card__players">'+players.map((player,index)=>
-          '<div class="hall-player">'+this.#avatar(player)+'<b>'+escapeHtml(player?.nickname||player?.display_name||"Место свободно")+'</b>'+(player?'<strong class="hall-player__rating">'+(Number(player.rating)||50)+'</strong>':"")+'<small>'+(index?"Чёрные":"Белые")+'</small></div>'
-        ).join("")+'</div><footer><span>◉ '+(row.spectators||[]).length+' зрителей</span><button class="button button--small" type="button" data-action="preview" data-id="'+escapeHtml(row.id)+'">Посмотреть</button></footer>';
+          (index?'<span class="hall-duel-mark" aria-hidden="true">✦</span>':"")+
+          '<div class="hall-player">'+this.#avatar(player)+'<b>'+escapeHtml(player?.nickname||player?.display_name||"Место свободно")+'</b>'+(player?'<strong class="hall-player__rating">'+(Number(player.rating)||50)+'</strong>':"")+'</div>'
+        ).join("")+'</div><footer><span class="hall-spectators" aria-label="Зрители"><span aria-hidden="true">◉</span> '+(row.spectators||[]).length+'</span><button class="button button--small" type="button" data-action="preview" data-id="'+escapeHtml(row.id)+'">Посмотреть</button></footer>';
       grid.append(card);
     }
     const onlinePlayers=this.#store.players.filter(player=>player.online);
