@@ -12272,7 +12272,7 @@ window.addEventListener('keydown',unlockMoveAudio,{passive:true,capture:true});
 window.addEventListener('pageshow',()=>{if(audioCtx&&audioCtx.state!=='closed')unlockMoveAudio();});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&audioCtx&&audioCtx.state!=='closed')unlockMoveAudio();});
 function queuePendingGalmaMoveSound(){const now=Date.now();pendingGalmaMoveSounds.push(now);while(pendingGalmaMoveSounds.length>5)pendingGalmaMoveSounds.shift();}
-function flushPendingGalmaMoveSounds(ac){if(!soundEnabled||!ac||ac!==audioCtx||ac.state!=='running')return;const now=Date.now(),queued=pendingGalmaMoveSounds.splice(0).filter(at=>now-at<8000);if(queued.length)playMoveSound(0);}
+function flushPendingGalmaMoveSounds(ac){if(!soundEnabled||!ac||ac!==audioCtx||ac.state!=='running')return;const now=Date.now(),queued=pendingGalmaMoveSounds.splice(0).filter(at=>now-at<8000);queued.forEach((at,index)=>setTimeout(()=>{if(soundEnabled&&ac===audioCtx&&ac.state==='running')playMoveSound(0);},index*380));}
 function playMoveSound(delaySec = 0){
   if(!soundEnabled)return;
   const play=()=>{
@@ -20154,6 +20154,13 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       const path=Array.isArray(move&&move.path)?move.path:[];
       if(from.length!==2||!from.every(Number.isFinite)||!path.length){resolve(false);return;}
       const points=[{r:from[0],c:from[1]},...path.map(point=>({r:Number(point[0]),c:Number(point[1])}))];
+      // Schedule sound from the authoritative remote move itself, not from the
+      // animation DOM. On iOS the checker image/cells may not be painted yet.
+      const stepMs=GALMA_REMOTE_MOVE_STEP_MS,holdMs=GALMA_REMOTE_MOVE_HOLD_MS,soundLeadMs=250;
+      for(let i=1;i<=path.length;i++){
+        const landMs=i*stepMs+(i-1)*holdMs-soundLeadMs;
+        playMoveSound(Math.max(0,landMs)/1000);
+      }
       // Scope lookup to the active hall board: hidden Observatory/replay boards
       // can contain identical coordinates earlier in the document.
       const boardGrid=$('bGrid');
@@ -20177,12 +20184,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       // Keep the source square hidden until the authoritative board is repainted.
       // Restoring it here can flash the checker back on its old square on iOS Safari.
       piece.style.visibility='hidden';
-      const stepMs=GALMA_REMOTE_MOVE_STEP_MS,holdMs=GALMA_REMOTE_MOVE_HOLD_MS,soundLeadMs=250,totalMs=path.length*stepMs+Math.max(0,path.length-1)*holdMs;
-      // Match the move sound to every landing in the remote RAF animation.
-      for(let i=1;i<=path.length;i++){
-        const landMs=i*stepMs+(i-1)*holdMs-soundLeadMs;
-        playMoveSound(Math.max(0,landMs)/1000);
-      }
+      const totalMs=path.length*stepMs+Math.max(0,path.length-1)*holdMs;
       let done=false,frameId=0,watchdog=null;
       const finish=()=>{
         if(done)return;
