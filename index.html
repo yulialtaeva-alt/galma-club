@@ -19436,14 +19436,16 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     }catch(error){console.warn('Galma active move confirmation failed:',error);}
   }
   let serverRosterCacheKey='',serverRosterHydratedAt=0;
-  async function hydrateServerHallRoster(rows){
+  async function hydrateServerHallRoster(rows,forceRefresh=false){
     const ids=[...new Set((rows||[]).filter(row=>row&&row.status!=='closed').flatMap(row=>[
       row.player1_id,row.player2_id,...(Array.isArray(row.spectators)?row.spectators:[])
     ]).map(id=>String(id||'')).filter(id=>id&&id!==String(me&&me.id||'')))].sort();
     if(!ids.length)return;
     const key=ids.join(',');
     const missing=ids.some(id=>!bots.some(player=>String(player.id)===id));
-    if(!missing&&key===serverRosterCacheKey&&Date.now()-serverRosterHydratedAt<15000)return;
+    // A player may have changed Elo since the last hall snapshot. On table entry,
+    // bypass the short-lived roster cache so the first board render uses fresh ratings.
+    if(!forceRefresh&&!missing&&key===serverRosterCacheKey&&Date.now()-serverRosterHydratedAt<15000)return;
     const requestVersion=++rosterHydrationVersion;
     const [profilesResult,ratingsResult]=await Promise.all([
       sb.from('profiles').select('*').in('id',ids),
@@ -20672,6 +20674,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         const {data,error}=await sb.rpc('galma_join_table',{p_table_id:target.serverId,p_as_spectator:requestedRole==='spectator'});
         if(error)throw error;
         if(data.status==='closed')throw new Error('Table waiting period expired');
+        // Refresh opponent profiles and per-mode Elo before rendering the seated players.
+        await hydrateServerHallRoster([data],true);
         enterServerTable(data,requestedRole);
         if(!skipHallRefresh)await refreshServerHall();
         if(data.status==='challenge'&&requestedRole==='player')showServerChallenge(data);
