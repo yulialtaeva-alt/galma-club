@@ -19283,7 +19283,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
 (function(){
   const sb=window.galmaSupabase;
   if(!sb)return;
-  let channel=null,activeUid=null,refreshTimer=null,loading=false,refreshQueued=false,remoteMoveAnimating=false,pendingRemoteRow=null,syncPollTimer=null,hallRealtimeReconnectTimer=null,hallRealtimeReconnectAttempt=0,hallRealtimeReady=false;
+  let channel=null,activeUid=null,refreshTimer=null,loading=false,refreshQueued=false,remoteMoveAnimating=false,pendingRemoteRow=null,syncPollTimer=null,hallRealtimeReconnectTimer=null,hallRealtimeReconnectAttempt=0,hallRealtimeReady=false,lastHallFallbackAt=0;
   const locallyExitedServerTables=new Set();
   const localCreateTable=window.createTable;
   const labelMode=m=>m==='m3x3'?'3×3':m==='m3x4'?'3×4':'Треуг';
@@ -19671,18 +19671,22 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     // channel is unavailable. This avoids reading the same rows every 3 seconds.
     syncPollTimer=setInterval(()=>{
       if(document.visibilityState==='hidden')return;
-      if(!hallRealtimeReady){
+      if(!hallRealtimeReady&&Date.now()-lastHallFallbackAt>=12000){
+        lastHallFallbackAt=Date.now();
         if(!loading)refreshServerHall();
         if(!curT||!curT.serverBacked)refreshVisibleServerRatings();
       }
       if(curT&&curT.serverBacked&&!galmaTableRealtimeReady&&!activeStateRefreshBusy){
         activeStateRefreshBusy=true;
         sb.from('galma_tables').select('id,status,revision,player1_id,player2_id,spectators,settings,state,updated_at,wait_expires_at,post_game_expires_at,title,mode,owner_id,challenger_id,created_at').eq('id',curT.serverId||curT.id).maybeSingle()
-          .then(({data,error})=>{
+          .then(async({data,error})=>{
             if(error)throw error;
             if(data&&curT&&curT.serverBacked&&
-               (Number(data.revision||0)>Number(curT.serverRevision||0)||String(data.status||'')!==String(curT.serverStatus||'')))
-              refreshActiveServerTable(String(data.id));
+               (Number(data.revision||0)>Number(curT.serverRevision||0)||String(data.status||'')!==String(curT.serverStatus||''))){
+              let row=data;
+              if(!serverMoveHistoryMatches(data,curT))row=await withServerMoveHistory(data);
+              if(curT&&curT.serverBacked&&String(curT.serverId||curT.id)===String(data.id))syncServerActive([row]);
+            }
           }).catch(error=>console.warn('Galma active table recovery poll failed:',error))
           .finally(()=>{activeStateRefreshBusy=false;});
       }
@@ -19777,8 +19781,17 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         // The active table has its own filtered UPDATE subscription. Do not
         // trigger a full hall SELECT for every move on that table.
         if(rowId!==currentId){
-          clearTimeout(refreshTimer);
-          refreshTimer=setTimeout(refreshServerHall,180);
+          const mappedRow=mapServerTable(row);
+          const hallChanged=!knownTable||knownTable.serverStatus!==mappedRow.serverStatus||
+            String(knownTable.p1||'')!==String(mappedRow.p1||'')||
+            String(knownTable.p2||'')!==String(mappedRow.p2||'')||
+            (knownTable.sp||[]).map(String).sort().join(',')!==(mappedRow.sp||[]).map(String).sort().join(',');
+          // A move changes the revision but not the hall card. Refresh the full
+          // hall only when a table appears, closes, changes seats or spectators.
+          if(hallChanged){
+            clearTimeout(refreshTimer);
+            refreshTimer=setTimeout(refreshServerHall,180);
+          }
         }
       })
       .on('postgres_changes',{event:'INSERT',schema:'public',table:'galma_table_moves'},payload=>{
