@@ -10,7 +10,8 @@ async function mountComponent(id,path){
  target.innerHTML=await response.text();
 }
 await Promise.all([
- mountComponent("background-mount","../../components/backgrounds.html"),
+ mountComponent("auth-background-mount","../../components/auth-background.html"),
+ mountComponent("hall-background-mount","../../components/hall-background.html"),
  mountComponent("auth-mount","../../components/auth.html"),
  mountComponent("header-mount","../../components/header.html")
 ]);
