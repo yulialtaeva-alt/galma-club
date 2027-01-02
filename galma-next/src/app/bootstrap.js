@@ -2,6 +2,19 @@ import{SessionCoordinator}from "../auth/session-coordinator.js";
 import{BackgroundManager}from "./background-manager.js";
 import{initRouter}from "./router.js";
 import{HallManager}from "./hall-manager.js";
+async function mountComponent(id,path){
+ const target=document.getElementById(id);
+ if(!target)throw new Error("Galma component mount is missing: "+id);
+ const response=await fetch(new URL(path,import.meta.url),{cache:"no-cache"});
+ if(!response.ok)throw new Error("Cannot load Galma component "+path+" (HTTP "+response.status+")");
+ target.innerHTML=await response.text();
+}
+await Promise.all([
+ mountComponent("background-mount","../../components/backgrounds.html"),
+ mountComponent("auth-mount","../../components/auth.html"),
+ mountComponent("header-mount","../../components/header.html")
+]);
+BackgroundManager.showAuth();
 const sessions=new SessionCoordinator();const hall=new HallManager(sessions);window.galmaNext=Object.freeze({sessions,hall});
 const $=id=>document.getElementById(id),message=$("auth-message"),submit=$("btnAuthGo"),guestAccept=$("guest-accept");
 let mode="reg",busy=false;
