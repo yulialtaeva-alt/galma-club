@@ -13746,6 +13746,9 @@ async function connectServerTableRealtime(table){
      nextPlayers.forEach(subscribeTableProfile);
      if(window.galmaHandleTableRealtimeRow)window.galmaHandleTableRealtimeRow(row);
     })
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'galma_table_moves',filter:'table_id=eq.'+tableId},payload=>{
+     receiveRealtimeTableMove(payload&&payload.new);
+    })
     .on('postgres_changes',{event:'INSERT',schema:'public',table:'galma_table_messages',filter:'table_id=eq.'+tableId},payload=>{
      appendServerTableMessage(payload&&payload.new);
     })
@@ -19793,9 +19796,6 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
             refreshTimer=setTimeout(refreshServerHall,180);
           }
         }
-      })
-      .on('postgres_changes',{event:'INSERT',schema:'public',table:'galma_table_moves'},payload=>{
-        receiveRealtimeTableMove(payload&&payload.new);
       })
       .on('postgres_changes',{event:'*',schema:'public',table:'ratings'},()=>{
         refreshVisibleServerRatings();
