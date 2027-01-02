@@ -18719,9 +18719,20 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     // postpone loading and publishing ordinary server tables.
     window.galmaProfileReady = true;
     window.dispatchEvent(new Event('galma-profile-ready'));
-    await loadRegisteredPlayers();
-    await startGalmaLobbyChat();
-    await startGalmaPrivateMessages();
+    // Roster and chat transports are secondary startup work. The authenticated
+    // hall is already visible and the server-hall bridge has been notified above;
+    // never keep the login button waiting for these independent connections.
+    Promise.allSettled([
+      loadRegisteredPlayers(),
+      startGalmaLobbyChat(),
+      startGalmaPrivateMessages()
+    ]).then(results => {
+      results.forEach((result, index) => {
+        if (result.status === 'rejected') {
+          console.warn('Galma background startup task failed (' + ['roster','lobby chat','private messages'][index] + '):', result.reason);
+        }
+      });
+    });
     // Personal gifts and private welcome notes belong only to permanent club accounts.
     // Anonymous guests receive the mask and temporary table access, never gift claims.
     if (!isGuest) {
