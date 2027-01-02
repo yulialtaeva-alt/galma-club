@@ -1,0 +1,1 @@
+drop index if exists public.galma_bot_table_invites_one_pending_per_invitee;
