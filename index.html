@@ -17920,6 +17920,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     return player;
   }
 
+  let galmaLastProfileSyncSnapshot='';
   async function syncCurrentProfile(options={}) {
     if (!me || !me.id || !me.role && !me.nick) return;
     const profileUid=String(me.id);
@@ -17957,6 +17958,8 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       profilePatch.avatar_type = me.avaT || 'e';
       profilePatch.avatar_value = me.avaV || '👑';
     }
+    const syncSnapshot=JSON.stringify({uid:profileUid,profilePatch});
+    if(syncSnapshot===galmaLastProfileSyncSnapshot)return true;
     let result = await sb.from('profiles').update(profilePatch)
       .eq('id', profileUid).select('avatar_changed_at').single();
     if(result.error&&(result.error.status===401||/jwt|token.*(expired|invalid)|expired.*token/i.test(String(result.error.message||'')))){
@@ -17981,6 +17984,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       return false;
     }
     if (data && data.avatar_changed_at) me.tAva = Date.parse(data.avatar_changed_at) || me.tAva || 0;
+    galmaLastProfileSyncSnapshot=syncSnapshot;
     me.__needsAchievementSync = false;
     return true;
   }
