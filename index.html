@@ -23426,8 +23426,10 @@ async function refreshRemoteProfiles(){
   casperRealtimeChannel=channel;casperRealtimeUid=uid;
   channel
    .on('postgres_changes',{event:'*',schema:'public',table:'galma_bot_presence'},()=>{
+    const hall=document.getElementById('vClub'),peek=document.getElementById('mPeek'),rosterModal=document.getElementById('mCasperRoster');
+    if(!((hall&&!hall.classList.contains('hidden'))||(peek&&!peek.classList.contains('hidden'))||(rosterModal&&!rosterModal.classList.contains('hidden')))){rosterAt=0;return;}
     if(casperPresencePaintTimer)clearTimeout(casperPresencePaintTimer);
-    casperPresencePaintTimer=setTimeout(()=>{casperPresencePaintTimer=null;void refreshRosterAndPaint(true);},160);
+    casperPresencePaintTimer=setTimeout(()=>{casperPresencePaintTimer=null;void refreshRosterAndPaint(true);},250);
    })
    .on('postgres_changes',{event:'*',schema:'public',table:'galma_bot_table_invites',filter:'invitee_id=eq.'+uid},payload=>{
     const row=payload&&payload.new&&payload.new.id?payload.new:payload&&payload.old;
