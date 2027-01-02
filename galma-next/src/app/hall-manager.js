@@ -41,7 +41,7 @@ export class HallManager{
     if(this.#active)return;
     const client=this.#sessions.client,session=this.#sessions.session;
     if(!client||!session?.user?.id)return;
-    this.#active=true;this.#user=session.user;
+    this.#active=true;this.#user=session.user;void this.#loadHeaderProfile();
     if(this.#activeTableId){const seated=this.#store.tables.find(row=>String(row.id)===this.#activeTableId);if(seated)this.#openTable(seated,"Вы вернулись к своему столу.")}
     this.#realtime=new RealtimeManager(client);
     this.#realtime.subscribeTables((event,payload)=>{
@@ -87,6 +87,29 @@ export class HallManager{
       console.warn("Galma Next hall refresh failed:",error);
       const status=$("#hall-status");if(status)status.textContent="Связь с залом временно недоступна";
     }finally{this.#loading=false}
+  }
+
+
+  async #loadHeaderProfile(){
+    const uid=String(this.#user?.id||"");if(!uid)return;
+    try{
+      const[profileResult,ratingResult]=await Promise.all([
+        this.#sessions.client.from("profiles").select("nickname,display_name,avatar_value").eq("id",uid).maybeSingle(),
+        this.#sessions.client.from("ratings").select("rating").eq("player_id",uid).eq("mode","total").maybeSingle()
+      ]);
+      if(profileResult.error)throw profileResult.error;
+      if(ratingResult.error)throw ratingResult.error;
+      const profile=profileResult.data||{},nick=profile.nickname||profile.display_name||(this.#user?.is_anonymous?"Гость":"Участник");
+      const nickNode=$("#header-profile-nick"),ratingNode=$("#header-profile-rating"),avatarNode=$("#header-profile-avatar");
+      if(nickNode)nickNode.textContent=nick;
+      if(ratingNode)ratingNode.textContent=String(Number(ratingResult.data?.rating)||50);
+      if(avatarNode){
+        avatarNode.replaceChildren();
+        if(profile.avatar_value){const img=document.createElement("img");img.src="../"+profile.avatar_value;img.alt="";avatarNode.append(img)}
+        else avatarNode.textContent=nick.slice(0,1).toLocaleUpperCase("ru-RU");
+      }
+      const status=$("#session-status");if(status)status.textContent=this.#user?.is_anonymous?"Гость":"В клубе";
+    }catch(error){console.warn("Galma header profile unavailable:",error)}
   }
 
   async #touchPresence(){
