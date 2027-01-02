@@ -16067,9 +16067,13 @@ window.galmaChooseTableType=(v)=>{const el=$('crGameType');if(el)el.value=v;docu
 window.galmaSetCreateColor=(value)=>{const select=$('crColor');if(!select||!['1','2'].includes(String(value)))return;select.value=String(value);document.querySelectorAll('#crColorToggle [data-create-color]').forEach(button=>{const active=button.dataset.createColor===String(value);button.classList.toggle('is-active',active);button.setAttribute('aria-pressed',active?'true':'false')})};
 window.syncCreateGameType=()=>{const v=$('crGameType')?.value||'match';document.querySelectorAll('.galma-table-type').forEach(b=>b.classList.toggle('active',b.dataset.gameType===v));const g=$('crGambitIntro'),o=$('crObservatoryIntro');if(g)g.classList.toggle('hidden',v!=='gambit');if(o)o.classList.toggle('hidden',v!=='observatory');const hideOptions=v!=='match';document.querySelectorAll('#mCreate .modal-win > label,#mCreate .modal-win > select:not(#crGameType),#mCreate .modal-win > input,#mCreate .modal-win > button[onclick="createTable()"]').forEach(x=>x.classList.toggle('hidden',hideOptions));const colorToggle=$('crColorToggle');if(colorToggle)colorToggle.classList.toggle('hidden',hideOptions);const diagonal=$('crDiagonalWrap');if(diagonal&&v!=='match')diagonal.classList.add('hidden');};
 const oldOpen=window.openCreate;
-window.openCreate=async function(){
+window.openCreate=function(){
   if($('crGameType'))$('crGameType').value='match';syncCreateGameType();if($('crColor'))window.galmaSetCreateColor($('crColor').value||'1');
-  try{if(window.refreshGalmaServerHall)await window.refreshGalmaServerHall()}catch(e){console.warn('Hall refresh before create failed:',e)}
+  try{
+    if(window.refreshGalmaServerHall){
+      Promise.resolve(window.refreshGalmaServerHall()).catch(e=>console.warn('Background hall refresh before create failed:',e));
+    }
+  }catch(e){console.warn('Background hall refresh before create failed:',e)}
   return oldOpen.apply(this,arguments);
 };
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&window.refreshGalmaServerHall)window.refreshGalmaServerHall()});
