@@ -1,0 +1,144 @@
+/* GALMA header — isolated component. Source of visual proportions: final cascade in main/index.html.
+   Three presentation families: compact portrait/phone, landscape tablet, desktop. */
+.galma-header{
+  position:relative;
+  z-index:5;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  align-items:center;
+  gap:10px;
+  width:100%;
+  min-width:0;
+  min-height:104px;
+  box-sizing:border-box;
+  padding:8px 10px 12px 8px;
+  margin:0 0 8px;
+  background:transparent;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+}
+.galma-header *,
+.galma-header *::before,
+.galma-header *::after{box-sizing:border-box}
+.galma-header__left{display:flex;align-items:center;justify-self:start;gap:10px;min-width:0}
+.galma-header__menu{
+  display:flex;align-items:center;justify-content:center;
+  flex:0 0 48px;width:48px;height:48px;min-width:48px;
+  margin:0;padding:0!important;overflow:hidden;
+  border:0!important;border-radius:0!important;
+  background:transparent!important;box-shadow:none!important;
+  cursor:pointer;
+}
+.galma-header__menu img{display:block;width:100%;height:100%;object-fit:contain}
+.galma-header__emblem{
+  display:block;flex:0 0 68px;width:68px;height:68px;min-width:68px;
+  margin:-10px -6px 0 0;object-fit:contain;
+  transform:scale(1.12);
+  filter:brightness(1.08) saturate(1.28) sepia(.22) drop-shadow(0 2px 6px rgba(0,0,0,.85));
+}
+.galma-header__wordmark{
+  display:block;justify-self:center;width:clamp(150px,38vw,350px);
+  max-width:100%;max-height:94px;height:auto;object-fit:contain;
+  filter:brightness(1.08) saturate(1.28) sepia(.22) drop-shadow(0 2px 6px rgba(0,0,0,.85));
+}
+.galma-header__profile{
+  display:flex;flex-direction:column;align-items:center;justify-self:end;
+  justify-content:center;gap:2px;min-width:0;max-width:100%;
+  margin:10px 2px 0 0;color:#f5dfbd;text-align:center;
+}
+.galma-header__avatar{
+  display:grid;place-items:center;flex:0 0 auto;
+  width:48px;height:48px;min-width:48px;min-height:48px;
+  overflow:hidden;border:2px solid #d6ad36;border-radius:50%;
+  background:#1b0c11;color:#f4d18c;
+  font:26px Forum,Georgia,serif;
+  box-shadow:0 0 0 2px rgba(0,0,0,.8),0 0 12px rgba(198,163,106,.2);
+}
+.galma-header__avatar img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%}
+.galma-header__details{display:flex;flex-direction:column;align-items:center;min-width:0;gap:3px}
+.galma-header__details b{
+  display:block;max-width:125px;overflow:hidden;color:#ffe0a0;
+  font:700 13px/1.15 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  text-overflow:ellipsis;white-space:nowrap;
+}
+.galma-header__details small{display:flex;align-items:center;justify-content:center;color:#d7c2a4;font:11px/1.15 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;white-space:nowrap}
+.galma-header__rating{display:inline-flex;align-items:center;gap:4px;color:#f0c36d;font-weight:700}
+.galma-header__rating img{display:block;width:15px;height:15px;object-fit:contain}
+
+/* Compact portrait: phone and vertical tablet keep the original readable hierarchy. */
+@media(max-width:767px){
+  .galma-header{min-height:78px;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:5px;padding:4px 4px 8px 2px}
+  .galma-header__left{gap:7px}
+  .galma-header__menu{flex-basis:36px;width:36px;height:36px;min-width:36px}
+  .galma-header__emblem{flex-basis:44px;width:44px;height:44px;min-width:44px;margin:0;transform:none}
+  .galma-header__wordmark{width:clamp(112px,34vw,190px);max-height:62px}
+  .galma-header__profile{gap:1px;margin:0 2px 0 0}
+  .galma-header__avatar{width:50px;height:50px;min-width:50px;min-height:50px;font-size:22px}
+  .galma-header__details b{max-width:78px;font-size:10px}
+  .galma-header__details small{font-size:9px}
+  .galma-header__rating img{width:12px;height:12px}
+}
+@media(max-width:360px){
+  .galma-header{min-height:70px;gap:3px}
+  .galma-header__left{gap:5px}
+  .galma-header__menu{flex-basis:33px;width:33px;height:33px;min-width:33px}
+  .galma-header__emblem{flex-basis:36px;width:36px;height:36px;min-width:36px}
+  .galma-header__wordmark{width:clamp(98px,31vw,130px);max-height:52px}
+  .galma-header__avatar{width:44px;height:44px;min-width:44px;min-height:44px;font-size:20px}
+  .galma-header__details b{max-width:66px;font-size:9px}
+  .galma-header__details small{font-size:8px}
+}
+
+/* Vertical tablet: use the main branch tablet proportions, without phone compression. */
+@media(min-width:768px) and (max-width:1099px) and (orientation:portrait){
+  .galma-header{min-height:104px;padding:8px 10px 12px 8px;gap:10px}
+  .galma-header__menu{flex-basis:56px;width:56px;height:56px;min-width:56px}
+  .galma-header__emblem{flex-basis:84px;width:84px;height:84px;min-width:84px}
+  .galma-header__wordmark{width:clamp(230px,30vw,340px);max-height:124px}
+  .galma-header__avatar{width:60px;height:60px;min-width:60px;min-height:60px}
+  .galma-header__details b{max-width:150px;font-size:13px}
+  .galma-header__details small{font-size:11px}
+}
+
+/* Landscape tablet: preserve the published 148px composition and oversized emblem. */
+@media(min-width:768px) and (max-width:1366px) and (orientation:landscape) and (pointer:coarse){
+  .galma-header{display:block;height:148px;min-height:148px;padding:0;margin:0 0 8px}
+  .galma-header__left{display:contents}
+  .galma-header__menu{position:absolute;left:8px;top:50%;z-index:6;transform:translateY(-50%);width:56px;height:56px;min-width:56px;flex-basis:56px}
+  .galma-header__emblem{
+    position:absolute;left:calc(50% - (clamp(230px,30vw,340px) + 138px)/2 - 30px);
+    top:50%;width:126px;height:126px;min-width:126px;max-width:126px;flex:0 0 126px;
+    margin:0;transform:translateY(-50%);
+  }
+  .galma-header__wordmark{
+    position:absolute;left:calc(50% - (clamp(230px,30vw,340px) + 138px)/2 + 138px);
+    top:50%;width:clamp(230px,30vw,340px);max-width:none;max-height:132px;height:auto;
+    margin:0;transform:translateY(-50%);
+  }
+  .galma-header__profile{position:absolute;right:8px;top:50%;margin:0;transform:translateY(-50%);min-width:112px;gap:3px}
+  .galma-header__avatar{width:78px;height:78px;min-width:78px;min-height:78px;font-size:38px}
+  .galma-header__details b{max-width:150px;font-size:16px;line-height:1.2}
+  .galma-header__details small{font-size:13px}
+}
+
+/* Desktop: final main-branch geometry; late layout polish retains the larger profile. */
+@media(min-width:1100px) and (orientation:landscape) and (pointer:fine){
+  .galma-header{display:block;position:relative;height:148px;min-height:104px;padding:0;margin:0 0 8px}
+  .galma-header__left{display:contents}
+  .galma-header__menu{position:absolute;left:8px;top:50%;z-index:6;width:72px;height:72px;min-width:72px;flex-basis:72px;transform:translateY(-50%)}
+  .galma-header__emblem{
+    position:absolute;left:calc(50% - (clamp(230px,30vw,340px) + 138px)/2 - 30px);
+    top:50%;width:126px;height:126px;min-width:126px;max-width:126px;flex:0 0 126px;
+    margin:0;transform:translateY(-50%);
+  }
+  .galma-header__wordmark{
+    position:absolute;left:calc(50% - (clamp(230px,30vw,340px) + 138px)/2 + 138px);
+    top:50%;width:clamp(300px,27vw,390px);max-width:none;max-height:88px;height:auto;
+    margin:0;transform:translateY(-50%);
+  }
+  .galma-header__profile{position:absolute;right:24px;top:calc(50% + 9px);margin:0;transform:translateY(-50%);min-width:150px;max-width:190px}
+  .galma-header__avatar{width:84px;height:84px;min-width:84px;min-height:84px}
+  .galma-header__details b{max-width:170px;font-size:19px;line-height:1.2}
+  .galma-header__details small{font-size:16px;line-height:1.2}
+}
