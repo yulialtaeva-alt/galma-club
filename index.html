@@ -12311,6 +12311,9 @@ preloadGambitCelebrationAudio();
 const GALMA_ANDROID_MOVE=/Android/i.test(navigator.userAgent||'');
 const GALMA_MOVE_STEP_MS=GALMA_ANDROID_MOVE?160:175;
 const GALMA_MOVE_HOLD_MS=GALMA_ANDROID_MOVE?20:25;
+// Remote checkers get a little more travel time for a smooth, readable move.
+const GALMA_REMOTE_MOVE_STEP_MS=GALMA_ANDROID_MOVE?205:225;
+const GALMA_REMOTE_MOVE_HOLD_MS=GALMA_ANDROID_MOVE?26:30;
 function animateMovePath(path,index=0,token=moveToken,serverManaged=false){
   serverManaged=serverManaged||Boolean(curT&&curT.casperServerBacked);
   if(token!==moveToken)return;
@@ -20067,7 +20070,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     if(move&&applyBufferedRealtimeTableMove(row,move))return;
     const oldTimer=realtimeMoveFallbackTimers.get(String(row.id));
     if(oldTimer)clearTimeout(oldTimer);
-    realtimeMoveFallbackTimers.set(String(row.id),setTimeout(()=>fallbackRealtimeTableMove(row.id),160));
+    realtimeMoveFallbackTimers.set(String(row.id),setTimeout(()=>fallbackRealtimeTableMove(row.id),80));
   }
   const localJoinTable=window.joinTable,localSitAtCurrentTable=window.sitAtCurrentTable;
   const localAnswerMatchInvite=window.answerMatchInvite,localTimeoutMatchInvite=window.timeoutMatchInvite;
@@ -20101,7 +20104,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       // Keep the source square hidden until the authoritative board is repainted.
       // Restoring it here can flash the checker back on its old square on iOS Safari.
       piece.style.visibility='hidden';
-      const stepMs=GALMA_MOVE_STEP_MS,holdMs=GALMA_MOVE_HOLD_MS,soundLeadMs=250,totalMs=path.length*stepMs+Math.max(0,path.length-1)*holdMs;
+      const stepMs=GALMA_REMOTE_MOVE_STEP_MS,holdMs=GALMA_REMOTE_MOVE_HOLD_MS,soundLeadMs=250,totalMs=path.length*stepMs+Math.max(0,path.length-1)*holdMs;
       // Match the move sound to every landing in the remote RAF animation.
       for(let i=1;i<=path.length;i++){
         const landMs=i*stepMs+(i-1)*holdMs-soundLeadMs;
@@ -30760,10 +30763,10 @@ window.GalmaNavigationAPI = Object.freeze({
   -webkit-user-select:none!important;
 }
 #boardWrap .cell.last-move-from{
-  box-shadow:inset 0 0 0 3px rgba(214,169,91,.72),inset 0 0 16px rgba(214,169,91,.16)!important;
+  box-shadow:inset 0 0 0 2px rgba(151,112,55,.82),inset 0 0 9px rgba(151,112,55,.13)!important;
 }
 #boardWrap .cell.last-move-to{
-  box-shadow:inset 0 0 0 3px rgba(255,220,145,.98),inset 0 0 20px rgba(255,205,105,.28)!important;
+  box-shadow:inset 0 0 0 2px rgba(181,137,68,.92),inset 0 0 12px rgba(181,137,68,.19)!important;
 }
 #boardWrap #ranksCol,
 #boardWrap #filesRow{
