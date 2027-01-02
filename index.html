@@ -12132,7 +12132,7 @@ function findMovePath(r0,c0,tr,tc){
 let soundEnabled=localStorage.getItem('g_sound')!=='0';
 const AudioContextClass=window.AudioContext||window.webkitAudioContext;
 let audioCtx=null,moveAudioBuffer=null,moveAudioLoadPromise=null,moveAttackOffset=0,audioWarmupDone=false;
-const pendingGalmaUiSounds=[];
+const pendingGalmaUiSounds=[];const pendingGalmaMoveSounds=[];
 function flushPendingGalmaUiSounds(ac){
  if(!soundEnabled||!ac||ac!==audioCtx||ac.state!=='running')return;
  const now=Date.now(),queued=pendingGalmaUiSounds.splice(0).filter(item=>now-item.at<15000).slice(-6);
@@ -12206,7 +12206,7 @@ function unlockMoveAudio(){
       src.onended=()=>{try{src.disconnect();}catch(e){}};
     }catch(e){}
   }
-  const warm=()=>{if(ac!==audioCtx||!ac||ac.state!=='running')return;flushPendingGalmaUiSounds(ac);};
+  const warm=()=>{if(ac!==audioCtx||!ac||ac.state!=='running')return;flushPendingGalmaUiSounds(ac);flushPendingGalmaMoveSounds(ac);};
   if(ac.state!=='running')ac.resume().then(warm).catch(()=>{});else warm();
 }
 window.addEventListener('pointerdown',unlockMoveAudio,{passive:true,capture:true});
@@ -12217,6 +12217,8 @@ window.addEventListener('click',unlockMoveAudio,{passive:true,capture:true});
 window.addEventListener('keydown',unlockMoveAudio,{passive:true,capture:true});
 window.addEventListener('pageshow',()=>{if(audioCtx&&audioCtx.state!=='closed')unlockMoveAudio();});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&audioCtx&&audioCtx.state!=='closed')unlockMoveAudio();});
+function queuePendingGalmaMoveSound(){const now=Date.now();pendingGalmaMoveSounds.push(now);while(pendingGalmaMoveSounds.length>5)pendingGalmaMoveSounds.shift();}
+function flushPendingGalmaMoveSounds(ac){if(!soundEnabled||!ac||ac!==audioCtx||ac.state!=='running')return;const now=Date.now(),queued=pendingGalmaMoveSounds.splice(0).filter(at=>now-at<8000);if(queued.length)playMoveSound(0);}
 function playMoveSound(delaySec = 0){
   if(!soundEnabled)return;
   const play=()=>{
@@ -12225,7 +12227,7 @@ function playMoveSound(delaySec = 0){
     const ac=audioCtx,buffer=moveAudioBuffer;
     if(!buffer){initMoveAudio().then(buf=>{if(buf&&soundEnabled)playMoveSound(delaySec)});return;}
     const schedule=()=>{
-      if(!soundEnabled||ac!==audioCtx||ac.state!=='running')return;
+      if(!soundEnabled||ac!==audioCtx||ac.state!=='running')return false;
       try{
         const src=ac.createBufferSource();src.buffer=buffer;
         const gain=ac.createGain(),startAt=ac.currentTime+Math.max(0,delaySec);
@@ -12234,10 +12236,11 @@ function playMoveSound(delaySec = 0){
         gain.gain.linearRampToValueAtTime(0.001,startAt+0.36);
         src.connect(gain);gain.connect(ac.destination);
         src.onended=()=>{try{src.disconnect();gain.disconnect();}catch(e){}};
-        src.start(startAt,0);src.stop(startAt+0.37);
-      }catch(e){}
+        src.start(startAt,0);src.stop(startAt+0.37);return true;
+      }catch(e){return false;}
     };
-    if(ac.state==='suspended')ac.resume().then(schedule).catch(()=>{});else schedule();
+    if(ac.state==='suspended')ac.resume().then(()=>{if(!schedule())queuePendingGalmaMoveSound();}).catch(queuePendingGalmaMoveSound);
+    else if(!schedule())queuePendingGalmaMoveSound();
   };
   if(!audioCtx||!moveAudioBuffer){initMoveAudio().then(buf=>{if(buf&&soundEnabled)playMoveSound(delaySec)});return;}
   play();
@@ -19422,7 +19425,14 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       const closedPreviewRow=previewTableId&&syncedRows.find(row=>row&&row.status==='closed'&&(String(row.id)===String(previewTableId)||previewTableForClose&&(String(row.id)===String(previewTableForClose.id)||String(row.id)===String(previewTableForClose.serverId||''))));
       if(closedPreviewRow){hide('mPrev');hide('mConv');hide('mPeek');hide('mCasperRoster');previewTableId=null;}
       // Paint the authoritative table list before optional roster/history enrichment.
-      const immediateRows=syncedRows.filter(row=>row.status!=='closed').map(mapServerTable);
+      const immediateRows=syncedRows.filter(row=>{
+        if(row.status!=='closed')return true;
+        const previous=tbls.find(t=>t.serverBacked&&String(t.id)===String(row.id));
+        return Boolean(previous&&Number(previous.serverRevision||0)>Number(row.revision||0)&&previous.serverStatus!=='closed');
+      }).map(row=>{
+        const previous=tbls.find(t=>t.serverBacked&&String(t.id)===String(row.id));
+        return previous&&Number(previous.serverRevision||0)>Number(row.revision||0)?previous:mapServerTable(row);
+      });
       tbls=[...immediateRows,...tbls.filter(t=>!t.serverBacked)];
       // Render the authoritative server table list immediately after the first read.
       // Profile, rating and move-history hydration must not leave the hall looking empty after reload.
@@ -19484,9 +19494,14 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         hide('vGame');$('mainWrap').classList.add('hall-wide');show('vClub');
       }
       const previousServerRows=tbls.filter(t=>t.serverBacked);
-      const serverRows=syncedRows.filter(row=>row.status!=='closed').map(row=>{
+      const serverRows=syncedRows.filter(row=>{
+        if(row.status!=='closed')return true;
+        const previous=previousServerRows.find(item=>String(item.id)===String(row.id));
+        return Boolean(previous&&Number(previous.serverRevision||0)>Number(row.revision||0)&&previous.serverStatus!=='closed');
+      }).map(row=>{
+        const previous=previousServerRows.find(item=>String(item.id)===String(row.id));
+        if(previous&&Number(previous.serverRevision||0)>Number(row.revision||0))return previous;
         const mapped=mapServerTable(row);
-        const previous=previousServerRows.find(item=>String(item.id)===String(mapped.id));
         // Preserve the live countdown baseline across hall polls with no new move.
         if(previous&&previous.serverStatus==='playing'&&mapped.serverStatus==='playing'&&
            Number(previous.serverRevision)===Number(mapped.serverRevision)&&
@@ -30776,3 +30791,25 @@ window.GalmaNavigationAPI = Object.freeze({
 </style>
 </body>
 </html>
+
+<style id="galma-desktop-game-layout-refinement-v1">
+/* Desktop only: keep the two players on opposite sides of the move counter. */
+@media(min-width:1100px) and (orientation:landscape) and (pointer:fine){
+  #vGame:not(.fs-layout) #landscapePlayers{
+    grid-template-rows:minmax(112px,1fr) auto minmax(112px,1fr)!important;
+  }
+  #vGame:not(.fs-layout) #landscapePlayers #topStrip{grid-column:1!important;grid-row:1!important}
+  #vGame:not(.fs-layout) #landscapePlayers .move-box{grid-column:1!important;grid-row:2!important}
+  #vGame:not(.fs-layout) #landscapePlayers #botStrip{grid-column:1!important;grid-row:3!important}
+  #vGame:not(.fs-layout) #landscapePlayers #boardWrap{
+    width:min(100%,calc(100dvh - 145px),900px)!important;
+    max-width:min(100%,calc(100dvh - 145px),900px)!important;
+  }
+  #vGame.fs-layout #boardWrap,
+  #vGame.fs-layout .board-wrap{
+    width:min(100%,calc(100dvh - 105px),1100px)!important;
+    max-width:min(100%,calc(100dvh - 105px),1100px)!important;
+    max-height:100%!important;
+  }
+}
+</style>
