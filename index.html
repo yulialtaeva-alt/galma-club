@@ -21016,27 +21016,42 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     serverSurrenderBusy=true;
     const confirmButton=document.querySelector('#mSurrAsk button');
     const confirmLabel=confirmButton?confirmButton.textContent:'Сдаться';
+    let uiReleased=false;
+    const releaseSurrenderUi=()=>{
+      if(uiReleased)return;
+      uiReleased=true;
+      serverSurrenderBusy=false;
+      if(confirmButton){confirmButton.disabled=false;confirmButton.textContent=confirmLabel;}
+    };
     if(confirmButton){confirmButton.disabled=true;confirmButton.textContent='Сдаёмся…';}
     try{
       hide('mSurrAsk');
       const {data,error}=await sb.rpc('galma_surrender_match',{p_table_id:table.serverId});
       if(error)throw error;
+      // The authoritative surrender is committed. Release the control immediately;
+      // result-card enrichment and hall refresh are follow-up work, not part of surrender.
       applyServerState(data);
-      if(data.status==='postgame')await showServerChallengeResult(data);
-      await refreshServerHall();
+      releaseSurrenderUi();
+      if(data.status==='postgame'){
+        showServerChallengeResult(data).catch(error=>console.warn('Surrender result card failed:',error));
+      }
+      refreshServerHall().catch(error=>console.warn('Surrender hall refresh failed:',error));
     }catch(error){
-      console.warn('Galma server surrender reconciled:',error);
-      try{
-        const latest=await sb.from('galma_tables').select('*').eq('id',table.serverId).maybeSingle();
-        if(!latest.error&&latest.data&&latest.data.status==='postgame'){
-          applyServerState(latest.data);
-          await showServerChallengeResult(latest.data);
-        }
-      }catch(reconcileError){console.warn('Surrender result reconciliation failed:',reconcileError);}
-      await refreshServerHall();
+      console.warn('Galma server surrender reconciliation:',error);
+      // A slow/failing follow-up must not leave the surrender control locked.
+      releaseSurrenderUi();
+      (async()=>{
+        try{
+          const latest=await sb.from('galma_tables').select('*').eq('id',table.serverId).maybeSingle();
+          if(!latest.error&&latest.data&&latest.data.status==='postgame'){
+            applyServerState(latest.data);
+            showServerChallengeResult(latest.data).catch(resultError=>console.warn('Surrender result card failed:',resultError));
+          }
+        }catch(reconcileError){console.warn('Surrender result reconciliation failed:',reconcileError);}
+        refreshServerHall().catch(refreshError=>console.warn('Surrender hall refresh failed:',refreshError));
+      })();
     }finally{
-      serverSurrenderBusy=false;
-      if(confirmButton){confirmButton.disabled=false;confirmButton.textContent=confirmLabel;}
+      releaseSurrenderUi();
     }
   };
   const localOfferDraw=window.offerDraw;
