@@ -14394,7 +14394,11 @@ window.addEventListener('galma-profile-ready',()=>setTimeout(restoreHomeBotAfter
       if(banner&&!skipBanner){
         const bannerSource=serverGazetteIssue||cachedGazetteIssue;
         const bannerData=bannerSource?clean(bannerSource):clean(d);
-        banner.innerHTML=markup(bannerData,false);applyGazetteCalibration(banner,bannerData);
+        const nextMarkup=markup(bannerData,false);
+        // Avoid replacing the banner DOM (especially its photo) when the issue
+        // has not changed. Repeated hall renders must not flash the image.
+        if(banner.innerHTML!==nextMarkup)banner.innerHTML=nextMarkup;
+        applyGazetteCalibration(banner,bannerData);
       }
       const canEdit=typeof isGuest!=='undefined'&&!isGuest&&typeof me!=='undefined'&&typeof isReservedAdminNick==='function'&&isReservedAdminNick(me.nick);
       if(reading)reading.innerHTML=articleMarkup(d);
@@ -14406,12 +14410,13 @@ window.addEventListener('galma-profile-ready',()=>setTimeout(restoreHomeBotAfter
       console.error('Galma Gazette render error',error);
     }
   }
-  let gazetteHallRefreshPromise=null;
+  let gazetteHallRefreshPromise=null,gazetteLastHallRefreshAt=0;
   window.galmaRenderGazetteBanner=function(){
     // Paint instantly from local data, then always reconcile with the server's
     // latest published issue on hall entry. The cache is only a placeholder;
     // it must never remain the final source of truth after navigation.
-    render();
+    const bannerHost=document.getElementById('gazetteBannerContent');
+    if(bannerHost&&!bannerHost.innerHTML.trim())render();
     const promoteImage=()=>{
       const image=document.querySelector('#gazetteBannerContent .gazette-modern-photo img');
       if(image){image.loading='eager';image.fetchPriority='high';if(!image.complete)image.decode?.().catch(()=>{});}
@@ -14419,8 +14424,11 @@ window.addEventListener('galma-profile-ready',()=>setTimeout(restoreHomeBotAfter
     promoteImage();
     if(!window.galmaSupabase)return;
     if(gazetteHallRefreshPromise)return;
+    // Published issues also arrive through Gazette Realtime; do not reload the
+    // same issue and its archive/profile data every time the hall is reopened.
+    if(Date.now()-gazetteLastHallRefreshAt<60000)return;
+    gazetteLastHallRefreshAt=Date.now();
     gazetteHallRefreshPromise=refreshGazetteFromServer(true).then(()=>{
-      render();
       promoteImage();
     }).catch(error=>{
       console.warn('[Galma Gazette] Could not refresh the banner on hall entry:',error);
@@ -19275,7 +19283,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
 (function(){
   const sb=window.galmaSupabase;
   if(!sb)return;
-  let channel=null,activeUid=null,refreshTimer=null,loading=false,refreshQueued=false,remoteMoveAnimating=false,pendingRemoteRow=null,syncPollTimer=null,hallRealtimeReconnectTimer=null,hallRealtimeReconnectAttempt=0;
+  let channel=null,activeUid=null,refreshTimer=null,loading=false,refreshQueued=false,remoteMoveAnimating=false,pendingRemoteRow=null,syncPollTimer=null,hallRealtimeReconnectTimer=null,hallRealtimeReconnectAttempt=0,hallRealtimeReady=false;
   const locallyExitedServerTables=new Set();
   const localCreateTable=window.createTable;
   const labelMode=m=>m==='m3x3'?'3×3':m==='m3x4'?'3×4':'Треуг';
@@ -19658,35 +19666,27 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   }
   function ensureHallPolling(){
     if(syncPollTimer)return;
+    // Realtime is the primary transport. Poll only as a recovery path when the
+    // hall channel is down; while seated, poll the table only if its private
+    // channel is unavailable. This avoids reading the same rows every 3 seconds.
     syncPollTimer=setInterval(()=>{
       if(document.visibilityState==='hidden')return;
-      refreshServerHall();
-      // Read the active table independently of the heavier hall/roster refresh.
-      // This keeps challenge and draw decisions synchronized even while the hall is busy.
-      if(curT&&curT.serverBacked&&!activeStateRefreshBusy){
+      if(!hallRealtimeReady){
+        if(!loading)refreshServerHall();
+        if(!curT||!curT.serverBacked)refreshVisibleServerRatings();
+      }
+      if(curT&&curT.serverBacked&&!galmaTableRealtimeReady&&!activeStateRefreshBusy){
         activeStateRefreshBusy=true;
-        sb.from('galma_tables').select('*').eq('id',curT.serverId||curT.id).maybeSingle()
-          .then(async({data,error})=>{
+        sb.from('galma_tables').select('id,status,revision,player1_id,player2_id,spectators,settings,state,updated_at,wait_expires_at,post_game_expires_at,title,mode,owner_id,challenger_id,created_at').eq('id',curT.serverId||curT.id).maybeSingle()
+          .then(({data,error})=>{
             if(error)throw error;
-            if(data&&curT&&curT.serverBacked){
-              let row=data;
-              if(serverMoveHistoryMatches(data,curT)){
-                row={...data,state:{...(data.state||{}),move_history:curT.state.moveHistory}};
-              }else{
-                // Fetch the journal only when the committed move count changed.
-                row=await withServerMoveHistory(data);
-              }
-              if(curT&&curT.serverBacked&&
-                 (Number(row.revision||0)>Number(curT.serverRevision||0)||String(row.status||'')!==String(curT.serverStatus||'')))
-                syncServerActive([row]);
-            }
-          }).catch(error=>console.warn('Galma active table state refresh failed:',error))
+            if(data&&curT&&curT.serverBacked&&
+               (Number(data.revision||0)>Number(curT.serverRevision||0)||String(data.status||'')!==String(curT.serverStatus||'')))
+              refreshActiveServerTable(String(data.id));
+          }).catch(error=>console.warn('Galma active table recovery poll failed:',error))
           .finally(()=>{activeStateRefreshBusy=false;});
       }
-      refreshVisibleServerRatings();
-      // One authoritative profile+rating poll updates every visible participant.
-      // Avoid a second overlapping match-only request that could overwrite newer values.
-    },3000);
+    },2500);
   }
   let lastHallResumeAt=0;
   async function resumeHallSync(){
@@ -19741,6 +19741,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
   function startRealtime(uid){
     if(activeUid===uid&&channel){ensureHallPolling();return;}
     if(channel){sb.removeChannel(channel);channel=null;}
+    hallRealtimeReady=false;
     activeUid=uid;
     galmaTabConflictHandled=false;sessionKickout=false;sessionFalseChecks=0;
     const hallChannel=sb.channel('galma-server-hall-'+uid);
@@ -19773,8 +19774,12 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
             }
           }
         }
-        clearTimeout(refreshTimer);
-        refreshTimer=setTimeout(refreshServerHall,80);
+        // The active table has its own filtered UPDATE subscription. Do not
+        // trigger a full hall SELECT for every move on that table.
+        if(rowId!==currentId){
+          clearTimeout(refreshTimer);
+          refreshTimer=setTimeout(refreshServerHall,180);
+        }
       })
       .on('postgres_changes',{event:'INSERT',schema:'public',table:'galma_table_moves'},payload=>{
         receiveRealtimeTableMove(payload&&payload.new);
@@ -19797,6 +19802,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       .subscribe(status=>{
         if(hallChannel!==channel)return;
         if(status==='SUBSCRIBED'){
+          hallRealtimeReady=true;
           hallRealtimeReconnectAttempt=0;
           if(hallRealtimeReconnectTimer){clearTimeout(hallRealtimeReconnectTimer);hallRealtimeReconnectTimer=null;}
           // Realtime is live again: immediately reconcile the authoritative hall snapshot.
@@ -19804,6 +19810,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
           if(typeof window.galmaTouchPresenceNow==='function')window.galmaTouchPresenceNow();
           if(typeof window.galmaLoadRegisteredPlayersNow==='function')window.galmaLoadRegisteredPlayersNow();
         }else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){
+          hallRealtimeReady=false;
           console.warn('Galma hall realtime status:',status);
           scheduleHallRealtimeReconnect(hallChannel,status);
         }
@@ -19820,7 +19827,7 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
     const uid=session&&session.user&&String(session.user.id);
     if(uid)startRealtime(uid);
     else if(event==='SIGNED_OUT'){
-      activeUid=null;
+      activeUid=null;hallRealtimeReady=false;
       if(syncPollTimer){clearInterval(syncPollTimer);syncPollTimer=null;}
       if(sessionWatchTimer){clearInterval(sessionWatchTimer);sessionWatchTimer=null;}
       if(channel){sb.removeChannel(channel);channel=null;}
@@ -20855,23 +20862,22 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
         }
         if(moveResult.error)throw moveResult.error;
         const data=moveResult.data;
+        const priorHistory=Array.isArray(curT?.state?.moveHistory)?curT.state.moveHistory:[];
+        const confirmedMove={seq:Number(data.state?.move_count)||priorHistory.length+1,actor_id:String(me&&me.id||''),side:Number(myCol)||0,from:`${from.r},${from.c}`,to:`${to.r},${to.c}`,path:Array.isArray(path)?path:[],revision:Number(data.revision)||0};
+        const confirmedData={...data,state:{...(data.state||{}),move_history:[...priorHistory,confirmedMove]}};
         // The animation already began on the tap; wait only for its remaining
         // time before painting the authoritative server position.
         const duration=path.length*GALMA_MOVE_STEP_MS+Math.max(0,path.length-1)*GALMA_MOVE_HOLD_MS+180;
         // Do not make the next tap wait for the optional move-history query.
         // Apply the confirmed server position as soon as the checker animation ends.
-        if(!pendingServerRow||Number(data.revision||0)>=Number(pendingServerRow.revision||0))pendingServerRow=data;
+        if(!pendingServerRow||Number(confirmedData.revision||0)>=Number(pendingServerRow.revision||0))pendingServerRow=confirmedData;
         setTimeout(()=>{
           const latest=pendingServerRow||data;pendingServerRow=null;
           moveBusy=false;applyServerState(latest);
           if(latest.status==='postgame')showServerChallengeResult(latest);
         },Math.max(0,duration-(performance.now()-animationStartedAt)));
-        // Load the full move history in the background; it must not block play.
-        withServerMoveHistory(data).then(enriched=>{
-          if(Number(enriched.revision||0)!==Number(data.revision||0))return;
-          if(pendingServerRow&&Number(enriched.revision||0)>=Number(pendingServerRow.revision||0))pendingServerRow=enriched;
-          else if(curT&&curT.serverBacked&&String(curT.serverId||curT.id)===String(data.id)&&Number(curT.serverRevision||0)===Number(data.revision||0))applyServerState(enriched,true);
-        }).catch(error=>console.warn('Galma move history sync failed:',error));
+        // No second history SELECT here: the accepted move is already appended
+        // to the local journal. Other clients receive the INSERT through Realtime.
       }catch(error){
         console.error('Galma server move failed:',error);
         // The RPC can commit on the server while its response is lost. Verify
