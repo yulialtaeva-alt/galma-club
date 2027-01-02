@@ -23261,6 +23261,9 @@ async function refreshRemoteProfiles(){
    if(error)throw error;
    outgoingInvite=data||{id:'pending',invitee_id:String(playerId),expires_at:new Date(Date.now()+20000).toISOString()};
    if(button){button.textContent='Ожидаем ответ';button.disabled=true;button.classList.add('sec');}
+   document.querySelectorAll('#casperPeekRoster button,#casperHallRoster button').forEach(el=>{el.disabled=true;el.textContent='Ожидаем ответ';});
+   const sentInviteId=String(outgoingInvite.id||'');
+   setTimeout(()=>{if(outgoingInvite&&String(outgoingInvite.id||'')===sentInviteId&&Date.parse(outgoingInvite.expires_at)<=Date.now()){outgoingInvite=null;void refreshRosterAndPaint(true);}},20100);
    pop('Вызов отправлен','Новый вызов можно будет отправить после ответа игрока или истечения 20 секунд.',false);
   }catch(error){
    console.warn('Casper table invite failed:',error);
@@ -23431,6 +23434,9 @@ async function refreshRemoteProfiles(){
     if(!row)return;
     closeIncomingInviteIfCancelled(row);
     if(row.status==='pending'&&currentBotSession())void pollIncomingInvite();
+   })
+   .on('postgres_changes',{event:'*',schema:'public',table:'galma_bot_table_invites',filter:'inviter_id=eq.'+uid},()=>{
+    void refreshRosterAndPaint(true);
    })
    .subscribe(status=>{
     if(casperRealtimeChannel!==channel)return;
