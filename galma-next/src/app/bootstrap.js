@@ -13,7 +13,6 @@ await Promise.all([
  mountComponent("auth-background-mount","../../components/auth-background.html"),
  mountComponent("hall-background-mount","../../components/hall-background.html"),
  mountComponent("auth-mount","../../components/auth.html"),
- mountComponent("header-mount","../../components/header.html")
 ]);
 BackgroundManager.showAuth();
 const sessions=new SessionCoordinator();const hall=new HallManager(sessions);window.galmaNext=Object.freeze({sessions,hall});
