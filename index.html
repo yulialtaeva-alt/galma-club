@@ -18889,9 +18889,11 @@ window.galmaSupabase = (GALMA_SUPABASE_CONFIG.url && GALMA_SUPABASE_CONFIG.anonK
       }
 
       authStage = 'проверка логина и пароля';
-      // На экране входа убираем только локальную старую сессию: просроченный refresh-токен
-      // не должен мешать новой авторизации. Серверную сессию других устройств это не отзывает.
-      try { await sb.auth.signOut({scope:'local'}); } catch (cleanupError) { console.warn('Stale local auth session cleanup skipped:',cleanupError); }
+      // Do not sign out the cached local session before a password attempt.
+      // Supabase signInWithPassword replaces it on success; a preliminary signOut
+      // can wait on the auth lock indefinitely and prevent even an invalid-password
+      // response from reaching the player. Server-side active-session protection
+      // remains enforced by galma_claim_active_session below.
       // Keep the original sign-in request alive if the network is slow.
       // A timeout must not immediately trigger a second password request:
       // Supabase may still complete the first request and persist its session.
